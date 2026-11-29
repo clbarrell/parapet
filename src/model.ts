@@ -227,6 +227,7 @@ export function plotOccupant(fort: Fort, plot: Point) {
 }
 
 export function construct(fort: Fort, id: string, kind: Building): Fort {
+  if (fort.plots.some(p => p.kind === kind)) throw new Error('This building type is already built.')
   const occupant = plotOccupant(fort, fort.plots.find(p => p.id === id)!)
   if (occupant) throw new Error(`Move ${occupant.name.split(' ')[0]} off this plot first.`)
   return { ...fort, plots: fort.plots.map(p => p.id === id && !p.kind ? { ...p, kind } : p) }

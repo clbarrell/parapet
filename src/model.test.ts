@@ -16,6 +16,15 @@ test('drawing closes the loop and creates reproducible, shape-dependent plots', 
   throws(() => extend(starterFort(), { x: 17, z: 1 }), /cannot cross/)
 })
 
+test('construction allows only one building of each type, including starter buildings', () => {
+  const fort = closeCustom()
+  const [first, second] = fort.plots.filter(p => !p.kind)
+  throws(() => construct(fort, first.id, 'hall'), /already built/)
+  const withMarket = upgrade(construct(fort, first.id, 'market'), 'building', first.id)
+  throws(() => construct(withMarket, second.id, 'market'), /already built/)
+  equal(construct(withMarket, second.id, 'workshop').plots.find(p => p.id === second.id)?.kind, 'workshop')
+})
+
 test('an expansion keeps built plots, wall identities and materials', () => {
   let fort = closeCustom()
   const plot = fort.plots.find(p => !p.kind)!

@@ -67,7 +67,8 @@ h2 { font-size: 29px; line-height: 1.02 }
 .build-choices { grid-template-columns: 1fr 1fr }
 .roster { grid-template-columns: repeat(3, 1fr) }
 .build-choices button, .roster button { display: flex; flex-direction: column; text-align: left; min-width: 0; gap: 3px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: #eee0b912 }
-.build-choices button:hover, .roster button:hover, .roster button[aria-pressed=true] { background: #eee0b929; border-color: #dcc29198 }
+.build-choices button:hover:not(:disabled), .roster button:hover, .roster button[aria-pressed=true] { background: #eee0b929; border-color: #dcc29198 }
+.build-choices button:disabled { opacity: 1; background: transparent; color: var(--muted) }
 .build-choices strong, .roster span { font: 600 15px/1.1 var(--serif) }
 .build-choices small, .roster small { color: var(--muted); font-size: 9px }
 .base { position: absolute; bottom: 25px; left: 28px }
@@ -80,8 +81,9 @@ h2 { font-size: 29px; line-height: 1.02 }
 .view-hint svg { width: 15px; height: 15px; color: var(--brass) }
 .name-tag, .draft-tag { position: absolute; translate: -50% -100%; white-space: nowrap; border: 1px solid var(--line); border-radius: 3px; padding: 3px 6px; background: #202b26ed; font-size: 10px; font-weight: 650 }
 .name-tag, button.draft-tag { pointer-events: auto }
-.name-tag[aria-pressed=true] { border-color: #90e4d5; color: #c8fff4 }
-.name-tag:hover { border-color: #90e4d5; color: #c8fff4; background: #31584f }
+.name-tag { border-color: transparent; background: #454333d6; color: #e8dec7; font-weight: 550 }
+.name-tag[aria-pressed=true] { border-color: #a8b496; background: #384637e8; font-weight: 650 }
+.name-tag:hover { background: #4c5946; color: #f2e8d2 }
 .draft-tag { translate: -50% calc(-100% - 8px); padding: 6px 9px; box-shadow: 0 3px 8px #101b1566; font-size: 11px }
 .draft-tag::after { content: ''; position: absolute; top: 100%; left: calc(50% - 4px); border: 4px solid transparent; border-top-color: var(--tag-accent) }
 .draft-end { --tag-accent: #8ee5d6; border-color: var(--tag-accent); color: #c8fff4; background: #24433e }

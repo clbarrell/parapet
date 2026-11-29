@@ -144,9 +144,11 @@ function render(animate = false) {
         facts(['Construction', materialName(plot.material)]) + (plot.material === 'timber' ? actions(stoneButton(plot.material)) : '')
     } else if (plot) {
       const occupant = plotOccupant(fort, plot)
+      const built = new Set(fort.plots.map(p => p.kind))
       panel.innerHTML = occupant
         ? heading('BUILDINGS · PLOT BLOCKED', 'Plot occupied', `${occupant.name} is standing inside the building footprint. Move them to free the plot.`, true) + actions(button(`Move ${occupant.name.split(' ')[0]}`, `person:${occupant.id}`, true))
-        : heading('BUILDINGS · VACANT PLOT', 'Raise a building', 'Choose what belongs on this plot.', true) + `<div class="build-choices">${buildings.map(b => `<button data-do="construct:${b}"><strong>${names[b]}</strong><small>${buildNotes[b]}</small></button>`).join('')}</div>`
+        : heading('BUILDINGS · VACANT PLOT', buildings.every(b => built.has(b)) ? 'Settlement complete' : 'Raise a building', 'You can build one of each type.', true) +
+          `<div class="build-choices">${buildings.map(b => `<button data-do="construct:${b}" ${built.has(b) ? 'disabled' : ''}><strong>${names[b]}</strong><small>${built.has(b) ? 'Already built' : buildNotes[b]}</small></button>`).join('')}</div>`
     } else {
       const empty = fort.plots.filter(p => !p.kind)
       const open = empty.filter(p => !plotOccupant(fort, p)).length
