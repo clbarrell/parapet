@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { wall, wallJoint, tower, building, resident } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
-import { distance, endpoints, inward, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, winding, type Fort, type Point, type Post } from './model.ts'
+import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerYaw, wallFace, type Fort, type Point, type Post } from './model.ts'
 
 export type Target = { kind: 'corner' | 'wall' | 'plot' | 'person'; id: string } | { kind: 'post'; post: Post }
 export type Mode = 'plan' | 'build' | 'people'
@@ -188,7 +188,7 @@ export function createScene(host: HTMLElement) {
       return group
     }
 
-    const face = winding(fort.corners) > 0 ? -1 : 1
+    const face = wallFace(fort.corners)
     for (const entry of fort.walls) {
       const [a, b] = endpoints(fort, entry), middle = lerp(a, b, 0.5)
       const span = distance(a, b)
@@ -203,10 +203,7 @@ export function createScene(host: HTMLElement) {
       const group = piece(c.id, c.tower ? `tower:${c.tower}` : `joint:${stone}:${end}`, { kind: 'corner', id: c.id },
         () => c.tower ? tower(c.tower === 'stone') : wallJoint(stone, end))
       group.position.set(c.x, 0, c.z)
-      if (c.tower) {
-        const dir = inward(fort.corners, i)
-        group.rotation.y = Math.atan2(-dir.x, -dir.z)
-      }
+      if (c.tower) group.rotation.y = towerYaw(fort.corners, i)
     }
     for (const p of fort.plots) if (p.kind) {
       const group = piece(p.id, `${p.kind}:${p.material}`, { kind: 'plot', id: p.id }, () => building(p.kind!, p.material === 'stone'))
@@ -257,6 +254,7 @@ export function createScene(host: HTMLElement) {
     mesh.userData.target = target
     if (overlay) mesh.renderOrder = 2
     parent.add(mesh)
+    return mesh
   }
   function beam(parent: T.Group, a: Point, b: Point, color: number, y = 0.09, width = 0.084) {
     const p = lerp(a, b, 0.5)
@@ -270,24 +268,25 @@ export function createScene(host: HTMLElement) {
     for (let n = 0.25; n < length - 0.25; n += 0.83) beam(parent, lerp(a, b, n / length), lerp(a, b, Math.min(n + 0.5, length) / length), color, y, width)
   }
 
-  type Marker = { at: T.Vector3; target: Target; radius: number; overlay: boolean }
+  type Marker = { at: T.Vector3; target: Target; radius: number; overlay: boolean; shape: T.Mesh }
   let marks: Marker[] = []
-  let plots: { id: string; x: number; z: number; outline: T.Group; color: number }[] = []
-  let badges: { at: T.Vector3; element: HTMLElement }[] = []
+  let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
+  let badges: { at: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = []
   function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void) {
     for (const child of [...guides.children]) release(child)
     marks = []
     plots = []
     badges = []
     labels.replaceChildren()
-    const mark = (x: number, y: number, z: number, radius: number, target: Target, overlay = false) => marks.push({ at: new T.Vector3(x, y, z), target, radius, overlay })
+    const mark = (shape: T.Mesh, radius: number, target: Target, overlay = false) => marks.push({ at: shape.position, target, radius, overlay, shape })
     function badge(x: number, y: number, z: number, text: string, css: string, click?: () => void) {
       const element = document.createElement(click ? 'button' : 'span')
       element.className = css
       element.textContent = text
       if (click) element.addEventListener('click', click)
       labels.append(element)
-      badges.push({ at: new T.Vector3(x, y, z), element })
+      const size = css === 'name-tag' ? { width: element.offsetWidth, height: element.offsetHeight } : undefined
+      badges.push({ at: new T.Vector3(x, y, z), element, size })
       return element
     }
     if (mode === 'plan') {
@@ -301,8 +300,8 @@ export function createScene(host: HTMLElement) {
         const radius = drawing ? 0.78 : focused || isEnd || isStart ? 0.64 : 0.44
         const target = { kind: 'corner', id: c.id } as const
         disc(c.x, y - 0.012, c.z, radius * 0.89, 0x202b26, guides, undefined, 'fill')
-        disc(c.x, y, c.z, radius, focused || drawing && isEnd ? teal : gold, guides, target, 'diamond', drawing)
-        mark(c.x, y, c.z, 15, target, drawing)
+        const shape = disc(c.x, y, c.z, radius, focused || drawing && isEnd ? teal : gold, guides, target, 'diamond', drawing)
+        mark(shape, 15, target, drawing)
         if (drawing) {
           disc(c.x, 0.13, c.z, 0.98, isEnd ? teal : gold, guides)
           badge(c.x, y, c.z, isEnd ? 'Extend from here' : 'Close loop here', `draft-tag ${isEnd ? 'draft-end' : 'draft-close'}`, isStart ? onClose : undefined)
@@ -329,7 +328,7 @@ export function createScene(host: HTMLElement) {
       for (let i = 0; i < 24; i++) beam(outline, at(i), at(i + 0.66), color, 0.105, 0.105)
       if (!p.kind) {
         disc(x, 0.11, z, 0.57, color, outline, undefined, occupant ? 'ring' : 'diamond')
-        if (mode === 'build') plots.push({ id: p.id, x, z, outline, color })
+        if (mode === 'build') plots.push({ target: { kind: 'plot', id: p.id }, x, z, outline, color })
       }
     }
     if (mode === 'people' && selected?.kind === 'person') {
@@ -338,8 +337,8 @@ export function createScene(host: HTMLElement) {
         const occupied = fort.people.some(p => p.id !== selected.id && p.post.kind === post.kind && p.post.id === post.id && p.post.slot === post.slot)
         const elevation = y + 0.41
         disc(x, elevation - 0.012, z, 0.38, 0x202b26, guides, undefined, 'fill')
-        disc(x, elevation, z, 0.48, occupied ? 0xe5bc93 : teal, guides, target, occupied ? 'ring' : 'diamond')
-        mark(x, elevation, z, 12, target)
+        const shape = disc(x, elevation, z, 0.48, occupied ? 0xe5bc93 : teal, guides, target, occupied ? 'ring' : 'diamond')
+        mark(shape, 12, target)
       }
     }
     if (mode === 'people') for (const p of fort.people) {
@@ -367,9 +366,45 @@ export function createScene(host: HTMLElement) {
     disc(at.x, at.y + 0.06, at.z, 0.31, color, previews, undefined, 'fill')
   }
 
-  function hoverPlot(id?: string) {
-    for (const plot of plots) for (const child of plot.outline.children) {
-      (child as T.Mesh).material = ink(plot.id === id ? plot.color === 0xf6a187 ? 0xffc3a7 : teal : plot.color)
+  const lit = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>()
+  let hovered: Target | undefined, hoverColor: number | undefined
+  let restoreHover: (() => void)[] = []
+  function hover(target?: Target, color = 0xffefc4) {
+    if (hovered === target && hoverColor === color) return
+    for (const restore of restoreHover) restore()
+    restoreHover = []
+    hovered = target
+    hoverColor = color
+    if (!target) return
+
+    const marker = marks.find(m => m.target === target)
+    if (marker) {
+      const { shape } = marker, material = shape.material
+      shape.material = ink(color, 1, marker.overlay)
+      shape.scale.setScalar(1.28)
+      restoreHover.push(() => { shape.material = material; shape.scale.setScalar(1) })
+    }
+    if (target.kind === 'post') return
+    const plot = plots.find(p => p.target === target)
+    if (plot) {
+      for (const child of plot.outline.children) {
+        (child as T.Mesh).material = ink(plot.color === 0xf6a187 ? 0xffc3a7 : teal)
+      }
+      restoreHover.push(() => {
+        for (const child of plot.outline.children) (child as T.Mesh).material = ink(plot.color)
+      })
+    }
+    for (const mesh of groups.get(target.id)?.group.children ?? []) {
+      if (!(mesh instanceof T.Mesh) || !(mesh.material instanceof T.MeshStandardMaterial)) continue
+      const material = mesh.material
+      if (!lit.has(material)) {
+        const highlight = material.clone()
+        highlight.emissive.setHex(0x9cf0d6)
+        highlight.emissiveIntensity = 0.42
+        lit.set(material, highlight)
+      }
+      mesh.material = lit.get(material)!
+      restoreHover.push(() => { mesh.material = material })
     }
   }
 
@@ -396,7 +431,7 @@ export function createScene(host: HTMLElement) {
       best = d
     }
     const plot = !target && !front && world && plots.find(p => distance(p, world) <= plotRadius + 0.07)
-    return { point, target: target ?? front ?? (plot ? { kind: 'plot', id: plot.id } as const : undefined) }
+    return { point, target: target ?? front ?? (plot ? plot.target : undefined) }
   }
 
   let last = 0
@@ -414,11 +449,25 @@ export function createScene(host: HTMLElement) {
     controls.update()
     if (badges.length) {
       camera.updateMatrixWorld()
-      for (const { at, element } of badges) {
+      const { clientWidth: width, clientHeight: height } = host
+      const placed: { left: number; right: number; top: number; bottom: number }[] = []
+      for (const { at, element, size } of badges) {
         const p = at.clone().project(camera)
         element.hidden = Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.94
-        element.style.left = `${(p.x + 1) * 50}%`
-        element.style.top = `${(1 - p.y) * 50}%`
+        const x = (p.x + 1) * width / 2
+        let y = (1 - p.y) * height / 2
+        if (size && !element.hidden) {
+          const left = x - size.width / 2, right = x + size.width / 2
+          // Keep every resident selectable when several share the same deck.
+          let overlap = placed.find(b => left < b.right + 4 && right > b.left - 4 && y > b.top - 4 && y - size.height < b.bottom + 4)
+          while (overlap) {
+            y = overlap.top - 4
+            overlap = placed.find(b => left < b.right + 4 && right > b.left - 4 && y > b.top - 4 && y - size.height < b.bottom + 4)
+          }
+          placed.push({ left, right, top: y - size.height, bottom: y })
+        }
+        element.style.left = `${x}px`
+        element.style.top = `${y}px`
       }
     }
     if (!reducedMotion) {
@@ -445,7 +494,7 @@ export function createScene(host: HTMLElement) {
   }
 
   return {
-    canvas: renderer.domElement, sync, decorate, showDraft, showPlacement, hoverPlot, pointer, turn, zoom,
+    canvas: renderer.domElement, sync, decorate, showDraft, showPlacement, hover, pointer, turn, zoom,
     focus: (at: Point) => {
       const target = new T.Vector3(at.x, 1.6, at.z)
       cameraGoal = { zoom: 1.8, target, position: camera.position.clone().sub(controls.target).add(target) }

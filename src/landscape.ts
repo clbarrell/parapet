@@ -48,12 +48,33 @@ function bank(points: Point[], z: number) {
 const nearEdge = (z: number) => bank(bluff, z) + (noise(16, z * .3) - .5) * .55;
 const farEdge = (z: number) => bank(opposite, z) + (noise(3, z * .2) - .5) * 1.25;
 
+const path = new THREE.CatmullRomCurve3([
+  [0, 8.5], [0, 12.5], [1.3, 15.6], [4.9, 17.8], [10, 19.7], [15.8, 23.5],
+  [23, 29], [30, 34], [38, 42], [43, 54], [51, 68],
+].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+const approach = path.getPoints(160).filter(p => p.z > 14 && p.z < 28);
+
+function approachEarthwork(x: number, z: number) {
+  if (z <= 16 || z >= 26 || x > 26.7) return 0;
+  const bend = .095 * (x - 10) + .28 * Math.sin(x * .34);
+  const bank = 1.03 * smooth(1 - Math.abs(z - (18.5 + bend)) / 1.71);
+  const ditch = 1.24 * smooth(1 - Math.abs(z - (21.1 + bend)) / 1.82);
+  const extent = smooth((x - nearEdge(z) - .65) / 2.5) * smooth((26.7 - x) / 4.4);
+  // The packed-earth approach stays level through the cut.
+  const next = approach.findIndex(p => p.z >= z);
+  const a = approach[next - 1], b = approach[next];
+  const roadX = mix(a.x, b.x, (z - a.z) / (b.z - a.z));
+  const causeway = smooth((Math.abs(x - roadX) - 3) / 1.4);
+  return (bank - ditch) * extent * causeway * smooth((z - 16) / .8);
+}
+
 function meadowY(x: number, z: number) {
   // Leave a mesh cell of flat ground past the playable area so hills never
   // bleed into the terrace through triangle interpolation.
   const outside = Math.max(Math.abs(x) - 19.15, Math.abs(z) - 15.8);
   return smooth(outside / 9) * smooth((x - nearEdge(z)) / 6) *
-    (.15 + 2.6 * noise(x * .068, z * .063) + .42 * Math.sin(z * .17));
+    (.15 + 2.6 * noise(x * .068, z * .063) + .42 * Math.sin(z * .17)) +
+    approachEarthwork(x, z);
 }
 
 function farY(x: number, z: number) {
@@ -121,7 +142,8 @@ export function createLandscape(): THREE.Group {
     const cell = mix(Math.min((20 - edge) / 55, 56 / 41), (76 - edge) / 96, blend);
     const x = baseX + Math.sin(u * Math.PI) * (noise(c * 3.1, z * 2.3) - .5) * cell * .4;
     const y = meadowY(x, z);
-    return [x, y, z, grassColor(x, z)];
+    const color = grassColor(x, z).lerp(new THREE.Color(0x6b6843), smooth(-approachEarthwork(x, z)) * .72);
+    return [x, y, z, color];
   });
   surface('Far-bank meadows', ground, 44, (u, z) => {
     const edge = farEdge(z);
@@ -162,10 +184,6 @@ export function createLandscape(): THREE.Group {
       return [x, waterY, z, color];
     });
 
-  const path = new THREE.CatmullRomCurve3([
-    [0, 8.5], [0, 12.5], [1.3, 15.6], [4.9, 17.8], [10, 19.7], [15.8, 23.5],
-    [23, 29], [30, 34], [38, 42], [43, 54], [51, 68],
-  ].map(([x, z]) => new THREE.Vector3(x, 0, z)));
   const dust = colors([0xbdab7b, 0xcebc91, 0xac986a]);
   const road = ground.clone();
   road.polygonOffset = true;

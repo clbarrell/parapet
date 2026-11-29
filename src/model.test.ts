@@ -1,6 +1,6 @@
 import { deepEqual, equal, notDeepEqual, ok, throws } from 'node:assert/strict'
 import { test } from 'node:test'
-import { attachTower, construct, extend, inside, inward, moveCorner, placePerson, positions, readFort, removeWall, resolvePost, setGate, splitWall, starterFort, upgrade } from './model.ts'
+import { attachTower, construct, distance, extend, inside, inward, moveCorner, placePerson, positions, readFort, removeWall, resolvePost, setGate, splitWall, starterFort, upgrade } from './model.ts'
 
 const closeCustom = () => extend(extend(starterFort(), { x: -14, z: 0 }), 'close')
 
@@ -30,19 +30,21 @@ test('an expansion keeps built plots, wall identities and materials', () => {
   throws(() => moveCorner(fort, 'c2', { x: -3, z: 1 }), /buildings clear|residents inside/)
 })
 
-test('posts survive their own upgrade, and gate openings and occupied locations are protected', () => {
+test('gate conversion preserves the wall posts and protects occupied extra posts', () => {
   let fort = closeCustom()
   const middle = { kind: 'wall', id: 'w2', slot: 1 } as const
   fort = placePerson(fort, 'maud', middle)
-  throws(() => setGate(fort, 'w2', true), /middle post/)
   throws(() => placePerson(fort, 'rowan', middle), /already occupied/)
   fort = upgrade(fort, 'wall', 'w2')
   equal(resolvePost(fort, fort.people[0].post)!.y, 2.55)
   equal(fort.walls.find(w => w.id === 'w3')!.material, 'timber')
-  fort = attachTower(fort, 'c2')
-  fort = placePerson(fort, 'maud', { kind: 'tower', id: 'c2', slot: 0 })
+  const oldMiddle = resolvePost(fort, middle)
   fort = setGate(fort, 'w2', true)
-  deepEqual(positions(fort).filter(p => p.post.id === 'w2').map(p => p.post.slot), [0, 2])
+  deepEqual(resolvePost(fort, middle), oldMiddle)
+  deepEqual(positions(fort).filter(p => p.post.id === 'w2').map(p => p.post.slot), [0, 1, 2, 3, 4])
+  fort = placePerson(fort, 'rowan', { kind: 'wall', id: 'w2', slot: 3 })
+  throws(() => setGate(fort, 'w2', false), /gatehouse-only posts/)
+  deepEqual(readFort(JSON.stringify(fort)), fort)
   fort = placePerson(fort, 'rowan', { kind: 'wall', id: 'w2', slot: 2 })
   fort = setGate(fort, 'w2', false)
   deepEqual(fort.walls.find(w => w.id === 'w2'), { id: 'w2', from: 'c2', to: 'c3', gate: false, material: 'stone' })
@@ -51,6 +53,29 @@ test('posts survive their own upgrade, and gate openings and occupied locations 
   fort = placePerson(fort, 'maud', { kind: 'yard', point: { x: -3.5, z: -1 } })
   equal(resolvePost(fort, fort.people[0].post)!.y, 0)
   throws(() => placePerson(fort, 'maud', { kind: 'yard', point: { x: -16, z: 0 } }), /courtyard/)
+})
+
+test('tower and minimum-width gate posts remain distinct and above their decks', () => {
+  let fort = attachTower(closeCustom(), 'c2')
+  const tower = { kind: 'tower', id: 'c2', slot: 2 } as const
+  fort = placePerson(fort, 'maud', tower)
+  fort = placePerson(fort, 'rowan', { ...tower, slot: 3 })
+  const before = resolvePost(fort, tower)!
+  fort = upgrade(fort, 'tower', 'c2')
+  deepEqual(resolvePost(fort, tower), { ...before, y: 4.35 })
+  const lookouts = positions(fort).filter(p => p.post.kind === 'tower' && p.post.id === 'c2')
+  equal(lookouts.length, 4)
+  ok(lookouts.every((p, i) => lookouts.slice(0, i).every(q => distance(p, q) >= 1.1)))
+
+  for (const xSign of [1, -1]) {
+    const short = starterFort()
+    short.corners[1].x = -4
+    for (const c of short.corners) c.x *= xSign
+    const guards = positions(short).filter(p => p.post.id === 'w1')
+    equal(guards.length, 5)
+    ok(guards.every((p, i) => guards.slice(0, i).every(q => distance(p, q) >= 1.1)))
+    deepEqual(guards.slice(3).map(p => p.z), [9, 9])
+  }
 })
 
 test('reshaping cannot squeeze occupied posts together; saved assignments round-trip', () => {

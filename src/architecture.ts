@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gateDeckHalfWidth, gatePostDepth, towerDeckHalfWidth, towerHeight, wallHeight } from './model.ts';
 
 type Kind = 'hall' | 'cottage' | 'market' | 'workshop';
 type Role = 'Archer' | 'Swordsman' | 'Pikeman';
@@ -186,7 +187,7 @@ function gateTorch(m: Model, x: number) {
 
 export function wall(length: number, stone: boolean, gate: boolean): THREE.Group {
   const m = new Model();
-  const end = length / 2, deck = stone ? 2.55 : 1.85;
+  const end = length / 2, deck = wallHeight(stone ? 'stone' : 'timber');
   const opening = gate ? (stone ? 1.03 : .99) : 0;
   const runs: [number, number][] = gate ? [[-end, -opening], [opening, end]] : [[-end, end]];
   for (const [a, b] of runs) {
@@ -246,7 +247,7 @@ export function wall(length: number, stone: boolean, gate: boolean): THREE.Group
           masonry(m, limit, opening, low, high, 0, 1.09, 80 + i);
         }
       }
-      // The raised gate front stays outboard of the walk and between the two post slots.
+      // Projecting entrance piers leave the wall walk open behind the front.
       for (const s of [-1, 1]) {
         masonry(m, s * 1.21 - .17, s * 1.21 + .17, 0, deck, .72, .46, 86 + s);
         m.box(sand[2], s * 1.21, .11, .74, .4, .22, .52);
@@ -284,6 +285,30 @@ export function wall(length: number, stone: boolean, gate: boolean): THREE.Group
       m.box(brass, 0, 2.366, .708, .127, .127, .036, 0, 0, Math.PI / 4);
     }
     for (const s of [-1, 1]) gateLeaf(m, s * (opening - .11), s, stone ? 1.85 : 1.43);
+    // A covered passage below; a wider, continuous guard deck above it.
+    const half = gateDeckHalfWidth, rear = -gatePostDepth - .57;
+    for (const s of [-1, 1]) {
+      const x = s * (half - .14);
+      if (stone) masonry(m, x - .15, x + .15, 0, deck - .13, rear / 2 - .18, 1.06, 71 + s);
+      else {
+        m.box(sand[2], x, .105, rear + .16, .37, .21, .38);
+        m.box(bark, x, deck / 2, rear + .16, .21, deck, .24);
+        m.beam(oak, [x, .87, rear + .16], [x, deck - .08, -.42], .15);
+      }
+    }
+    if (stone) {
+      m.box(sand[2], 0, deck - .22, rear + .16, half * 2, .29, .28);
+      m.box(sand[1], 0, deck - .076, (rear - .64) / 2, half * 2, .15, -.64 - rear);
+      for (let i = -2; i <= 2; i++) m.box(pick(sand, i + 24), i * .51, deck - .032, -1.08, .5, .07, .94);
+    } else {
+      m.box(bark, 0, deck - .21, rear + .15, half * 2, .27, .21);
+      boards(m, -half, half, deck, (rear - .64) / 2, -.64 - rear);
+    }
+    const rail = stone ? sand[2] : oak;
+    const access = rear + .06;
+    m.box(rail, 0, deck + .37, access, half * 2, .12, .12);
+    for (const x of [-half + .06, 0, half - .06]) m.box(rail, x, deck + .17, access, .14, .42, .15);
+    for (const s of [-1, 1]) m.box(rail, s * (half - .055), deck + .37, (access - .56) / 2, .12, .12, -.56 - access);
   }
   if (stone) {
     m.box(mortar, 0, deck - .067, -.02, length, .13, 1.26);
@@ -308,14 +333,15 @@ export function wall(length: number, stone: boolean, gate: boolean): THREE.Group
   }
   const stair = length >= 5.4;
   const railEnd = stair ? end - .62 : end;
-  if (railEnd > -end) {
+  for (const [from, to] of gate ? [[-end, -gateDeckHalfWidth], [gateDeckHalfWidth, railEnd]] : [[-end, railEnd]]) {
+    if (to <= from + .1) continue;
     const color = stone ? sand[2] : bark;
-    m.box(color, (railEnd - end) / 2, deck + .32, -.576, railEnd + end, .093, .09);
-    const n = Math.max(1, Math.ceil((railEnd + end) / .95));
-    for (let i = 0; i <= n; i++) m.box(color, THREE.MathUtils.lerp(-end + .055, railEnd - .05, i / n), deck + .18, -.576, .11, .36, .12);
+    m.box(color, (to + from) / 2, deck + .32, -.576, to - from, .093, .09);
+    const n = Math.max(1, Math.ceil((to - from) / .95));
+    for (let i = 0; i <= n; i++) m.box(color, THREE.MathUtils.lerp(from + .055, to - .05, i / n), deck + .18, -.576, .11, .36, .12);
   }
   if (stair) {
-    const start = Math.max(opening + .13, end - (stone ? 2.83 : 2.25));
+    const start = Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25));
     stairs(m, start, end - .015, -.98, deck, stone);
     m.box(stone ? sand[1] : oak, end - .22, deck - .065, -.658, .42, .13, .34);
   }
@@ -400,23 +426,33 @@ function pennant(m: Model, x: number, y: number, z: number) {
 
 export function tower(stone: boolean): THREE.Group {
   const m = new Model();
-  const deck = stone ? 4.35 : 3.55;
+  const deck = towerHeight(stone ? 'stone' : 'timber'), edgeOfDeck = towerDeckHalfWidth;
   if (stone) {
-    circularMasonry(m, 0, 0, deck - .075, 1.2);
-    m.log(sand[1], 0, deck - .09, 0, 2.7, .18);
-    m.log(sand[2], 0, 3.2, 0, 2.52, .14);
-    arrowSlit(m, 0, 2.75, 1.18, .64);
-    arrowSlit(m, 0, 1.52, 1.18, .56);
-    banner(m, .58, 3.58, 1.075, .32, .71);
-    for (let i = 0; i < 11; i++) {
-      const a = i * 2 * Math.PI / 11;
-      if (i === 5 || i === 6) continue; // leave the ladder landing open at the back
-      m.box(sand[2], Math.sin(a) * 1.21, deck + .105, Math.cos(a) * 1.21, .673, .21, .215, 0, a);
-      m.box(pick(sand, i + 50), Math.sin(a) * 1.23, deck + .295, Math.cos(a) * 1.23, .365, .31, .245, 0, a);
-      m.box(pale, Math.sin(a) * 1.24, deck + .472, Math.cos(a) * 1.24, .414, .064, .265, 0, a);
+    circularMasonry(m, 0, 0, deck - .075, edgeOfDeck);
+    m.log(sand[1], 0, deck - .09, 0, edgeOfDeck * 2.17, .18);
+    m.log(sand[2], 0, .16, 0, edgeOfDeck * 2.2, .32);
+    arrowSlit(m, 0, 2.75, edgeOfDeck - .016, .64);
+    arrowSlit(m, 0, 1.52, edgeOfDeck - .016, .56);
+    banner(m, .58, 3.58, edgeOfDeck - .105, .32, .71);
+    const merlons = 13;
+    for (let i = 0; i < merlons; i++) {
+      const a = i * 2 * Math.PI / merlons;
+      if (i === 6 || i === 7) continue; // clear the courtyard-side stair landing
+      m.box(sand[2], Math.sin(a) * edgeOfDeck, deck + .105, Math.cos(a) * edgeOfDeck, .673, .21, .215, 0, a);
+      m.box(pick(sand, i + 50), Math.sin(a) * edgeOfDeck, deck + .295, Math.cos(a) * edgeOfDeck, .365, .31, .245, 0, a);
+      m.box(pale, Math.sin(a) * edgeOfDeck, deck + .472, Math.cos(a) * edgeOfDeck, .414, .064, .265, 0, a);
     }
+    // Small stair turret with its entrance on the protected face of the tower.
+    for (const s of [-1, 1]) masonry(m, s * .43 - .17, s * .43 + .17, 0, deck, -1.61, .95, 120 + s);
+    masonry(m, -.6, .6, 1.91, deck - .09, -1.61, .95, 128);
+    m.box(dark, 0, .89, -1.84, .54, 1.72, .05);
+    m.box(pale, 0, 1.8, -2.105, .69, .2, .17);
+    m.box(sand[2], 0, .1, -2.05, .93, .2, .44);
+    m.box(sand[1], 0, deck - .072, -1.63, 1.26, .144, .97);
+    m.box(sand[2], 0, deck + .15, -2.075, 1.27, .3, .16);
+    for (const s of [-1, 1]) m.box(sand[2], s * .56, deck + .15, -1.68, .16, .3, .8);
   } else {
-    const low = .78, high = .94;
+    const low = .86, high = 1.12;
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       m.box(sand[2], x * low, .115, z * low, .4, .23, .4);
       m.beam(bark, [x * low, .2, z * low], [x * high, deck, z * high], .21);
@@ -430,26 +466,25 @@ export function tower(stone: boolean): THREE.Group {
       m.beam(wood[1], [s * .89, .56, -.78], [s * .89, 3.25, .91], .125);
       m.beam(wood[3], [s * .9, .56, .79], [s * .9, 3.25, -.91], .125);
       m.beam(wood[2], [s * .78, .57, .89], [-s * .92, 3.25, .92], .135);
-      m.box(bark, s * 1.01, deck + .25, .79, .15, .59, .15);
-      m.box(bark, s * 1.01, deck + .25, -.84, .15, .59, .15);
-      m.box(oak, s * 1.01, deck + .43, 0, .14, .13, 1.83);
-      m.box(oak, s * .68, deck + .43, -.84, .72, .13, .136);
+      m.box(bark, s * 1.27, deck + .25, 1.17, .15, .59, .15);
+      m.box(bark, s * 1.27, deck + .25, -1.17, .15, .59, .15);
+      m.box(oak, s * 1.27, deck + .43, 0, .14, .13, 2.43);
+      m.box(oak, s * .82, deck + .43, -1.25, .92, .13, .136);
     }
-    boards(m, -1.06, 1.06, deck, 0, 2.09);
-    for (let i = 0; i < 9; i++) m.box(pick(wood, i), (i - 4) * .231, deck + .2, .988, .218, .41, .125);
-    m.box(edge, 0, deck + .43, .994, 2.17, .095, .18);
-    banner(m, 0, deck + .22, 1.075, .43, .65);
-    for (const x of [-.97, .97]) {
-      for (const z of [-.88, -.23]) m.box(bark, x, deck + .84, z, .128, 1.68, .128);
-      m.beam(oak, [x, deck + 1.28, -.23], [x, deck + 1.69, -.52], .08);
-      m.beam(oak, [x, deck + 1.28, -.88], [x, deck + 1.69, -.57], .08);
+    boards(m, -edgeOfDeck, edgeOfDeck, deck, 0, edgeOfDeck * 2);
+    for (let i = 0; i < 11; i++) m.box(pick(wood, i), (i - 5) * .237, deck + .2, 1.31, .225, .41, .125);
+    m.box(edge, 0, deck + .43, 1.32, 2.68, .095, .18);
+    banner(m, 0, deck + .22, 1.41, .43, .65);
+    for (const x of [-1.17, 1.17]) {
+      m.box(bark, x, deck + .84, -1.27, .128, 1.68, .128);
+      m.beam(oak, [x, deck + 1.16, -1.27], [x, deck + 1.69, -1.64], .08);
     }
-    roof(m, 0, deck + 1.64, -.56, 2.23, .91, .48, clay, wood[2]);
+    roof(m, 0, deck + 1.64, -1.39, 2.57, .7, .39, clay, wood[2]);
+    const rear = edgeOfDeck + .07;
+    for (const x of [-.24, .24]) m.beam(oak, [x, .025, -rear - .1], [x, deck + .28, -rear], .079);
+    for (let i = 1; i < Math.ceil(deck / .27); i++) m.beam(edge, [-.265, i * .27, -rear - .08], [.265, i * .27, -rear - .08], .057);
   }
-  const rear = stone ? 1.295 : 1.115;
-  for (const x of [-.24, .24]) m.beam(oak, [x, .025, -rear - .1], [x, deck + .28, -rear], .079);
-  for (let i = 1; i < Math.ceil(deck / .27); i++) m.beam(edge, [-.265, i * .27, -rear - .08], [.265, i * .27, -rear - .08], .057);
-  pennant(m, stone ? -.83 : -.8, deck + (stone ? 0 : 2.04), -.46);
+  pennant(m, stone ? -.99 : -.9, deck + (stone ? 0 : 1.9), stone ? -.42 : -1.37);
   m.group.name = stone ? 'Sandstone watchtower' : 'Timber watchtower';
   return m.finish();
 }

@@ -1,5 +1,5 @@
 import './style.css'
-import { attachTower, buildings, construct, distance, endpoints, extend, lerp, moveCorner, placePerson, plotOccupant, plotRadius, readFort, removeWall, resolvePost, setGate, splitWall, starterFort, upgrade, wallHeight, wallRemovalIssue, towerHeight, type Building, type Fort, type Point } from './model.ts'
+import { attachTower, buildings, construct, distance, endpoints, extend, gateConversionIssue, gatePostCount, lerp, moveCorner, placePerson, plotOccupant, plotRadius, readFort, removeWall, resolvePost, setGate, splitWall, starterFort, upgrade, wallHeight, wallPostCount, wallRemovalIssue, towerHeight, towerPostCount, type Building, type Fort, type Point, type Post } from './model.ts'
 import { createScene, type Mode, type Target } from './scene.ts'
 
 const icons = {
@@ -87,11 +87,11 @@ const facts = (...entries: [string, string | number][]) => `<dl class="facts">${
 const hint = (copy: string) => `<p class="card-hint">${copy}</p>`
 const feedback = '<p class="card-hint feedback" data-preview></p>'
 const materialName = (value: string) => value === 'stone' ? 'Sandstone' : 'Timber'
-const postName = (kind: string) => kind === 'wall' ? 'Wall walk' : kind === 'tower' ? 'Watchtower' : 'Courtyard'
+const postName = (post: Post) => post.kind === 'wall' ? fort.walls.find(w => w.id === post.id)?.gate ? 'Gatehouse' : 'Wall walk' : post.kind === 'tower' ? 'Watchtower' : 'Courtyard'
 
 function render(animate = false) {
   const focusedAction = panel.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.do : undefined
-  hoverKey = ''
+  clearHover()
   view?.sync(fort, animate)
   view?.showDraft()
   view?.decorate(fort, mode, selected, labels, selectPerson, tool === 'draw', enclose)
@@ -111,20 +111,20 @@ function render(animate = false) {
     } else if (selected?.kind === 'corner') {
       const c = fort.corners.find(c => c.id === (selected as { id: string }).id)!
       const spans = fort.walls.filter(w => w.from === c.id || w.to === c.id)
-      const occupant = fort.people.find(p => p.post.kind === 'tower' && p.post.id === c.id)
-      panel.innerHTML = heading(c.tower ? 'PERIMETER · LOOKOUT' : 'PERIMETER · JOINT', c.tower ? `${materialName(c.tower)} watchtower` : spans.length === 1 ? 'End post' : 'Wall corner', '', true) +
-        (c.tower ? facts(['Deck height', `${towerHeight(c.tower).toFixed(1)} paces`], ['Lookout', occupant?.name ?? 'Unassigned'], ['Ladder access', 'Courtyard side']) : facts(['Connects', `${spans.length} ${spans.length === 1 ? 'span' : 'spans'}`])) +
+      const occupants = fort.people.filter(p => p.post.kind === 'tower' && p.post.id === c.id)
+      panel.innerHTML = heading(c.tower ? 'PERIMETER · LOOKOUT' : 'PERIMETER · JOINT', c.tower ? `${materialName(c.tower)} watchtower` : spans.length === 1 ? 'End post' : 'Wall corner',
+        c.tower ? 'A raised deck gives lookouts a view along the wall and out over the approach.' : 'Add a watchtower to raise a four-post lookout above the wall.', true) +
+        (c.tower ? facts(['Deck height', `${towerHeight(c.tower).toFixed(1)} paces`], ['Lookout posts', `${occupants.length}/${towerPostCount} assigned`], ['Courtyard access', c.tower === 'stone' ? 'Stair turret' : 'Timber ladder']) : facts(['Connects', `${spans.length} ${spans.length === 1 ? 'span' : 'spans'}`])) +
         actions(c.tower ? stoneButton(c.tower) : button(`${icon('tower')} Add watchtower`, 'tower', true), button('Move corner', 'move'))
     } else if (selected?.kind === 'wall') {
       const w = fort.walls.find(w => w.id === (selected as { id: string }).id)!
       const length = distance(...endpoints(fort, w))
       const occupants = fort.people.filter(p => p.post.kind === 'wall' && p.post.id === w.id)
-      const middle = occupants.some(p => p.post.kind === 'wall' && p.post.slot === 1)
-      const gateIssue = w.gate ? undefined : middle ? 'Move the resident off the middle post to add a gate.' : length < 6 ? 'A gate needs a span at least 6 paces long.' : undefined
+      const gateIssue = gateConversionIssue(fort, w)
       const splitIssue = !w.gate && (occupants.length ? 'Move residents off this span before splitting it.' : length < 7 ? 'A split needs a span at least 7 paces long.' : undefined)
       const removalIssue = wallRemovalIssue(fort, w.id)
-      panel.innerHTML = heading(`PERIMETER · ${w.gate ? 'PASSAGE' : 'RAMPART'}`, `${materialName(w.material)} ${w.gate ? 'gatehouse' : 'wall'}`, '', true) +
-        facts(['Span length', `${length.toFixed(1)} paces`], ['Walk height', `${wallHeight(w.material).toFixed(1)} paces`], ['Posts', `${occupants.length}/${w.gate ? 2 : 3} assigned`]) +
+      panel.innerHTML = heading(`PERIMETER · ${w.gate ? 'PASSAGE' : 'RAMPART'}`, `${materialName(w.material)} ${w.gate ? 'gatehouse' : 'wall'}`, w.gate ? 'A widened deck adds two posts above the entrance.' : '', true) +
+        facts(['Span length', `${length.toFixed(1)} paces`], ['Walk height', `${wallHeight(w.material).toFixed(1)} paces`], ['Posts', `${occupants.length}/${w.gate ? gatePostCount : wallPostCount} assigned`]) +
         actions(stoneButton(w.material), button(w.gate ? `${icon('wall')} Convert to wall` : `${icon('gate')} Fit gatehouse`, 'gate', w.material === 'stone', Boolean(gateIssue)),
           ...(w.gate ? [] : [button('Insert corner', 'split', false, Boolean(splitIssue))]), button(`${icon('remove')} Remove span`, 'remove', false, Boolean(removalIssue))) +
         (gateIssue || splitIssue || removalIssue ? hint([gateIssue, splitIssue, removalIssue].filter(Boolean).join(' ')) : '')
@@ -158,8 +158,8 @@ function render(animate = false) {
     const id = selected?.kind === 'person' ? selected.id : undefined
     const person = fort.people.find(p => p.id === id)
     panel.innerHTML = heading('03 / THE RESIDENTS', person?.name ?? 'Choose a resident', person ? '' : 'Choose a name to see available posts and place a resident.', Boolean(person)) +
-      (person ? facts(['Role', person.role], ['On post', postName(person.post.kind)]) + hint('Diamonds mark open posts; rings are taken. Dashed circles mark building plots.') : '') +
-      `<div class="roster">${fort.people.map(p => `<button data-do="person:${p.id}" aria-label="${p.name}, ${p.role}, ${postName(p.post.kind)}" aria-pressed="${id === p.id}"><span>${p.name.split(' ')[0]}</span><small>${postName(p.post.kind)}</small></button>`).join('')}</div>` + (person ? feedback : '')
+      (person ? facts(['Role', person.role], ['On post', postName(person.post)]) + hint('Diamonds mark open posts; rings are taken. Dashed circles mark building plots.') : '') +
+      `<div class="roster">${fort.people.map(p => `<button data-do="person:${p.id}" aria-label="${p.name}, ${p.role}, ${postName(p.post)}" aria-pressed="${id === p.id}"><span>${p.name.split(' ')[0]}</span><small>${postName(p.post)}</small></button>`).join('')}</div>` + (person ? feedback : '')
   }
   if (focusedAction) {
     const next = panel.querySelector<HTMLElement>(`[data-do="${focusedAction}"]:not(:disabled)`) ?? panel.querySelector('h2')!
@@ -292,6 +292,11 @@ function undo() {
 
 let down: { x: number; y: number; id: number; dragged: boolean } | undefined
 let hoverKey = ''
+function clearHover() {
+  hoverKey = ''
+  view?.hover()
+  view?.canvas.classList.remove('pick')
+}
 function previewMessage(message = '') {
   const state = panel.querySelector('[data-preview]')
   if (state && state.textContent !== message) state.textContent = message
@@ -326,13 +331,14 @@ function handleGround(point: Point, target?: Target) {
     if (target && target.kind !== 'post') { tell('Choose open ground or a marked post.', true); return }
     const post = target?.post ?? { kind: 'yard', point }
     const name = fort.people.find(p => p.id === id)!.name.split(' ')[0]
-    edit(() => placePerson(fort, id, post), `${name} placed ${post.kind === 'yard' ? 'in the courtyard' : `on the ${postName(post.kind).toLowerCase()}`}`)
+    edit(() => placePerson(fort, id, post), `${name} placed ${post.kind === 'yard' ? 'in the courtyard' : `on the ${postName(post).toLowerCase()}`}`)
   } else if (target?.kind === 'plot') switchMode('build', target)
   else if (target?.kind === 'wall' || target?.kind === 'corner') switchMode('plan', target)
   else if (selected) switchMode(mode)
 }
 
 view?.canvas.addEventListener('pointerdown', e => {
+  clearHover()
   if (down) { down = undefined; return }
   if (e.button === 0) down = { x: e.clientX, y: e.clientY, id: e.pointerId, dragged: false }
 })
@@ -345,21 +351,30 @@ view?.canvas.addEventListener('pointerup', e => {
   const { point, target } = view.pointer(e.clientX, e.clientY)
   if (point) handleGround(point, target)
 })
-view?.canvas.addEventListener('pointercancel', () => { down = undefined })
-view?.canvas.addEventListener('pointerleave', () => { hoverKey = ''; view.showDraft(); view.hoverPlot(); previewMessage() })
+function clearPointerPreview() {
+  clearHover()
+  view?.showDraft()
+  previewMessage()
+}
+view?.canvas.addEventListener('pointercancel', () => { down = undefined; clearPointerPreview() })
+view?.canvas.addEventListener('pointerleave', clearPointerPreview)
+world.addEventListener('wheel', clearPointerPreview, { capture: true, passive: true })
 view?.canvas.addEventListener('pointermove', e => {
-  if (down) {
-    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 5) down.dragged = true
+  if (e.buttons || down) {
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 5 && !down.dragged) {
+      down.dragged = true
+      clearPointerPreview()
+    }
     return
   }
   if (!view) return
   const { point, target } = view.pointer(e.clientX, e.clientY)
   if (!point) return
-  view.canvas.classList.toggle('pick', Boolean(target && !tool && selected?.kind !== 'person'))
+  const selectable = target && !tool && (selected?.kind !== 'person' || target.kind === 'person') ? target : undefined
+  view.canvas.classList.toggle('pick', Boolean(selectable))
   const key = `${point.x}:${point.z}:${JSON.stringify(target)}:${tool}`
   if (key === hoverKey) return
   hoverKey = key
-  view.hoverPlot(target?.kind === 'plot' ? target.id : undefined)
   let valid = true
   if (tool === 'draw') {
     const first = fort.corners[0]
@@ -369,6 +384,7 @@ view?.canvas.addEventListener('pointermove', e => {
       extend(fort, close ? 'close' : point)
       previewMessage(close ? 'Ready to close the loop.' : 'Click to add the draft span.')
     } catch (error) { valid = false; previewMessage((error as Error).message) }
+    view.hover(close && valid ? target : undefined)
     view.showDraft({ from: [fort.corners.at(-1)!], to: close ? first : point, valid })
   } else if (tool === 'move' && pendingMove) {
     const { base, id } = pendingMove
@@ -377,14 +393,20 @@ view?.canvas.addEventListener('pointermove', e => {
     view.showDraft({ from: adjacent, to: point, valid })
   } else if (selected?.kind === 'person') {
     const post = target?.kind === 'post' ? target.post : { kind: 'yard', point } as const
-    if (target && target.kind !== 'post') { view.showDraft(); previewMessage('Choose open ground or a marked post.'); return }
+    if (target && target.kind !== 'post') {
+      view.hover(selectable)
+      view.showDraft()
+      previewMessage(selectable ? 'Click to select this resident.' : 'Choose open ground or a marked post.')
+      return
+    }
     try {
       placePerson(fort, selected.id, post)
       const onPlot = post.kind === 'yard' && fort.plots.some(p => !p.kind && distance(p, post.point) < plotRadius)
       previewMessage(onPlot ? 'This placement will block a building plot.' : 'Click to place the resident here.')
     } catch (error) { valid = false; previewMessage((error as Error).message) }
+    view.hover(target, valid ? 0xd9fff2 : 0xf6a187)
     view.showPlacement(resolvePost(fort, post)!, valid)
-  }
+  } else view.hover(selectable)
 })
 
 window.addEventListener('keydown', e => {

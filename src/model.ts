@@ -13,6 +13,14 @@ export type Fort = {
 }
 
 const timber = 'timber' as const
+const wallPostFractions = [.19, .5, .81]
+const gatePostOffsets = [-.66, .66]
+export const wallPostCount = wallPostFractions.length
+export const gatePostCount = wallPostCount + gatePostOffsets.length
+export const gatePostDepth = 1
+export const gateDeckHalfWidth = 1.34
+export const towerDeckHalfWidth = 1.38
+export const towerPostCount = 4
 export const wallHeight = (material: Material) => material === 'timber' ? 1.85 : 2.55
 export const towerHeight = (material: Material) => material === 'timber' ? 3.55 : 4.35
 export const isBuildable = ({ x, z }: Point) => Math.abs(x) <= 18 && Math.abs(z) <= 15
@@ -79,6 +87,13 @@ export function inward(corners: Point[], index: number): Point {
   const length = Math.hypot(x, z)
   return length > 1e-8 ? { x: x / length, z: z / length } : { x: side * (c.z - b.z) / bc, z: side * (b.x - c.x) / bc }
 }
+
+export function towerYaw(corners: Point[], index: number) {
+  const dir = inward(corners, index)
+  return Math.atan2(-dir.x, -dir.z)
+}
+
+export function wallFace(corners: Point[]) { return winding(corners) > 0 ? -1 : 1 }
 
 export const plotRadius = 2.7
 function clearOfWalls(fort: Fort, p: Point, clearance: number) {
@@ -183,8 +198,19 @@ export function removeWall(fort: Fort, id: string): Fort {
   return { ...result, plots: suggestPlots(result) }
 }
 
+export function gateConversionIssue(fort: Fort, wall: Wall) {
+  if (wall.gate) {
+    if (fort.people.some(p => p.post.kind === 'wall' && p.post.id === wall.id && p.post.slot >= wallPostCount)) {
+      return 'Move residents off the gatehouse-only posts before removing its deck.'
+    }
+  } else if (distance(...endpoints(fort, wall)) < 6) return 'A gate needs a span at least 6 paces long.'
+}
+
 export function setGate(fort: Fort, id: string, gate: boolean): Fort {
-  if (gate && fort.people.some(p => p.post.kind === 'wall' && p.post.id === id && p.post.slot === 1)) throw new Error('Move the resident off the middle post first.')
+  const wall = fort.walls.find(w => w.id === id)!
+  if (wall.gate === gate) return fort
+  const issue = gateConversionIssue(fort, wall)
+  if (issue) throw new Error(issue)
   const result = { ...fort, walls: fort.walls.map(w => w.id === id ? { ...w, gate } : w) }
   validatePerimeter(result)
   return result
@@ -213,11 +239,27 @@ export function upgrade(fort: Fort, kind: 'tower' | 'wall' | 'building', id: str
 }
 
 export function positions(fort: Fort) {
+  const face = wallFace(fort.corners)
   return [
-    ...fort.corners.flatMap(c => c.tower ? [{ post: { kind: 'tower', id: c.id, slot: 0 } as const, x: c.x, z: c.z, y: towerHeight(c.tower) }] : []),
+    ...fort.corners.flatMap((c, i) => {
+      if (!c.tower) return []
+      const yaw = towerYaw(fort.corners, i), sin = Math.sin(yaw), cos = Math.cos(yaw)
+      return Array.from({ length: towerPostCount }, (_, slot) => {
+        const x = slot % 2 ? .62 : -.62, z = slot < 2 ? .62 : -.62
+        return { post: { kind: 'tower', id: c.id, slot } as const, x: c.x + x * cos + z * sin, z: c.z - x * sin + z * cos, y: towerHeight(c.tower!) }
+      })
+    }),
     ...fort.walls.flatMap(w => {
       const [a, b] = endpoints(fort, w)
-      return (w.gate ? [0, 2] : [0, 1, 2]).map(slot => ({ post: { kind: 'wall', id: w.id, slot } as const, ...lerp(a, b, [0.19, 0.5, 0.81][slot]), y: wallHeight(w.material) }))
+      const length = distance(a, b), y = wallHeight(w.material)
+      const posts = wallPostFractions.map((t, slot) => ({ post: { kind: 'wall', id: w.id, slot } as const, ...lerp(a, b, t), y }))
+      if (w.gate) for (const [i, along] of gatePostOffsets.entries()) {
+        const mid = lerp(a, b, .5 + along / length)
+        posts.push({ post: { kind: 'wall', id: w.id, slot: wallPostCount + i },
+          x: mid.x - face * gatePostDepth * (a.z - b.z) / length,
+          z: mid.z - face * gatePostDepth * (b.x - a.x) / length, y })
+      }
+      return posts
     }),
   ]
 }
