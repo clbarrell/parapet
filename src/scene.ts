@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { wall, wallJoint, wallStairs, tower, building, resident, gatePennant } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
 import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
@@ -90,23 +89,24 @@ function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3) {
 export function createScene(host: HTMLElement) {
   const scene = new T.Scene()
   scene.background = new T.Color('#a9b8a3')
-  scene.fog = new T.FogExp2('#b9c8ae', 0.005)
+  scene.fog = new T.Fog('#b4c8bb', 84, 152)
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFSoftShadowMap
+  // Filter the sun map when casters move, rather than at every lit pixel every frame.
+  renderer.shadowMap.type = T.VSMShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = T.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.19
+  renderer.toneMappingExposure = 1.08
   renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of Crestfall')
   host.append(renderer.domElement)
 
-  scene.add(new T.HemisphereLight(0xfff1d2, 0x929987, 2.25))
-  const sun = new T.DirectionalLight(0xffdfb5, 2.75)
-  sun.position.set(-21, 35, 22)
+  scene.add(new T.HemisphereLight(0xd8e9ff, 0xbfa58d, 1.58))
+  const sun = new T.DirectionalLight(0xffe1b5, 3.05)
+  sun.position.set(-27, 28, 17)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.blurSamples = 4
   Object.assign(sun.shadow.camera, { left: -37, right: 37, top: 37, bottom: -37, near: 1, far: 95 })
   sun.shadow.bias = -0.00027
   sun.shadow.normalBias = 0.065
@@ -126,8 +126,8 @@ export function createScene(host: HTMLElement) {
   controls.rotateSpeed = 0.4
   controls.zoomSpeed = 0.6
   controls.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
-  const home = new T.Vector3(-15, 44, 62)
-  const homeTarget = new T.Vector3(-1.9, 0.7, 0.6)
+  const homeTarget = new T.Vector3(-1.9, 1, 1.7)
+  const home = new T.Vector3(38, 46, 53).add(homeTarget)
   controls.target.copy(homeTarget)
   camera.position.copy(home)
   controls.update()
@@ -142,9 +142,13 @@ export function createScene(host: HTMLElement) {
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = host
-    const span = Math.max(38, 43 / (w / h))
+    const span = Math.max(31.5, 37 / (w / h))
     Object.assign(camera, { left: -span * w / h / 2, right: span * w / h / 2, top: span / 2, bottom: -span / 2 })
     camera.updateProjectionMatrix()
+    // Supersample small canvases. On large desktops, spend the pixels on motion
+    // rather than exceeding a 1440×900 buffer; never downscale below CSS size.
+    const ratio = Math.min(devicePixelRatio, 1.5, Math.max(1, Math.sqrt((1440 * 900) / (w * h))))
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     renderer.setSize(w, h)
   }
   new ResizeObserver(resize).observe(host)
@@ -155,6 +159,7 @@ export function createScene(host: HTMLElement) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
   const arrivals = new Map<T.Group, number>()
   const earth = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1 })
+  earth.shadowSide = T.BackSide // The flat dirt decal receives sun shadows but mustn't cast a solid silhouette.
   const flagstone = new T.MeshStandardMaterial({ roughness: 0.94 })
   const courtyard = new T.Group()
   scene.add(courtyard)
@@ -170,10 +175,10 @@ export function createScene(host: HTMLElement) {
     const center = { x: -0.6, z: 1.6 }
     const tracks = [...gates, ...built].map(point => [center, point] as const)
     const borders = fort.corners.map((c, i) => [c, fort.corners[(i + 1) % fort.corners.length]] as const)
-    const geometry = new T.PlaneGeometry(36, 30, 144, 120).rotateX(-Math.PI / 2)
+    const geometry = new T.PlaneGeometry(36, 30, 100, 84).rotateX(-Math.PI / 2)
     const vertices = geometry.attributes.position
     const tones = new Float32Array(vertices.count * 4)
-    const dark = new T.Color(0xa98259), light = new T.Color(0xc6a97f), color = new T.Color()
+    const dark = new T.Color(0xa77d5b), light = new T.Color(0xd7b990), color = new T.Color()
     const segment = (p: Point, a: Point, b: Point) => {
       const dx = b.x - a.x, dz = b.z - a.z
       const t = T.MathUtils.clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1)
@@ -190,10 +195,17 @@ export function createScene(host: HTMLElement) {
       const fade = T.MathUtils.smoothstep(nearEdge, 0.35, 2.5 + fleck)
       const wear = Math.max(1 - T.MathUtils.smoothstep(track, 0.5, 1.9 + fleck), 1 - T.MathUtils.smoothstep(nearHouse, 1.55, 3.2 + fleck))
       const gate = Math.max(0, ...gates.map(g => 1 - T.MathUtils.smoothstep(distance(g, p), 0.4, 1.1)))
-      const opacity = Math.max(gate * 0.76, insideYard ? fade * Math.max(wear * 0.91, fort.enclosed ? 0.34 + fleck * 0.32 : 0) : 0)
+      const opacity = Math.max(gate * 0.88, insideYard ? fade * Math.max(wear * .97, (fort.enclosed ? .69 : .34) + fleck * .24) : 0)
       color.copy(dark).lerp(light, 0.2 + fleck * 0.8)
       tones.set([color.r, color.g, color.b, opacity], i * 4)
     }
+    // The dirt wash fades out at the palisade; skip its invisible triangles on the bluff.
+    const indices = geometry.index!.array, visible: number[] = []
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i], b = indices[i + 1], c = indices[i + 2]
+      if (tones[a * 4 + 3] || tones[b * 4 + 3] || tones[c * 4 + 3]) visible.push(a, b, c)
+    }
+    geometry.setIndex(visible)
     geometry.setAttribute('color', new T.BufferAttribute(tones, 4))
     const ground = new T.Mesh(geometry, earth)
     ground.position.y = 0.027
@@ -228,7 +240,7 @@ export function createScene(host: HTMLElement) {
       }
     }
     if (slabs.length) {
-      const paving = new T.InstancedMesh(new RoundedBoxGeometry(1, 0.047, 0.31, 1, 0.022), flagstone, slabs.length)
+      const paving = new T.InstancedMesh(new T.BoxGeometry(1, 0.047, 0.31), flagstone, slabs.length)
       const pose = new T.Object3D()
       const shade = new T.Color(0xa18a73), chalk = new T.Color(0xddc8a5)
       slabs.forEach((slab, i) => {
@@ -293,8 +305,9 @@ export function createScene(host: HTMLElement) {
     for (const [i, c] of fort.corners.entries()) {
       const spans = fort.walls.filter(w => w.from === c.id || w.to === c.id)
       const stone = spans.some(w => w.material === 'stone'), end = spans.length === 1
-      const group = piece(c.id, c.tower ? `tower:${c.tower}` : `joint:${stone}:${end}`, { kind: 'corner', id: c.id },
-        () => c.tower ? tower(c.tower === 'stone') : wallJoint(stone, end))
+      const gateFlank = spans.some(w => w.gate)
+      const group = piece(c.id, c.tower ? `tower:${c.tower}:${gateFlank}` : `joint:${stone}:${end}`, { kind: 'corner', id: c.id },
+        () => c.tower ? tower(c.tower === 'stone', gateFlank) : wallJoint(stone, end))
       group.position.set(c.x, 0, c.z)
       if (c.tower) group.rotation.y = towerYaw(fort.corners, i)
     }
@@ -499,7 +512,7 @@ export function createScene(host: HTMLElement) {
     }
     if (trial) {
       const hall = fort.plots.find(p => p.kind === 'hall')
-      if (hall && trial.civilians !== undefined) shelterLabel = badge(hall.x, 3.7, hall.z, `${trial.civilians} sheltered`, 'trial-world-tag')
+      if (hall && trial.civilians !== undefined) shelterLabel = badge(hall.x, 8.45, hall.z, `${trial.civilians} sheltered`, 'trial-world-tag')
       for (const { id, label, covered } of trial.warnings) {
         const wall = fort.walls.find(w => w.id === id)!
         const [a, b] = endpoints(fort, wall), mid = lerp(a, b, 0.5)
@@ -663,17 +676,27 @@ export function createScene(host: HTMLElement) {
         if (follow) p.add(follow)
         p.project(camera)
         element.hidden = Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.94
-        const x = (p.x + 1) * width / 2
+        const anchor = (p.x + 1) * width / 2
+        let x = anchor
         let y = (1 - p.y) * height / 2
         if (size && !element.hidden) {
-          const left = x - size.width / 2, right = x + size.width / 2
-          // Keep every resident selectable when several share the same deck.
-          let overlap = placed.find(b => left < b.right + 4 && right > b.left - 4 && y > b.top - 4 && y - size.height < b.bottom + 4)
-          while (overlap) {
-            y = overlap.top - 4
-            overlap = placed.find(b => left < b.right + 4 && right > b.left - 4 && y > b.top - 4 && y - size.height < b.bottom + 4)
+          const half = size.width / 2, top = y
+          // On narrow decks try either shoulder before stacking a name several
+          // rows away from its resident. Leave every candidate post clickable.
+          let best = Infinity
+          for (const side of follow ? [0, -1, 1] : [0]) {
+            const cx = T.MathUtils.clamp(anchor + side * (half + 8), half + 4, width - half - 4)
+            let cy = top
+            for (;;) {
+              const hit = placed.find(b => cx - half < b.right + 4 && cx + half > b.left - 4 && cy > b.top - 4 && cy - size.height < b.bottom + 4)
+              if (!hit) break
+              cy = hit.top - 4
+            }
+            const cost = (cx - anchor) ** 2 + (cy - top) ** 2
+            if (cost < best) { x = cx; y = cy; best = cost }
           }
-          placed.push({ left, right, top: y - size.height, bottom: y })
+          if (element.classList.contains('draft-tag')) element.style.setProperty('--tip-offset', `${anchor - x}px`)
+          placed.push({ left: x - half, right: x + half, top: y - size.height, bottom: y })
         }
         element.style.left = `${x}px`
         element.style.top = `${y}px`
