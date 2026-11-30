@@ -110,6 +110,46 @@ test('overlapping warnings show the next tick and closing outcomes depend on len
   }
 })
 
+test('polling cadence does not change whether a rerouted defender makes the closing wall check', () => {
+  const prepared = prepareGate(close())
+  const closing = prepared.walls.at(-1)!.id
+  const maudPost = wallPost(closing, 0), rowanPost = wallPost(closing, 1)
+  const started = 92_000
+
+  function play(rerouteAt: number, frequent: boolean) {
+    const defence = startDefence(prepared, 4, started)
+    const orders = [[20_000, 'maud', maudPost], [25_000, 'rowan', towerPost(0)], [rerouteAt, 'rowan', rowanPost]] as const
+    // Offset the polls so they never land on a scheduled pressure check.
+    let poll = 37
+    function pollBefore(time: number) {
+      if (frequent) for (; poll < time; poll += 100) defence.advance(started + poll)
+    }
+    for (const [time, id, post] of orders) {
+      pollBefore(time)
+      defence.order(id, post, started + time)
+    }
+    pollBefore(40_000)
+    defence.advance(started + 40_007)
+    return {
+      ticks: defence.ticks, finished: defence.finished, elapsed: defence.elapsed, civilians: defence.civilians,
+      posts: Object.fromEntries(defence.fort.people.map(p => [p.id, p.post])), pending: defence.moves.size,
+    }
+  }
+
+  for (const [rerouteAt, covered, survivors] of [[26_000, 2, 4], [26_001, 1, 3]]) {
+    const end = play(rerouteAt, false)
+    deepEqual(play(rerouteAt, true), end)
+    deepEqual(end.ticks.find(tick => tick.time === 28_000), {
+      wall: 'closing', time: 28_000, need: 2, covered, lost: covered < 2,
+    })
+    equal(end.finished, true)
+    equal(end.elapsed, 40_000)
+    equal(end.civilians, survivors)
+    deepEqual(end.posts, { maud: maudPost, rowan: rowanPost, edith: wallPost('w1', 2) })
+    equal(end.pending, 0)
+  }
+})
+
 test('catch-up stops exactly at the fatal tick and does not resolve later arrivals or ticks', () => {
   const defence = startDefence(close(), 2, 200)
   defence.order('maud', wallPost('w1', 0), 8_700)
