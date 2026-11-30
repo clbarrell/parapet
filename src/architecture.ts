@@ -185,6 +185,12 @@ function gateTorch(m: Model, x: number) {
   m.oval(0xffd16b, x, 1.574, 1.163, .064, .116, .058);
 }
 
+// Local x coordinates (wall centred at the origin), also used by walking routes.
+export function wallStairs(length: number, stone: boolean, gate: boolean) {
+  const end = length / 2;
+  return length >= 5.4 ? { start: Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25)), end: end - .015, z: -.98 } : undefined;
+}
+
 export function wall(length: number, stone: boolean, gate: boolean): THREE.Group {
   const m = new Model();
   const end = length / 2, deck = wallHeight(stone ? 'stone' : 'timber');
@@ -331,7 +337,7 @@ export function wall(length: number, stone: boolean, gate: boolean): THREE.Group
   } else {
     boards(m, -end, end, deck, -.15, .99);
   }
-  const stair = length >= 5.4;
+  const stair = wallStairs(length, stone, gate);
   const railEnd = stair ? end - .62 : end;
   for (const [from, to] of gate ? [[-end, -gateDeckHalfWidth], [gateDeckHalfWidth, railEnd]] : [[-end, railEnd]]) {
     if (to <= from + .1) continue;
@@ -341,8 +347,7 @@ export function wall(length: number, stone: boolean, gate: boolean): THREE.Group
     for (let i = 0; i <= n; i++) m.box(color, THREE.MathUtils.lerp(from + .055, to - .05, i / n), deck + .18, -.576, .11, .36, .12);
   }
   if (stair) {
-    const start = Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25));
-    stairs(m, start, end - .015, -.98, deck, stone);
+    stairs(m, stair.start, stair.end, stair.z, deck, stone);
     m.box(stone ? sand[1] : oak, end - .22, deck - .065, -.658, .42, .13, .34);
   }
   m.group.name = `${stone ? 'Sandstone' : 'Timber'} ${gate ? 'gatehouse' : 'rampart'}`;
@@ -736,20 +741,30 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
   return m.finish();
 }
 
-export function resident(role: Role, variant: number): THREE.Group {
+export function resident(role: Role, variant: number, articulated = false): THREE.Group {
   const m = new Model();
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
   const hair = pick([0x3e302a, 0x784a34, 0x5a3c31, 0x8c6749], variant + 3);
   const coat = role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
     : role === 'Swordsman' ? pick(slate, variant + 5) : pick([0xa6704d, 0x84745e, 0x637a8a], variant + 11);
   const tilt = (sample(variant + 1) - .5) * .11;
+  const legs: THREE.Group[] = [];
   for (const s of [-1, 1]) {
+    const limb = articulated ? new Model() : m;
     const x = s * .119, z = .055 + s * tilt;
-    m.oval(bark, x * 1.28, .084, z + .036, .178, .168, .277);
-    m.beam(bark, [x * 1.23, .1, z], [x, .328, z - .014], .135, .143, round);
-    m.beam(s === -1 ? 0x554b41 : 0x605248, [x, .288, z - .013], [x * .78, .64, -.037], .145, .154, round);
-    m.box(edge, x * 1.1, .298, z + .019, .148, .059, .14);
+    limb.oval(bark, x * 1.28, .084, z + .036, .178, .168, .277);
+    limb.beam(bark, [x * 1.23, .1, z], [x, .328, z - .014], .135, .143, round);
+    limb.beam(s === -1 ? 0x554b41 : 0x605248, [x, .288, z - .013], [x * .78, .64, -.037], .145, .154, round);
+    limb.box(edge, x * 1.1, .298, z + .019, .148, .059, .14);
+    if (articulated) {
+      const leg = limb.finish();
+      for (const mesh of leg.children) mesh.position.y -= .64;
+      leg.position.y = .64;
+      m.group.add(leg);
+      legs.push(leg);
+    }
   }
+  if (articulated) m.group.userData.legs = legs;
   m.part(tapered, coat, 0, .683, -.023, .507, .35, .35);
   m.oval(coat, 0, .89, -.035, .548, .487, .348);
   m.part(round, bark, 0, .727, -.023, .502, .078, .366);

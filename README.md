@@ -2,6 +2,12 @@
 
 Crestfall starts as a half-built timber fort on the river bluff at Alder Bend. Finish or reshape the perimeter, build up the settlement, and give its three residents places of their own. This is Milestone A: no rounds, enemies, economy, or autonomous assignments.
 
+## Play First defence
+
+Choose **Play trial** to start a separate two-round game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold and needs two defenders when threatened; a short closing span needs only one.
+
+The upper-left roster shows each soldier’s type and assignment. Select a soldier and a post or courtyard spot, then start the round when ready. There are no enemy units: timed warnings mark the walls under pressure. All three types provide the same coverage when they arrive. Surviving civilians earn gold you can spend expanding the palisade before round two.
+
 ## Play locally
 
 Requires Node.js 22.18 or newer and a browser with WebGL 2. Run `npm ci`, then `npm run dev` and open the URL Vite prints. Use `npm test` for the layout and placement rules and `npm run build` for the type-check and production build.

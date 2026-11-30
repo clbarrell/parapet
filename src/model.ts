@@ -162,12 +162,12 @@ export function moveCorner(fort: Fort, id: string, point: Point): Fort {
   return { ...result, plots: suggestPlots(result) }
 }
 
-export function splitWall(fort: Fort, id: string): Fort {
+export function splitWall(fort: Fort, id: string, point?: Point): Fort {
   const wall = fort.walls.find(w => w.id === id)!
   if (wall.gate || fort.people.some(p => p.post.kind === 'wall' && p.post.id === id)) throw new Error('Use a span without a gate or a resident.')
   const [a, b] = endpoints(fort, wall)
   const n = fort.nextId
-  const corner = { id: `c${n}`, ...lerp(a, b, 0.5) }
+  const corner = { id: `c${n}`, ...(point ?? lerp(a, b, 0.5)) }
   const corners = [...fort.corners]
   corners.splice(corners.indexOf(a) + 1, 0, corner)
   const walls = fort.walls.flatMap(w => w !== wall ? [w] : [{ ...w, to: corner.id }, { ...w, id: `w${n}`, from: corner.id }])

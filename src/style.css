@@ -115,3 +115,75 @@ h2 { font-size: 29px; line-height: 1.02 }
   .brand .eyebrow { letter-spacing: .08em }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important } }
+
+.trial-link { display: inline-block; margin-top: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--paper); font-size: 12px; font-weight: 650; text-decoration: none; pointer-events: auto }
+.trial-link:hover { border-color: var(--brass) }
+.trial-link:focus-visible, .trial-post-picker select:focus-visible { outline: 2px solid #a6e7d4; outline-offset: 3px }
+.command-rail { position: absolute; top: 20px; left: 22px; width: 302px; color: var(--paper); background: var(--panel); border: 1px solid var(--line); border-top: 2px solid #cbac70; border-radius: 5px; box-shadow: 0 4px 12px #14241735 }
+.trial-heading, .muster-heading { display: flex; align-items: center; justify-content: space-between }
+.trial-heading { padding: 10px 12px 8px }
+.trial-heading div { display: flex; align-items: baseline; gap: 9px }
+.trial-heading h1 { font-size: 24px }
+.trial-heading p { color: var(--muted); font: italic 12px var(--serif) }
+.trial-heading a { color: var(--muted); font-size: 10px; text-underline-offset: 3px }
+.stores { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); background: #111d172e }
+.stores div { display: grid; grid-template-columns: 24px auto; grid-template-rows: auto auto; align-items: center; column-gap: 5px; padding: 6px 9px }
+.stores div + div { border-left: 1px solid var(--line) }
+.stores svg { grid-row: 1 / 3; width: 23px; height: 23px; color: var(--brass) }
+.stores dt { grid-column: 2; grid-row: 2; font-size: 10px; color: var(--muted) }
+.stores dd { margin: 0; grid-column: 2; grid-row: 1; font: 600 20px/1 var(--serif); font-variant-numeric: tabular-nums }
+.muster { padding: 8px 9px 10px }
+.muster-heading { margin-bottom: 6px }
+.muster-heading h2 { font: 600 16px var(--serif); letter-spacing: 0 }
+.muster-heading strong { font-size: 11px; color: #b9d4c2 }
+.muster-heading strong.pending { color: #ffe0a2 }
+.muster-heading strong.pending::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; transform: rotate(45deg); background: var(--brass) }
+.muster-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px }
+.muster-row button { display: grid; align-content: start; justify-items: center; padding: 4px 0 2px; border: 0; background: none; line-height: 1.2 }
+.muster-row button:disabled { opacity: 1; cursor: default }
+.portrait { display: block; width: 52px; height: 52px; margin-bottom: 5px; border: 2px solid #b09c73; border-radius: 50%; background: #596d5d url('/src/art/defenders.webp') left center / 300% 100% no-repeat; box-shadow: 0 2px 3px #121a1599 }
+.portrait.rowan { background-position: center; background-color: #596c79 }
+.portrait.edith { background-position: right; background-color: #916951 }
+.muster-row button:hover:not(:disabled) .portrait { border-color: #ffdf9e }
+.muster-row button[aria-pressed=true] .portrait { outline: 2px solid #a6e7d4; outline-offset: 2px }
+.muster-row span { font: 600 15px/1.1 var(--serif) }
+.muster-row small { color: var(--muted); font-size: 11px }
+.muster-row em { padding-top: 2px; font: 600 10px/1.2 system-ui,sans-serif; color: #b9dfca }
+.muster-row [data-reserve=true] em { color: var(--brass) }
+.trial-command { position: absolute; bottom: 20px; right: 22px; max-width: min(330px,calc(100% - 24px)); max-height: 38dvh; overflow: auto; padding: 10px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; font-size: 12px }
+.trial-command .actions { margin-top: 8px }
+.trial-command .card-hint { margin: 0 }
+.trial-command h2 { font-size: 22px }
+.trial-command .description { margin-top: 5px }
+.trial-command.trial-result { padding: 18px }
+.trial-quote { margin-top: 4px; color: var(--brass); line-height: 1.4 }
+.trial .trial-begin, .trial .trial-finish { white-space: pre-line; line-height: 1.45; padding: 7px 10px; color: var(--paper); border-color: var(--brass); --tag-accent: var(--brass) }
+.trial .trial-begin { color: #352a17; background: #f1d398 }
+.trial-post-picker { color: var(--muted); font-size: 11px; font-weight: 700 }
+.trial-post-picker { display: grid; gap: 4px; margin-top: 10px }
+.trial-post-picker select { min-height: 34px; width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; color: var(--paper); background: var(--panel); font: 600 12px system-ui, sans-serif }
+.trial-hud { position: absolute; top: 80px; right: 28px; width: 260px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12px; font-variant-numeric: tabular-nums }
+.trial-clock, .trial-warning { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 9px; padding: 7px 10px }
+.trial-clock { color: var(--paper); grid-template-columns: 1fr auto }
+.trial-clock time, .trial-clock span { color: var(--muted) }
+.trial-warning { border-top: 1px solid var(--line); color: #ffd0af }
+.trial-warning.covered { color: #abedda }
+.trial-warning time { font-weight: 650 }
+.trial-tick { padding: 7px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px }
+.trial-world-tag { position: absolute; translate: -50% -100%; border: 1px solid var(--line); border-radius: 4px; color: var(--paper); background: var(--panel); padding: 3px 6px; font-size: 10px; font-weight: 700; white-space: nowrap }
+.trial-world-tag.pressure { border-color: #ecaa83; color: #ffd0af }
+.trial-world-tag.covered { border-color: #8ee5d6; color: #abedda }
+.trial-losses { padding-left: 18px; margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6 }
+@media (max-width: 760px) {
+  .command-rail { top: 9px; left: 9px; width: min(285px, calc(100vw - 18px)) }
+  .trial-heading { padding-block: 6px }
+  .trial-heading h1 { font-size: 21px }
+  .portrait { width: 42px; height: 42px }
+  .trial-command { bottom: 9px; right: 9px }
+  .trial .view-tools { top: auto; bottom: 9px; left: 9px; right: auto }
+  .trial-command:not([hidden]) { bottom: 54px }
+  .trial-hud { top: auto; right: 9px; bottom: 9px; max-width: calc(100vw - 180px); font-size: 10px }
+  .trial-warning { gap: 4px; padding: 5px }
+  .trial-hud:not([hidden]) ~ .trial-command { bottom: 132px }
+  .trial .notice { top: auto; bottom: 38%; z-index: 1 }
+}
