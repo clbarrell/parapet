@@ -27,6 +27,11 @@ export const isBuildable = ({ x, z }: Point) => Math.abs(x) <= 18 && Math.abs(z)
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })
 export const endpoints = (fort: Fort, wall: Wall) => [fort.corners.find(c => c.id === wall.from)!, fort.corners.find(c => c.id === wall.to)!] as const
+export const gateRoad = [
+  [0, 8.5], [0, 12.5], [1.3, 15.6], [4.9, 17.8], [10, 19.7], [15.8, 23.5],
+  [23, 29], [30, 34], [38, 42], [43, 54], [51, 68],
+].map(([x, z]) => ({ x, z }))
+export const meadowApproach = [{ x: -18, z: -54 }, { x: -18, z: -43 }, { x: -19.5, z: -26 }, { x: -19, z: -18 }]
 
 export function starterFort(): Fort {
   return {
@@ -96,7 +101,7 @@ export function towerYaw(corners: Point[], index: number) {
 export function wallFace(corners: Point[]) { return winding(corners) > 0 ? -1 : 1 }
 
 export const plotRadius = 2.7
-function clearOfWalls(fort: Fort, p: Point, clearance: number) {
+export function clearOfWalls(fort: Fort, p: Point, clearance: number) {
   return fort.walls.every(w => segmentDistance(p, ...endpoints(fort, w)) >= clearance)
 }
 

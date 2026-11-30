@@ -191,7 +191,7 @@ export function wallStairs(length: number, stone: boolean, gate: boolean) {
   return length >= 5.4 ? { start: Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25)), end: end - .015, z: -.98 } : undefined;
 }
 
-export function wall(length: number, stone: boolean, gate: boolean): THREE.Group {
+export function wall(length: number, stone: boolean, gate: boolean, closed = false): THREE.Group {
   const m = new Model();
   const end = length / 2, deck = wallHeight(stone ? 'stone' : 'timber');
   const opening = gate ? (stone ? 1.03 : .99) : 0;
@@ -290,7 +290,17 @@ export function wall(length: number, stone: boolean, gate: boolean): THREE.Group
       for (const s of [-1, 1]) m.beam(edge, [s * .84, 2.218, .703], [0, 2.68, .703], .086);
       m.box(brass, 0, 2.366, .708, .127, .127, .036, 0, 0, Math.PI / 4);
     }
-    for (const s of [-1, 1]) gateLeaf(m, s * (opening - .11), s, stone ? 1.85 : 1.43);
+    if (closed) {
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 5; i++) {
+          const x = (i + .5) * .18;
+          const h = stone ? 1.38 + Math.sqrt(.86 ** 2 - x ** 2) : 1.65;
+          m.box(wood[i], s * x, h / 2, .47, .174, h, .13);
+        }
+        for (const y of [.34, 1.23]) m.box(iron, s * .48, y, .55, .81, .09, .055);
+        m.oval(iron, s * .12, .84, .57, .10, .12, .095);
+      }
+    } else for (const s of [-1, 1]) gateLeaf(m, s * (opening - .11), s, stone ? 1.85 : 1.43);
     // A covered passage below; a wider, continuous guard deck above it.
     const half = gateDeckHalfWidth, rear = -gatePostDepth - .57;
     for (const s of [-1, 1]) {
@@ -750,11 +760,12 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
   return m.finish();
 }
 
-export function resident(role: Role | 'Civilian', variant: number, articulated = false): THREE.Group {
+export function resident(role: Role | 'Civilian' | 'Raider', variant: number, articulated = false): THREE.Group {
   const m = new Model();
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
   const hair = pick([0x3e302a, 0x784a34, 0x5a3c31, 0x8c6749], variant + 3);
-  const coat = role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
+  const raider = role === 'Raider';
+  const coat = raider ? 0x943d4c : role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
     : role === 'Swordsman' ? pick(slate, variant + 5) : pick([0xa6704d, 0x84745e, 0x637a8a], variant + 11);
   const tilt = (sample(variant + 1) - .5) * .11;
   const legs: THREE.Group[] = [];
@@ -793,6 +804,10 @@ export function resident(role: Role | 'Civilian', variant: number, articulated =
   if (role === 'Civilian') {
     m.oval(variant % 2 ? hair : linen, 0, 1.393, -.026, .383, .207, .34);
     m.box(linen, 0, .783, .151, .26, .24, .04);
+  } else if (raider) {
+    m.oval(coat, 0, 1.39, -.078, .48, .41, .41);
+    m.oval(dark, 0, 1.024, -.085, .63, .24, .395);
+    m.box(linen, 0, .91, -.208, .065, .34, .025, 0, 0, -.42);
   } else if (role === 'Archer') {
     m.oval(coat, 0, 1.375, -.053, .407, .328, .33);
     m.oval(wood[2], 0, 1.402, .055, .411, .072, .326);
@@ -808,17 +823,30 @@ export function resident(role: Role | 'Civilian', variant: number, articulated =
     } else m.box(brass, 0, 1.368, .183, .071, .055, .025);
   }
   const left: Point = role === 'Archer' ? [-.448, .943, .118] : [-.325, .77, .203];
-  const right: Point = role === 'Archer' ? [.285, .757, .14] : role === 'Swordsman' ? [.361, .813, .123] : [.4, .86, .066];
+  const right: Point = raider ? [.37, 1.035, .17] : role === 'Archer' ? [.285, .757, .14] : role === 'Swordsman' ? [.361, .813, .123] : [.4, .86, .066];
+  const axeArm = raider && articulated ? new Model() : m;
   for (const [side, hand] of [[-1, left], [1, right]] as const) {
     const shoulder: Point = [side * .226, 1.003, -.017];
     const elbow: Point = [hand[0] * .87, (hand[1] + .91) / 2 - .045, -.005];
-    m.oval(role === 'Swordsman' ? iron : coat, ...shoulder, .21, .215, .218);
-    m.beam(coat, shoulder, elbow, .153, .153, round);
-    m.beam(role === 'Swordsman' ? iron : oak, elbow, hand, .123, .119, round);
-    m.oval(skin, ...hand, .136, .129, .123);
+    const arm = side === 1 ? axeArm : m;
+    arm.oval(role === 'Swordsman' ? iron : coat, ...shoulder, .21, .215, .218);
+    arm.beam(coat, shoulder, elbow, .153, .153, round);
+    arm.beam(role === 'Swordsman' ? iron : oak, elbow, hand, .123, .119, round);
+    arm.oval(skin, ...hand, .136, .129, .123);
   }
   if (role === 'Civilian') return m.finish();
-  if (role === 'Archer') {
+  if (raider) {
+    axeArm.beam(bark, [.34, .7, .08], [.48, 1.7, .32], .084, .084, round);
+    axeArm.box(edge, .48, 1.68, .32, .24, .23, .46, .23, 0, -.13);
+    axeArm.box(iron, .48, 1.68, .48, .25, .25, .12, .23, 0, -.13);
+    if (axeArm !== m) {
+      const arm = axeArm.finish();
+      arm.position.set(.226, 1.003, -.017);
+      for (const mesh of arm.children) mesh.position.sub(arm.position);
+      m.group.add(arm);
+      m.group.userData.axeArm = arm;
+    }
+  } else if (role === 'Archer') {
     const [x, y, z] = left;
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(x + .132, y - .49, z), new THREE.Vector3(x - .018, y - .31, z),
