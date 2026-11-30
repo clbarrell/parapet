@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gateRoad } from './model.ts';
 
 type Point = readonly [number, number];
 type Transform = readonly [number, number, number, number, number, number, number, number, number, THREE.Color];
@@ -48,10 +49,7 @@ function bank(points: Point[], z: number) {
 const nearEdge = (z: number) => bank(bluff, z) + (noise(16, z * .3) - .5) * .55;
 const farEdge = (z: number) => bank(opposite, z) + (noise(3, z * .2) - .5) * 1.25;
 
-const path = new THREE.CatmullRomCurve3([
-  [0, 8.5], [0, 12.5], [1.3, 15.6], [4.9, 17.8], [10, 19.7], [15.8, 23.5],
-  [23, 29], [30, 34], [38, 42], [43, 54], [51, 68],
-].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+const path = new THREE.CatmullRomCurve3(gateRoad.map(({ x, z }) => new THREE.Vector3(x, 0, z)));
 const approach = path.getPoints(160).filter(p => p.z > 14 && p.z < 28);
 
 function approachEarthwork(x: number, z: number) {
@@ -346,7 +344,7 @@ export function createLandscape(): THREE.Group {
   tree(-19.4, 1.5, 3.0);
   tree(-19, -5, 2.7);
   tree(-19.2, -10.8, 3.0);
-  tree(-17.6, -16.1, 3.6);
+  tree(-16, -16.8, 3.6);
   tree(-14.1, -18.5, 4.8);
   tree(-8.9, -20.6, 5.15);
   tree(-5.5, -17.9, 3.8);
@@ -356,7 +354,7 @@ export function createLandscape(): THREE.Group {
   tree(18.9, -9.6, 3.6);
   tree(21.3, -5.5, 3.2);
   const groves: [number, number, number, number, boolean][] = [
-    [-16, -29, 7, 13, false], [2, -38, 8, 15, false], [25, -26, 8, 11, false],
+    [-9, -29, 7, 13, false], [2, -38, 8, 15, false], [25, -26, 8, 11, false],
     [39, -5, 10, 12, false], [46, 17, 7, 9, false], [-48, -9, 7, 10, true],
     [-35, 24, 5, 9, true], [-23, 39, 7, 11, true], [-41, 44, 6, 9, true],
   ];

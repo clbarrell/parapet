@@ -1,5 +1,5 @@
 import './style.css'
-import { enclosure, expansion, spanNeed, startDefence } from './defence.ts'
+import { defenderRange, enclosure, expansion, startDefence, wallIntegrity, waveSize } from './defence.ts'
 import { distance, endpoints, extend, placePerson, positions, starterFort, type Fort, type Point, type Post } from './model.ts'
 import { createScene, type Target } from './scene.ts'
 
@@ -50,14 +50,14 @@ const button = (label: string, action: string, primary = false, disabled = false
 const buttons = (...items: string[]) => `<div class="actions">${items.join('')}</div>`
 const hint = (text: string) => `<p class="card-hint">${text}</p>`
 const title = (name: string, text = '') => `<h2>${name}</h2>${text ? `<p class="description">${text}</p>` : ''}`
-const seconds = (ms: number) => `${Math.ceil(ms / 1000)}s`
-const coverage = (need: number) => need === 2 ? 'Long span · 2 defenders' : 'Short span · 1 defender'
-const wallName = (wall: 'gate' | 'closing') => wall === 'gate' ? 'Gatehouse' : 'New wall'
+const wallName = (id: string) => fort.walls.find(w => w.id === id)?.gate ? 'Gatehouse'
+  : fort.walls.filter((w, i) => i >= 4 && !w.gate).length === 1 ? 'New wall' : `Wall ${id.slice(1)}`
+const roleHint = { Archer: 'Fires at approaching Raiders.', Swordsman: 'Hits hard when a Raider reaches his post.', Pikeman: 'Can reach Raiders just outside the wall.' }
 const pointFort = () => draft?.at(-1) ?? fort
 function postName(post: Post, detail = false) {
   if (post.kind === 'yard') return 'Courtyard'
   const wall = fort.walls.find(w => w.id === post.id)
-  const name = post.kind === 'tower' ? 'Watchtower' : wall?.gate ? 'Gatehouse' : wall === fort.walls.at(-1) && fort.enclosed ? 'New wall' : 'Wall walk'
+  const name = post.kind === 'tower' ? 'Watchtower' : wall && (wall.gate || fort.walls.indexOf(wall) >= 4) ? wallName(wall.id) : 'Wall walk'
   return detail ? `${name}${name === 'Wall walk' || name === 'Watchtower' ? ` ${post.id.slice(1)}` : ''} · Post ${post.slot + 1}` : name
 }
 
@@ -80,7 +80,7 @@ function reset() {
 
 function quoteText(quote: ReturnType<typeof enclosure>) {
   const remaining = gold - quote.cost
-  return `${quote.cost} gold · ${remaining < 0 ? `${-remaining} more needed` : `${remaining} left`} · ${coverage(quote.need)}`
+  return `${quote.cost} gold · ${remaining < 0 ? `${-remaining} more needed` : `${remaining} left`}`
 }
 
 function beginDrawing() {
@@ -99,9 +99,11 @@ function selectPerson(id: string) {
 
 function postChoices(shown: Fort) {
   const moves = [...(live?.moves.values() ?? [])]
+  const raider = live?.raider, person = roster.find(p => p.id === selected)!
+  const contact = raider && (raider.phase === 'approaching' || raider.phase === 'assaulting') ? raider.approach.route.at(-1) : undefined
   const free = positions(shown).filter(({ post }) => !shown.people.some(p => samePost(p.post, post)) &&
     !moves.some(move => samePost(move.post, post)))
-  return `<label class="trial-post-picker">Choose a marked post${live ? ' · 2s walk' : ''}<select data-action="post-picker"><option value="">Select a post…</option>${free.map(({ post }) => `<option value="${post.kind}:${post.id}:${post.slot}">${postName(post, true)}</option>`).join('')}</select></label>`
+  return `<label class="trial-post-picker">${contact ? 'Gold posts can reach the attack spot' : 'Choose a marked post'}${live ? ' · 2s walk' : ''}<select data-action="post-picker"><option value="">Select a post…</option>${free.map(at => `<option value="${at.post.kind}:${at.post.id}:${at.post.slot}">${postName(at.post, true)}${contact && distance(at, contact) <= defenderRange(person.role) ? ' · In reach' : ''}</option>`).join('')}</select></label>`
 }
 
 function samePost(a: Post, b: Post) {
@@ -118,8 +120,9 @@ function emblem(key: keyof typeof emblems) {
 }
 
 function postAlert(post?: Post) {
-  const warning = post?.kind === 'wall' && live?.warnings.find(w => w.id === post.id && w.covered < w.need)
-  return warning ? `${wallName(warning.wall)} needs ${warning.need - warning.covered} more` : ''
+  const raider = live?.raider
+  return (raider?.phase === 'approaching' || raider?.phase === 'assaulting') && post?.kind === 'wall' && raider.approach.wallID === post.id
+    ? `${wallName(post.id)} is under threat` : ''
 }
 
 function paintMuster(shown: Fort) {
@@ -156,11 +159,16 @@ function render(animate = false, clockUpdate = false) {
   const target: Target | undefined = selected ? { kind: 'person', id: selected } : undefined
   view?.hover()
   view?.showDraft()
-  view?.sync(shown, animate, { moves: live?.moves ?? new Map(), elapsed: live?.elapsed ?? 0, civilians: live?.civilians ?? civilians, phase: live?.finished ? 'result' : live ? 'live' : 'prep' })
+  view?.sync(shown, animate, { moves: live?.moves ?? new Map(), elapsed: live?.elapsed ?? 0, civilians, phase: live?.finished ? 'result' : live ? 'live' : 'prep', breached: live?.breached })
+  view?.syncCombat(shown, live)
+  const raider = live?.raider, wall = raider?.approach.wallID
+  const threat = wall && (raider.phase === 'approaching' || raider.phase === 'assaulting')
+    ? { id: wall, label: live?.breached ? `${wallName(wall)} breached` : wallName(wall), at: raider.approach.wallPoint, contact: raider.approach.route.at(-1)! }
+    : undefined
   view?.decorate(shown, shown.enclosed ? 'people' : 'plan', target, labels, selectPerson, Boolean(draft), closeFort, {
     beginDrawing, quote: draft ? quoteText(enclosure(shown)) : undefined,
     civilians: live?.civilians,
-    warnings: (live?.warnings ?? []).map(w => ({ id: w.id, label: `${wallName(w.wall)} · ${w.covered}/${w.need}`, covered: w.covered >= w.need })),
+    threat,
     destinations: Array.from(live?.moves.values() ?? [], move => ({ post: move.post, name: move.person.name.split(' ')[0] })),
   })
   if (draft) view?.showDraft({ from: [shown.corners.at(-1)!], to: shown.corners[0], valid: true })
@@ -170,20 +178,20 @@ function render(animate = false, clockUpdate = false) {
   panel.classList.toggle('trial-result', !!live?.finished)
   let markup = ''
   if (live?.finished) {
-    const finished = live, lost = civilians - finished.civilians
-    markup = title(!finished.civilians ? 'Overrun' : round === 2 ? 'Trial complete' : 'Round survived',
-      `${finished.civilians} of ${civilians} civilians survived · ${finished.civilians} gold earned.`) +
-      (lost ? `<ul class="trial-losses">${finished.ticks.filter(t => t.lost).map(t => `<li>${seconds(t.time)} · ${wallName(t.wall)} · 1 civilian lost</li>`).join('')}</ul>` : hint('No civilians lost.')) +
-      buttons(finished.civilians && round === 1 ? button('Prepare next round', 'next', true) : button('Retry trial', 'retry', true))
+    markup = live.breached
+      ? title('Defence breached', `A Raider broke through the ${wallName(live.breached)}. Move defenders toward the Raider while it’s still on the way.`) + buttons(button('Retry trial', 'retry', true))
+      : title(round === 2 ? 'Trial complete' : 'Wave repelled', `Both Raiders stopped. ${civilians} civilians safe · ${civilians} gold earned.`) +
+        `<ul class="trial-losses">${live.raiders.map(r => `<li>${r.approach.entry}: ${r.phase === 'escaped' ? 'driven off' : 'defeated'}</li>`).join('')}</ul>` +
+        buttons(round === 1 ? button('Prepare next round', 'next', true) : button('Retry trial', 'retry', true))
   } else if (draft || expanding) {
     markup = `<p>${draft ? 'Add a corner on open ground, or finish at the gold post.' : 'Choose an outward corner for the new wall.'}</p><p class="trial-quote" data-quote>${draft ? quoteText(enclosure(shown)) : 'Point outside the new wall for a quote.'}</p>` +
       buttons(...(draft && draft.length > 1 ? [button('Undo corner', 'undo')] : []), button('Cancel', 'clear'))
   } else if (shown.enclosed) {
-    if (person) markup = title(`${person.name} · ${person.role}`, live ? '' : 'Choose a post or courtyard spot. Any soldier type can cover a wall post.') + (live ? '<p data-attention-text></p>' : '') +
+    if (person) markup = title(`${person.name} · ${person.role}`, live ? '' : roleHint[person.role]) + (live ? '<p data-attention-text></p>' : '') +
       postChoices(shown) + buttons(button('Done', 'clear'), ...(!live && shown.people.some(p => p.id === person.id) ? [button('Return to Reserve', 'reserve')] : []))
     if (!live && !person) {
       const reserve = roster.length - shown.people.length
-      markup = hint(`${coverage(spanNeed(fort))} when pressured.${reserve ? ` ${reserve} in reserve won’t join.` : ''}`) +
+      markup = hint(`Defenders attack on their own and shift along their wall or tower when a Raider gets close. Send them to another wall if needed.${reserve ? ` ${reserve} in reserve won’t join.` : ''}`) +
         buttons(...(round === 2 && !expanded ? [button('Expand new wall', 'expand')] : []), button(`Start round ${round}`, 'start', true, !view))
     }
   }
@@ -204,29 +212,37 @@ function render(animate = false, clockUpdate = false) {
 
 function paintHud() {
   if (!live) return
-  const tick = live.ticks.at(-1), left = Math.ceil((40000 - live.elapsed) / 1000)
-  const warnings = live.warnings, elapsed = live.elapsed
-  const html = `<div class="trial-clock"><strong>Round ${round}</strong><time>${left}s left</time><span>${live.civilians} civilians</span></div>` +
-    warnings.map(w => `<div class="trial-warning${w.covered >= w.need ? ' covered' : ''}"><strong>${wallName(w.wall)}</strong><span>${w.covered} of ${w.need} covered</span><time>In ${seconds(w.time - elapsed)}</time></div>`).join('')
-  const status = warnings.map(w => `${wallName(w.wall)}: ${w.covered} of ${w.need} covered for the check at ${seconds(w.time)}.`).join(' ')
+  const raider = live.raider
+  const stopped = live.raiders.filter(r => r.resolvedAt !== undefined).length
+  const id = raider?.approach.wallID, name = id && wallName(id)
+  const health = id ? live.walls.get(id) ?? wallIntegrity : wallIntegrity
+  const active = raider?.phase === 'approaching' || raider?.phase === 'assaulting'
+  const status = !raider ? 'Watching the approaches' : {
+    approaching: `Raider approaching ${name}`, assaulting: `Raider attacking ${name}`,
+    retreating: 'Raider retreating', defeated: 'Raider defeated', escaped: 'Raider driven off',
+  }[raider.phase]
+  const html = `<div class="trial-clock"><strong>Round ${round}</strong><span>${stopped} of ${waveSize} Raiders stopped</span></div>` +
+    `<div class="trial-warning${active ? '' : ' covered'}"><strong>${status}</strong>` +
+    (active ? `<span class="wall-integrity" role="img" aria-label="Wall integrity: ${health} of ${wallIntegrity}">${'◆'.repeat(health)}${'◇'.repeat(wallIntegrity - health)}</span>` : '') +
+    (raider ? `<small class="trial-entry">From ${raider.approach.entry}</small>` : '') + '</div>'
   if (announcement.textContent !== status) announcement.textContent = status
   if (hudMarkup !== html) { roundStatus.innerHTML = html; hudMarkup = html }
-  const result = tick && !live.finished ? `${wallName(tick.wall)} at ${seconds(tick.time)} · ${tick.covered} of ${tick.need} covered · ${tick.lost ? '1 civilian lost' : 'No losses'}` : ''
-  tickStatus.hidden = !tick || live.finished || live.elapsed - tick.time > 2400
+  const result = raider?.struckAt !== undefined && live.elapsed - raider.struckAt < 1600 ? `${name} hit. ${health} of ${wallIntegrity} integrity.` : ''
+  tickStatus.hidden = !result || live.finished
   if (tickStatus.textContent !== result) tickStatus.textContent = result
 }
 
 function advance(now = performance.now()) {
   if (!live || live.finished) return
-  const previousFort = live.fort, previousTick = live.ticks.length, warningCount = live.warnings.length
+  const previousFort = live.fort, previousRaider = live.raider, previousPhase = previousRaider?.phase
   live.advance(now)
   if (live.finished) {
     window.clearInterval(clock)
-    gold += live.civilians
+    if (!live.breached) gold += civilians
     selected = undefined
     render()
-  } else if (previousFort !== live.fort || previousTick !== live.ticks.length || warningCount !== live.warnings.length) render(false, true)
-  else paintHud()
+  } else if (previousFort !== live.fort || previousRaider !== live.raider || previousPhase !== live.raider?.phase) render(false, true)
+  else { view?.syncCombat(live.fort, live); paintHud() }
 }
 
 function closeFort() {
@@ -248,13 +264,14 @@ function choosePost(post: Post) {
       advance(now)
       if (live.finished) return
       live.order(selected, post, now)
-      selected = undefined
     } else {
       const p = roster.find(p => p.id === selected)!
       const placed = fort.people.some(at => at.id === p.id) ? fort : { ...fort, people: [...fort.people, p] }
       fort = placePerson(placed, p.id, post)
     }
+    selected = undefined
     render()
+    return true
   } catch (error) { alert((error as Error).message); if (live) render() }
 }
 
@@ -317,11 +334,14 @@ app.addEventListener('click', event => {
       selected = undefined; expanding = true; break
     case 'start':
       if (live || !fort.enclosed || draft || expanding || !view) return
+      window.clearTimeout(noticeTimer)
+      notice.hidden = true
       selected = undefined; live = startDefence(fort, civilians, performance.now())
       clock = window.setInterval(advance, 100); break
     case 'next':
-      if (!live?.finished || !live.civilians || round !== 1) return
-      civilians = live.civilians; live = undefined; round = 2; break
+      if (!live?.finished || live.breached || round !== 1) return
+      fort = { ...live.fort, people: [...live.fort.people, ...Array.from(live.moves.values(), ({ person, post }) => ({ ...person, post }))] }
+      live = undefined; round = 2; break
     case 'retry': reset(); return
   }
   render()
@@ -332,8 +352,8 @@ panel.addEventListener('change', event => {
   const post = positions(live?.fort ?? fort).find(({ post }) => `${post.kind}:${post.id}:${post.slot}` === (event.target as HTMLSelectElement).value)?.post
   if (post) {
     const issuer = selected
-    event.target.value = ''; choosePost(post)
-    if (live && !selected) muster.querySelector<HTMLButtonElement>(`[data-action="person:${issuer}"]`)?.focus({ preventScroll: true })
+    event.target.value = ''
+    if (choosePost(post)) muster.querySelector<HTMLButtonElement>(`[data-action="person:${issuer}"]`)?.focus({ preventScroll: true })
   }
 })
 

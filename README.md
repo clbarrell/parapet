@@ -4,9 +4,11 @@ Crestfall starts as a half-built timber fort on the river bluff at Alder Bend. F
 
 ## Play First defence
 
-Choose **Play trial** to start a separate two-round game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold and needs two defenders when threatened; a short closing span needs only one.
+Choose **Play trial** to start a separate two-round game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
 
-The bottom roster shows each soldier’s type and assignment. Select a soldier and a post or courtyard spot, then start the round when ready. In play, the roster shrinks to portraits. A flag on a portrait means its defender’s wall needs more coverage, not that the defender is injured. There are no enemy units: timed warnings mark the walls under pressure. All three types provide the same coverage when they arrive. Surviving civilians earn gold you can spend expanding the palisade before round two.
+Put defenders on wall or tower posts and start the round. Two Raiders come one at a time. Each starts at least 35 map units from the nearest wall, then marches in from the Far meadow or the outer Gate road. Raiders choose their approach based on travel time and where defenders are posted. The road is faster than grass. Raiders walk in, wind up, and strike until driven off, defeated, or through the wall.
+
+Defenders attack Raiders in reach without an order. When a Raider gets close but is out of reach, defenders can move to a free post on the same wall or tower. They don't chase retreating Raiders. Archers fire across the approach; swordsmen and pikemen engage closer in. Use the roster to move a defender to another wall or out of the courtyard. Stop both Raiders to win and earn gold for the next round. Three hits on a single span end the round in a breach.
 
 ## Play locally
 
