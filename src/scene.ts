@@ -1,14 +1,91 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { wall, wallJoint, tower, building, resident } from './architecture.ts'
+import { wall, wallJoint, wallStairs, tower, building, resident, gatePennant } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
-import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerYaw, wallFace, type Fort, type Point, type Post } from './model.ts'
+import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
 
 export type Target = { kind: 'corner' | 'wall' | 'plot' | 'person'; id: string } | { kind: 'post'; post: Post }
 export type Mode = 'plan' | 'build' | 'people'
 type Draft = { from: Point[]; to: Point; valid: boolean }
+type TrialMarkers = {
+  beginDrawing?: () => void
+  quote?: string
+  civilians?: number
+  warnings: { id: string; label: string; covered: boolean }[]
+  destinations: { post: Post; name: string }[]
+}
+type Travel = { moves: ReadonlyMap<string, { person: Person; post: Post; arrival: number }>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result' }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
+
+// Route only when an order changes. Snap each endpoint to the nearest deck or
+// stair segment, including a rerouted walker's position partway along a span.
+function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3) {
+  const edges: [T.Vector3, T.Vector3][] = [], feet: T.Vector3[] = []
+  const joints = fort.corners.map(c => new T.Vector3(c.x, c.tower ? towerHeight(c.tower) : wallHeight('timber'), c.z))
+  const face = wallFace(fort.corners)
+  for (const wall of fort.walls) {
+    const [a, b] = endpoints(fort, wall), length = distance(a, b), y = wallHeight(wall.material)
+    const dx = (b.x - a.x) / length, dz = (b.z - a.z) / length
+    const at = (along: number, height: number, side = 0) => new T.Vector3(a.x + along * dx - side * face * dz, height, a.z + along * dz + side * face * dx)
+    const start = at(a.tower ? 1.3 : 0, y), end = at(length - (b.tower ? 1.3 : 0), y)
+    edges.push([joints[fort.corners.indexOf(a)], start], [start, end], [end, joints[fort.corners.indexOf(b)]])
+    const stair = wallStairs(length, wall.material === 'stone', wall.gate)
+    if (stair) {
+      const foot = at(length / 2 + stair.start, 0, stair.z), top = at(length / 2 + stair.end, y, stair.z)
+      feet.push(foot)
+      edges.push([foot, top], [top, end])
+    }
+  }
+  const ground = [from, to].filter(p => p.y < .02)
+  function attach(p: T.Vector3) {
+    if (ground.includes(p)) return []
+    let best = Infinity, index = 0, closest = p
+    edges.forEach(([a, b], i) => {
+      if (a.equals(b)) return
+      const point = new T.Line3(a, b).closestPointToPoint(p, true, new T.Vector3())
+      const d = point.distanceToSquared(p)
+      if (d < best) { best = d; closest = point; index = i }
+    })
+    const [a, b] = edges[index]
+    edges.splice(index, 1, [a, closest], [closest, b])
+    return [[p, closest] as [T.Vector3, T.Vector3]]
+  }
+  const startLinks = attach(from), endLinks = attach(to)
+  edges.push(...startLinks, ...endLinks)
+  if (ground.length) {
+    const houses = fort.plots.filter(p => p.kind).map(p => new T.Vector3(p.x, 0, p.z))
+    const bypass = houses.flatMap(p => Array.from({ length: 8 }, (_, i) => {
+      const angle = i * Math.PI / 4
+      return new T.Vector3(p.x + plotRadius * Math.cos(angle), 0, p.z + plotRadius * Math.sin(angle))
+    }))
+    const yard = [...ground, ...feet, ...bypass]
+    for (const [i, a] of yard.entries()) for (const b of yard.slice(i + 1)) {
+      const line = new T.Line3(a, b)
+      if (houses.every(h => line.closestPointToPoint(h, true, new T.Vector3()).distanceTo(h) > plotRadius * .91)) edges.push([a, b])
+    }
+  }
+
+  const costs = new Map([[from, 0]]), previous = new Map<T.Vector3, T.Vector3>(), pending = new Set([from])
+  while (pending.size) {
+    const current = [...pending].reduce((a, b) => costs.get(a)! <= costs.get(b)! ? a : b)
+    if (current === to) break
+    pending.delete(current)
+    for (const [a, b] of edges) {
+      const next = current === a ? b : current === b ? a : undefined
+      if (!next) continue
+      const cost = costs.get(current)! + current.distanceTo(next)
+      if (cost >= (costs.get(next) ?? Infinity)) continue
+      costs.set(next, cost); previous.set(next, current); pending.add(next)
+    }
+  }
+  const path = new T.CurvePath<T.Vector3>()
+  const points = [to]
+  while (previous.has(points[0])) points.unshift(previous.get(points[0])!)
+  if (points[0] !== from) points.unshift(from)
+  for (let i = 1; i < points.length; i++) if (!points[i].equals(points[i - 1])) path.add(new T.LineCurve3(points[i - 1], points[i]))
+  return path
+}
 
 export function createScene(host: HTMLElement) {
   const scene = new T.Scene()
@@ -167,9 +244,17 @@ export function createScene(host: HTMLElement) {
     }
   }
 
-  let model: Fort
-  function sync(fort: Fort, animate: boolean) {
-    if (model === fort) return
+  const walks = new Map<string, { path: T.CurvePath<T.Vector3>; goal: T.Vector3; start: number; duration: number; arrival?: number }>()
+  let standard: T.Group | undefined, raisedAt = 0, shelterAt = 0
+  let shelterLabel: HTMLElement | undefined
+  const townsfolk: { group: T.Group; from: T.Vector3; door: T.Vector3 }[] = []
+  let model: Fort, people: Person[] = [], phase: Travel['phase'] | undefined
+  function stride(group: T.Group, swing: number) {
+    const legs = group.userData.legs as T.Group[] | undefined
+    if (legs) { legs[0].rotation.x = swing; legs[1].rotation.x = -swing }
+  }
+  function sync(fort: Fort, animate: boolean, travel?: Travel) {
+    if (model === fort && !travel && !phase) return
     dressCourtyard(fort)
     const seen = new Set<string>()
     function piece(key: string, signature: string, target: Target, make: () => T.Group) {
@@ -196,6 +281,14 @@ export function createScene(host: HTMLElement) {
       group.position.set(middle.x, 0, middle.z)
       group.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x)
       group.scale.z = face
+      if (entry.gate && travel) {
+        if (fort.enclosed && !standard) {
+          standard = gatePennant()
+          standard.position.set(1.2, 2.1, -.55)
+          group.add(standard)
+          raisedAt = performance.now()
+        } else if (!fort.enclosed && standard) { release(standard); standard = undefined }
+      }
     }
     for (const [i, c] of fort.corners.entries()) {
       const spans = fort.walls.filter(w => w.from === c.id || w.to === c.id)
@@ -209,22 +302,63 @@ export function createScene(host: HTMLElement) {
       const group = piece(p.id, `${p.kind}:${p.material}`, { kind: 'plot', id: p.id }, () => building(p.kind!, p.material === 'stone'))
       group.position.set(p.x, 0, p.z)
     }
-    for (const [i, p] of fort.people.entries()) {
-      const group = piece(p.id, p.role, { kind: 'person', id: p.id }, () => resident(p.role, i))
-      const at = resolvePost(fort, p.post)!
+    const now = performance.now()
+    if (travel) {
+      const hall = fort.plots.find(p => p.kind === 'hall')!
+      while (townsfolk.length > travel.civilians) release(townsfolk.pop()!.group)
+      while (townsfolk.length < travel.civilians) {
+        const i = townsfolk.length, group = resident('Civilian', i, true)
+        const from = new T.Vector3(hall.x + [-3.3, 2.6, -.9, 4][i], .06, hall.z + [4.2, 5.6, 8.1, 8.8][i])
+        const door = new T.Vector3(hall.x, .06, hall.z + 1.28)
+        townsfolk.push({ group, from, door }); scene.add(group)
+      }
+      if (travel.phase !== phase) {
+        shelterAt = now - travel.elapsed
+        townsfolk.forEach(({ group, from, door }, i) => {
+          group.visible = travel.phase === 'prep' || travel.phase === 'live' && !reducedMotion
+          group.position.copy(from); stride(group, 0)
+          group.rotation.y = travel.phase === 'prep' ? i * 1.7 : Math.atan2(door.x - from.x, door.z - from.z)
+        })
+      }
+    }
+    const moves = travel?.phase === 'live' ? travel.moves : undefined
+    people = moves?.size ? [...fort.people, ...Array.from(moves.values(), m => m.person)] : fort.people
+    for (const p of people) {
+      // Match the roster portraits regardless of who was deployed first.
+      const variant = p.id === 'edith' ? 2 : p.id === 'rowan' ? 1 : 0
+      const group = piece(p.id, `${p.role}:${Boolean(travel)}`, { kind: 'person', id: p.id }, () => resident(p.role, variant, Boolean(travel)))
+      const present = animated.get(p.id) === group
+      animated.set(p.id, group)
+      const move = moves?.get(p.id), at = resolvePost(fort, move?.post ?? p.post)!
+      const goal = new T.Vector3(at.x, at.y, at.z)
+      const walk = walks.get(p.id)
+      if (travel && travel.phase !== 'result' && phase !== 'result' && !reducedMotion && present) {
+        if (walk?.goal.equals(goal) && walk.arrival === move?.arrival) continue
+        if ((travel.phase === 'prep' || move) && group.position.distanceToSquared(goal) > .0001) {
+          const path = walkingRoute(fort, group.position.clone(), goal)
+          const duration = move ? move.arrival - travel.elapsed : T.MathUtils.clamp(path.getLength() * 150, 650, 2400)
+          if (duration > 0) {
+            walks.set(p.id, { path, goal, start: now, duration, arrival: move?.arrival })
+            continue
+          }
+        }
+      }
+      walks.delete(p.id)
+      stride(group, 0)
       if (model && (group.position.x !== at.x || group.position.z !== at.z)) {
         group.rotation.y = Math.atan2(at.x - group.position.x, at.z - group.position.z)
-      } else if (!model) group.rotation.y = 0.3 + 1.1 * i
-      group.position.set(at.x, at.y, at.z)
-      animated.set(p.id, group)
+      } else if (!model) group.rotation.y = 0.3 + 1.1 * variant
+      group.position.copy(goal)
     }
     for (const [key, { group }] of groups) if (!seen.has(key)) {
       arrivals.delete(group)
+      walks.delete(key)
       animated.delete(key)
       groups.delete(key)
       release(group)
     }
     model = fort
+    phase = travel?.phase
     renderer.shadowMap.needsUpdate = true
   }
 
@@ -270,23 +404,30 @@ export function createScene(host: HTMLElement) {
 
   type Marker = { at: T.Vector3; target: Target; radius: number; overlay: boolean; shape: T.Mesh }
   let marks: Marker[] = []
+  let keepClear: T.Vector3[] = []
+  let focusRing: { shape: T.Mesh; follow: T.Vector3 } | undefined
   let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
-  let badges: { at: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = []
-  function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void) {
+  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = []
+  let choosingPost = false
+  function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void, trial?: TrialMarkers) {
+    choosingPost = mode === 'people' && selected?.kind === 'person'
     for (const child of [...guides.children]) release(child)
     marks = []
+    keepClear = []
+    focusRing = undefined
     plots = []
     badges = []
+    shelterLabel = undefined
     labels.replaceChildren()
     const mark = (shape: T.Mesh, radius: number, target: Target, overlay = false) => marks.push({ at: shape.position, target, radius, overlay, shape })
-    function badge(x: number, y: number, z: number, text: string, css: string, click?: () => void) {
+    function badge(x: number, y: number, z: number, text: string, css: string, click?: () => void, follow?: T.Vector3) {
       const element = document.createElement(click ? 'button' : 'span')
       element.className = css
       element.textContent = text
       if (click) element.addEventListener('click', click)
       labels.append(element)
-      const size = css === 'name-tag' ? { width: element.offsetWidth, height: element.offsetHeight } : undefined
-      badges.push({ at: new T.Vector3(x, y, z), element, size })
+      const size = css === 'name-tag' || trial ? { width: element.offsetWidth, height: element.offsetHeight } : undefined
+      badges.push({ at: new T.Vector3(x, y, z), follow, element, size })
       return element
     }
     if (mode === 'plan') {
@@ -304,7 +445,11 @@ export function createScene(host: HTMLElement) {
         mark(shape, 15, target, drawing)
         if (drawing) {
           disc(c.x, 0.13, c.z, 0.98, isEnd ? teal : gold, guides)
-          badge(c.x, y, c.z, isEnd ? 'Extend from here' : 'Close loop here', `draft-tag ${isEnd ? 'draft-end' : 'draft-close'}`, isStart ? onClose : undefined)
+          const text = isEnd ? 'Extend from here' : `Close loop here${trial?.quote ? `\n${trial.quote}` : ''}`
+          badge(c.x, y, c.z, text, `draft-tag ${isEnd ? 'draft-end' : trial ? 'draft-close trial-finish' : 'draft-close'}`, isStart ? onClose : undefined)
+          if (trial && isStart) keepClear.push(shape.position)
+        } else if (isEnd && trial?.beginDrawing) {
+          badge(c.x, y, c.z, 'Close the fort to keep it safe', 'draft-tag draft-close trial-begin', trial.beginDrawing)
         }
       }
     }
@@ -318,7 +463,7 @@ export function createScene(host: HTMLElement) {
     }
     for (const p of fort.plots) {
       const focused = selected?.kind === 'plot' && selected.id === p.id
-      if (p.kind ? !focused : mode !== 'build' && !(mode === 'people' && selected?.kind === 'person')) continue
+      if (trial || (p.kind ? !focused : mode !== 'build')) continue
       const x = p.x, z = p.z, r = plotRadius
       const occupant = !p.kind && plotOccupant(fort, p)
       const color = occupant ? 0xf6a187 : focused ? teal : cream
@@ -331,22 +476,42 @@ export function createScene(host: HTMLElement) {
         if (mode === 'build') plots.push({ target: { kind: 'plot', id: p.id }, x, z, outline, color })
       }
     }
-    if (mode === 'people' && selected?.kind === 'person') {
+    if (choosingPost && selected?.kind === 'person') {
       for (const { x, y, z, post } of positions(fort)) {
         const target = { kind: 'post', post } as const
-        const occupied = fort.people.some(p => p.id !== selected.id && p.post.kind === post.kind && p.post.id === post.id && p.post.slot === post.slot)
+        const occupied = fort.people.some(p => (trial || p.id !== selected.id) && p.post.kind === post.kind && p.post.id === post.id && p.post.slot === post.slot) ||
+          trial?.destinations.some(d => d.post.kind === post.kind && d.post.id === post.id && d.post.slot === post.slot)
         const elevation = y + 0.41
         disc(x, elevation - 0.012, z, 0.38, 0x202b26, guides, undefined, 'fill')
         const shape = disc(x, elevation, z, 0.48, occupied ? 0xe5bc93 : teal, guides, target, occupied ? 'ring' : 'diamond')
         mark(shape, 12, target)
+        if (trial && !occupied) keepClear.push(shape.position)
       }
     }
-    if (mode === 'people') for (const p of fort.people) {
-      const at = resolvePost(fort, p.post)!
+    if (mode === 'people') for (const p of people) {
+      const at = animated.get(p.id)!.position
       const active = selected?.kind === 'person' && selected.id === p.id
-      if (active) disc(at.x, at.y + 0.07, at.z, 0.69, teal, guides)
-      const element = badge(at.x, at.y + 2.27, at.z, p.name, 'name-tag', () => onPerson(p.id))
+      if (active) focusRing = { shape: disc(at.x, at.y + 0.07, at.z, 0.69, teal, guides), follow: at }
+      const text = trial ? `${p.name.split(' ')[0]} · ${p.role}` : p.name
+      const element = badge(0, 2.27, 0, text, 'name-tag', () => onPerson(p.id), at)
+      if (trial) element.setAttribute('aria-label', `${p.name}, ${p.role}`)
       element.setAttribute('aria-pressed', String(active))
+    }
+    if (trial) {
+      const hall = fort.plots.find(p => p.kind === 'hall')
+      if (hall && trial.civilians !== undefined) shelterLabel = badge(hall.x, 3.7, hall.z, `${trial.civilians} sheltered`, 'trial-world-tag')
+      for (const { id, label, covered } of trial.warnings) {
+        const wall = fort.walls.find(w => w.id === id)!
+        const [a, b] = endpoints(fort, wall), mid = lerp(a, b, 0.5)
+        const y = wallHeight(wall.material), color = covered ? teal : 0xffb38f
+        const offset = wall.gate ? 0 : 3.4 * wallFace(fort.corners) / distance(a, b)
+        if (!choosingPost) beam(guides, a, b, color, y + 0.16, 0.26)
+        badge(mid.x + (a.z - b.z) * offset, y + 4.55, mid.z + (b.x - a.x) * offset, label, `trial-world-tag ${covered ? 'covered' : 'pressure'}`)
+      }
+      for (const { post } of trial.destinations) {
+        const at = resolvePost(fort, post)!
+        disc(at.x, at.y + 0.45, at.z, 0.61, teal, guides)
+      }
     }
   }
 
@@ -370,6 +535,7 @@ export function createScene(host: HTMLElement) {
   let hovered: Target | undefined, hoverColor: number | undefined
   let restoreHover: (() => void)[] = []
   function hover(target?: Target, color = 0xffefc4) {
+    if (choosingPost && target?.kind !== 'post') target = undefined
     if (hovered === target && hoverColor === color) return
     for (const restore of restoreHover) restore()
     restoreHover = []
@@ -419,6 +585,7 @@ export function createScene(host: HTMLElement) {
     let obj: T.Object3D | null | undefined = hit?.object
     while (obj && !obj.userData.target) obj = obj.parent
     const front = obj?.userData.target as Target | undefined
+    if (phase && front?.kind === 'person') return { point, target: front }
     let best = Infinity, target: Target | undefined
     for (const marker of marks) {
       const projected = marker.at.clone().project(camera)
@@ -434,7 +601,7 @@ export function createScene(host: HTMLElement) {
     return { point, target: target ?? front ?? (plot ? plot.target : undefined) }
   }
 
-  let last = 0
+  let last = 0, shadowTime = 0
   function draw(time: number) {
     const delta = Math.min((time - last) / 1000, 0.05)
     last = time
@@ -447,12 +614,54 @@ export function createScene(host: HTMLElement) {
       if (Math.abs(cameraGoal.zoom - camera.zoom) < 0.002 && (!cameraGoal.position || camera.position.distanceTo(cameraGoal.position) < 0.1)) cameraGoal = undefined
     }
     controls.update()
+    if (standard) {
+      const t = reducedMotion ? 1 : T.MathUtils.clamp((time - raisedAt) / 850, 0, 1)
+      standard.position.y = 2.1 - 2 * (1 - t) ** 2
+      standard.rotation.y = reducedMotion ? 0 : .12 * Math.sin(time * .0024)
+    }
+    let outside = 0
+    if (phase === 'live' && !reducedMotion) townsfolk.forEach(({ group, from, door }, i) => {
+      if (!group.visible) return
+      const t = T.MathUtils.clamp((time - shelterAt - i * 210) / (1600 + i * 210), 0, 1)
+      group.position.lerpVectors(from, door, t)
+      // Line up with the door before reaching the bench and porch posts.
+      group.position.x = T.MathUtils.lerp(door.x, from.x, (1 - t) ** 2)
+      group.rotation.y = Math.atan2(2 * (1 - t) * (door.x - from.x), door.z - from.z)
+      stride(group, t > 0 ? .58 * Math.sin((time - shelterAt) * .018 + i) : 0)
+      group.visible = t < 1
+      if (group.visible) outside++; else renderer.shadowMap.needsUpdate = true
+    })
+    if (shelterLabel) {
+      const text = outside ? `${townsfolk.length - outside}/${townsfolk.length} sheltered` : `${townsfolk.length} sheltered`
+      if (shelterLabel.textContent !== text) shelterLabel.textContent = text
+    }
+    if ((walks.size || outside || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
+    for (const [id, walk] of walks) {
+      const group = animated.get(id)!
+      const t = T.MathUtils.clamp((time - walk.start) / walk.duration, 0, 1)
+      const next = t === 1 ? walk.goal : walk.path.getPoint(t)
+      const dx = next.x - group.position.x, dz = next.z - group.position.z
+      if (dx * dx + dz * dz > 1e-9) group.rotation.y = Math.atan2(dx, dz)
+      group.position.copy(next)
+      stride(group, t === 1 ? 0 : .65 * Math.sin((time - walk.start) * .016))
+      if (t === 1) { walks.delete(id); renderer.shadowMap.needsUpdate = true }
+    }
+    if (focusRing) {
+      focusRing.shape.position.copy(focusRing.follow)
+      focusRing.shape.position.y += .07
+    }
     if (badges.length) {
       camera.updateMatrixWorld()
       const { clientWidth: width, clientHeight: height } = host
       const placed: { left: number; right: number; top: number; bottom: number }[] = []
-      for (const { at, element, size } of badges) {
-        const p = at.clone().project(camera)
+      for (const mark of keepClear) {
+        const p = mark.clone().project(camera), x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2
+        placed.push({ left: x - 7, right: x + 7, top: y - 7, bottom: y + 7 })
+      }
+      for (const { at, follow, element, size } of badges) {
+        const p = at.clone()
+        if (follow) p.add(follow)
+        p.project(camera)
         element.hidden = Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.94
         const x = (p.x + 1) * width / 2
         let y = (1 - p.y) * height / 2

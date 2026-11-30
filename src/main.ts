@@ -44,6 +44,7 @@ app.innerHTML = `
     <header class="masthead">
       <div class="brand">${brand}<div><p class="eyebrow">THE ARCHITECTURAL SANDBOX</p><h1>Crestfall</h1></div></div>
       <p class="location"><span></span> ALDER BEND <b>·</b> THE RIVER BLUFF</p>
+      <a class="trial-link" href="?defence">Play trial</a>
     </header>
     <div class="view-tools" role="group" aria-label="Camera controls">
       <button data-do="left" aria-label="Orbit left" title="Orbit left">${icon('left')}</button><button data-do="right" aria-label="Orbit right" title="Orbit right">${icon('right')}</button><i></i>
