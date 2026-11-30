@@ -429,6 +429,15 @@ function pennant(m: Model, x: number, y: number, z: number) {
   m.part(triangle, slate[1], x + .02, y + .53, z, .34, .58, 1, 0, -.32, -Math.PI / 2, true, flat);
 }
 
+export function gatePennant() {
+  const m = new Model();
+  pennant(m, 0, 0, 0);
+  m.part(triangle, brass, .025, .53, .015, .22, .24, 1, 0, -.32, -Math.PI / 2, false, flat);
+  const flag = m.finish();
+  flag.scale.set(3.7, 3.3, 3.7);
+  return flag;
+}
+
 export function tower(stone: boolean): THREE.Group {
   const m = new Model();
   const deck = towerHeight(stone ? 'stone' : 'timber'), edgeOfDeck = towerDeckHalfWidth;
@@ -741,11 +750,11 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
   return m.finish();
 }
 
-export function resident(role: Role, variant: number, articulated = false): THREE.Group {
+export function resident(role: Role | 'Civilian', variant: number, articulated = false): THREE.Group {
   const m = new Model();
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
   const hair = pick([0x3e302a, 0x784a34, 0x5a3c31, 0x8c6749], variant + 3);
-  const coat = role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
+  const coat = role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
     : role === 'Swordsman' ? pick(slate, variant + 5) : pick([0xa6704d, 0x84745e, 0x637a8a], variant + 11);
   const tilt = (sample(variant + 1) - .5) * .11;
   const legs: THREE.Group[] = [];
@@ -781,7 +790,10 @@ export function resident(role: Role, variant: number, articulated = false): THRE
   }
   if (Math.floor(Math.abs(variant)) % 3 !== 1) m.oval(hair, 0, 1.149, .113, .176, .136, .138);
   else m.oval(hair, 0, 1.197, .162, .073, .022, .019);
-  if (role === 'Archer') {
+  if (role === 'Civilian') {
+    m.oval(variant % 2 ? hair : linen, 0, 1.393, -.026, .383, .207, .34);
+    m.box(linen, 0, .783, .151, .26, .24, .04);
+  } else if (role === 'Archer') {
     m.oval(coat, 0, 1.375, -.053, .407, .328, .33);
     m.oval(wood[2], 0, 1.402, .055, .411, .072, .326);
     m.beam(brass, [-.158, 1.439, .011], [-.296, 1.608, -.108], .033, .025);
@@ -805,6 +817,7 @@ export function resident(role: Role, variant: number, articulated = false): THRE
     m.beam(role === 'Swordsman' ? iron : oak, elbow, hand, .123, .119, round);
     m.oval(skin, ...hand, .136, .129, .123);
   }
+  if (role === 'Civilian') return m.finish();
   if (role === 'Archer') {
     const [x, y, z] = left;
     const curve = new THREE.CatmullRomCurve3([

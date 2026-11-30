@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { wall, wallJoint, wallStairs, tower, building, resident } from './architecture.ts'
+import { wall, wallJoint, wallStairs, tower, building, resident, gatePennant } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
 import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
 
@@ -15,7 +15,7 @@ type TrialMarkers = {
   warnings: { id: string; label: string; covered: boolean }[]
   destinations: { post: Post; name: string }[]
 }
-type Travel = { moves: ReadonlyMap<string, { person: Person; post: Post; arrival: number }>; elapsed: number; phase: 'prep' | 'live' | 'result' }
+type Travel = { moves: ReadonlyMap<string, { person: Person; post: Post; arrival: number }>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result' }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
 // Route only when an order changes. Snap each endpoint to the nearest deck or
@@ -245,6 +245,9 @@ export function createScene(host: HTMLElement) {
   }
 
   const walks = new Map<string, { path: T.CurvePath<T.Vector3>; goal: T.Vector3; start: number; duration: number; arrival?: number }>()
+  let standard: T.Group | undefined, raisedAt = 0, shelterAt = 0
+  let shelterLabel: HTMLElement | undefined
+  const townsfolk: { group: T.Group; from: T.Vector3; door: T.Vector3 }[] = []
   let model: Fort, people: Person[] = [], phase: Travel['phase'] | undefined
   function stride(group: T.Group, swing: number) {
     const legs = group.userData.legs as T.Group[] | undefined
@@ -278,6 +281,14 @@ export function createScene(host: HTMLElement) {
       group.position.set(middle.x, 0, middle.z)
       group.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x)
       group.scale.z = face
+      if (entry.gate && travel) {
+        if (fort.enclosed && !standard) {
+          standard = gatePennant()
+          standard.position.set(1.2, 2.1, -.55)
+          group.add(standard)
+          raisedAt = performance.now()
+        } else if (!fort.enclosed && standard) { release(standard); standard = undefined }
+      }
     }
     for (const [i, c] of fort.corners.entries()) {
       const spans = fort.walls.filter(w => w.from === c.id || w.to === c.id)
@@ -292,6 +303,24 @@ export function createScene(host: HTMLElement) {
       group.position.set(p.x, 0, p.z)
     }
     const now = performance.now()
+    if (travel) {
+      const hall = fort.plots.find(p => p.kind === 'hall')!
+      while (townsfolk.length > travel.civilians) release(townsfolk.pop()!.group)
+      while (townsfolk.length < travel.civilians) {
+        const i = townsfolk.length, group = resident('Civilian', i, true)
+        const from = new T.Vector3(hall.x + [-3.3, 2.6, -.9, 4][i], .06, hall.z + [4.2, 5.6, 8.1, 8.8][i])
+        const door = new T.Vector3(hall.x, .06, hall.z + 1.28)
+        townsfolk.push({ group, from, door }); scene.add(group)
+      }
+      if (travel.phase !== phase) {
+        shelterAt = now - travel.elapsed
+        townsfolk.forEach(({ group, from, door }, i) => {
+          group.visible = travel.phase === 'prep' || travel.phase === 'live' && !reducedMotion
+          group.position.copy(from); stride(group, 0)
+          group.rotation.y = travel.phase === 'prep' ? i * 1.7 : Math.atan2(door.x - from.x, door.z - from.z)
+        })
+      }
+    }
     const moves = travel?.phase === 'live' ? travel.moves : undefined
     people = moves?.size ? [...fort.people, ...Array.from(moves.values(), m => m.person)] : fort.people
     for (const p of people) {
@@ -388,6 +417,7 @@ export function createScene(host: HTMLElement) {
     focusRing = undefined
     plots = []
     badges = []
+    shelterLabel = undefined
     labels.replaceChildren()
     const mark = (shape: T.Mesh, radius: number, target: Target, overlay = false) => marks.push({ at: shape.position, target, radius, overlay, shape })
     function badge(x: number, y: number, z: number, text: string, css: string, click?: () => void, follow?: T.Vector3) {
@@ -469,7 +499,7 @@ export function createScene(host: HTMLElement) {
     }
     if (trial) {
       const hall = fort.plots.find(p => p.kind === 'hall')
-      if (hall && trial.civilians !== undefined) badge(hall.x, 3.7, hall.z, `${trial.civilians} sheltered`, 'trial-world-tag')
+      if (hall && trial.civilians !== undefined) shelterLabel = badge(hall.x, 3.7, hall.z, `${trial.civilians} sheltered`, 'trial-world-tag')
       for (const { id, label, covered } of trial.warnings) {
         const wall = fort.walls.find(w => w.id === id)!
         const [a, b] = endpoints(fort, wall), mid = lerp(a, b, 0.5)
@@ -584,7 +614,28 @@ export function createScene(host: HTMLElement) {
       if (Math.abs(cameraGoal.zoom - camera.zoom) < 0.002 && (!cameraGoal.position || camera.position.distanceTo(cameraGoal.position) < 0.1)) cameraGoal = undefined
     }
     controls.update()
-    if (walks.size && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
+    if (standard) {
+      const t = reducedMotion ? 1 : T.MathUtils.clamp((time - raisedAt) / 850, 0, 1)
+      standard.position.y = 2.1 - 2 * (1 - t) ** 2
+      standard.rotation.y = reducedMotion ? 0 : .12 * Math.sin(time * .0024)
+    }
+    let outside = 0
+    if (phase === 'live' && !reducedMotion) townsfolk.forEach(({ group, from, door }, i) => {
+      if (!group.visible) return
+      const t = T.MathUtils.clamp((time - shelterAt - i * 210) / (1600 + i * 210), 0, 1)
+      group.position.lerpVectors(from, door, t)
+      // Line up with the door before reaching the bench and porch posts.
+      group.position.x = T.MathUtils.lerp(door.x, from.x, (1 - t) ** 2)
+      group.rotation.y = Math.atan2(2 * (1 - t) * (door.x - from.x), door.z - from.z)
+      stride(group, t > 0 ? .58 * Math.sin((time - shelterAt) * .018 + i) : 0)
+      group.visible = t < 1
+      if (group.visible) outside++; else renderer.shadowMap.needsUpdate = true
+    })
+    if (shelterLabel) {
+      const text = outside ? `${townsfolk.length - outside}/${townsfolk.length} sheltered` : `${townsfolk.length} sheltered`
+      if (shelterLabel.textContent !== text) shelterLabel.textContent = text
+    }
+    if ((walks.size || outside || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
     for (const [id, walk] of walks) {
       const group = animated.get(id)!
       const t = T.MathUtils.clamp((time - walk.start) / walk.duration, 0, 1)

@@ -6,7 +6,7 @@ Crestfall starts as a half-built timber fort on the river bluff at Alder Bend. F
 
 Choose **Play trial** to start a separate two-round game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold and needs two defenders when threatened; a short closing span needs only one.
 
-The upper-left roster shows each soldier’s type and assignment. Select a soldier and a post or courtyard spot, then start the round when ready. There are no enemy units: timed warnings mark the walls under pressure. All three types provide the same coverage when they arrive. Surviving civilians earn gold you can spend expanding the palisade before round two.
+The bottom roster shows each soldier’s type and assignment. Select a soldier and a post or courtyard spot, then start the round when ready. In play, the roster shrinks to portraits. A flag on a portrait means its defender’s wall needs more coverage, not that the defender is injured. There are no enemy units: timed warnings mark the walls under pressure. All three types provide the same coverage when they arrive. Surviving civilians earn gold you can spend expanding the palisade before round two.
 
 ## Play locally
 

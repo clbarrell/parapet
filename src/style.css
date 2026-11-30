@@ -132,14 +132,15 @@ h2 { font-size: 29px; line-height: 1.02 }
 .stores svg { grid-row: 1 / 3; width: 23px; height: 23px; color: var(--brass) }
 .stores dt { grid-column: 2; grid-row: 2; font-size: 10px; color: var(--muted) }
 .stores dd { margin: 0; grid-column: 2; grid-row: 1; font: 600 20px/1 var(--serif); font-variant-numeric: tabular-nums }
-.muster { padding: 8px 9px 10px }
+.muster { position: absolute; bottom: 18px; left: 22px; padding: 8px 12px 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px }
 .muster-heading { margin-bottom: 6px }
 .muster-heading h2 { font: 600 16px var(--serif); letter-spacing: 0 }
 .muster-heading strong { font-size: 11px; color: #b9d4c2 }
 .muster-heading strong.pending { color: #ffe0a2 }
 .muster-heading strong.pending::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; transform: rotate(45deg); background: var(--brass) }
-.muster-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px }
-.muster-row button { display: grid; align-content: start; justify-items: center; padding: 4px 0 2px; border: 0; background: none; line-height: 1.2 }
+.muster-row { display: flex; gap: 12px }
+.muster-row button { display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: center; column-gap: 6px; padding: 2px; border: 0; background: none; text-align: left; line-height: 1.2 }
+.muster-row .portrait { grid-row: 1/4; margin: 0 }
 .muster-row button:disabled { opacity: 1; cursor: default }
 .portrait { display: block; width: 52px; height: 52px; margin-bottom: 5px; border: 2px solid #b09c73; border-radius: 50%; background: #596d5d url('/src/art/defenders.webp') left center / 300% 100% no-repeat; box-shadow: 0 2px 3px #121a1599 }
 .portrait.rowan { background-position: center; background-color: #596c79 }
@@ -150,21 +151,40 @@ h2 { font-size: 29px; line-height: 1.02 }
 .muster-row small { color: var(--muted); font-size: 11px }
 .muster-row em { padding-top: 2px; font: 600 10px/1.2 system-ui,sans-serif; color: #b9dfca }
 .muster-row [data-reserve=true] em { color: var(--brass) }
+.trial-camera { position: absolute; top: 20px; right: 22px; z-index: 1 }
+.trial-camera summary { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; cursor: pointer; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 50%; color: var(--brass) }
+.trial-camera summary::-webkit-details-marker { display: none }
+.trial-camera .view-tools { position: static; margin-top: 5px }
+.trial[data-phase=live] .command-rail, .trial[data-phase=result] .muster { display: none }
+.trial[data-phase=live] .muster { padding: 2px 5px; border-radius: 30px }
+.trial[data-phase=live] .muster-heading, .trial[data-phase=live] .muster-row :is(span, small, em) { display: none }
+.trial[data-phase=live] .muster-row { gap: 0 }
+.trial[data-phase=live] .muster-row button { display: grid; grid-template-columns: 1fr; place-items: center; width: 44px; height: 44px; border-radius: 50% }
+.trial[data-phase=live] .portrait { position: relative; width: 34px; height: 34px }
+.trial[data-phase=live] .muster-row button:disabled { opacity: .45 }
+.muster-row [data-attention] .portrait::after { content: '!'; position: absolute; right: -5px; top: -5px; display: grid; place-items: center; width: 14px; height: 17px; padding-bottom: 3px; clip-path: polygon(0 0,100% 0,100% 100%,50% 80%,0 100%); background: #ffc18d; color: #3a2419; font: bold 12px/1 system-ui }
+.trial[data-phase=live] .name-tag:not([aria-pressed=true]) { visibility: hidden }
 .trial-command { position: absolute; bottom: 20px; right: 22px; max-width: min(330px,calc(100% - 24px)); max-height: 38dvh; overflow: auto; padding: 10px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; font-size: 12px }
 .trial-command .actions { margin-top: 8px }
 .trial-command .card-hint { margin: 0 }
 .trial-command h2 { font-size: 22px }
 .trial-command .description { margin-top: 5px }
 .trial-command.trial-result { padding: 18px }
+.trial[data-phase=live] .trial-command:not([hidden]) { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px }
+.trial[data-phase=live] .trial-command h2 { font-size: 17px }
+.trial[data-phase=live] .trial-command .actions { grid-area: 1/2; margin: 0 }
+.trial[data-phase=live] .trial-post-picker, [data-attention-text] { grid-column: 1/-1 }
+[data-attention-text] { color: #ffd0af }
+.warning-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .trial-quote { margin-top: 4px; color: var(--brass); line-height: 1.4 }
 .trial .trial-begin, .trial .trial-finish { white-space: pre-line; line-height: 1.45; padding: 7px 10px; color: var(--paper); border-color: var(--brass); --tag-accent: var(--brass) }
 .trial .trial-begin { color: #352a17; background: #f1d398 }
 .trial-post-picker { color: var(--muted); font-size: 11px; font-weight: 700 }
 .trial-post-picker { display: grid; gap: 4px; margin-top: 10px }
 .trial-post-picker select { min-height: 34px; width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; color: var(--paper); background: var(--panel); font: 600 12px system-ui, sans-serif }
-.trial-hud { position: absolute; top: 80px; right: 28px; width: 260px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12px; font-variant-numeric: tabular-nums }
+.trial-hud { position: absolute; top: 20px; left: 22px; width: 230px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12px; font-variant-numeric: tabular-nums }
 .trial-clock, .trial-warning { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 9px; padding: 7px 10px }
-.trial-clock { color: var(--paper); grid-template-columns: 1fr auto }
+.trial-clock { color: var(--paper) }
 .trial-clock time, .trial-clock span { color: var(--muted) }
 .trial-warning { border-top: 1px solid var(--line); color: #ffd0af }
 .trial-warning.covered { color: #abedda }
@@ -179,11 +199,18 @@ h2 { font-size: 29px; line-height: 1.02 }
   .trial-heading { padding-block: 6px }
   .trial-heading h1 { font-size: 21px }
   .portrait { width: 42px; height: 42px }
-  .trial-command { bottom: 9px; right: 9px }
-  .trial .view-tools { top: auto; bottom: 9px; left: 9px; right: auto }
-  .trial-command:not([hidden]) { bottom: 54px }
-  .trial-hud { top: auto; right: 9px; bottom: 9px; max-width: calc(100vw - 180px); font-size: 10px }
+  .command-rail { max-width: calc(100vw - 74px) }
+  .trial-camera { top: 9px; right: 9px }
+  .trial-camera .view-tools { flex-direction: column; width: 44px }
+  .trial-camera .view-tools i { display: none }
+  .muster { bottom: 9px; left: 9px; max-width: calc(100% - 18px); padding: 7px 9px }
+  .muster-row { gap: 4px }
+  .muster-row button { column-gap: 4px }
+  .muster-row .portrait { width: 34px; height: 34px }
+  .trial-command { bottom: 100px; right: 9px }
+  .trial[data-phase=live] .trial-command { bottom: 67px }
+  .trial[data-phase=result] .trial-command { bottom: 9px }
+  .trial-hud { top: 9px; left: 9px; max-width: calc(100vw - 74px); font-size: 12px }
   .trial-warning { gap: 4px; padding: 5px }
-  .trial-hud:not([hidden]) ~ .trial-command { bottom: 132px }
   .trial .notice { top: auto; bottom: 38%; z-index: 1 }
 }

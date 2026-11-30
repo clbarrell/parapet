@@ -11,25 +11,27 @@ app.innerHTML = `
     <div class="command-rail">
       <header class="trial-heading"><div><h1>First defence</h1><p>Alder Bend</p></div><a href="?" title="Return to the architectural sandbox">Sandbox</a></header>
       <dl class="stores" aria-label="Settlement resources"></dl>
-      <section class="muster" aria-label="Defender roster"><div class="muster-heading"><h2>Defenders</h2><strong data-unplaced></strong></div><div class="muster-row"></div></section>
     </div>
-    <div class="view-tools" role="group" aria-label="Camera controls">
+    <section class="muster" aria-label="Defender roster"><div class="muster-heading"><h2>Defenders</h2><strong data-unplaced></strong></div><div class="muster-row"></div></section>
+    <details class="trial-camera"><summary aria-label="Camera controls" title="Camera controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.4"/></svg></summary><div class="view-tools" role="group" aria-label="Adjust camera">
       <button data-action="left" aria-label="Orbit left" title="Orbit left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m14 6-6 6 6 6"/></svg></button>
       <button data-action="right" aria-label="Orbit right" title="Orbit right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m10 6 6 6-6 6"/></svg></button><i></i>
       <button data-action="minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 12h12"/></svg></button>
       <button data-action="plus" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 12h12m-6-6v12"/></svg></button><i></i>
       <button data-action="reset" aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
-    </div>
-    <section class="trial-hud" aria-label="Round status" hidden><div data-round-status></div><p class="trial-tick" role="status" hidden></p></section>
+    </div></details>
+    <section class="trial-hud" aria-label="Round status" hidden><div data-round-status></div><p class="warning-announcement" role="status"></p><p class="trial-tick" role="status" hidden></p></section>
     <div class="notice" role="status" hidden></div>
     <aside class="trial-command" aria-label="First defence controls" hidden></aside>
   </main>`
 
 const world = app.querySelector<HTMLElement>('#world')!, labels = app.querySelector<HTMLElement>('#labels')!
+const trial = app.querySelector<HTMLElement>('.trial')!
 const panel = app.querySelector<HTMLElement>('.trial-command')!, hud = app.querySelector<HTMLElement>('.trial-hud')!
 const stores = app.querySelector<HTMLElement>('.stores')!, muster = app.querySelector<HTMLElement>('.muster-row')!
 const unplaced = app.querySelector<HTMLElement>('[data-unplaced]')!
 const roundStatus = hud.querySelector<HTMLElement>('[data-round-status]')!, tickStatus = hud.querySelector<HTMLElement>('.trial-tick')!
+const announcement = hud.querySelector<HTMLElement>('.warning-announcement')!
 const notice = app.querySelector<HTMLElement>('.notice')!
 let view: ReturnType<typeof createScene> | undefined
 try { view = createScene(world) } catch (error) {
@@ -99,7 +101,7 @@ function postChoices(shown: Fort) {
   const moves = [...(live?.moves.values() ?? [])]
   const free = positions(shown).filter(({ post }) => !shown.people.some(p => samePost(p.post, post)) &&
     !moves.some(move => samePost(move.post, post)))
-  return `<label class="trial-post-picker">Choose a marked post<select data-action="post-picker"><option value="">Select a post…</option>${free.map(({ post }) => `<option value="${post.kind}:${post.id}:${post.slot}">${postName(post, true)}</option>`).join('')}</select></label>`
+  return `<label class="trial-post-picker">Choose a marked post${live ? ' · 2s walk' : ''}<select data-action="post-picker"><option value="">Select a post…</option>${free.map(({ post }) => `<option value="${post.kind}:${post.id}:${post.slot}">${postName(post, true)}</option>`).join('')}</select></label>`
 }
 
 function samePost(a: Post, b: Post) {
@@ -113,6 +115,11 @@ const emblems = {
 }
 function emblem(key: keyof typeof emblems) {
   return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${emblems[key]}</svg>`
+}
+
+function postAlert(post?: Post) {
+  const warning = post?.kind === 'wall' && live?.warnings.find(w => w.id === post.id && w.covered < w.need)
+  return warning ? `${wallName(warning.wall)} needs ${warning.need - warning.covered} more` : ''
 }
 
 function paintMuster(shown: Fort) {
@@ -130,23 +137,26 @@ function paintMuster(shown: Fort) {
       muster.append(slot)
     }
     const placed = shown.people.find(at => at.id === p.id), move = live?.moves.get(p.id)
+    const attention = postAlert(placed?.post)
     const detail = move ? `To ${postName(move.post)}` : placed ? postName(placed.post) : 'In reserve'
     slot.querySelector('em')!.textContent = detail
+    slot.toggleAttribute('data-attention', !!attention)
     slot.dataset.reserve = String(!placed && !move)
-    slot.setAttribute('aria-label', `${p.name}, ${p.role}, ${detail}`)
+    slot.setAttribute('aria-label', [p.name, p.role, detail, attention].filter(Boolean).join(', '))
     slot.setAttribute('aria-pressed', String(selected === p.id))
     slot.disabled = !shown.enclosed || expanding || !!live?.finished || (!!live && !placed && !move)
-    slot.title = !shown.enclosed ? 'Finish the palisade to place defenders.' : `${p.name} · ${p.role} · ${detail}`
+    slot.title = !shown.enclosed ? 'Finish the palisade to place defenders.' : slot.getAttribute('aria-label')!
   })
 }
 
 function render(animate = false, clockUpdate = false) {
+  trial.dataset.phase = live?.finished ? 'result' : live ? 'live' : 'prep'
   const focus = panel.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined
   const shown = live?.fort ?? pointFort()
   const target: Target | undefined = selected ? { kind: 'person', id: selected } : undefined
   view?.hover()
   view?.showDraft()
-  view?.sync(shown, animate, { moves: live?.moves ?? new Map(), elapsed: live?.elapsed ?? 0, phase: live?.finished ? 'result' : live ? 'live' : 'prep' })
+  view?.sync(shown, animate, { moves: live?.moves ?? new Map(), elapsed: live?.elapsed ?? 0, civilians: live?.civilians ?? civilians, phase: live?.finished ? 'result' : live ? 'live' : 'prep' })
   view?.decorate(shown, shown.enclosed ? 'people' : 'plan', target, labels, selectPerson, Boolean(draft), closeFort, {
     beginDrawing, quote: draft ? quoteText(enclosure(shown)) : undefined,
     civilians: live?.civilians,
@@ -169,7 +179,7 @@ function render(animate = false, clockUpdate = false) {
     markup = `<p>${draft ? 'Add a corner on open ground, or finish at the gold post.' : 'Choose an outward corner for the new wall.'}</p><p class="trial-quote" data-quote>${draft ? quoteText(enclosure(shown)) : 'Point outside the new wall for a quote.'}</p>` +
       buttons(...(draft && draft.length > 1 ? [button('Undo corner', 'undo')] : []), button('Cancel', 'clear'))
   } else if (shown.enclosed) {
-    if (person) markup = title(`${person.name} · ${person.role}`, live ? 'Choose an open post. Walking takes 2 seconds.' : 'Choose a post or courtyard spot. Any soldier type can cover a wall post.') +
+    if (person) markup = title(`${person.name} · ${person.role}`, live ? '' : 'Choose a post or courtyard spot. Any soldier type can cover a wall post.') + (live ? '<p data-attention-text></p>' : '') +
       postChoices(shown) + buttons(button('Done', 'clear'), ...(!live && shown.people.some(p => p.id === person.id) ? [button('Return to Reserve', 'reserve')] : []))
     if (!live && !person) {
       const reserve = roster.length - shown.people.length
@@ -177,26 +187,32 @@ function render(animate = false, clockUpdate = false) {
         buttons(...(round === 2 && !expanded ? [button('Expand new wall', 'expand')] : []), button(`Start round ${round}`, 'start', true, !view))
     }
   }
-  hud.hidden = !live
+  hud.hidden = !live || live.finished
   paintHud()
   // Leave the native picker open while the clock updates the scene and HUD.
-  if (clockUpdate && focus === 'post-picker' && !live?.finished) return
-  panel.hidden = !markup
-  panel.innerHTML = markup
-  if (focus) {
-    const next = panel.querySelector<HTMLElement>(`[data-action="${focus}"]:not(:disabled)`) ?? panel.querySelector<HTMLElement>('button:enabled')
-    next?.focus({ preventScroll: true })
+  if (!(clockUpdate && focus === 'post-picker' && !live?.finished)) {
+    panel.hidden = !markup
+    panel.innerHTML = markup
+    if (focus) {
+      const next = panel.querySelector<HTMLElement>(`[data-action="${focus}"]:not(:disabled)`) ?? panel.querySelector<HTMLElement>('button:enabled')
+      next?.focus({ preventScroll: true })
+    }
   }
+  const attentionText = panel.querySelector<HTMLElement>('[data-attention-text]')
+  if (attentionText) attentionText.textContent = postAlert(shown.people.find(p => p.id === selected)?.post)
 }
 
 function paintHud() {
   if (!live) return
   const tick = live.ticks.at(-1), left = Math.ceil((40000 - live.elapsed) / 1000)
-  const html = `<div class="trial-clock"><strong>${live.finished ? 'Result' : `Round ${round}`}</strong><time>${live.finished ? seconds(live.elapsed) : `${left}s left`}</time></div>` +
-    (live.finished ? '' : live.warnings.map(w => `<div class="trial-warning${w.covered >= w.need ? ' covered' : ''}"><strong>${wallName(w.wall)}</strong><span>${w.covered} of ${w.need} covered</span><time>At ${seconds(w.time)}</time></div>`).join(''))
+  const warnings = live.warnings, elapsed = live.elapsed
+  const html = `<div class="trial-clock"><strong>Round ${round}</strong><time>${left}s left</time><span>${live.civilians} civilians</span></div>` +
+    warnings.map(w => `<div class="trial-warning${w.covered >= w.need ? ' covered' : ''}"><strong>${wallName(w.wall)}</strong><span>${w.covered} of ${w.need} covered</span><time>In ${seconds(w.time - elapsed)}</time></div>`).join('')
+  const status = warnings.map(w => `${wallName(w.wall)}: ${w.covered} of ${w.need} covered for the check at ${seconds(w.time)}.`).join(' ')
+  if (announcement.textContent !== status) announcement.textContent = status
   if (hudMarkup !== html) { roundStatus.innerHTML = html; hudMarkup = html }
   const result = tick && !live.finished ? `${wallName(tick.wall)} at ${seconds(tick.time)} · ${tick.covered} of ${tick.need} covered · ${tick.lost ? '1 civilian lost' : 'No losses'}` : ''
-  tickStatus.hidden = !result
+  tickStatus.hidden = !tick || live.finished || live.elapsed - tick.time > 2400
   if (tickStatus.textContent !== result) tickStatus.textContent = result
 }
 
@@ -220,7 +236,7 @@ function closeFort() {
     if (quote.cost > gold) throw new Error(`Closing costs ${quote.cost} gold. You have ${gold}.`)
     gold -= quote.cost; fort = quote.fort; draft = undefined
     render(true)
-    alert('Palisade complete. Select a defender in the upper left to place them.')
+    alert('Palisade complete. Choose a defender below to place them.')
   } catch (error) { alert((error as Error).message) }
 }
 
@@ -232,6 +248,7 @@ function choosePost(post: Post) {
       advance(now)
       if (live.finished) return
       live.order(selected, post, now)
+      selected = undefined
     } else {
       const p = roster.find(p => p.id === selected)!
       const placed = fort.people.some(at => at.id === p.id) ? fort : { ...fort, people: [...fort.people, p] }
@@ -313,7 +330,11 @@ app.addEventListener('click', event => {
 panel.addEventListener('change', event => {
   if (!(event.target instanceof HTMLSelectElement) || !event.target.value) return
   const post = positions(live?.fort ?? fort).find(({ post }) => `${post.kind}:${post.id}:${post.slot}` === (event.target as HTMLSelectElement).value)?.post
-  if (post) { event.target.value = ''; choosePost(post) }
+  if (post) {
+    const issuer = selected
+    event.target.value = ''; choosePost(post)
+    if (live && !selected) muster.querySelector<HTMLButtonElement>(`[data-action="person:${issuer}"]`)?.focus({ preventScroll: true })
+  }
 })
 
 let down: { x: number; y: number; id: number; dragged: boolean } | undefined
