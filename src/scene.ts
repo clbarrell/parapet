@@ -12,8 +12,8 @@ type TrialMarkers = {
   beginDrawing?: () => void
   quote?: string
   civilians?: number
-  threat?: { id: string; label: string; at: Point; contact: Point }
-  destinations: { post: Post; name: string }[]
+  contact?: Point
+  destinations: Post[]
 }
 type Travel = { moves: ReadonlyMap<string, { person: Person; post: Post; arrival: number }>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; breached?: string }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
@@ -598,35 +598,32 @@ export function createScene(host: HTMLElement) {
       for (const { x, y, z, post } of positions(fort)) {
         const target = { kind: 'post', post } as const
         const occupied = fort.people.some(p => (trial || p.id !== selected.id) && p.post.kind === post.kind && p.post.id === post.id && p.post.slot === post.slot) ||
-          trial?.destinations.some(d => d.post.kind === post.kind && d.post.id === post.id && d.post.slot === post.slot)
+          trial?.destinations.some(d => d.kind === post.kind && d.id === post.id && d.slot === post.slot)
+        if (trial && occupied) continue
         const elevation = y + 0.41
-        const inReach = person && trial?.threat && distance({ x, z }, trial.threat.contact) <= defenderRange(person.role)
-        disc(x, elevation - 0.012, z, 0.38, 0x202b26, guides, undefined, 'fill')
-        const shape = disc(x, elevation, z, 0.48, occupied ? 0xe5bc93 : inReach ? gold : teal, guides, target, occupied ? 'ring' : 'diamond')
+        const inReach = person && trial?.contact && distance({ x, z }, trial.contact) <= defenderRange(person.role)
+        const backdrop = disc(x, elevation - 0.012, z, trial ? 0.64 : 0.38, 0x202b26, guides, undefined, 'fill')
+        if (trial) backdrop.material = ink(0x202b26, 0.94)
+        const shape = disc(x, elevation, z, trial ? 0.58 : 0.48, occupied ? 0xe5bc93 : inReach ? gold : teal, guides, target, occupied ? 'ring' : 'diamond')
         mark(shape, 12, target)
-        if (trial && !occupied) keepClear.push(shape.position)
+        if (trial) keepClear.push(shape.position)
       }
     }
     if (mode === 'people') for (const p of people) {
       const at = animated.get(p.id)!.position
       const active = selected?.kind === 'person' && selected.id === p.id
       if (active) focusRing = { shape: disc(at.x, at.y + 0.07, at.z, 0.69, teal, guides), follow: at }
-      const text = trial ? `${p.name.split(' ')[0]} · ${p.role}` : p.name
-      const element = badge(0, 2.27, 0, text, 'name-tag', () => onPerson(p.id), at)
-      if (trial) element.setAttribute('aria-label', `${p.name}, ${p.role}`)
-      element.setAttribute('aria-pressed', String(active))
+      if (trial) {
+        const label = badge(0, 2.27, 0, p.name, 'name-tag hover-name', undefined, at)
+        label.dataset.person = p.id
+      } else {
+        const label = badge(0, 2.27, 0, p.name, 'name-tag', () => onPerson(p.id), at)
+        label.setAttribute('aria-pressed', String(active))
+      }
     }
     if (trial) {
       const hall = fort.plots.find(p => p.kind === 'hall')
       if (hall && trial.civilians !== undefined) shelterLabel = badge(hall.x, 8.45, hall.z, `${trial.civilians} sheltered`, 'trial-world-tag')
-      if (trial.threat) {
-        const { id, label, at } = trial.threat
-        const wall = fort.walls.find(w => w.id === id)!
-        const [a, b] = endpoints(fort, wall)
-        const y = wallHeight(wall.material)
-        if (!choosingPost) beam(guides, a, b, 0xffb38f, y + 0.16, 0.26)
-        badge(at.x, y + 2.25, at.z, label, 'trial-world-tag pressure')
-      }
       if (raiderView && raiderView.state.phase !== 'escaped') {
         const { group, state } = raiderView
         const text = state.phase === 'defeated' ? 'Raider defeated'
@@ -635,10 +632,10 @@ export function createScene(host: HTMLElement) {
         const css = state.phase === 'retreating' || state.phase === 'defeated' ? 'covered' : 'pressure'
         badge(0, 2.85, 0, text, `trial-world-tag ${css}`, undefined, group.position)
       }
-      for (const { post, name } of trial.destinations) {
+      for (const post of trial.destinations) {
         const at = resolvePost(fort, post)!
         disc(at.x, at.y + 0.45, at.z, 0.61, teal, guides)
-        badge(at.x, at.y + 1.2, at.z, `${name} on the way`, 'trial-world-tag covered')
+        badge(at.x, at.y + 1.2, at.z, 'On the way', 'trial-world-tag covered')
       }
     }
   }
@@ -663,13 +660,20 @@ export function createScene(host: HTMLElement) {
   let hovered: Target | undefined, hoverColor: number | undefined
   let restoreHover: (() => void)[] = []
   function hover(target?: Target, color = 0xffefc4) {
-    if (choosingPost && target?.kind !== 'post') target = undefined
+    const personID = target?.kind === 'person' ? target.id : undefined
+    const name = personID ? badges.find(({ element }) => element.dataset.person === personID)?.element : undefined
+    if (choosingPost && target?.kind !== 'post' && !name) target = undefined
     if (hovered === target && hoverColor === color) return
     for (const restore of restoreHover) restore()
     restoreHover = []
     hovered = target
     hoverColor = color
     if (!target) return
+
+    if (name) {
+      name.classList.add('is-hovered')
+      restoreHover.push(() => name.classList.remove('is-hovered'))
+    }
 
     const marker = marks.find(m => m.target === target)
     if (marker) {
@@ -703,7 +707,8 @@ export function createScene(host: HTMLElement) {
   }
 
   const ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0)
-  function pointer(x: number, y: number) {
+  const postRay = new T.Raycaster()
+  function pointer(x: number, y: number, touchPosts = false) {
     const { left, top, width, height } = renderer.domElement.getBoundingClientRect()
     const pos = new T.Vector2(x - left, y - top)
     ray.setFromCamera(new T.Vector2(2 * pos.x / width - 1, 1 - 2 * pos.y / height), camera)
@@ -717,11 +722,21 @@ export function createScene(host: HTMLElement) {
     let best = Infinity, target: Target | undefined
     for (const marker of marks) {
       const projected = marker.at.clone().project(camera)
+      const widePost = touchPosts && marker.target.kind === 'post'
+      if (widePost && (Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || Math.abs(projected.z) > 1)) continue
       const d = pos.distanceTo(new T.Vector2((projected.x + 1) * width / 2, (1 - projected.y) * height / 2))
-      if (d >= marker.radius || d >= best) continue
-      const depth = ray.ray.direction.dot(marker.at.clone().sub(ray.ray.origin))
-      const residentAtPost = marker.target.kind === 'post' && front?.kind === 'person' && obj && distance(obj.position, marker.at) < 0.12 && Math.abs(obj.position.y - marker.at.y) < 0.5
-      if (hit && hit.distance < depth - 0.18 && !residentAtPost && !marker.overlay) continue
+      if (d >= (widePost ? 22 : marker.radius) || d >= best) continue
+      if (widePost) {
+        // Test visibility at the post instead of the edge of the tap.
+        postRay.setFromCamera(new T.Vector2(projected.x, projected.y), camera)
+        const obstruction = postRay.intersectObjects(structures.children, true)[0]
+        const depth = postRay.ray.direction.dot(marker.at.clone().sub(postRay.ray.origin))
+        if (obstruction && obstruction.distance < depth - 0.18) continue
+      } else {
+        const depth = ray.ray.direction.dot(marker.at.clone().sub(ray.ray.origin))
+        const residentAtPost = marker.target.kind === 'post' && front?.kind === 'person' && obj && distance(obj.position, marker.at) < 0.12 && Math.abs(obj.position.y - marker.at.y) < 0.5
+        if (hit && hit.distance < depth - 0.18 && !residentAtPost && !marker.overlay) continue
+      }
       target = marker.target
       best = d
     }
@@ -829,7 +844,7 @@ export function createScene(host: HTMLElement) {
         const anchor = (p.x + 1) * width / 2
         let x = anchor
         let y = (1 - p.y) * height / 2
-        if (size && !element.hidden) {
+        if (size && !element.hidden && (!element.dataset.person || element.classList.contains('is-hovered'))) {
           const half = size.width / 2, top = y
           // On narrow decks try either shoulder before stacking a name several
           // rows away from its resident. Leave every candidate post clickable.
