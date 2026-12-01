@@ -99,7 +99,7 @@ export function createScene(host: HTMLElement) {
   renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.08
-  renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of Crestfall')
+  renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the fort at Alder Bend')
   host.append(renderer.domElement)
 
   scene.add(new T.HemisphereLight(0xd8e9ff, 0xbfa58d, 1.58))

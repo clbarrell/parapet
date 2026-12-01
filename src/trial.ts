@@ -9,7 +9,7 @@ app.innerHTML = `
   <main class="trial" aria-label="Parapet: First defence">
     <div id="world"></div><div class="vignette"></div><div id="labels"></div>
     <div class="command-rail">
-      <header class="trial-heading"><div><h1>First defence</h1><p>Alder Bend</p></div><a href="?" title="Return to the architectural sandbox">Sandbox</a></header>
+      <header class="trial-heading"><div><h1>Parapet</h1><p>First defence<br>Location: Alder Bend</p></div><a href="?" title="Return to the architectural sandbox">Sandbox</a></header>
       <dl class="stores" aria-label="Settlement resources"></dl>
     </div>
     <section class="muster" aria-label="Defender roster"><div class="muster-heading"><h2>Defenders</h2><strong data-unplaced></strong></div><div class="muster-row"></div></section>
