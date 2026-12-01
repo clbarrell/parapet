@@ -1,6 +1,6 @@
 import { deepEqual, equal, ok, throws } from 'node:assert/strict'
 import { test } from 'node:test'
-import { enclosure, expansion, startDefence } from './defence.ts'
+import { buyGateMarket, enclosure, expansion, keepPosts, repairWall, startDefence } from './defence.ts'
 import { clearOfWalls, distance, extend, inside, lerp, moveCorner, placePerson, starterFort } from './model.ts'
 import type { Post } from './model.ts'
 
@@ -8,6 +8,11 @@ const close = () => enclosure(starterFort()).fort
 const wallPost = (id: string, slot: number): Post => ({ kind: 'wall', id, slot })
 const towerPost = (slot: number): Post => ({ kind: 'tower', id: 'c1', slot })
 const garrison = (wall: string) => close().people.reduce((fort, p, slot) => placePerson(fort, p.id, wallPost(wall, slot)), close())
+function until(battle: ReturnType<typeof startDefence>, condition: () => boolean) {
+  for (let delta = 100; delta <= 70_000 && !condition() && !battle.finished; delta += 100) battle.advance(battle.started + battle.elapsed + 100)
+  ok(condition())
+  return battle.started + battle.elapsed
+}
 
 test('construction prices the added spans and credits the one being replaced', () => {
   const direct = enclosure(starterFort())
@@ -43,7 +48,7 @@ test('construction prices the added spans and credits the one being replaced', (
   }
 })
 
-test('a Raider walks in from the road and can breach only by striking after contact', () => {
+test('a Raider opens a gap at contact, then destroys the undefended keep', () => {
   const fort = close(), defence = startDefence(fort, 4, 200)
   defence.advance(900)
   const raider = defence.raider!
@@ -60,45 +65,37 @@ test('a Raider walks in from the road and can breach only by striking after cont
   defence.advance(16_800)
   equal(defence.walls.get('w1'), 2)
   equal(defence.finished, false)
-  defence.advance(60_000)
-  equal(defence.breached, 'w1')
+  until(defence, () => defence.gaps.has('w1'))
+  deepEqual(defence.gaps.get('w1'), { x: 0, z: 10 })
   equal(defence.walls.get('w1'), 0)
-  equal(defence.raiders.length, 1)
-  equal(defence.finished, true)
-  equal(fort.walls[0].gate, true)
+  equal(defence.keepHP, 8)
+  equal(defence.finished, false)
+  until(defence, () => raider.phase === 'inside')
+  ok(inside(fort.corners, raider.position))
+  until(defence, () => defence.finished)
+  equal(defence.keepHP, 0)
+  equal(defence.civilians, 0)
 })
 
-test('the second dispatch reacts to defenders moved during the first raid', () => {
-  for (const refillGate of [false, true]) {
-    const fort = garrison('w1'), defence = startDefence(fort, 4, 0)
-    for (const [i, person] of fort.people.entries()) defence.order(person.id, wallPost('w6', i), 800)
-    const first = defence.raider!
-    equal(first.approach.entry, 'Far meadow')
-    equal(first.approach.wallID, 'w6')
-    const { route } = first.approach
+test('both fronts march together, with the lead reversed on day two', () => {
+  for (const meadowFirst of [false, true]) {
+    const fort = garrison('w1'), defence = startDefence(fort, 4, 0, new Map(), meadowFirst)
+    defence.advance(700)
+    const [first] = defence.raiders
+    equal(first.approach.wallID, meadowFirst ? 'w6' : 'w1')
+    equal(defence.raiders.length, 1)
+    until(defence, () => defence.raiders.length === 2)
+    const [, second] = defence.raiders
+    equal(second.approach.wallID, meadowFirst ? 'w1' : 'w6')
+    equal(first.phase, 'approaching')
+    equal(second.phase, 'approaching')
+    const { route } = (meadowFirst ? first : second).approach
     ok(clearOfWalls(fort, route[0], 35), 'the meadow entry is not the riverbank beside the wall')
     for (let i = 1; i < route.length; i++) {
       for (let n = 0; n <= 20; n++) {
         const p = lerp(route[i - 1], route[i], n / 20)
         ok(!inside(fort.corners, p) && clearOfWalls(fort, p, .8))
       }
-    }
-    defence.advance(24_000)
-    equal(first.phase, 'retreating')
-    equal(defence.finished, false)
-    if (refillGate) for (const [i, person] of fort.people.entries()) defence.order(person.id, wallPost('w1', i), 25_000)
-    defence.advance(39_300)
-    equal(first.phase, 'escaped')
-    deepEqual(first.position, route[0])
-    equal(first.struckAt, undefined)
-    equal(defence.raider?.approach.wallID, refillGate ? 'w6' : 'w1')
-    if (!refillGate) {
-      defence.order('rowan', wallPost('w1', 1), 39_301)
-      defence.advance(70_000)
-      equal(defence.finished, true)
-      equal(defence.breached, undefined)
-      deepEqual(defence.raiders.map(r => r.phase), ['escaped', 'escaped'])
-      equal(defence.shots.get('rowan')?.role, 'Swordsman')
     }
   }
 })
@@ -122,14 +119,12 @@ test('a swordsman steps into range on his own deck and attacks without an order'
   const defence = startDefence(fort, 4, 0)
   defence.advance(12_600)
   equal(defence.moves.size, 0, 'the approaching Raider is still too far away')
-  defence.advance(12_700)
+  until(defence, () => defence.moves.has('rowan'))
   deepEqual(defence.moves.get('rowan')?.post, wallPost('w1', 1))
-  defence.advance(14_699)
+  defence.advance(defence.moves.get('rowan')!.arrival - 1)
   equal(defence.shots.has('rowan'), false, 'no attacks during the walk')
-  defence.advance(16_500)
-  equal(defence.raider?.phase, 'retreating')
-  equal(defence.raider?.struckAt, undefined)
-  equal(defence.moves.size, 0)
+  until(defence, () => defence.raiders[0].phase === 'retreating')
+  equal(defence.shots.has('rowan'), true)
 })
 
 test('a voluntary move cannot take a post already reserved by a player order', () => {
@@ -143,7 +138,7 @@ test('a voluntary move cannot take a post already reserved by a player order', (
 
 test('a palisade expanded to the old riverbank entry still has a reachable meadow approach', () => {
   const { fort } = expansion(garrison('w1'), { x: -18, z: -15 })
-  const defence = startDefence(fort, 4, 0)
+  const defence = startDefence(fort, 4, 0, new Map(), true)
   defence.advance(700)
   equal(defence.raider?.approach.wallID, 'w6')
   equal(defence.raider?.approach.entry, 'Far meadow')
@@ -179,24 +174,94 @@ test('moving defenders reserve destinations and rerouting frees the old post', (
   const first = wallPost('w3', 0), tooClose = wallPost('w3', 1)
   const next = { kind: 'tower', id: 'c3', slot: 1 } as const
   throws(() => defence.order('reserve', first, 0), /resident/)
-  throws(() => defence.order('rowan', { kind: 'yard', point: { x: 0, z: 0 } }, 0), /wall or tower/)
+  throws(() => defence.order('rowan', { kind: 'yard', point: { x: 32, z: 0 } }, 0), /courtyard/)
   throws(() => defence.order('rowan', wallPost('w3', 99), 0), /marked posts/)
   throws(() => defence.order('maud', fort.people[0].post, 0), /already assigned/)
   equal(defence.fort, fort)
+  const eta = defence.transferTime('maud', first)
   defence.order('maud', first, 0)
   throws(() => defence.order('maud', first, 500), /already assigned/)
   throws(() => defence.order('maud', towerPost(0), 500), /occupied/)
   throws(() => defence.order('rowan', first, 500), /occupied/)
   throws(() => defence.order('rowan', tooClose, 500), /occupied/)
-  deepEqual(defence.moves.get('maud'), { person: fort.people[0], post: first, arrival: 2000 })
+  const original = defence.moves.get('maud')!
+  equal(original.arrival, eta)
   defence.order('rowan', fort.people[0].post, 500)
   defence.order('maud', next, 1000)
   throws(() => defence.order('maud', fort.people[0].post, 1000), /occupied/)
   defence.order('edith', first, 1000)
-  deepEqual(defence.moves.get('maud'), { person: fort.people[0], post: next, arrival: 3000 })
-  defence.advance(2999)
-  deepEqual(defence.fort.people.map(p => p.id), ['rowan'])
-  defence.advance(3000)
+  const reroute = defence.moves.get('maud')!
+  ok(reroute.path.getPoint(0).distanceTo(original.path.getPoint(1000 / eta)) < .001)
+  defence.advance(reroute.arrival - 1)
+  ok(defence.moves.has('maud'))
+  defence.advance(Math.max(reroute.arrival, ...Array.from(defence.moves.values(), move => move.arrival)))
   equal(defence.moves.size, 0)
   deepEqual(defence.fort.people.find(p => p.id === 'maud')?.post, next)
+})
+
+test('orders after a breach save the keep, and the exact opening remains at dawn until paid repair', () => {
+  let fort = placePerson(close(), 'rowan', wallPost('w1', 1))
+  fort = placePerson(fort, 'maud', wallPost('w2', 1))
+  fort = placePerson(fort, 'edith', wallPost('w4', 0))
+  const first = startDefence(fort, 4, 0)
+  const time = until(first, () => first.gaps.has('w6'))
+  equal(first.finished, false)
+  first.order('edith', keepPosts[0], time)
+  first.order('maud', keepPosts[1], time)
+  until(first, () => first.finished)
+  equal(first.civilians, 4)
+  equal(first.raiders.find(raider => raider.approach.entry === 'Far meadow')!.hp, 0)
+  ok(first.defenderHP.get('edith')! < 8, 'the Raider fought the responding defender')
+  const dawn = new Map(first.walls), contact = first.damagePoints.get('w6')!
+  equal(dawn.get('w6'), 0)
+  ok(distance(contact, { x: -9.19, z: -6.2 }) < .01)
+  throws(() => expansion(first.fort, { x: -14, z: 0 }, dawn), /Repair this span/)
+  const unpatched = startDefence(first.fort, 4, 0, dawn, true, first.damagePoints)
+  deepEqual(unpatched.gaps.get('w6'), contact)
+  throws(() => unpatched.order('rowan', wallPost('w6', 0), 0), /fell with the wall/)
+  unpatched.advance(700)
+  deepEqual(unpatched.raider!.approach.wallPoint, contact)
+  equal(repairWall(dawn, 'w6', 0), 0)
+  equal(dawn.get('w6'), 0)
+  equal(repairWall(dawn, 'w6', 4), 3)
+  const patched = startDefence(first.fort, 4, 0, dawn, true, first.damagePoints)
+  equal(patched.gaps.size, 0)
+  equal(patched.walls.get('w6'), 1)
+  equal(patched.walls.has('w1'), false)
+})
+
+test('the market costs treasury gold and pays only when the Gatehouse stays shut and unhit', () => {
+  let fort = placePerson(close(), 'maud', wallPost('w6', 1))
+  fort = placePerson(fort, 'edith', wallPost('w6', 0))
+  throws(() => buyGateMarket(fort, 1), /2 gold/)
+  const market = buyGateMarket(fort, 2)
+  equal(market.gold, 0)
+  const guarded = startDefence(placePerson(market.fort, 'rowan', wallPost('w1', 1)), 4, 0)
+  until(guarded, () => guarded.finished)
+  equal(guarded.civilians, 4)
+  equal(guarded.income, 3)
+  const late = startDefence(placePerson(market.fort, 'rowan', wallPost('w2', 0)), 4, 0)
+  const time = until(late, () => late.walls.get('w1') === 2)
+  late.order('rowan', wallPost('w1', 1), time)
+  until(late, () => late.finished)
+  equal(late.civilians, 4)
+  equal(late.income, 0)
+})
+
+test('a bend changes the travel quote between the same named posts', () => {
+  const bend = enclosure(extend(starterFort(), { x: -14, z: 0 })).fort
+  const to = wallPost('w6', 1)
+  const travel = (fort: typeof bend) => startDefence(placePerson(fort, 'maud', wallPost('w1', 0)), 4, 0).transferTime('maud', to)
+  ok(travel(bend) > travel(close()), 'the drawn corner lengthens the route from the gate to this meadow post')
+})
+
+test('a Raider follows the courtyard around a concave extension after entering the gap', () => {
+  const { fort } = expansion(close(), { x: -15, z: -15 })
+  const defence = startDefence({ ...fort, people: [] }, 4, 0, new Map(), true)
+  const first = () => defence.raiders[0]
+  until(defence, () => first()?.phase === 'inside')
+  until(defence, () => {
+    ok(inside(fort.corners, first().position), 'the Raider must not walk back out across an intact span')
+    return defence.keepHP < 8
+  })
 })
