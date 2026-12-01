@@ -52,7 +52,6 @@ const hint = (text: string) => `<p class="card-hint">${text}</p>`
 const title = (name: string, text = '') => `<h2>${name}</h2>${text ? `<p class="description">${text}</p>` : ''}`
 const wallName = (id: string) => fort.walls.find(w => w.id === id)?.gate ? 'Gatehouse'
   : fort.walls.filter((w, i) => i >= 4 && !w.gate).length === 1 ? 'New wall' : `Wall ${id.slice(1)}`
-const roleHint = { Archer: 'Fires at approaching Raiders.', Swordsman: 'Hits hard when a Raider reaches his post.', Pikeman: 'Can reach Raiders just outside the wall.' }
 const pointFort = () => draft?.at(-1) ?? fort
 function postName(post: Post, detail = false) {
   if (post.kind === 'yard') return 'Courtyard'
@@ -93,7 +92,7 @@ function beginDrawing() {
 
 function selectPerson(id: string) {
   if (!fort.enclosed || draft || expanding || live?.finished || (live && !live.fort.people.some(p => p.id === id) && !live.moves.has(id))) return
-  selected = id
+  selected = selected === id ? undefined : id
   render()
 }
 
@@ -136,7 +135,7 @@ function paintMuster(shown: Fort) {
     let slot = muster.children[i] as HTMLButtonElement | undefined
     if (!slot) {
       slot = document.createElement('button'); slot.dataset.action = `person:${p.id}`
-      slot.innerHTML = `<i class="portrait ${p.id}" aria-hidden="true"></i><span>${p.name.split(' ')[0]}</span><small>${p.role}</small><em></em>`
+      slot.innerHTML = `<i class="portrait ${p.id}" aria-hidden="true"></i><small>${p.role}</small><em></em>`
       muster.append(slot)
     }
     const placed = shown.people.find(at => at.id === p.id), move = live?.moves.get(p.id)
@@ -161,15 +160,13 @@ function render(animate = false, clockUpdate = false) {
   view?.showDraft()
   view?.sync(shown, animate, { moves: live?.moves ?? new Map(), elapsed: live?.elapsed ?? 0, civilians, phase: live?.finished ? 'result' : live ? 'live' : 'prep', breached: live?.breached })
   view?.syncCombat(shown, live)
-  const raider = live?.raider, wall = raider?.approach.wallID
-  const threat = wall && (raider.phase === 'approaching' || raider.phase === 'assaulting')
-    ? { id: wall, label: live?.breached ? `${wallName(wall)} breached` : wallName(wall), at: raider.approach.wallPoint, contact: raider.approach.route.at(-1)! }
-    : undefined
+  const raider = live?.raider
+  const contact = raider?.phase === 'approaching' || raider?.phase === 'assaulting' ? raider.approach.route.at(-1) : undefined
   view?.decorate(shown, shown.enclosed ? 'people' : 'plan', target, labels, selectPerson, Boolean(draft), closeFort, {
     beginDrawing, quote: draft ? quoteText(enclosure(shown)) : undefined,
     civilians: live?.civilians,
-    threat,
-    destinations: Array.from(live?.moves.values() ?? [], move => ({ post: move.post, name: move.person.name.split(' ')[0] })),
+    contact,
+    destinations: Array.from(live?.moves.values() ?? [], move => move.post),
   })
   if (draft) view?.showDraft({ from: [shown.corners.at(-1)!], to: shown.corners[0], valid: true })
   view?.canvas.classList.toggle('aim', Boolean(draft || expanding || selected))
@@ -187,12 +184,12 @@ function render(animate = false, clockUpdate = false) {
     markup = `<p>${draft ? 'Add a corner on open ground, or finish at the gold post.' : 'Choose an outward corner for the new wall.'}</p><p class="trial-quote" data-quote>${draft ? quoteText(enclosure(shown)) : 'Point outside the new wall for a quote.'}</p>` +
       buttons(...(draft && draft.length > 1 ? [button('Undo corner', 'undo')] : []), button('Cancel', 'clear'))
   } else if (shown.enclosed) {
-    if (person) markup = title(`${person.name} · ${person.role}`, live ? '' : roleHint[person.role]) + (live ? '<p data-attention-text></p>' : '') +
-      postChoices(shown) + buttons(button('Done', 'clear'), ...(!live && shown.people.some(p => p.id === person.id) ? [button('Return to Reserve', 'reserve')] : []))
-    if (!live && !person) {
+    if (person) markup = postChoices(shown)
+    if (!live) {
       const reserve = roster.length - shown.people.length
-      markup = hint(`Defenders attack on their own and shift along their wall or tower when a Raider gets close. Send them to another wall if needed.${reserve ? ` ${reserve} in reserve won’t join.` : ''}`) +
-        buttons(...(round === 2 && !expanded ? [button('Expand new wall', 'expand')] : []), button(`Start round ${round}`, 'start', true, !view))
+      markup += hint(`Scroll or pinch to zoom. Select a defender, then choose a marked post.${reserve ? ` ${reserve} in reserve won’t join.` : ''}`) +
+        buttons(...(person && shown.people.some(p => p.id === person.id) ? [button('Return to Reserve', 'reserve')] : []),
+          ...(round === 2 && !expanded ? [button('Expand new wall', 'expand')] : []), button(`Start round ${round}`, 'start', true, !view))
     }
   }
   hud.hidden = !live || live.finished
@@ -206,8 +203,6 @@ function render(animate = false, clockUpdate = false) {
       next?.focus({ preventScroll: true })
     }
   }
-  const attentionText = panel.querySelector<HTMLElement>('[data-attention-text]')
-  if (attentionText) attentionText.textContent = postAlert(shown.people.find(p => p.id === selected)?.post)
 }
 
 function paintHud() {
@@ -296,11 +291,13 @@ function atPoint(point: Point, target?: Target) {
     else if (target?.kind === 'person') selectPerson(target.id)
     else if (target?.kind === 'post') choosePost(target.post)
     else if (selected && !live && !target) choosePost({ kind: 'yard', point })
+    else if (selected && live) { selected = undefined; render() }
   } catch (error) { alert((error as Error).message) }
 }
 
 function preview(point?: Point, target?: Target) {
   if (!view || !point) return
+  if (live && target?.kind !== 'person' && target?.kind !== 'post') target = undefined
   if (!draft && !expanding) { view.hover(target); return }
   const quoteLabel = panel.querySelector<HTMLElement>('[data-quote]')!, shown = pointFort()
   const close = isClose(point, target)
@@ -319,7 +316,11 @@ function preview(point?: Point, target?: Target) {
 app.addEventListener('click', event => {
   const action = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]')?.dataset.action
   if (!action) return
-  if (action.startsWith('person:')) { selectPerson(action.slice(7)); return }
+  if (action.startsWith('person:')) {
+    selectPerson(action.slice(7))
+    if (event.detail === 0) panel.querySelector<HTMLSelectElement>('[data-action=post-picker]')?.focus({ preventScroll: true })
+    return
+  }
   switch (action) {
     case 'left': view?.turn(Math.PI / 6); return
     case 'right': view?.turn(-Math.PI / 6); return
@@ -363,8 +364,9 @@ view?.canvas.addEventListener('pointerup', e => {
   const click = down?.id === e.pointerId && !down.dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5
   down = undefined
   if (click && view) {
-    const { point, target } = view.pointer(e.clientX, e.clientY)
+    const { point, target } = view.pointer(e.clientX, e.clientY, e.pointerType === 'touch')
     if (point) atPoint(point, target)
+    if (target?.kind === 'person' && e.pointerType !== 'touch') view.hover(target)
   }
 })
 view?.canvas.addEventListener('pointercancel', () => { down = undefined })
@@ -372,14 +374,20 @@ view?.canvas.addEventListener('pointermove', e => {
   if (down && !down.dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 5) {
     down.dragged = true
     view?.showDraft()
+    view?.hover()
   }
-  if (e.buttons || !view || live?.finished) return
+  if (e.buttons || !view || live?.finished || e.pointerType === 'touch') return
   const { point, target } = view.pointer(e.clientX, e.clientY)
   preview(point, target)
 })
 view?.canvas.addEventListener('pointerleave', () => { view?.hover(); view?.showDraft() })
+world.addEventListener('wheel', () => view?.hover(), { capture: true, passive: true })
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { selected = undefined; draft = undefined; expanding = false; render() }
+  if (e.key === 'Escape') {
+    const issuer = panel.contains(document.activeElement) ? selected : undefined
+    selected = undefined; draft = undefined; expanding = false; render()
+    if (issuer) muster.querySelector<HTMLButtonElement>(`[data-action="person:${issuer}"]`)?.focus({ preventScroll: true })
+  }
   if (!live && draft && draft.length > 1 && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); draft.pop(); render() }
 })
 
