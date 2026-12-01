@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { provisionCart } from './architecture.ts';
 import { gateRoad } from './model.ts';
 
 type Point = readonly [number, number];
@@ -27,11 +28,11 @@ function noise(x: number, z: number) {
 
 // Interpolate the river plan independently of the ground mesh. The bend wraps
 // the foreground but its upper lip never cuts into the construction terrace.
-const bluff: Point[] = [[-76, -34], [-48, -29], [-28, -24], [-11, -19.7],
+const bluff: Point[] = [[-76, -26], [-48, -17], [-32, -6], [-23, -13.6], [-16.5, -19.8], [-11, -19.7],
   [2, -20.5], [12, -19.8], [15.5, -19.35], [18, -13.0], [21, -2.4],
   [27, 9], [39, 22], [56, 30], [76, 33]];
-const opposite: Point[] = [[-76, -60], [-48, -52], [-28, -49], [-10, -45],
-  [4, -43], [17, -39], [27, -31], [39, -17], [57, -9], [76, -6]];
+const opposite: Point[] = [[-76, -46], [-48, -32], [-32, -22], [-19, -30], [-10, -33],
+  [4, -34], [17, -33], [27, -23], [39, -13], [57, -9], [76, -6]];
 
 function bank(points: Point[], z: number) {
   let i = 0;
@@ -90,8 +91,26 @@ export function createLandscape(): THREE.Group {
   const range = (a: number, b: number) => mix(a, b, random());
   const choose = <T,>(items: T[]) => items[Math.floor(random() * items.length)];
   const colors = (hex: number[]) => hex.map(value => new THREE.Color(value));
-  const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97 });
-  const green = colors([0x7c8e48, 0xa3a363, 0x637a46, 0xa7aa6d]);
+  const ground = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // One small repeating brush field under the broad vertex-colour washes. Mips
+  // keep the strokes from sparkling at play zoom; no individual grass objects.
+  const paper = document.createElement('canvas');
+  paper.width = paper.height = 256;
+  const ctx = paper.getContext('2d')!;
+  ctx.fillStyle = '#eeeeef'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6600; i++) {
+    const x = range(0, 256), y = range(0, 256), wide = i < 500;
+    const w = wide ? range(3, 14) : range(.8, 3.4), h = w * range(.18, .67);
+    ctx.fillStyle = i % 3 ? 'rgba(132,139,120,.12)' : 'rgba(251,245,219,.31)';
+    for (let px = x < w ? x + 256 : x; px >= -w; px -= 256) for (let py = y < w ? y + 256 : y; py >= -w; py -= 256) {
+      ctx.beginPath(); ctx.ellipse(px, py, w, h, -.45, 0, tau); ctx.fill();
+    }
+  }
+  const pigment = new THREE.CanvasTexture(paper);
+  pigment.wrapS = pigment.wrapT = THREE.RepeatWrapping;
+  pigment.colorSpace = THREE.SRGBColorSpace;
+  const meadow = ground.clone(); meadow.map = pigment;
+  const green = colors([0x869758, 0xb2a75e, 0x648853, 0xa3a263]);
 
   function grassColor(x: number, z: number) {
     const fields = noise(x * .105 + 12, z * .093);
@@ -106,6 +125,7 @@ export function createLandscape(): THREE.Group {
     rowCount = rows, first = zMin, last = zMax) {
     const positions: number[] = [];
     const shades: number[] = [];
+    const uvs: number[] = [];
     const triangles: number[] = [];
     for (let r = 0; r <= rowCount; r++) {
       const z = mix(first, last, r / rowCount);
@@ -113,6 +133,7 @@ export function createLandscape(): THREE.Group {
         const [x, y, localZ, color] = sample(c / columns, z, c);
         positions.push(x, y, localZ);
         shades.push(color.r, color.g, color.b);
+        if (material === meadow) uvs.push(x / 12, localZ / 12);
         if (r < rowCount && c < columns) {
           const i = r * (columns + 1) + c;
           const j = i + columns + 1;
@@ -124,6 +145,7 @@ export function createLandscape(): THREE.Group {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(shades, 3));
+    if (uvs.length) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setIndex(triangles);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material);
@@ -132,7 +154,7 @@ export function createLandscape(): THREE.Group {
     landscape.add(mesh);
   }
 
-  surface('Bluff-top meadows', ground, 96, (u, z, c) => {
+  surface('Bluff-top meadows', meadow, 96, (u, z, c) => {
     const edge = nearEdge(z);
     const normalizedX = c <= 55 ? mix(edge, 20, c / 55) : mix(20, 76, (c - 55) / 41);
     const blend = smooth((edge - 12) / 7);
@@ -143,13 +165,13 @@ export function createLandscape(): THREE.Group {
     const color = grassColor(x, z).lerp(new THREE.Color(0x6b6843), smooth(-approachEarthwork(x, z)) * .72);
     return [x, y, z, color];
   });
-  surface('Far-bank meadows', ground, 44, (u, z) => {
+  surface('Far-bank meadows', meadow, 44, (u, z) => {
     const edge = farEdge(z);
     const x = mix(-96, edge, u);
     return [x, farY(x, z), z, grassColor(x - 8, z + 11).multiplyScalar(.91)];
   });
 
-  const sandstone = colors([0x4f5349, 0x717067, 0x8d867d, 0x77776a, 0xa59a8b, 0x96957a]);
+  const sandstone = colors([0x414d53, 0x59646a, 0x777780, 0x70717b, 0x958d8a, 0x969382]);
   const offsets = [3.5, 3.0, 2.15, 1.72, 1.05, .50, 0];
   const levels = [waterY - .85, waterY + .32, -4.1, -2.85, -1.22, -.30, 0];
   const cliff = ground.clone();
@@ -170,9 +192,9 @@ export function createLandscape(): THREE.Group {
       : shoal[0].clone().lerp(shoal[1], noise(x * 1.5, z * 1.7) * .65).lerp(shoal[2], 1 - u)];
   });
 
-  const stream = colors([0x326e85, 0x4c8799, 0x75a39b, 0x638d98]);
+  const stream = colors([0x195574, 0x307d99, 0x68a6a7, 0x4a8fa0]);
   surface('River current and shallows',
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .76 }), 32, (u, z) => {
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), 32, (u, z) => {
       const x = mix(farEdge(z), nearEdge(z) + .15, u);
       const distance = Math.min(x - farEdge(z) - 2.1, nearEdge(z) - x - 3.0);
       const current = noise(u * 21 + .5 * Math.sin(z * .17), z * .11);
@@ -202,6 +224,20 @@ export function createLandscape(): THREE.Group {
 
   const strokes: number[] = [];
   const strokeColors: number[] = [];
+  // Paired, tapering ribbons describe the current splitting around exposed rock.
+  const skerries = [[-26, -9, 1.1], [-25.6, 2.2, .78], [-24.6, 3.3, .44], [-19.1, 19.9, 1.25], [-10, 27.7, .72], [3, 34, 1.4]];
+  const foam = new THREE.Color(0xb4d9d6);
+  for (const [x, z, r] of skerries) for (const s of [-1, 1]) {
+    for (let i = 0; i < 11; i++) {
+      const edge = (t: number, side: number) => {
+        const breadth = (.08 + Math.sin(Math.PI * t) ** .65) * r;
+        return [x + s * (breadth + side * .11 * Math.sin(t * Math.PI)), waterY + .019, z + (t * 4 - 1.3) * r];
+      };
+      const t = i / 11, u = (i + 1) / 11;
+      strokes.push(...edge(t, -1), ...edge(u, -1), ...edge(u, 1), ...edge(t, -1), ...edge(u, 1), ...edge(t, 1));
+      for (let j = 0; j < 6; j++) strokeColors.push(foam.r, foam.g, foam.b);
+    }
+  }
   function ripple(x: number, z: number, width: number, length: number, slope: number, color: THREE.Color) {
     const dx = slope * length * .5;
     const dz = length * .5;
@@ -231,7 +267,7 @@ export function createLandscape(): THREE.Group {
   const ripples = new THREE.BufferGeometry();
   ripples.setAttribute('position', new THREE.Float32BufferAttribute(strokes, 3));
   ripples.setAttribute('color', new THREE.Float32BufferAttribute(strokeColors, 3));
-  const highlights = new THREE.Mesh(ripples, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  const highlights = new THREE.Mesh(ripples, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   highlights.name = 'Broken foam and current marks';
   landscape.add(highlights);
 
@@ -261,7 +297,8 @@ export function createLandscape(): THREE.Group {
 
   const boulders: Transform[] = [];
   const smallStones: Transform[] = [];
-  const rocks = colors([0x958d70, 0xb4a27c, 0x837f68, 0x6e725e, 0xc7b894]);
+  const rocks = colors([0x85868a, 0xa6a09a, 0x8f8790, 0x686d73, 0xb3ac99]);
+  for (const [x, z, r] of skerries) boulders.push([x, waterY - .04, z, r, r * .8, r * 1.3, .44, .18, -.16, rocks[2]]);
   for (let cluster = 0; cluster < 53; cluster++) {
     const center = range(-62, 65);
     const near = random() < .79;
@@ -278,18 +315,27 @@ export function createLandscape(): THREE.Group {
   }
   // Irregular vertical buttresses break up the continuous cliff face without
   // moving the tabletop or putting rocks inside the buildable area.
-  const strata = colors([0x817d74, 0x9d9489, 0x928a82, 0x6f7167, 0xa59b89]);
-  for (let z = -43; z < 44; z += range(1.0, 2.35)) {
-    const center = z + range(-.4, .4);
-    const cap = range(-1.65, -.23);
-    const span = cap - waterY;
-    for (const [offset, height, width] of [[2.3, .36, 1.0], [1.62, .64, .87], [1.08, .83, .7]]) {
-      const y = waterY + span * height;
-      boulders.push([nearEdge(center) - offset + range(-.28, .22), y, center + range(-.5, .5),
-        width * range(.80, 1.34), span * range(.21, .35), range(.63, 1.4),
-        range(0, tau), range(-.18, .22), range(-.16, .19), choose(strata)]);
+  const strata = colors([0x817f88, 0xa09793, 0x918a88, 0x636b72, 0xb0a99b]);
+  const ledges: Transform[] = [];
+  for (let z = -50; z < 52; z += range(1, 2.15)) {
+    const angle = Math.atan(nearEdge(z + .5) - nearEdge(z - .5));
+    const dy = range(1.1, 2.3);
+    for (let layer = 0; layer < 3; layer++) {
+      const top = -range(.18, 1.1) - layer * dy, h = dy * range(1.1, 1.65);
+      ledges.push([nearEdge(z) - .38 - layer * 1.0, top - h / 2, z, range(1.3, 2.8), h,
+        range(2.6, 4.7), angle + range(-.23, .23), range(-.12, .16), range(-.19, .22), choose(strata)]);
     }
   }
+  for (const [x, z] of [[17, -16], [-16, -21], [22, 6], [27, -7], [31, -19]]) {
+    for (let i = 0; i < 6; i++) {
+      const px = x + range(-1.9, 1.9), pz = z + range(-1, 1), r = range(.55, 1.45);
+      if (px < nearEdge(pz) + r || Math.abs(px) < 19.5 && Math.abs(pz) < 16.8) continue;
+      ledges.push([px, meadowY(px, pz) - .18, pz, 2 * r, 1.5 * r, 2.1 * r, range(-.35, .35), .06, -.24, choose(strata)]);
+    }
+  }
+  const bed = new THREE.LatheGeometry([new THREE.Vector2(.89, -.5), new THREE.Vector2(1, -.29),
+    new THREE.Vector2(.81, .28), new THREE.Vector2(.63, .46), new THREE.Vector2(0, .5)], 6);
+  batch('Bedded bluff ledges', bed, rockMaterial, ledges, true);
   for (let i = 0; i < 220; i++) {
     const distance = range(.02, .63);
     const point = path.getPointAt(distance);
@@ -303,22 +349,35 @@ export function createLandscape(): THREE.Group {
   }
   const rock = new THREE.IcosahedronGeometry(1, 0);
   batch('Shore talus and field boulders', rock, rockMaterial, boulders, true);
-  batch('Road grit', rock, rockMaterial, smallStones, false);
+  // Worn carriage setts reach the same gate as the old road; leave the ruts broken.
+  for (let row = 0; row < 150; row++) {
+    const t = (row + .65) / 186, center = path.getPointAt(t), tangent = path.getTangentAt(t);
+    for (let j = -2; j <= 2; j++) {
+      if (random() < (Math.abs(j) === 2 ? .45 : .16)) continue;
+      const v = j * .35 + (row % 2 - .5) * .16 + range(-.04, .04);
+      const x = center.x + tangent.z * v, z = center.z - tangent.x * v;
+      smallStones.push([x, meadowY(x, z) + .065, z, range(.27, .36), .045, range(.31, .45),
+        Math.atan2(tangent.x, tangent.z) + range(-.11, .11), 0, .025, choose(dust)]);
+    }
+  }
+  batch('Worn gate road setts', new THREE.BoxGeometry(), rockMaterial, smallStones, false);
 
   const trunks: Transform[] = [];
   const crowns: Transform[] = [];
   const shrubs: Transform[] = [];
   const bark = colors([0x5d4835, 0x6d5238, 0x7a6347]);
-  const leaves = colors([0x50683c, 0x6e8448, 0x788c4b, 0x879550, 0x9c9d56, 0xa7a053, 0x6b8153]);
+  const leaves = colors([0x375e49, 0x52764b, 0x64834a, 0x78904a, 0x91a05a, 0xab9e4c, 0x4f7962]);
   const reeds = colors([0x627b44, 0x7f914c, 0xa4a865, 0xb8ac71, 0x8c9a59]);
   const trees: Point[] = [];
 
   function tree(x: number, z: number, height: number, far = false) {
+    if (far ? x > farEdge(z) - .6 : x < nearEdge(z) + .4) return;
     if (trees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.05)) return;
     trees.push([x, z]);
     const y = far ? farY(x, z) : meadowY(x, z);
     const barkColor = choose(bark);
-    const radius = height * range(.23, .33);
+    const poplar = random() < .41;
+    const radius = height * (poplar ? range(.13, .19) : range(.25, .34));
     const tilt = range(-.095, .095);
     const crownColor = choose(leaves);
     trunks.push([x, y + height * .29, z, height * .047, height * .61, height * .047,
@@ -326,16 +385,16 @@ export function createLandscape(): THREE.Group {
     for (let n = 0; n < 6; n++) {
       const center = n === 0;
       const angle = range(0, tau) + n * 2.39996;
-      const spread = center ? 0 : radius * range(.47, .82);
+      const spread = center ? 0 : radius * range(.58, .95);
       const rx = Math.cos(angle) * spread - height * .27 * tilt;
       const rz = Math.sin(angle) * spread;
       if (n > 0 && n <= 3) trunks.push([x + rx * .46, y + height * .49, z + rz * .46,
         height * .022, height * .33, height * .022, Math.PI - angle, 0, .53, barkColor]);
       const scale = radius * (center ? 1.06 : range(.53, .83));
-      crowns.push([x + rx, y + height * (center ? .83 : range(.60, .8)), z + rz,
-        scale * range(.84, 1.18), scale * range(.80, 1.23), scale * range(.82, 1.24),
+      crowns.push([x + rx, y + height * (center ? .81 : range(.46, .73)), z + rz,
+        scale * range(.84, 1.18), scale * (poplar ? 1.95 : range(.88, 1.28)), scale * range(.82, 1.24),
         range(0, tau), range(-.25, .25), range(-.22, .22), crownColor.clone()
-          .lerp(center ? leaves[4] : leaves[0], range(.04, .28)).multiplyScalar(range(.88, 1.15))]);
+          .lerp(center ? leaves[4] : leaves[0], range(.14, .4)).multiplyScalar(center ? 1.12 : range(.76, 1.05))]);
     }
   }
 
@@ -417,13 +476,30 @@ export function createLandscape(): THREE.Group {
   }
   blades.setAttribute('position', new THREE.Float32BufferAttribute(bladeVertices, 3));
   blades.computeVertexNormals();
-  const canopy = new THREE.IcosahedronGeometry(1, 1);
+  const canopy = new THREE.DodecahedronGeometry(1, 0);
+  // Keep the cut-paper outline, but light the mass of foliage rather than each
+  // polygon. Cool undersides join the lobes; the top leaves catch the sun.
+  const leafTones: number[] = [];
+  const leaf = new THREE.Color(), underside = new THREE.Color(0x8fa9a0), tip = new THREE.Color(0xfff4d2);
+  const crownVertices = canopy.attributes.position;
+  for (let i = 0; i < crownVertices.count; i++) {
+    const x = crownVertices.getX(i), y = crownVertices.getY(i), z = crownVertices.getZ(i);
+    canopy.attributes.normal.setXYZ(i, x, y, z);
+    leaf.copy(underside).lerp(tip, smooth(.49 + .48 * y));
+    leafTones.push(leaf.r, leaf.g, leaf.b);
+  }
+  canopy.setAttribute('color', new THREE.Float32BufferAttribute(leafTones, 3));
+  const foliage = new THREE.MeshLambertMaterial({ vertexColors: true });
   const trunk = new THREE.CylinderGeometry(.6, 1, 1, 6);
   batch('Oak and poplar wood', trunk, plantMaterial, trunks, true);
-  batch('Layered woodland canopies', canopy, plantMaterial, crowns, true);
-  batch('Low hedges', canopy, plantMaterial, shrubs, true);
+  batch('Layered woodland canopies', canopy, foliage, crowns, true);
+  batch('Low hedges', canopy, foliage, shrubs, true);
   batch('Meadow grass tufts', blades, bladeMaterial, grass, false);
   batch('Waterline sedges', blades, bladeMaterial, riverside, false);
 
+  const cart = provisionCart();
+  cart.rotation.y = 1.12;
+  cart.position.set(10.6, meadowY(10.6, 21.45), 21.45);
+  landscape.add(cart);
   return landscape;
 }

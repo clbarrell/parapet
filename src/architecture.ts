@@ -6,12 +6,12 @@ type Role = 'Archer' | 'Swordsman' | 'Pikeman';
 type Point = [number, number, number];
 
 const wood = [0x946344, 0xa5724e, 0xb28158, 0x895a3e, 0x9e6c48];
-const sand = [0xd0a87a, 0xdcba8e, 0xc39a70, 0xe0bf95, 0xcda277, 0xd7af83];
-const clay = [0xb25e43, 0xc17453, 0xae654a, 0xc77e59, 0xab5540, 0xbc6b4d];
-const slate = [0x607c91, 0x69879d, 0x516c82, 0x7290a2, 0x5b738c, 0x577d8f];
+const sand = [0xceaa85, 0xd8b893, 0xc3a081, 0xdec4a3, 0xcfae8b, 0xd5b28c];
+const clay = [0xac593c, 0xb76240, 0xa95840, 0xbe704e, 0xaf5b3e, 0xb96446];
+const slate = [0x425f83, 0x506d90, 0x3c5577, 0x567491, 0x476380, 0x486684];
 const bark = 0x62402e, oak = 0x805436, edge = 0xbd885d, pale = 0xe4c793;
 const plaster = 0xe1bb8a, mortar = 0xa88563, dark = 0x392c2a;
-const navy = 0x3e596f, brass = 0xd9ae61, iron = 0x566166, linen = 0xe5cda1;
+const navy = 0x224f78, brass = 0xe2ac4e, iron = 0x566166, linen = 0xe5cda1;
 
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const round = new THREE.CylinderGeometry(.5, .5, 1, 12);
@@ -103,15 +103,24 @@ const swallowtail = new THREE.ShapeGeometry(new THREE.Shape([
   new THREE.Vector2(-.5, 0), new THREE.Vector2(-.5, -1), new THREE.Vector2(0, -.79),
   new THREE.Vector2(.5, -1), new THREE.Vector2(.5, 0),
 ]));
-for (const geometry of [cube, round, tapered, cone, sphere, triangle, swallowtail]) {
+// A bell-cast roof: four sweeping planes with a flared skirt and a steep crown.
+const spire = new THREE.LatheGeometry([new THREE.Vector2(.71, 0), new THREE.Vector2(.71, .045),
+  new THREE.Vector2(.51, .21), new THREE.Vector2(.526, .214), new THREE.Vector2(.35, .42),
+  new THREE.Vector2(.364, .425), new THREE.Vector2(.21, .65), new THREE.Vector2(.22, .655),
+  new THREE.Vector2(.025, 1), new THREE.Vector2(0, 1)], 4).rotateY(Math.PI / 4).toNonIndexed();
+spire.computeVertexNormals();
+const streamer = new THREE.ShapeGeometry(new THREE.Shape([
+  [0, 0], [.34, .07], [.67, -.025], [1, .04], [.77, -.22], [1.04, -.36], [.64, -.39], [.31, -.29], [0, -.37],
+].map(([x, y]) => new THREE.Vector2(x, y))));
+for (const geometry of [cube, round, tapered, cone, sphere, triangle, swallowtail, spire, streamer]) {
   geometry.userData.architectureShared = true;
 }
 
 function banner(m: Model, x: number, y: number, z: number, width: number, height: number) {
   m.beam(oak, [x - width * .66, y + .025, z], [x + width * .66, y + .025, z], .045, .045, round);
   m.part(swallowtail, navy, x, y, z, width, height, 1, 0, 0, 0, true, flat);
-  m.box(brass, x, y - height * .32, z + .006, width * .27, width * .27, .013, 0, 0, Math.PI / 4, false);
-  m.box(linen, x, y - height * .32, z + .014, width * .1, width * .1, .009, 0, 0, Math.PI / 4, false);
+  m.box(brass, x, y - height * .39, z + .025, width * .42, width * .24, .027, 0, 0, 0, false);
+  for (const s of [-1, 0, 1]) m.box(brass, x + s * width * .16, y - height * .34, z + .025, width * .1, width * (s ? .19 : .32), .027, 0, 0, 0, false);
   for (const i of [-1, 1]) m.box(brass, x + i * width * .42, y - height * .45, z + .005, .023, height * .8, .01, 0, 0, 0, false);
 }
 
@@ -289,6 +298,7 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       m.part(triangle, oak, 0, 2.2, .68, 1.64, .46, 1, 0, 0, 0, true, flat);
       for (const s of [-1, 1]) m.beam(edge, [s * .84, 2.218, .703], [0, 2.68, .703], .086);
       m.box(brass, 0, 2.366, .708, .127, .127, .036, 0, 0, Math.PI / 4);
+      for (const side of [-1, 1]) banner(m, side * 1.67, 2.14, .75, .73, 1.13);
     }
     if (closed) {
       for (const s of [-1, 1]) {
@@ -436,19 +446,19 @@ export function wallJoint(stone: boolean, end: boolean): THREE.Group {
 function pennant(m: Model, x: number, y: number, z: number) {
   m.log(oak, x, y + .36, z, .055, .75);
   m.oval(brass, x, y + .754, z, .09, .09, .09);
-  m.part(triangle, slate[1], x + .02, y + .53, z, .34, .58, 1, 0, -.32, -Math.PI / 2, true, flat);
+  m.part(streamer, navy, x, y + .68, z, .80, .80, 1, 0, -.32, 0, true, flat);
 }
 
 export function gatePennant() {
   const m = new Model();
   pennant(m, 0, 0, 0);
-  m.part(triangle, brass, .025, .53, .015, .22, .24, 1, 0, -.32, -Math.PI / 2, false, flat);
+  m.part(triangle, brass, .12, .516, .053, .20, .22, 1, 0, -.32, -Math.PI / 2, false, flat);
   const flag = m.finish();
   flag.scale.set(3.7, 3.3, 3.7);
   return flag;
 }
 
-export function tower(stone: boolean): THREE.Group {
+export function tower(stone: boolean, gateFlank: boolean): THREE.Group {
   const m = new Model();
   const deck = towerHeight(stone ? 'stone' : 'timber'), edgeOfDeck = towerDeckHalfWidth;
   if (stone) {
@@ -475,8 +485,18 @@ export function tower(stone: boolean): THREE.Group {
     m.box(sand[1], 0, deck - .072, -1.63, 1.26, .144, .97);
     m.box(sand[2], 0, deck + .15, -2.075, 1.27, .3, .16);
     for (const s of [-1, 1]) m.box(sand[2], s * .56, deck + .15, -1.68, .16, .3, .8);
+    // Give the gateway its own silhouette. The other towers stay open so their
+    // stair heads don't screen the rear posts from the play camera.
+    if (gateFlank) {
+      for (const s of [-1, 1]) m.box(sand[1], s * .49, deck + .6, -1.82, .19, 1.2, .55);
+      m.part(spire, clay[1], 0, deck + 1.13, -1.82, 1.72, 1.36, 1.36);
+      pennant(m, 0, deck + 2.48, -1.82);
+    } else pennant(m, -.99, deck, -.42);
   } else {
     const low = .86, high = 1.12;
+    m.box(0xc89e6d, 0, 2.68, 0, 1.97, 1.30, 1.96);
+    m.box(bark, 0, 2.03, 0, 2.12, .15, 2.13);
+    window(m, 0, 2.73, 1, .48, .39, false, false);
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       m.box(sand[2], x * low, .115, z * low, .4, .23, .4);
       m.beam(bark, [x * low, .2, z * low], [x * high, deck, z * high], .21);
@@ -498,20 +518,48 @@ export function tower(stone: boolean): THREE.Group {
     boards(m, -edgeOfDeck, edgeOfDeck, deck, 0, edgeOfDeck * 2);
     for (let i = 0; i < 11; i++) m.box(pick(wood, i), (i - 5) * .237, deck + .2, 1.31, .225, .41, .125);
     m.box(edge, 0, deck + .43, 1.32, 2.68, .095, .18);
-    banner(m, 0, deck + .22, 1.41, .43, .65);
+    banner(m, 0, deck + .24, 1.41, .96, 1.31);
     for (const x of [-1.17, 1.17]) {
       m.box(bark, x, deck + .84, -1.27, .128, 1.68, .128);
       m.beam(oak, [x, deck + 1.16, -1.27], [x, deck + 1.69, -1.64], .08);
     }
-    roof(m, 0, deck + 1.64, -1.39, 2.57, .7, .39, clay, wood[2]);
+    m.box(bark, 0, deck + 1.63, -1.41, 2.56, .17, .81);
+    if (gateFlank) {
+      m.part(spire, clay[2], 0, deck + 1.70, -1.46, 2.85, 1.38, 1.16);
+      pennant(m, 0, deck + 3.08, -1.46);
+    } else {
+      roof(m, 0, deck + 1.64, -1.39, 2.57, .7, .39, clay, wood[2]);
+      pennant(m, -.9, deck + 1.97, -1.37);
+    }
     const rear = edgeOfDeck + .07;
     for (const x of [-.24, .24]) m.beam(oak, [x, .025, -rear - .1], [x, deck + .28, -rear], .079);
     for (let i = 1; i < Math.ceil(deck / .27); i++) m.beam(edge, [-.265, i * .27, -rear - .08], [.265, i * .27, -rear - .08], .057);
   }
-  pennant(m, stone ? -.99 : -.9, deck + (stone ? 0 : 1.9), stone ? -.42 : -1.37);
   m.group.name = stone ? 'Sandstone watchtower' : 'Timber watchtower';
   return m.finish();
 }
+
+// Six soft billboards share one draw per working chimney. They don't enter the
+// pick or shadow passes, and only the clock changes while the camera is still.
+const wisp = new THREE.PlaneGeometry();
+wisp.userData.architectureShared = true;
+const hearth = new THREE.ShaderMaterial({
+  uniforms: { clock: { value: 0 } }, transparent: true, depthWrite: false,
+  vertexShader: `uniform float clock; varying vec2 local; varying float fade;
+    void main() {
+      float t = fract(clock + float(gl_InstanceID) / 6. + modelMatrix[3].x * .31);
+      vec3 drift = vec3(t*t*1.25 + .09*sin(t*8.), t*2.35, -.15*t);
+      vec4 center = modelViewMatrix * vec4(drift, 1.);
+      center.xy += position.xy * (.22 + 1.12*t);
+      gl_Position = projectionMatrix * center;
+      fade = smoothstep(0., .14, t) * (1.-t); local = uv*2.-1.;
+    }`,
+  fragmentShader: `varying vec2 local; varying float fade;
+    void main() {
+      gl_FragColor = vec4(.81,.80,.75, .46*fade*(1.-smoothstep(.08,1.,length(local))));
+      #include <colorspace_fragment>
+    }`,
+});
 
 function chimney(m: Model, x: number, y: number, z: number, h: number, stone: boolean) {
   const palette = stone ? sand : clay;
@@ -524,6 +572,14 @@ function chimney(m: Model, x: number, y: number, z: number, h: number, stone: bo
   m.box(palette[3], x, y + h + .035, z, .55, .12, .55);
   m.log(palette[2], x, y + h + .13, z, .23, .15);
   m.log(dark, x, y + h + .207, z, .143, .012);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const smoke = new THREE.InstancedMesh(wisp, hearth, 6);
+    smoke.position.set(x, y + h + .21, z);
+    smoke.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, 1.2, 0), 2);
+    smoke.raycast = () => {};
+    smoke.onBeforeRender = () => { hearth.uniforms.clock.value = performance.now() / 4600; };
+    m.group.add(smoke);
+  }
 }
 
 function door(m: Model, x: number, z: number, h: number, w: number, stone: boolean) {
@@ -631,6 +687,26 @@ function barrel(m: Model, x: number, z: number, diameter: number, h: number) {
   for (const s of [-1, 1]) m.box(oak, x, h + .034, z + s * diameter * .102, diameter * .56, .009, .019);
 }
 
+export function provisionCart() {
+  const m = new Model();
+  boards(m, -.63, .63, .66, 0, 2.02);
+  const rim = new THREE.TorusGeometry(.46, .067, 4, 14);
+  for (const s of [-1, 1]) {
+    m.part(rim, oak, s * .75, .52, 0, 1, 1, 1, 0, Math.PI / 2);
+    m.part(round, iron, s * .75, .52, 0, .19, .22, .19, 0, 0, Math.PI / 2);
+    for (let j = 0; j < 4; j++) m.box(edge, s * .75, .52, 0, .069, .90, .057, j * Math.PI / 4);
+    m.beam(bark, [s * .49, .56, -.19], [s * .45, .18, -2.25], .11);
+    for (const y of [.79, 1.02]) m.box(wood[1], s * .61, y, 0, .10, .13, 2.02);
+    for (const t of [-1, 1]) m.box(bark, s * .63, .87, t * .87, .12, .57, .11);
+  }
+  for (const [x, z] of [[-.25, -.54], [.23, -.41], [.12, .38]]) {
+    m.oval(linen, x, .96, z, .56, .68, .63);
+    m.log(oak, x, 1.26, z, .12, .065);
+  }
+  m.part(round, slate[1], -.27, 1.07, .34, .36, .98, .36, Math.PI / 2);
+  return m.finish();
+}
+
 function turretRoof(m: Model, x: number, y: number, z: number, radius: number) {
   const h = radius * 2.17;
   for (let band = 0; band < 5; band++) {
@@ -655,10 +731,11 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
       const crownZ = -.46;
       masonry(m, -.86, .86, 3.52, 6.03, crownZ, 1.58, 215);
       m.box(sand[3], 0, 5.96, crownZ, 1.86, .17, 1.73);
-      window(m, 0, 5.37, crownZ + .81, .33, .51, true, false);
+      for (const s of [-1, 1]) arrowSlit(m, s * .65, 5.52, crownZ + .81, .47);
       m.box(dark, .871, 5.41, crownZ, .035, .48, .12);
       m.box(sand[3], .888, 5.17, crownZ, .1, .083, .21);
-      roof(m, 0, 6.03, crownZ, 2.02, 1.84, 1.07, slate, sand[1]);
+      m.part(spire, slate[1], 0, 6.03, crownZ, 2.65, 2.68, 2.47);
+      m.log(brass, 0, 8.76, crownZ, .14, .22);
       for (const s of [-1, 1]) {
         const x = s * 1.61;
         circularMasonry(m, x, 1.07, 3.93, .605);
@@ -668,11 +745,26 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
       }
       door(m, 0, 1.5, 1.48, .92, true);
       window(m, 0, 2.38, 1.454, .48, .55, true, false);
-      banner(m, 0, 3.51, 1.52, .67, .75);
-      pennant(m, .23, 7.14, crownZ);
+      banner(m, 0, 5.84, crownZ + .85, .84, 1.15);
+      pennant(m, 0, 8.85, crownZ);
     } else {
       facade(m, 4.22, 2.14, 2.81, false, true);
       roof(m, 0, 2.14, 0, 4.67, 3.4, 1.31, clay, plaster);
+      // The settlement's bell lantern rises out of the hall, not out of a playable deck.
+      const bellZ = -.18;
+      m.box(plaster, 0, 3.43, bellZ, 2.05, 1.36, 1.72);
+      for (const s of [-1, 1]) for (const t of [-1, 1]) {
+        m.box(bark, s * .99, 4.06, bellZ + t * .82, .16, 2.62, .16);
+        m.beam(edge, [s * .99, 4.93, bellZ + t * .82], [s * .64, 5.34, bellZ + t * .82], .095);
+      }
+      m.box(oak, 0, 4.05, bellZ, 2.27, .20, 1.93);
+      m.log(iron, 0, 5.06, bellZ + .42, .09, .54);
+      m.part(tapered, brass, 0, 4.65, bellZ + .42, .73, .52, .73);
+      m.log(brass, 0, 4.40, bellZ + .42, .81, .10);
+      m.box(bark, 0, 5.38, bellZ, 2.32, .19, 1.98);
+      m.part(spire, slate[1], 0, 5.43, bellZ, 2.95, 2.04, 2.53);
+      pennant(m, 0, 7.49, bellZ);
+      banner(m, 0, 4.12, bellZ + .96, .91, .98);
       for (const s of [-1, 1]) {
         window(m, s * 1.36, 1.19, 1.45, .57, .57, false);
         m.box(bark, s * .62, .89, 1.74, .122, 1.75, .122);
@@ -681,7 +773,7 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
       door(m, 0, 1.46, 1.19, .78, false);
       roof(m, 0, 1.71, 1.397, 1.14, 1.48, .66, clay, plaster, Math.PI / 2);
       banner(m, 0, 2.03, 1.982, .35, .48);
-      chimney(m, -1.47, 2.25, -.48, 1.17, false);
+      chimney(m, 1.63, 2.25, -.33, 1.52, false);
     }
     // Flank the approach without crowding the threshold.
     for (const x of [-1.41, -.89]) m.box(stone ? sand[2] : bark, x, .151, 2.02, .142, .302, .27);

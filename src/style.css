@@ -85,7 +85,7 @@ h2 { font-size: 29px; line-height: 1.02 }
 .name-tag[aria-pressed=true] { border-color: #a8b496; background: #384637e8; font-weight: 650 }
 .name-tag:hover { background: #4c5946; color: #f2e8d2 }
 .draft-tag { translate: -50% calc(-100% - 8px); padding: 6px 9px; box-shadow: 0 3px 8px #101b1566; font-size: 11px }
-.draft-tag::after { content: ''; position: absolute; top: 100%; left: calc(50% - 4px); border: 4px solid transparent; border-top-color: var(--tag-accent) }
+.draft-tag::after { content: ''; position: absolute; top: 100%; left: calc(50% + var(--tip-offset, 0px) - 4px); border: 4px solid transparent; border-top-color: var(--tag-accent) }
 .draft-end { --tag-accent: #8ee5d6; border-color: var(--tag-accent); color: #c8fff4; background: #24433e }
 .draft-close { --tag-accent: var(--brass); border-color: var(--tag-accent); color: #fff0ca }
 .draft-close:hover { background: #514531 }
