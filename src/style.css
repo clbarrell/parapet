@@ -183,12 +183,13 @@ h2 { font-size: 29px; line-height: 1.02 }
 .trial-post-picker { display: grid; gap: 4px; margin-top: 10px }
 .trial-post-picker select { min-height: 34px; width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; color: var(--paper); background: var(--panel); font: 600 12px system-ui, sans-serif }
 .trial-hud { position: absolute; top: 20px; left: 22px; width: 230px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12px; font-variant-numeric: tabular-nums }
-.trial-clock, .trial-warning { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 9px; padding: 7px 10px }
+.trial-clock, .trial-warning { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding: 7px 10px }
 .trial-clock { color: var(--paper) }
 .trial-clock time, .trial-clock span { color: var(--muted) }
 .trial-warning { border-top: 1px solid var(--line); color: #ffd0af }
 .trial-warning.covered { color: #abedda }
-.trial-warning time { font-weight: 650 }
+.wall-integrity { letter-spacing: .08em; white-space: nowrap }
+.trial-entry { grid-column: 1 / -1; color: var(--muted); margin-top: -4px }
 .trial-tick { padding: 7px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px }
 .trial-world-tag { position: absolute; translate: -50% -100%; border: 1px solid var(--line); border-radius: 4px; color: var(--paper); background: var(--panel); padding: 3px 6px; font-size: 10px; font-weight: 700; white-space: nowrap }
 .trial-world-tag.pressure { border-color: #ecaa83; color: #ffd0af }

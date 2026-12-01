@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { wall, wallJoint, wallStairs, tower, building, resident, gatePennant } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
 import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
+import { defenderRange, routePosition, type DefenderShot, type Raider, type startDefence } from './defence.ts'
 
 export type Target = { kind: 'corner' | 'wall' | 'plot' | 'person'; id: string } | { kind: 'post'; post: Post }
 export type Mode = 'plan' | 'build' | 'people'
@@ -11,10 +12,10 @@ type TrialMarkers = {
   beginDrawing?: () => void
   quote?: string
   civilians?: number
-  warnings: { id: string; label: string; covered: boolean }[]
+  threat?: { id: string; label: string; at: Point; contact: Point }
   destinations: { post: Post; name: string }[]
 }
-type Travel = { moves: ReadonlyMap<string, { person: Person; post: Post; arrival: number }>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result' }
+type Travel = { moves: ReadonlyMap<string, { person: Person; post: Post; arrival: number }>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; breached?: string }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
 // Route only when an order changes. Snap each endpoint to the nearest deck or
@@ -111,7 +112,9 @@ export function createScene(host: HTMLElement) {
   sun.shadow.bias = -0.00027
   sun.shadow.normalBias = 0.065
   scene.add(sun)
-  scene.add(createLandscape())
+  const landscape = createLandscape()
+  scene.add(landscape)
+  const meadow = landscape.getObjectByName('Bluff-top meadows')!
 
   const structures = new T.Group(), guides = new T.Group(), previews = new T.Group()
   scene.add(structures, guides, previews)
@@ -132,7 +135,23 @@ export function createScene(host: HTMLElement) {
   camera.position.copy(home)
   controls.update()
   let cameraGoal: { zoom: number; position?: T.Vector3; target?: T.Vector3 } | undefined
-  renderer.domElement.addEventListener('pointerdown', () => { cameraGoal = undefined })
+  let manualCamera = false
+  const cameraPointers = new Map<number, { x: number; y: number }>()
+  renderer.domElement.addEventListener('pointerdown', event => {
+    if (!combat) { cameraGoal = undefined; return }
+    cameraPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+  })
+  renderer.domElement.addEventListener('pointermove', event => {
+    const start = cameraPointers.get(event.pointerId)
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 5) {
+      cameraGoal = undefined
+      manualCamera = true
+      cameraPointers.delete(event.pointerId)
+    }
+  })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    renderer.domElement.addEventListener(type, event => cameraPointers.delete(event.pointerId))
+  }
   renderer.domElement.addEventListener('wheel', event => {
     event.preventDefault()
     event.stopImmediatePropagation()
@@ -261,10 +280,91 @@ export function createScene(host: HTMLElement) {
   let shelterLabel: HTMLElement | undefined
   const townsfolk: { group: T.Group; from: T.Vector3; door: T.Vector3 }[] = []
   let model: Fort, people: Person[] = [], phase: Travel['phase'] | undefined
+  let raiderView: { group: T.Group; impact: T.Mesh; entry: T.Mesh; state: Raider; ground: T.Vector3 } | undefined
+  let combat: ReturnType<typeof startDefence> | undefined
+  const effects = new Map<string, { shot: DefenderShot; line: T.Line<T.BufferGeometry, T.LineBasicMaterial> }>()
+  const raiderGoal = new T.Vector3()
+  const groundRay = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+  function grounded({ x, z }: Point) {
+    groundRay.ray.origin.set(x, 10, z)
+    return groundRay.intersectObject(meadow)[0]?.point ?? new T.Vector3(x, 0, z)
+  }
   function stride(group: T.Group, swing: number) {
     const legs = group.userData.legs as T.Group[] | undefined
     if (legs) { legs[0].rotation.x = swing; legs[1].rotation.x = -swing }
   }
+
+  function syncCombat(fort: Fort, battle?: ReturnType<typeof startDefence>) {
+    const state = battle?.raider
+    if (raiderView && raiderView.state !== state) {
+      release(raiderView.group)
+      release(raiderView.impact)
+      release(raiderView.entry)
+      raiderView = undefined
+    }
+    if (combat !== battle) {
+      for (const { line } of effects.values()) { release(line); line.material.dispose() }
+      effects.clear()
+      if (battle) manualCamera = false
+      else controls.minZoom = .68
+    }
+    combat = battle
+    for (const [id, shot] of battle?.shots ?? []) {
+      const old = effects.get(id)
+      if (old?.shot === shot) continue
+      if (old) { release(old.line); old.line.material.dispose() }
+      const from = new T.Vector3(shot.from.x, shot.from.y + 1.3, shot.from.z)
+      const to = grounded(shot.to).add(new T.Vector3(0, 1.2, 0))
+      const start = shot.role === 'Archer' ? from : from.lerp(to, .46)
+      const line = new T.Line(new T.BufferGeometry().setFromPoints([start, to]), new T.LineBasicMaterial({ color: teal, depthTest: false, transparent: true }))
+      line.renderOrder = 4
+      scene.add(line)
+      effects.set(id, { shot, line })
+    }
+    if (!state || raiderView) return
+    const wall = fort.walls.find(w => w.id === state.approach.wallID)!
+    const { route, wallPoint } = state.approach
+    const group = resident('Raider', 3, true)
+    const burst = new T.Shape()
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6, radius = i % 2 ? .36 : 1
+      const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius
+      if (i) burst.lineTo(x, y); else burst.moveTo(x, y)
+    }
+    const burstGeometry = new T.ShapeGeometry(burst)
+    const impact = new T.Mesh(burstGeometry, ink(0x613b34, 1, true))
+    const flash = new T.Mesh(burstGeometry, ink(0xffbd78, 1, true))
+    flash.scale.setScalar(.73)
+    flash.renderOrder = 4
+    impact.add(flash)
+    const contact = lerp(wallPoint, route.at(-1)!, .35)
+    impact.position.set(contact.x, wallHeight(wall.material) * .85, contact.z)
+    impact.renderOrder = 3
+    impact.visible = false
+    const start = grounded(route[0])
+    const entry = disc(start.x, start.y + .09, start.z, .95, 0xffb38f, scene, undefined, 'diamond')
+    if (!manualCamera) {
+      // Frame the far march and the whole fort, with room for the HUD above them.
+      const right = new T.Vector3(1, 0, 0).applyQuaternion(camera.quaternion)
+      const up = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion)
+      const points = [...fort.corners.flatMap(c => [new T.Vector3(c.x, 0, c.z), new T.Vector3(c.x, 5, c.z)]),
+        start.clone().add(new T.Vector3(0, 3, 0)), ...route.map(p => new T.Vector3(p.x, 0, p.z))]
+      const xs = points.map(p => p.dot(right)), ys = points.map(p => p.dot(up))
+      const [left, rightEdge] = [Math.min(...xs), Math.max(...xs)]
+      const [bottom, top] = [Math.min(...ys), Math.max(...ys)]
+      const width = camera.right - camera.left, height = camera.top - camera.bottom
+      const zoom = Math.min(1, .78 * width / (rightEdge - left), .68 * height / (top - bottom))
+      controls.minZoom = Math.min(.68, zoom)
+      const target = controls.target.clone().addScaledVector(right, (left + rightEdge) / 2 - controls.target.dot(right))
+        .addScaledVector(up, (bottom + top) / 2 - controls.target.dot(up) + .04 * height / zoom)
+      cameraGoal = { zoom, position: camera.position.clone().sub(controls.target).add(target), target }
+    }
+    const ground = grounded(state.position)
+    group.position.copy(ground)
+    scene.add(group, impact)
+    raiderView = { group, impact, entry, state, ground }
+  }
+
   function sync(fort: Fort, animate: boolean, travel?: Travel) {
     if (model === fort && !travel && !phase) return
     dressCourtyard(fort)
@@ -274,6 +374,7 @@ export function createScene(host: HTMLElement) {
       const old = groups.get(key)
       if (old?.signature === signature) return old.group
       if (old) {
+        if (standard?.parent === old.group) standard.removeFromParent()
         arrivals.delete(old.group)
         release(old.group)
       }
@@ -289,17 +390,20 @@ export function createScene(host: HTMLElement) {
     for (const entry of fort.walls) {
       const [a, b] = endpoints(fort, entry), middle = lerp(a, b, 0.5)
       const span = distance(a, b)
-      const group = piece(entry.id, `${span}:${entry.material}:${entry.gate}`, { kind: 'wall', id: entry.id }, () => wall(span, entry.material === 'stone', entry.gate))
+      const closed = entry.gate && !!travel && travel.phase !== 'prep' && travel.breached !== entry.id
+      const group = piece(entry.id, `${span}:${entry.material}:${entry.gate}:${closed}`, { kind: 'wall', id: entry.id },
+        () => wall(span, entry.material === 'stone', entry.gate, closed))
       group.position.set(middle.x, 0, middle.z)
       group.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x)
+      if (!arrivals.has(group)) group.scale.y = travel?.breached === entry.id ? .3 : 1
       group.scale.z = face
       if (entry.gate && travel) {
         if (fort.enclosed && !standard) {
           standard = gatePennant()
           standard.position.set(1.2, 2.1, -.55)
-          group.add(standard)
           raisedAt = performance.now()
         } else if (!fort.enclosed && standard) { release(standard); standard = undefined }
+        if (standard && !standard.parent) group.add(standard)
       }
     }
     for (const [i, c] of fort.corners.entries()) {
@@ -391,7 +495,7 @@ export function createScene(host: HTMLElement) {
     if (!rings.has(key)) rings.set(key, new T.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1, side: T.DoubleSide, toneMapped: false, depthTest: !overlay }))
     return rings.get(key)!
   }
-  function disc(x: number, y: number, z: number, radius: number, color: number, parent: T.Group, target?: Target, style: 'ring' | 'diamond' | 'fill' = 'ring', overlay = false) {
+  function disc(x: number, y: number, z: number, radius: number, color: number, parent: T.Object3D, target?: Target, style: 'ring' | 'diamond' | 'fill' = 'ring', overlay = false) {
     const mesh = new T.Mesh(
       style === 'fill' ? new T.CircleGeometry(radius, 4) : new T.RingGeometry(radius * 0.78, radius, style === 'diamond' ? 4 : 32),
       ink(color, style === 'fill' ? 0.32 : 1, overlay),
@@ -490,13 +594,15 @@ export function createScene(host: HTMLElement) {
       }
     }
     if (choosingPost && selected?.kind === 'person') {
+      const person = people.find(p => p.id === selected.id)
       for (const { x, y, z, post } of positions(fort)) {
         const target = { kind: 'post', post } as const
         const occupied = fort.people.some(p => (trial || p.id !== selected.id) && p.post.kind === post.kind && p.post.id === post.id && p.post.slot === post.slot) ||
           trial?.destinations.some(d => d.post.kind === post.kind && d.post.id === post.id && d.post.slot === post.slot)
         const elevation = y + 0.41
+        const inReach = person && trial?.threat && distance({ x, z }, trial.threat.contact) <= defenderRange(person.role)
         disc(x, elevation - 0.012, z, 0.38, 0x202b26, guides, undefined, 'fill')
-        const shape = disc(x, elevation, z, 0.48, occupied ? 0xe5bc93 : teal, guides, target, occupied ? 'ring' : 'diamond')
+        const shape = disc(x, elevation, z, 0.48, occupied ? 0xe5bc93 : inReach ? gold : teal, guides, target, occupied ? 'ring' : 'diamond')
         mark(shape, 12, target)
         if (trial && !occupied) keepClear.push(shape.position)
       }
@@ -513,17 +619,26 @@ export function createScene(host: HTMLElement) {
     if (trial) {
       const hall = fort.plots.find(p => p.kind === 'hall')
       if (hall && trial.civilians !== undefined) shelterLabel = badge(hall.x, 8.45, hall.z, `${trial.civilians} sheltered`, 'trial-world-tag')
-      for (const { id, label, covered } of trial.warnings) {
+      if (trial.threat) {
+        const { id, label, at } = trial.threat
         const wall = fort.walls.find(w => w.id === id)!
-        const [a, b] = endpoints(fort, wall), mid = lerp(a, b, 0.5)
-        const y = wallHeight(wall.material), color = covered ? teal : 0xffb38f
-        const offset = wall.gate ? 0 : 3.4 * wallFace(fort.corners) / distance(a, b)
-        if (!choosingPost) beam(guides, a, b, color, y + 0.16, 0.26)
-        badge(mid.x + (a.z - b.z) * offset, y + 4.55, mid.z + (b.x - a.x) * offset, label, `trial-world-tag ${covered ? 'covered' : 'pressure'}`)
+        const [a, b] = endpoints(fort, wall)
+        const y = wallHeight(wall.material)
+        if (!choosingPost) beam(guides, a, b, 0xffb38f, y + 0.16, 0.26)
+        badge(at.x, y + 2.25, at.z, label, 'trial-world-tag pressure')
       }
-      for (const { post } of trial.destinations) {
+      if (raiderView && raiderView.state.phase !== 'escaped') {
+        const { group, state } = raiderView
+        const text = state.phase === 'defeated' ? 'Raider defeated'
+          : state.phase === 'retreating' ? 'Raider retreating'
+          : state.phase === 'approaching' ? `Raider · ${state.approach.entry}` : 'Raider'
+        const css = state.phase === 'retreating' || state.phase === 'defeated' ? 'covered' : 'pressure'
+        badge(0, 2.85, 0, text, `trial-world-tag ${css}`, undefined, group.position)
+      }
+      for (const { post, name } of trial.destinations) {
         const at = resolvePost(fort, post)!
         disc(at.x, at.y + 0.45, at.z, 0.61, teal, guides)
+        badge(at.x, at.y + 1.2, at.z, `${name} on the way`, 'trial-world-tag covered')
       }
     }
   }
@@ -615,6 +730,40 @@ export function createScene(host: HTMLElement) {
   }
 
   let last = 0, shadowTime = 0
+  function drawRaider(time: number, delta: number) {
+    if (!raiderView || !combat) return false
+    const { group, impact, entry, state } = raiderView
+    const elapsed = time - combat.started, age = elapsed - (state.struckAt ?? -Infinity)
+    const fleeing = state.phase === 'retreating'
+    const moving = fleeing || state.phase === 'approaching'
+    const assaulting = state.phase === 'assaulting'
+    const lunge = assaulting ? Math.max(0, 1 - age / 730) ** 2 : 0
+    const windup = assaulting && !combat.finished ? T.MathUtils.clamp(1 - (state.nextStrike - elapsed) / 1150, 0, 1) : 0
+    const previous = group.visible
+    group.visible = state.phase !== 'escaped'
+    entry.visible = moving
+    impact.visible = age >= 0 && age < 1250
+    if (previous !== group.visible) renderer.shadowMap.needsUpdate = true
+    if (impact.visible) {
+      impact.quaternion.copy(camera.quaternion)
+      impact.scale.setScalar(reducedMotion ? 1 : 1.36 - .73 * age / 1250)
+    }
+    const goal = moving ? routePosition(state.approach, state.progress + (fleeing ? -180 : 180)) : state.approach.wallPoint
+    const { x, z } = state.position
+    const yaw = Math.atan2(goal.x - x, goal.z - z)
+    if (x !== raiderView.ground.x || z !== raiderView.ground.z) raiderView.ground = grounded(state.position)
+    const at = raiderGoal.copy(raiderView.ground)
+    if (!reducedMotion && assaulting) { at.x = x + Math.sin(yaw) * (.62 * lunge - .23 * windup); at.z = z + Math.cos(yaw) * (.62 * lunge - .23 * windup) }
+    group.position.lerp(at, reducedMotion ? 1 : 1 - Math.exp(-delta * 24))
+    const turn = yaw - group.rotation.y
+    const facing = reducedMotion ? yaw : group.rotation.y + Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-delta * 19))
+    group.rotation.set(reducedMotion ? 0 : fleeing ? .28 : .75 * lunge - .48 * windup, facing, state.phase === 'defeated' ? 1.35 : 0, 'YXZ')
+    const axeArm = group.userData.axeArm as T.Group
+    axeArm.rotation.x = fleeing ? -1.38 : reducedMotion ? 0 : moving ? -.35 : 1.3 * lunge - .68 * windup
+    stride(group, !reducedMotion && moving ? Math.sin(elapsed / (fleeing ? 66 : 87)) * .76 : 0)
+    return group.visible && (moving || assaulting || state.phase === 'defeated')
+  }
+
   function draw(time: number) {
     const delta = Math.min((time - last) / 1000, 0.05)
     last = time
@@ -648,7 +797,8 @@ export function createScene(host: HTMLElement) {
       const text = outside ? `${townsfolk.length - outside}/${townsfolk.length} sheltered` : `${townsfolk.length} sheltered`
       if (shelterLabel.textContent !== text) shelterLabel.textContent = text
     }
-    if ((walks.size || outside || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
+    const raiderMoved = drawRaider(time, delta)
+    if ((walks.size || outside || raiderMoved || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
     for (const [id, walk] of walks) {
       const group = animated.get(id)!
       const t = T.MathUtils.clamp((time - walk.start) / walk.duration, 0, 1)
@@ -706,6 +856,15 @@ export function createScene(host: HTMLElement) {
       let i = 0
       for (const group of animated.values()) group.rotation.z = 0.038 * Math.sin(time * 0.0028 + i++ * 2.2)
     }
+    for (const [id, { shot, line }] of effects) {
+      const age = time - combat!.started - shot.time
+      line.visible = age >= 0 && age < 330
+      line.material.opacity = Math.min(1, (330 - age) / 170)
+      const group = animated.get(id)
+      if (!group || walks.has(id)) continue
+      if (line.visible) group.rotation.y = Math.atan2(shot.to.x - shot.from.x, shot.to.z - shot.from.z)
+      group.rotation.x = !reducedMotion && line.visible ? .34 * (1 - age / 330) : 0
+    }
     for (const [group, started] of arrivals) {
       const t = Math.min((time - started) / 250, 1)
       group.scale.y = 1 - 0.13 * (1 - t) ** 3
@@ -716,17 +875,19 @@ export function createScene(host: HTMLElement) {
   renderer.setAnimationLoop(draw)
 
   function turn(radians: number) {
+    manualCamera = true
     const target = cameraGoal?.target ?? controls.target
     const offset = (cameraGoal?.position ?? camera.position).clone().sub(target)
     offset.applyAxisAngle(T.Object3D.DEFAULT_UP, radians)
     cameraGoal = { ...cameraGoal, zoom: cameraGoal?.zoom ?? camera.zoom, position: offset.add(target) }
   }
   function zoom(factor: number) {
+    manualCamera = true
     cameraGoal = { ...cameraGoal, zoom: T.MathUtils.clamp((cameraGoal?.zoom ?? camera.zoom) * factor, controls.minZoom, controls.maxZoom) }
   }
 
   return {
-    canvas: renderer.domElement, sync, decorate, showDraft, showPlacement, hover, pointer, turn, zoom,
+    canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, turn, zoom,
     focus: (at: Point) => {
       const target = new T.Vector3(at.x, 1.6, at.z)
       cameraGoal = { zoom: 1.8, target, position: camera.position.clone().sub(controls.target).add(target) }
