@@ -23,6 +23,7 @@ const icons = {
 } as const
 const icon = (id: keyof typeof icons) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[id]}</svg>`
 const brand = '<svg viewBox="0 0 42 49" fill="none" aria-hidden="true"><path d="M2 2h38v30c0 5-9 11-19 15C11 43 2 37 2 32z" fill="#254940" stroke="#dfbc79" stroke-width="1.5"/><path d="M9 28h24m-22 0V15h5v4h3v-7h4v7h3v-4h5v13M17 28v-3a4 4 0 0 1 8 0v3" stroke="#e7c684" stroke-width="1.4" stroke-linejoin="round"/><path d="m21 33 2.1 2.1L21 37.2l-2.1-2.1z" fill="#e7c684"/></svg>'
+// Keep the original key so existing sandbox saves still load.
 const storage = 'crestfall-alder-bend-v1'
 let fort = starterFort()
 let saveWarning = false
@@ -39,11 +40,11 @@ const buildingDetails: Record<Building, string> = { hall: 'The bench and barrels
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
-  <main aria-label="Crestfall architectural sandbox">
+  <main aria-label="Parapet architectural sandbox">
     <div id="world"></div><div class="vignette"></div><div id="labels"></div>
     <header class="masthead">
-      <div class="brand">${brand}<div><p class="eyebrow">THE ARCHITECTURAL SANDBOX</p><h1>Crestfall</h1></div></div>
-      <p class="location"><span></span> ALDER BEND <b>·</b> THE RIVER BLUFF</p>
+      <div class="brand">${brand}<div><p class="eyebrow">THE ARCHITECTURAL SANDBOX</p><h1>Parapet</h1></div></div>
+      <p class="location"><span></span> LOCATION: ALDER BEND <b>·</b> THE RIVER BLUFF</p>
       <a class="trial-link" href="?defence">Play trial</a>
     </header>
     <div class="view-tools" role="group" aria-label="Camera controls">
@@ -73,7 +74,7 @@ const view = initView()
 function initView() {
   try { return createScene(world) }
   catch (error) {
-    world.innerHTML = '<div class="unavailable"><h2>The bluff could not be drawn.</h2><p>Crestfall needs a browser with WebGL 2 and hardware acceleration.</p></div>'
+    world.innerHTML = '<div class="unavailable"><h2>The bluff could not be drawn.</h2><p>Parapet needs a browser with WebGL 2 and hardware acceleration.</p></div>'
     console.error(error)
     return undefined
   }

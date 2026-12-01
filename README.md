@@ -1,10 +1,10 @@
-# Crestfall · Architectural sandbox
+# Parapet · Architectural sandbox
 
-Crestfall starts as a half-built timber fort on the river bluff at Alder Bend. Finish or reshape the perimeter, build up the settlement, and give its three residents places of their own. This is Milestone A: no rounds, enemies, economy, or autonomous assignments.
+Parapet's sandbox starts with a half-built timber fort on the river bluff at Alder Bend. Finish or reshape the perimeter, build up the settlement, and give its three residents places of their own. The sandbox has no rounds, enemies, economy, or autonomous assignments.
 
 ## Play First defence
 
-Choose **Play trial** to start a separate two-round game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
+Choose **Play trial** to start a separate two-round trial that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
 
 Put defenders on wall or tower posts and start the round. Two Raiders come one at a time. Each starts at least 35 map units from the nearest wall, then marches in from the Far meadow or the outer Gate road. Raiders choose their approach based on travel time and where defenders are posted. The road is faster than grass. Raiders walk in, wind up, and strike until driven off, defeated, or through the wall.
 
