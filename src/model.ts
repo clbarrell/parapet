@@ -59,7 +59,7 @@ function segmentDistance(p: Point, a: Point, b: Point) {
 }
 
 const turn = (a: Point, b: Point, p: Point) => (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x)
-function intersects(a: Point, b: Point, c: Point, d: Point) {
+export function intersects(a: Point, b: Point, c: Point, d: Point) {
   return Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x)) <= Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x)) &&
     Math.max(Math.min(a.z, b.z), Math.min(c.z, d.z)) <= Math.min(Math.max(a.z, b.z), Math.max(c.z, d.z)) &&
     turn(a, b, c) * turn(a, b, d) <= 0 && turn(c, d, a) * turn(c, d, b) <= 0

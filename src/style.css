@@ -157,8 +157,9 @@ h2 { font-size: 29px; line-height: 1.02 }
 .trial[data-phase=live] .command-rail, .trial[data-phase=result] .muster { display: none }
 .trial[data-phase=live] .muster { padding: 2px 5px; border-radius: 30px }
 .trial[data-phase=live] .muster-heading, .trial[data-phase=live] .muster-row :is(small, em) { display: none }
-.trial[data-phase=live] .muster-row { gap: 0 }
-.trial[data-phase=live] .muster-row button { display: grid; grid-template-columns: 1fr; place-items: center; width: 44px; height: 44px; border-radius: 50% }
+.trial[data-phase=live] .muster-row { gap: 3px }
+.trial[data-phase=live] .muster-row button { display: grid; grid-template-columns: 1fr; place-items: center; width: 44px; min-height: 53px; border-radius: 16px }
+.trial[data-phase=live] .muster-row [data-vitals] { color: var(--paper); font-size: 10px; font-variant-numeric: tabular-nums }
 .trial[data-phase=live] .portrait { position: relative; width: 34px; height: 34px }
 .trial[data-phase=live] .muster-row button:disabled { opacity: .45 }
 .muster-row [data-attention] .portrait::after { content: '!'; position: absolute; right: -5px; top: -5px; display: grid; place-items: center; width: 14px; height: 17px; padding-bottom: 3px; clip-path: polygon(0 0,100% 0,100% 100%,50% 80%,0 100%); background: #ffc18d; color: #3a2419; font: bold 12px/1 system-ui }
@@ -181,12 +182,11 @@ h2 { font-size: 29px; line-height: 1.02 }
 .trial-hud { position: absolute; top: 20px; left: 22px; width: 230px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12px; font-variant-numeric: tabular-nums }
 .trial-clock, .trial-warning { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding: 7px 10px }
 .trial-clock { color: var(--paper) }
+.trial-clock strong { white-space: nowrap }
 .trial-clock time, .trial-clock span { color: var(--muted) }
 .trial-warning { border-top: 1px solid var(--line); color: #ffd0af }
 .trial-warning.covered { color: #abedda }
-.wall-integrity { letter-spacing: .08em; white-space: nowrap }
 .trial-entry { grid-column: 1 / -1; color: var(--muted); margin-top: -4px }
-.trial-tick { padding: 7px 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px }
 .trial-world-tag { position: absolute; translate: -50% -100%; border: 1px solid var(--line); border-radius: 4px; color: var(--paper); background: var(--panel); padding: 3px 6px; font-size: 10px; font-weight: 700; white-space: nowrap }
 .trial-world-tag.pressure { border-color: #ecaa83; color: #ffd0af }
 .trial-world-tag.covered { border-color: #8ee5d6; color: #abedda }
