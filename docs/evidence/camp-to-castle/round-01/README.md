@@ -46,6 +46,14 @@ Both excerpts run for four seconds at recorded speed. The candidate uses a wider
 
 **Verdict · A (candidate).** At 0:01–0:03 the critic could match the translucent cottage to a site, read “Build here · 4 gold,” see the cottage turn solid and reconcile the four-to-zero account. In B the foundation, rising structure and construction puff were legible, but the three-coin cost took more work to infer. The critic's biggest gap was discovering another valid plot without searching by trial and error. The critic recognized Thronefall and saw a Parapet title in another browser tab. The clips were randomized and unlabeled, so this was a masked comparison with recognizable games. [Original critic report](placement-review/critic.md)
 
+To reproduce the comparison, use the retained recordings and the [packaging script](../package-comparison.py). Each invocation randomizes the A/B assignment and writes the key outside the directory served to the critic.
+
+```sh
+evidence=docs/evidence/camp-to-castle
+capture="$evidence/round-01/placement-capture/placement.webm"
+python "$evidence/package-comparison.py" "$out/blind-review" ffmpeg --clip "$capture" 24.72 28.72 --clip "$evidence/reference/placement.mp4" 0 4 --hide-heading "$capture"
+```
+
 ## Played review and decision
 
 The fresh player kept all three sacks and ordered Nell beside the meadow tracks for watch two. Nell raised the alarm, Rowan arrived, and the player wanted to try a timber hall. They could choose Nell’s destination but had to guess which part of the trail she could see. The player’s own image shows Nell selected, the cottage they placed behind the two tents, the grain cart and all four beds occupied. [Played report](player/critique.md) · [Action log](player/actions.txt) · [Player’s second dawn](player/dawn.jpg)
