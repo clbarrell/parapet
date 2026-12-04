@@ -1,0 +1,44 @@
+[
+  {
+    "view": "01-opening",
+    "seconds": 1.76,
+    "url": "http://127.0.0.1:4313/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nSelect a person, then a spot to watch. The archer stays out; villagers shelter at dusk unless you post them.\n\nBegin watch\nNext residentPost beside cart"
+  },
+  {
+    "view": "02-first-watch",
+    "seconds": 4.48,
+    "url": "http://127.0.0.1:4313/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nOn watch\n3 sacks\n\nLookouts can see across open grass. Select the common tent to choose someone inside.\n\nNext residentPost beside cart"
+  },
+  {
+    "view": "03-first-dawn",
+    "seconds": 22.5,
+    "url": "http://127.0.0.1:4313/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe grain is safe\n3 sacks\n\nMaud turned the prowler back. All three sacks are here. All three people are safe.\n\nPrepare for night two"
+  },
+  {
+    "view": "04-meadow-preparation",
+    "seconds": 25.24,
+    "url": "http://127.0.0.1:4313/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nTracks in the meadow\n3 sacks\n\nOld boot prints skirt the bend. Your lookouts stayed where you left them. Choose where to keep watch tonight.\n\nBegin second watch\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "view": "05-second-watch",
+    "seconds": 27.75,
+    "url": "http://127.0.0.1:4313/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nOn watch\n3 sacks\n\nLookouts can see across open grass. Select the common tent to choose someone inside.\n\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "view": "06-second-dawn",
+    "seconds": 46.7,
+    "url": "http://127.0.0.1:4313/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe second dawn\n3 sacks\n\nMaud raised the alarm. No grain was lost tonight. Both tents are standing. All three people are safe. The next chapter starts later, with a timber fort and a larger garrison.\n\nContinue to First defence"
+  },
+  {
+    "view": "07-first-defence",
+    "seconds": 48.57,
+    "url": "http://127.0.0.1:4313/?defence",
+    "ui": "Close the fort to keep it safe\nCamp\nParapet\n\nFirst defence\nLocation: Alder Bend\n\nSandbox\nGold\n10\nDefenders\n12\nPopulation\n4"
+  }
+]

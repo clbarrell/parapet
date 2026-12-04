@@ -1,0 +1,14 @@
+[
+  {
+    "view": "01-cottage-offer",
+    "seconds": 2.81,
+    "url": "http://127.0.0.1:4313/?camp=study",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCamp building study\nFort sandbox\nYour first timber build\n1 load\n\nTry one timber build against the same prowler. This is a separate building study.\n\nCottage\nGain a foot guard\nWatch post\nGive Maud high ground"
+  },
+  {
+    "view": "02-cottage-built",
+    "seconds": 5.24,
+    "url": "http://127.0.0.1:4313/?camp=study",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCamp building study\nFort sandbox\nRowan\u2019s cottage\n3 sacks\n\nRowan joins the watch. Choose anyone, then open ground to cover the grain or the path.\n\nBegin watch\nStart over\nNext residentPost beside cart"
+  }
+]
