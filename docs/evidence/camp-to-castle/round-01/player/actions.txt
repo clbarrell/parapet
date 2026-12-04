@@ -1,0 +1,54 @@
+PARAPET / ALDER BEND — PLAYER 01
+4 December 2026 (Melbourne) | http://127.0.0.1:14782/
+One fresh Arc incognito session. All gameplay through the game UI; no restart or sandbox.
+Goal: Make room for another villager and keep the growing camp safe through the next watch.
+
+1. Opening: 2 gold, 3 sacks, 3 of 3 beds occupied. The Cottage card was
+   disabled: 4 gold, +1 bed, earn 2 more at dawn. I expected the first
+   watch to fund the cottage and wanted the cart covered first.
+2. Clicked Maud, the blue archer by the fire, then pressed C to post her
+   beside the cart. Did not post the other residents. Clicked Begin watch.
+   I expected the villagers to shelter and Maud to cover the supplies.
+   The UI said “Maud calls out”; the red-hooded prowler ran empty-handed.
+   Dawn after watch 1: no grain lost, all 3 residents safe, 4 gold, 3 sacks.
+3. Opened Cottage. Clicked the clearing behind the tents and then
+   “Build here · 4 gold” once “Site chosen” appeared. I wanted the new
+   cottage off the path. The cottage appeared, gold fell to 0, and the
+   status read 3 of 4 beds occupied. The game said a newcomer could take
+   the empty bed at the next dawn; building did not recruit someone yet.
+4. Clicked Prepare for watch 2. The game pointed out boot prints through
+   the meadow, and I could see the trail to the right of the cart. I left
+   Maud by the cart, selected Nell, and clicked open grass just to the
+   left of the boot prints. I expected Nell to see the prowler first and
+   Maud to remain near the grain. Nell’s status changed from “walking to
+   your chosen spot” to “at your chosen spot.” Clicked Begin watch 2.
+5. During watch 2, “Nell calls out” appeared and the prowler ran empty-
+   handed. Dawn after watch 2 explicitly credited Nell, reported no
+   grain lost and all 4 residents safe, and said Rowan moved into the
+   cottage. End state: 3 sacks, 2 gold, 4 of 4 beds occupied. Stopped here,
+   before Prepare for watch 3. Rowan joined at dawn, not before the watch.
+
+Felt good: Seeing “Nell calls out” after putting her beside the boot
+prints made it feel like I had read and used the terrain. A villager
+made the difference while the archer stayed with the supplies.
+
+Got in the way: Before starting watch 2, “at your chosen spot”
+confirmed Nell was in position, but I did not see anything showing
+whether she could spot someone on the trail from there. The tracks
+told me which approach to watch, but not how far off them I could post.
+
+Biggest improvement: During lookout placement, preview the selected
+resident’s sight on the ground, with a different treatment for blocked
+ground or an approach outside their view. Let me compare two posts
+without starting the watch or giving away the whole route.
+
+Would I keep playing? Yes, at least through the next watch. The report
+hinted at a timber hall; I wanted to see the same camp gain a shared
+shelter and find out whether that would change where I post people.
+
+Image evidence: Full-resolution Dawn after watch 2 screenshot displayed
+in this chat (verified 2940 × 1846). It shows the cottage, Nell’s post
+beside the meadow tracks, Maud at the cart, and the results panel.
+Opening, placement, and watch 2 preparations were also shown during
+the same chat. The browser’s separate 17 × 17 PNG exports were invalid
+and are not evidence.
