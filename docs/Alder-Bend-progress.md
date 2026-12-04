@@ -1,6 +1,6 @@
 # Alder Bend campaign progress
 
-**Round 1 · 4 December 2026.** The builder is implementing the first home and a continuing dawn. Campaign base `6e992020846f7fae3758bdd8b09d2986d5cc765c` is the fetched `origin/main`. The regression comparison is the PR #13 merge `f0f0c42dc8d9eae7a69f0831ba5e6aafd64548d2` (PR head `a526e659683aed4c9714692d2192d2ee04143563`). The game source and committed project graph match between these revisions.
+**Round 1 · 4 December 2026.** Candidate `e2d5581` is in independent playtest. The same camp has reached its third dawn with the earlier theft, paid cottage and named newcomer intact. Campaign base `6e992020846f7fae3758bdd8b09d2986d5cc765c` is the fetched `origin/main`. The regression comparison is the PR #13 merge `f0f0c42dc8d9eae7a69f0831ba5e6aafd64548d2` (PR head `a526e659683aed4c9714692d2192d2ee04143563`). The game source and committed project graph match between these revisions.
 
 ## Sources
 
@@ -28,18 +28,18 @@ Every system and project below is required unless its Scope cell says optional. 
 
 | System | Scope | Slice | Observable pass | Status | Candidate SHA / evidence |
 | --- | --- | --- | --- | --- | --- |
-| Starting settlement | Required | 1 | Open the default entry to Maud, Nell, Bram, two tents and a recognizable river bend. | Untested | — |
-| Continuous site and people | Required | 1–5 | A landmark, named survivors, a chosen post and build positions match across the old second dawn through the castle. | Untested | — |
-| Continuous accounts and damage | Required | 1–5 | Reconcile treasury, inventory, projects, theft, damage and repairs at each key dawn. | Untested | — |
-| Housing | Required | 1 | Pay for a home, see its footprint and an empty place before another person arrives. | Untested | — |
-| Arrivals and civilian life | Required | 1–2 | A named newcomer takes a vacant place at dawn and joins the working settlement. At capacity the population stays put. | Untested | — |
+| Starting settlement | Required | 1 | Open the default entry to Maud, Nell, Bram, two tents and a recognizable river bend. | Opening verified | `e2d5581` [Opening camp](evidence/camp-to-castle/round-01/run/01-camp.jpg) |
+| Continuous site and people | Required | 1–5 | A landmark, named survivors, a chosen post and build positions match across the old second dawn through the castle. | Through dawn 3 | `e2d5581` [Same post, people and cottage](evidence/camp-to-castle/round-01/run/09-continuity.jpg) |
+| Continuous accounts and damage | Required | 1–5 | Reconcile treasury, inventory, projects, theft, damage and repairs at each key dawn. | Grain and gold through dawn 3 | `e2d5581` [Two sacks and four gold](evidence/camp-to-castle/round-01/run/10-third-dawn.jpg) |
+| Housing | Required | 1 | Pay for a home, see its footprint and an empty place before another person arrives. | Opening verified | `e2d5581` [Three of four beds occupied](evidence/camp-to-castle/round-01/run/06-committed.jpg) |
+| Arrivals and civilian life | Required | 1–2 | A named newcomer takes a vacant place at dawn and joins the working settlement. At capacity the population stays put. | Arrival verified | `e2d5581` [Rowan at second dawn](evidence/camp-to-castle/round-01/run/08-arrival.jpg) |
 | Shelter and fallback | Required | 1–4 | Observe civilians take shelter, remain at risk as the yard opens, and use an available refuge. | Untested | — |
-| Earned and spent gold | Required | 1 | Idle during preparation, record unchanged balance, finish a watch and reconcile income, purchase and remaining gold. | Untested | — |
-| Preparation and manual start | Required | 1–4 | Issue a preparation order, wait, start the watch by choice and see spending close during action. | Untested | — |
-| First watch | Required | 1 | Face one prowler, show a timely response and separately miss it for a limited, explained loss. | Untested | — |
-| Live individual orders | Required | 1 | Order a named resident after dusk and see movement affect the outcome. | Untested | — |
-| Dawn resolution | Required | 1–4 | Explain the result, residents, losses, income and next affordable action on the next preparation screen. | Untested | — |
-| Placement and rejection | Required | 1–3 | See price, effect and valid footprint. Hover an invalid location, reject, cancel and verify no charge. A confirmed placement costs once and appears in the chosen spot. | Untested | — |
+| Earned and spent gold | Required | 1 | Idle during preparation, record unchanged balance, finish a watch and reconcile income, purchase and remaining gold. | Opening verified | `e2d5581` [Wait, earn, buy, earn again](evidence/camp-to-castle/round-01/run/session.json) |
+| Preparation and manual start | Required | 1–4 | Issue a preparation order, wait, start the watch by choice and see spending close during action. | Opening verified | `e2d5581` [Second watch after manual start](evidence/camp-to-castle/round-01/run/07-live-order.jpg) |
+| First watch | Required | 1 | Face one prowler, show a timely response and separately miss it for a limited, explained loss. | Loss recorded, hold in deterministic test | `e2d5581` [One sack lost](evidence/camp-to-castle/round-01/run/02-missed-watch.jpg) |
+| Live individual orders | Required | 1 | Order a named resident after dusk and see movement affect the outcome. | Opening verified | `e2d5581` [Maud moving to the cart](evidence/camp-to-castle/round-01/run/07-live-order.jpg) |
+| Dawn resolution | Required | 1–4 | Explain the result, residents, losses, income and next affordable action on the next preparation screen. | Three opening dawns recorded | `e2d5581` [Dawn accounts](evidence/camp-to-castle/round-01/run/session.json) |
+| Placement and rejection | Required | 1–3 | See price, effect and valid footprint. Hover an invalid location, reject, cancel and verify no charge. A confirmed placement costs once and appears in the chosen spot. | Cottage verified | `e2d5581` [Invalid at 0:35, paid commit at 0:38](evidence/camp-to-castle/round-01/run/session.json) |
 | Conversion and upgrades | Required | 2–3 | Preview an eligible structure, convert it in place, identify the visible material change and reconcile the cost. | Untested | — |
 | Perimeter expansion | Required | 2 | Pay to extend a connected yard around a chosen area, retaining compatible structures and posts. | Untested | — |
 | Persistent damage and paid repair | Required | 2–4 | A damaged component remains visible into preparation. Observe the quoted price, pay and use the repaired component next watch. | Untested | — |
@@ -63,7 +63,7 @@ Every system and project below is required unless its Scope cell says optional. 
 
 | Project ID | Scope | Slice | Observable pass | Status | Candidate SHA / evidence |
 | --- | --- | --- | --- | --- | --- |
-| `camp` · Bluff camp | Required | 1 | Begin on the bluff with basic timber work, an open yard and Maud. | Untested | — |
+| `camp` · Bluff camp | Required | 1 | Begin on the bluff with basic timber work, an open yard and Maud. | Opening verified | `e2d5581` [Original settlement](evidence/camp-to-castle/round-01/run/01-camp.jpg) |
 | `hall` · Timber hall | Required | 2 | Build from camp and see villagers shelter inside. | Untested | — |
 | `yard` · Work yard | Required | 2 | Build from camp and see structural timber become available. Basic paid repairs are available independently. | Untested | — |
 | `wall` · Bank and palisade | Required | 2 | Use the work yard to enclose a defended space with the bluff and connected timber spans. | Untested | — |
@@ -88,7 +88,7 @@ Every system and project below is required unless its Scope cell says optional. 
 | Round / revision | Slice, seed and actions | Build / replay / recording | Played critique and evidence | Blind verdict and reason | Next gap | Human status |
 | --- | --- | --- | --- | --- | --- | --- |
 | Setup · `f0f0c42` | Fixed Alder Bend. First watch at starting posts, then move Maud to the cart. Repeat with Maud west of the fire on night one. | 35/35 tests, production build passed. [At 0:46.7](evidence/camp-to-castle/baseline/run/06-second-dawn.jpg) Maud's second watch ends with three sacks. [At 0:48.6](evidence/camp-to-castle/baseline/run/07-first-defence.jpg) the chapter opens with 12 defenders, four civilians and 10 gold. The [missed-watch replay](evidence/camp-to-castle/baseline/miss/session.json) records the two-sack control. | — | — | First funded home on the same bend. | No human sessions |
-| 1 · candidate pending | Make room. Fixed Alder Bend from the ordinary entry. | Implementation underway. | Awaiting build | Awaiting paired clips | Check the home, its resident and previous losses after the second watch. | No human sessions |
+| 1 · `e2d5581` · open | Make room. Fixed Alder Bend from the ordinary entry. Miss first watch, reject and cancel a plot, pay four gold, post Maud on watch two, continue through dawn three. | 37/37 tests and production build passed. [Replay, stills and reproduction](evidence/camp-to-castle/round-01/README.md) | Independent player played through watch two. Screenshot export awaits a desktop permission decision in the player's chat. The played critique is outstanding. | [A, candidate](evidence/camp-to-castle/round-01/placement-review/critic.md). Explicit site, price and confirmation won. Other valid plots were hard to discover. Games were recognizable. | Await the played critique before commissioning another change. | No human sessions |
 
 At each candidate handoff record its SHA and any dirty patch, a clean local build URL, starting save if used, and viewport. Preserve the player's actions, screenshots, expectations, outcomes and biggest improvement. Give the critic only anonymized matched clips and a rubric. Keep the randomized key away from the critic until the verdict. Name both critiques in the next builder handoff. Two consecutive rounds without meaningful improvement on the same gap trigger an owner review.
 

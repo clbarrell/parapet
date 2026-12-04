@@ -1,0 +1,72 @@
+[
+  {
+    "view": "01-camp",
+    "seconds": 3.02,
+    "action": "Wait in preparation.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nSelect a person, then a spot to watch. The archer stays out; villagers shelter at dusk unless you post them.\n\n2 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed \u00b7 earn 2 more at dawn\nBegin watch\nNext residentPost beside cart"
+  },
+  {
+    "view": "02-missed-watch",
+    "seconds": 33.74,
+    "action": "Move Maud west, then let the first watch run.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 1\n2 sacks\n\nOne sack was stolen. 2 sacks remain. All 3 residents are safe. Camp work earned 2 gold. You can now afford a cottage.\n\n4 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nPrepare for watch 2\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "view": "03-invalid",
+    "seconds": 35.02,
+    "action": "Try building in the tents and hearth.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nPlace the cottage\n2 sacks\n\nChoose a site on the map, then confirm. The cottage adds one bed.\n\n4 gold\n3 of 3 beds occupied\n\nLeave room around the camp structures.\n\nBuild here \u00b7 4 gold\nCancel"
+  },
+  {
+    "view": "04-canceled",
+    "seconds": 35.17,
+    "action": "Cancel and check the settlement accounts.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 2 preparations\n2 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n4 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nBegin watch 2\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "view": "05-preview",
+    "seconds": 36.48,
+    "action": "Choose the clear plot at screen (941, 315).",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nPlace the cottage\n2 sacks\n\nChoose a site on the map, then confirm. The cottage adds one bed.\n\n4 gold\n3 of 3 beds occupied\n\nSite chosen. Build here or choose another spot.\n\nBuild here \u00b7 4 gold\nCancel"
+  },
+  {
+    "view": "06-committed",
+    "seconds": 38.09,
+    "action": "Confirm the four-gold cottage.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 2 preparations\n2 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n0 gold\n3 of 4 beds occupied\n\nCottage raised. Spent 4 gold. A newcomer can take the empty bed at the next dawn.\n\nBegin watch 2\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "view": "07-live-order",
+    "seconds": 40.42,
+    "action": "Post Maud at the cart after starting the second watch.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nOn watch\n2 sacks\n\nLookouts can see across open grass. Select a shelter to choose someone inside.\n\n0 gold\n3 of 4 beds occupied\n\nNext residentPost beside cart\n\nMaud, Archer, walking to the cart."
+  },
+  {
+    "view": "08-arrival",
+    "seconds": 59.92,
+    "action": "Read the second dawn and see the new resident.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 2\n2 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. Camp work earned 2 gold. Rowan moved into the cottage. A timber hall would give the growing camp a shared shelter.\n\n2 gold\n4 of 4 beds occupied\n\nPrepare for watch 3\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "view": "09-continuity",
+    "seconds": 60.05,
+    "action": "Continue past the old handoff. Inspect Maud's post.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 3 preparations\n2 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n2 gold\n4 of 4 beds occupied\n\nBegin watch 3\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "view": "10-third-dawn",
+    "seconds": 81.72,
+    "action": "Keep the same post and occupied cottage for another watch.",
+    "url": "http://127.0.0.1:14782/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 3\n2 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. Camp work earned 2 gold.\n\n4 gold\n4 of 4 beds occupied\n\nPrepare for watch 4\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  }
+]
