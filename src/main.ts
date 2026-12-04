@@ -45,7 +45,7 @@ app.innerHTML = `
     <header class="masthead">
       <div class="brand">${brand}<div><p class="eyebrow">THE ARCHITECTURAL SANDBOX</p><h1>Parapet</h1></div></div>
       <p class="location"><span></span> LOCATION: ALDER BEND <b>·</b> THE RIVER BLUFF</p>
-      <a class="trial-link" href="?defence">Play trial</a>
+      <a class="trial-link" href="?">Play from camp</a>
     </header>
     <div class="view-tools" role="group" aria-label="Camera controls">
       <button data-do="left" aria-label="Orbit left" title="Orbit left">${icon('left')}</button><button data-do="right" aria-label="Orbit right" title="Orbit right">${icon('right')}</button><i></i>
@@ -161,9 +161,8 @@ function render(animate = false) {
   if (mode === 'people') {
     const id = selected?.kind === 'person' ? selected.id : undefined
     const person = fort.people.find(p => p.id === id)
-    panel.innerHTML = heading('03 / THE RESIDENTS', person?.name ?? 'Choose a resident', person ? '' : 'Choose a name to see available posts and place a resident.', Boolean(person)) +
-      (person ? facts(['Role', person.role], ['On post', postName(person.post)]) + hint('Diamonds mark open posts; rings are taken. Dashed circles mark building plots.') : '') +
-      `<div class="roster">${fort.people.map(p => `<button data-do="person:${p.id}" aria-label="${p.name}, ${p.role}, ${postName(p.post)}" aria-pressed="${id === p.id}"><span>${p.name.split(' ')[0]}</span><small>${postName(p.post)}</small></button>`).join('')}</div>` + (person ? feedback : '')
+    panel.innerHTML = heading('03 / THE RESIDENTS', person?.name ?? 'Choose a resident', person ? '' : 'Select someone in the fort, then choose open courtyard ground or a marked post.', Boolean(person)) +
+      (person ? facts(['Role', person.role], ['On post', postName(person.post)]) + hint('Diamonds mark open posts; rings are taken. Dashed circles mark building plots.') + feedback : '')
   }
   if (focusedAction) {
     const next = panel.querySelector<HTMLElement>(`[data-do="${focusedAction}"]:not(:disabled)`) ?? panel.querySelector('h2')!
