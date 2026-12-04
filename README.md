@@ -1,10 +1,12 @@
-# Parapet · Architectural sandbox
+# Parapet · Alder Bend
 
-Parapet's sandbox starts with a half-built timber fort on the river bluff at Alder Bend. Finish or reshape the perimeter, build up the settlement, and give its three residents places of their own. The sandbox has no rounds, enemies, economy, or autonomous assignments.
+Start with two tents, a grain cart, Maud the archer and two villagers, Nell and Bram. Select someone in the camp, then click clear ground to post them there. You can change orders during either watch. Unposted villagers shelter at dusk; select the large tent to call someone back out. With the map focused, Q/E select residents, WASD adjust their destination, and H sends them home.
+
+A prowler tries a different approach each night. Anyone outdoors can spot them, but tents block sight. An unnoticed theft costs one sack at dawn; no one dies. Both tents, posted lookouts and remaining sacks carry into the second night. The second dawn leads to **First defence**, a later chapter with its own garrison and treasury. The optional `?camp=study` compares a cottage and a watch post outside this opening.
 
 ## Play First defence
 
-Choose **Play trial** to start a separate three-night game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
+Continue from camp or open `?defence` to play three nights at the fort. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
 
 Twelve unnamed defenders start beside the camp tent. Click a soldier or drag a box around several, then right-click to send them to the courtyard, the keep, or a wall. On a wall, the group spreads out near where you click. On touch, tap soldiers to select them, then tap **Move selected** and choose a destination. With a keyboard, Tab to a defender and activate it to open the post picker. Hold ⌘ and drag or use the middle mouse button to orbit; use WASD or the arrows to pan.
 
@@ -24,9 +26,13 @@ Requires Node.js 22.18 or newer and a browser with WebGL 2. Run `npm ci`, then `
 
 For the opt-in **Life in the fort** motion study, add `?fort-life` to that URL. **Call to shelter** and **All clear** replay the villagers' departure and return without starting a night. Select a defender in the scene to give orders in either state. The study doesn't add resources, assignments, or saved progress.
 
+## Architectural sandbox
+
+Choose **Fort sandbox** or open `?sandbox` to resume your saved fort. The camp and First defence never overwrite this layout.
+
 - **Perimeter · 1:** Start drawing, click dry ground to extend the open end, then click the first gold marker to close it. Select a span to fit a gate or split it; select a gold corner to move it or add a watchtower.
 - **Buildings · 2:** Once enclosed, select a marked plot and choose what to put there. Select any built timber piece to upgrade it individually to sandstone.
-- **Residents · 3:** Select a person in the scene or roster, then click open courtyard ground or a marked post. A wall span has three posts, a watchtower has four, and a gatehouse has five. Residents stay where you put them.
+- **Residents · 3:** Select a person or their name in the scene, then click open courtyard ground or a marked post. A wall span has three posts, a watchtower has four, and a gatehouse has five. Residents stay where you put them.
 - Drag to orbit, scroll or pinch to zoom, or use the camera toolbar. Press Escape to cancel the current tool. Undo the latest edit with the toolbar or ⌘/Ctrl+Z.
 
 The layout is saved in this browser. The initial site and edits are plain, reproducible data in `src/model.ts`; the landscape and architecture are generated meshes, drawn separately by the orthographic Three.js view.

@@ -67,7 +67,7 @@ function approachEarthwork(x: number, z: number) {
   return (bank - ditch) * extent * causeway * smooth((z - 16) / .8);
 }
 
-function meadowY(x: number, z: number) {
+export function meadowY(x: number, z: number) {
   // Leave a mesh cell of flat ground past the playable area so hills never
   // bleed into the terrace through triangle interpolation.
   const outside = Math.max(Math.abs(x) - 19.15, Math.abs(z) - 15.8);
@@ -80,7 +80,8 @@ function farY(x: number, z: number) {
   return farLipY + smooth((farEdge(z) - x) / 12) * (1.5 + 2.8 * noise(x * .07, z * .06));
 }
 
-export function createLandscape(cartInFort = false): THREE.Group {
+export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group {
+  const camp = site === 'camp';
   const landscape = new THREE.Group();
   landscape.name = 'Crestfall river bluff';
   let seed = 0x43cb17d9;
@@ -110,7 +111,7 @@ export function createLandscape(cartInFort = false): THREE.Group {
   pigment.wrapS = pigment.wrapT = THREE.RepeatWrapping;
   pigment.colorSpace = THREE.SRGBColorSpace;
   const meadow = ground.clone(); meadow.map = pigment;
-  const green = colors([0x869758, 0xb2a75e, 0x648853, 0xa3a263]);
+  const green = colors(camp ? [0x99a57c, 0xc3b879, 0x648a75, 0xa8ae83] : [0x869758, 0xb2a75e, 0x648853, 0xa3a263]);
 
   function grassColor(x: number, z: number) {
     const fields = noise(x * .105 + 12, z * .093);
@@ -209,7 +210,7 @@ export function createLandscape(cartInFort = false): THREE.Group {
   road.polygonOffset = true;
   road.polygonOffsetFactor = -1;
   road.polygonOffsetUnits = -2;
-  surface('Winding gate road', road, 10, (u, t) => {
+  if (!camp) surface('Winding gate road', road, 10, (u, t) => {
     const center = path.getPointAt(t);
     const tangent = path.getTangentAt(t);
     const bend = (u - .5) * (2.2 + .32 * Math.sin(t * 26) + .26 * noise(t * 80, u));
@@ -360,13 +361,13 @@ export function createLandscape(cartInFort = false): THREE.Group {
         Math.atan2(tangent.x, tangent.z) + range(-.11, .11), 0, .025, choose(dust)]);
     }
   }
-  batch('Worn gate road setts', new THREE.BoxGeometry(), rockMaterial, smallStones, false);
+  if (!camp) batch('Worn gate road setts', new THREE.BoxGeometry(), rockMaterial, smallStones, false);
 
   const trunks: Transform[] = [];
   const crowns: Transform[] = [];
   const shrubs: Transform[] = [];
   const bark = colors([0x5d4835, 0x6d5238, 0x7a6347]);
-  const leaves = colors([0x375e49, 0x52764b, 0x64834a, 0x78904a, 0x91a05a, 0xab9e4c, 0x4f7962]);
+  const leaves = colors(camp ? [0x315e55, 0x64826b, 0x54785b, 0x84975e, 0xabb177, 0xbd9a54, 0x54766a] : [0x375e49, 0x52764b, 0x64834a, 0x78904a, 0x91a05a, 0xab9e4c, 0x4f7962]);
   const reeds = colors([0x627b44, 0x7f914c, 0xa4a865, 0xb8ac71, 0x8c9a59]);
   const trees: Point[] = [];
 
@@ -476,7 +477,7 @@ export function createLandscape(cartInFort = false): THREE.Group {
   }
   blades.setAttribute('position', new THREE.Float32BufferAttribute(bladeVertices, 3));
   blades.computeVertexNormals();
-  const canopy = new THREE.DodecahedronGeometry(1, 0);
+  const canopy = new THREE.DodecahedronGeometry(1, camp ? 1 : 0);
   // Keep the cut-paper outline, but light the mass of foliage rather than each
   // polygon. Cool undersides join the lobes; the top leaves catch the sun.
   const leafTones: number[] = [];
@@ -484,6 +485,11 @@ export function createLandscape(cartInFort = false): THREE.Group {
   const crownVertices = canopy.attributes.position;
   for (let i = 0; i < crownVertices.count; i++) {
     const x = crownVertices.getX(i), y = crownVertices.getY(i), z = crownVertices.getZ(i);
+    if (camp) {
+      // Three scallops around a leaning crown, rather than a sphere of leaves.
+      const scallop = 1 + .13 * Math.sin(3 * Math.atan2(z, x) + 1.5*y);
+      crownVertices.setXYZ(i, x*scallop + .15*y, y*(1-.13*y), z*scallop*(1-.17*y));
+    }
     canopy.attributes.normal.setXYZ(i, x, y, z);
     leaf.copy(underside).lerp(tip, smooth(.49 + .48 * y));
     leafTones.push(leaf.r, leaf.g, leaf.b);
@@ -497,10 +503,12 @@ export function createLandscape(cartInFort = false): THREE.Group {
   batch('Meadow grass tufts', blades, bladeMaterial, grass, false);
   batch('Waterline sedges', blades, bladeMaterial, riverside, false);
 
-  const cart = provisionCart();
-  const [cartX, cartZ] = cartInFort ? [cartSite.x + .6, cartSite.z] : [10.6, 21.45];
-  cart.rotation.y = cartInFort ? Math.PI / 2 : 1.12;
-  cart.position.set(cartX, meadowY(cartX, cartZ), cartZ);
-  landscape.add(cart);
+  if (!camp) {
+    const cart = provisionCart();
+    const [cartX, cartZ] = site === 'fort' ? [cartSite.x + .6, cartSite.z] : [10.6, 21.45];
+    cart.rotation.y = site === 'fort' ? Math.PI / 2 : 1.12;
+    cart.position.set(cartX, meadowY(cartX, cartZ), cartZ);
+    landscape.add(cart);
+  }
   return landscape;
 }

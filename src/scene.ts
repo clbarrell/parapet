@@ -29,7 +29,10 @@ type Move = { person: Person; post: Post; path: T.CurvePath<T.Vector3>; departur
 type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; gaps: ReadonlyMap<string, Point>; shelterDrill: boolean }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
-export function createScene(host: HTMLElement, study = false, commandInput = false) {
+type CampScene = { group: T.Group; label: { at: T.Vector3; element: HTMLElement }; readonly dusk: boolean; update(delta: number): boolean }
+
+export function createScene(host: HTMLElement, mode: boolean | CampScene = false, commandInput = false) {
+  const study = mode === true, camp = typeof mode === 'object' ? mode : undefined
   const scene = new T.Scene()
   scene.background = new T.Color('#a9b8a3')
   scene.fog = new T.Fog('#b4c8bb', 84, 152)
@@ -44,7 +47,10 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
   renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the fort at Alder Bend')
   host.append(renderer.domElement)
 
-  scene.add(new T.HemisphereLight(0xd8e9ff, 0xbfa58d, 1.58))
+  const sky = new T.HemisphereLight(0xd8e9ff, 0xbfa58d, 1.58)
+  scene.add(sky)
+  const firelight = camp && new T.PointLight(0xffa34d, 0, 12, 1.4)
+  if (firelight) { firelight.position.set(-.5, 1.15, .65); scene.add(firelight) }
   const sun = new T.DirectionalLight(0xffe1b5, 3.05)
   sun.position.set(-27, 28, 17)
   sun.castShadow = true
@@ -54,12 +60,13 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
   sun.shadow.bias = -0.00027
   sun.shadow.normalBias = 0.065
   scene.add(sun)
-  const landscape = createLandscape(commandInput || study)
+  const landscape = createLandscape(camp ? 'camp' : commandInput || study ? 'fort' : 'sandbox')
   scene.add(landscape)
   const meadow = landscape.getObjectByName('Bluff-top meadows')!
 
   const structures = new T.Group(), guides = new T.Group(), previews = new T.Group()
   scene.add(structures, guides, previews)
+  if (camp) structures.add(camp.group)
   let tent: T.Group | undefined
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enablePan = false
@@ -77,6 +84,10 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
   const home = new T.Vector3(38, 46, 53).add(homeTarget)
   controls.target.copy(homeTarget)
   camera.position.copy(home)
+  if (camp) {
+    controls.target.set(0, 1, 1); camera.position.set(38, 47, 54)
+    camera.zoom = host.clientWidth < 680 ? 1.76 : 1.4
+  }
   controls.update()
   let cameraGoal: { zoom: number; position?: T.Vector3; target?: T.Vector3 } | undefined
   let manualCamera = false
@@ -523,7 +534,7 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
   let keepClear: T.Vector3[] = []
   let focusRings: { shape: T.Mesh; follow: T.Vector3 }[] = []
   let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
-  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = []
+  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = camp ? [camp.label] : []
   let shelterLabel: HTMLElement | undefined
   let choosingPost = false
   function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void, trial?: TrialMarkers) {
@@ -765,11 +776,31 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
       return !hit || postRay.ray.direction.dot(at.sub(postRay.ray.origin)) <= hit.distance + .15
     })).map(p => p.id)
   }
-  function pointer(x: number, y: number, touchPosts = false, ordering = false) {
+  function pointer(x: number, y: number, touch = false, ordering = false) {
     const { left, top, width, height } = renderer.domElement.getBoundingClientRect()
     const pos = new T.Vector2(x - left, y - top)
     ray.setFromCamera(new T.Vector2(2 * pos.x / width - 1, 1 - 2 * pos.y / height), camera)
     const world = ray.ray.intersectPlane(groundPlane, new T.Vector3())
+    if (camp) {
+      const visible = camp.group.children.filter(o => o.visible && o.userData.target)
+      const hit = ray.intersectObjects(visible, true)[0]
+      let obj = hit && targetObject(hit.object)
+      // Only expand a touch onto clear ground. Don't reach through a tent to select someone.
+      if (!obj && touch) {
+        let nearest = 22
+        for (const person of visible.filter(o => o.userData.target.kind === 'person')) {
+          const chest = person.position.clone(); chest.y += 1
+          const p = chest.clone().project(camera)
+          const d = Math.hypot(pos.x - (1+p.x)*width/2, pos.y - (1-p.y)*height/2)
+          if (d >= nearest) continue
+          postRay.setFromCamera(new T.Vector2(p.x, p.y), camera)
+          const obstruction = postRay.intersectObjects(visible.filter(o => o !== person), true)[0]
+          if (obstruction && obstruction.distance < chest.distanceTo(postRay.ray.origin)) continue
+          obj = person; nearest = d
+        }
+      }
+      return { point: world ? { x: world.x, z: world.z } : undefined, target: obj?.userData.target as Target | undefined }
+    }
     const point = world ? { x: Math.round(world.x * 2) / 2, z: Math.round(world.z * 2) / 2 } : undefined
     const hit = ray.intersectObjects(ordering ? structures.children.filter(o => o.userData.target?.kind !== 'person') : structures.children, true)[0]
     const obj = hit && targetObject(hit.object)
@@ -797,14 +828,14 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
     }
     if (phase && front?.kind === 'person') return { point, target: front }
     if (commandInput && phase) {
-      const r = touchPosts ? 13 : 8
+      const r = touch ? 13 : 8
       const [id] = peopleInBox(x - r, y - r, x + r, y + r)
       if (id) return { point, target: { kind: 'person', id } as const }
     }
     let best = Infinity, target: Target | undefined
     for (const marker of marks) {
       const projected = marker.at.clone().project(camera)
-      const widePost = touchPosts && marker.target.kind === 'post'
+      const widePost = touch && marker.target.kind === 'post'
       if (widePost && (Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || Math.abs(projected.z) > 1)) continue
       const d = pos.distanceTo(new T.Vector2((projected.x + 1) * width / 2, (1 - projected.y) * height / 2))
       if (d >= (widePost ? 22 : marker.radius) || d >= best) continue
@@ -826,7 +857,8 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
     return { point, target: target ?? front ?? (plot ? plot.target : undefined) }
   }
 
-  let last = 0, shadowTime = 0
+  let last = 0, shadowTime = 0, campShadowDirty = false
+  const moon = new T.Color(0x9db8eb), day = sun.color.clone(), nightSky = new T.Color(0x9eb3da), daySky = sky.color.clone()
   function drawRaider(state: Raider, view: RaiderView, elapsed: number, delta: number) {
     const { group, impact, entry } = view
     const age = elapsed - (state.struckAt ?? -Infinity)
@@ -873,7 +905,7 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
   }
 
   function draw(time: number) {
-    const delta = Math.min((time - last) / 1000, 0.05)
+    const elapsed = Math.max(0, (time - last) / 1000), delta = Math.min(elapsed, .05)
     last = time
     if (pan.lengthSq()) {
       const forward = controls.target.clone().sub(camera.position).setY(0).normalize()
@@ -883,6 +915,17 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
       shift.z = T.MathUtils.clamp(controls.target.z + shift.z, -32, 32) - controls.target.z
       controls.target.add(shift)
       camera.position.add(shift)
+    }
+    if (camp && firelight) {
+      // Keep a low-frame-rate watch on time without skipping a sighting between frames.
+      for (let remaining = Math.min(elapsed, .25); remaining > 0; remaining -= .05) {
+        if (camp.update(Math.min(remaining, .05))) campShadowDirty = true
+      }
+      const mix = reducedMotion ? 1 : 1 - Math.exp(-delta * 2)
+      sky.color.lerp(camp.dusk ? nightSky : daySky, mix); sun.color.lerp(camp.dusk ? moon : day, mix)
+      sky.intensity = T.MathUtils.lerp(sky.intensity, camp.dusk ? .46 : 1.58, mix)
+      sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .50 : 3.05, mix)
+      firelight.intensity = T.MathUtils.lerp(firelight.intensity, camp.dusk ? 12 : 0, mix)
     }
     if (cameraGoal) {
       const t = reducedMotion ? 1 : 1 - Math.exp(-delta * 10)
@@ -921,7 +964,7 @@ export function createScene(host: HTMLElement, study = false, commandInput = fal
       raiderMoved = drawRaider(state, view, time - combat.started, delta) || raiderMoved
     }
     const walking = walks.size && phase !== 'result'
-    if ((walking || sheltering || life?.moving || raiderMoved || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
+    if ((campShadowDirty || walking || sheltering || life?.moving || raiderMoved || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time; campShadowDirty = false }
     const walkTime = travelling?.phase === 'live' ? Math.max(travelling.elapsed, combat ? time - combat.started : 0) : time
     if (study) for (const person of people) poseDefender(animated.get(person.id)!, person, time, walks.has(person.id), phase === 'prep', delta, reducedMotion)
     for (const [id, walk] of walks) {

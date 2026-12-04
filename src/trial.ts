@@ -13,7 +13,7 @@ app.innerHTML = `
   <main class="trial" aria-label="Parapet: ${heading}">
     <div id="world"></div><div class="vignette"></div><div id="labels"></div><div class="defence-marquee" aria-hidden="true" hidden></div>
     <div class="command-rail">
-      <header class="trial-heading"><div><h1>Parapet</h1><p>${heading}<br>Location: Alder Bend</p></div><a href="?" title="Return to the architectural sandbox">Sandbox</a></header>
+      <header class="trial-heading"><div><h1>Parapet</h1><p>${heading}<br>Location: Alder Bend</p></div><a href="?sandbox" title="Open the architectural sandbox">Sandbox</a></header>
       <dl class="stores" aria-label="Settlement resources"></dl>
     </div>
     <div class="trial-dusk" hidden><p data-dusk-hint></p>${study ? '<div class="actions"><button type="button" data-action="drill">Call to shelter</button>' : ''}<button type="button" data-action="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M5 17h14l-2-3v-4a5 5 0 0 0-10 0v4zm5 3a2 2 0 0 0 4 0"/></svg>Ring the bell</button>${study ? '</div>' : ''}</div>

@@ -63,14 +63,12 @@ h2 { font-size: 29px; line-height: 1.02 }
 .facts dd { margin: 0; color: var(--paper); font-weight: 690; text-align: right }
 .card-hint { color: var(--muted); margin-top: 9px; font-size: 11px; line-height: 1.48; text-wrap: pretty }
 .feedback { min-height: 32px; color: var(--paper) }
-.build-choices, .roster { display: grid; gap: 6px; margin-top: 14px }
-.build-choices { grid-template-columns: 1fr 1fr }
-.roster { grid-template-columns: repeat(3, 1fr) }
-.build-choices button, .roster button { display: flex; flex-direction: column; text-align: left; min-width: 0; gap: 3px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: #eee0b912 }
-.build-choices button:hover:not(:disabled), .roster button:hover, .roster button[aria-pressed=true] { background: #eee0b929; border-color: #dcc29198 }
+.build-choices { display: grid; gap: 6px; margin-top: 14px; grid-template-columns: 1fr 1fr }
+.build-choices button { display: flex; flex-direction: column; text-align: left; min-width: 0; gap: 3px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: #eee0b912 }
+.build-choices button:hover:not(:disabled) { background: #eee0b929; border-color: #dcc29198 }
 .build-choices button:disabled { opacity: 1; background: transparent; color: var(--muted) }
-.build-choices strong, .roster span { font: 600 15px/1.1 var(--serif) }
-.build-choices small, .roster small { color: var(--muted); font-size: 9px }
+.build-choices strong { font: 600 15px/1.1 var(--serif) }
+.build-choices small { color: var(--muted); font-size: 9px }
 .base { position: absolute; bottom: 25px; left: 28px }
 .tooltray [data-mode] { display: flex; gap: 7px; min-height: 40px; padding: 0 8px; color: var(--muted); font-size: 12px; font-weight: 680; white-space: nowrap }
 .tooltray [aria-pressed=true] { color: var(--paper); background: #e6c98a24; border-color: #e6c98a54 }
