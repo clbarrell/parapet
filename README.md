@@ -4,17 +4,17 @@ Parapet's sandbox starts with a half-built timber fort on the river bluff at Ald
 
 ## Play First defence
 
-Choose **Play trial** to start a separate two-day game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
+Choose **Play trial** to start a separate three-night game that never overwrites the sandbox save. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
 
-Put defenders on wall, tower, or courtyard posts and start the round. Raiders advance from the Gate road and Far meadow in staggered attacks. Click or tap a defender, then choose a marked post in the fort. Gold markers can cover an incoming Raider, and the destination label shows the ordered walk time. With a keyboard, activate a roster portrait to open the post picker. Defenders attack nearby targets on their own.
+Maud, Rowan, and Edith start beside the camp tent. Click or tap a defender, then choose a marked post or, in daylight, a courtyard spot. With a keyboard, activate a defender’s name on the map to open the post picker. Ring the bell to start the night; anyone still at camp can take an order from there. Gold diamonds show posts that cover an incoming Raider or guard the keep during a breach. The destination label shows walk time. A second meadow Raider joins on night two. On the final night, two Raiders approach from each front in close succession. Defenders attack nearby targets on their own. Anyone down when the keep holds recovers at camp by dawn.
 
-When a span runs out of integrity, a gap opens where it was hit. Raiders can enter and fight defenders or attack the keep. Select a defender and choose a keep post to fall back. Only losing the keep defeats you. Stop both Raiders to earn 4 gold. Surviving wall damage carries into the next day; each repair restores one integrity for 1 gold. The first repair closes a gap, but the span must be fully repaired before you can redraw it. The Gate Market costs 2 gold and earns another 3 gold on a win if the Gatehouse starts closed and takes no hits.
+When a span runs out of integrity, a gap opens where it was hit. Raiders can enter and fight defenders or attack the keep. Select a defender and choose a keep post to fall back. Losing the keep ends the night, but you can retry from that evening's preparation rather than start over. Stop the Raiders to earn 4 gold. At dawn, repair damage directly on the wall: each repair costs 1 gold and restores one integrity. The first repair closes a gap, but the span must be fully repaired before you can redraw it. Build the Gate Market at its marked plot for 2 gold; it earns another 3 gold on a win if the Gatehouse starts closed and takes no hits.
 
 ### Unaided playtest
 
-Show participants the trial, not the instructions above. Read only this prompt: “Keep the villagers safe for two nights. Talk through what you’re trying to do and what you expect will happen.” Don’t explain the controls or point out the best posts. After their first attempt, invite them to retry with a different wall shape or spending plan. For a group, alternate which shape you ask them to try first: straight closure or one bend.
+Show participants the trial, not the instructions above. Read only this prompt: “Keep the villagers safe for three nights. Talk through what you’re trying to do and what you expect will happen.” Don’t explain the controls or point out the best posts.
 
-For each attempt, record wall shape, initial spend, first live order and its expected arrival, whether the player notices both fronts, any breach and their response, keep HP and villagers safe at the result, and dawn gold spent on repairs, redraw, or the market. Before the next night ask, “What is different now because of what you did last night?” If they lose, ask what actually ended the round. Note whether the player read the outcome correctly without coaching, not just whether they won.
+Afterward, note their device, whether they noticed a breach and tried falling back, whether they connected the damage to dawn spending, and whether they chose to retry after losing. Mark anything they didn't encounter as untested.
 
 ## Play locally
 

@@ -119,61 +119,43 @@ h2 { font-size: 29px; line-height: 1.02 }
 .trial-link { display: inline-block; margin-top: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--paper); font-size: 12px; font-weight: 650; text-decoration: none; pointer-events: auto }
 .trial-link:hover { border-color: var(--brass) }
 .trial-link:focus-visible, .trial-post-picker select:focus-visible { outline: 2px solid #a6e7d4; outline-offset: 3px }
-.command-rail { position: absolute; top: 20px; left: 22px; width: 302px; color: var(--paper); background: var(--panel); border: 1px solid var(--line); border-top: 2px solid #cbac70; border-radius: 5px; box-shadow: 0 4px 12px #14241735 }
-.trial-heading, .muster-heading { display: flex; align-items: center; justify-content: space-between }
-.trial-heading { padding: 10px 12px 8px }
+.command-rail { position: absolute; top: 20px; left: 22px; width: min(260px, calc(100vw - 74px)); color: var(--paper); text-shadow: 0 1px 3px #101710, 0 2px 7px #101710, 0 1px 13px #101710 }
+.trial-heading { display: flex; align-items: end; justify-content: space-between; gap: 9px; padding-bottom: 6px }
 .trial-heading div { display: flex; align-items: baseline; gap: 9px }
 .trial-heading h1 { font-size: 24px }
 .trial-heading p { color: var(--muted); font: italic 12px var(--serif) }
-.trial-heading a { color: var(--muted); font-size: 10px; text-underline-offset: 3px }
-.stores { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); background: #111d172e }
-.stores div { display: grid; grid-template-columns: 24px auto; grid-template-rows: auto auto; align-items: center; column-gap: 5px; padding: 6px 9px }
-.stores div + div { border-left: 1px solid var(--line) }
-.stores svg { grid-row: 1 / 3; width: 23px; height: 23px; color: var(--brass) }
+.trial-heading a { color: var(--paper); font-size: 11px; text-underline-offset: 3px }
+.stores { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #f7e1b989 }
+.stores div { display: grid; grid-template-columns: 19px auto; grid-template-rows: auto auto; align-items: center; column-gap: 5px; padding: 6px 0 }
+.stores svg { grid-row: 1 / 3; width: 18px; height: 18px; color: #ffe0a2; filter: drop-shadow(0 1px 2px #101710) }
 .stores dt { grid-column: 2; grid-row: 2; font-size: 10px; color: var(--muted) }
 .stores dd { margin: 0; grid-column: 2; grid-row: 1; font: 600 20px/1 var(--serif); font-variant-numeric: tabular-nums }
-.muster { position: absolute; bottom: 18px; left: 22px; padding: 8px 12px 9px; background: var(--panel); border: 1px solid var(--line); border-radius: 7px }
-.muster-heading { margin-bottom: 6px }
-.muster-heading h2 { font: 600 16px var(--serif); letter-spacing: 0 }
-.muster-heading strong { font-size: 11px; color: #b9d4c2 }
-.muster-heading strong.pending { color: #ffe0a2 }
-.muster-heading strong.pending::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; transform: rotate(45deg); background: var(--brass) }
-.muster-row { display: flex; gap: 12px }
-.muster-row button { display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: center; column-gap: 6px; padding: 2px; border: 0; background: none; text-align: left; line-height: 1.2 }
-.muster-row .portrait { grid-row: 1/3; margin: 0 }
-.muster-row button:disabled { opacity: 1; cursor: default }
-.portrait { display: block; width: 52px; height: 52px; margin-bottom: 5px; border: 2px solid #b09c73; border-radius: 50%; background: #596d5d url('/src/art/defenders.webp') left center / 300% 100% no-repeat; box-shadow: 0 2px 3px #121a1599 }
-.portrait.rowan { background-position: center; background-color: #596c79 }
-.portrait.edith { background-position: right; background-color: #916951 }
-.muster-row button:hover:not(:disabled) .portrait { border-color: #ffdf9e }
-.muster-row button[aria-pressed=true] .portrait { outline: 2px solid #a6e7d4; outline-offset: 2px }
-.muster-row small { color: var(--muted); font-size: 11px }
-.muster-row em { padding-top: 2px; font: 600 10px/1.2 system-ui,sans-serif; color: #b9dfca }
-.muster-row [data-reserve=true] em { color: var(--brass) }
+.trial-dusk:not([hidden]) { position: absolute; right: 22px; bottom: 20px; left: 22px; display: flex; align-items: end; justify-content: space-between; gap: 18px; pointer-events: none }
+.trial-dusk p { color: #fff2d5; text-shadow: 0 1px 3px #101710, 0 2px 9px #101710, 0 2px 16px #101710 }
+.trial-dusk strong, .trial-dusk span { display: block }
+.trial-dusk strong { font: 600 23px/1.1 var(--serif) }
+.trial-dusk span { margin-top: 4px; font-size: 12px; font-weight: 650; line-height: 1.4 }
+.trial-dusk button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 13px; pointer-events: auto; white-space: nowrap; border: 1px solid #ffe4ad; background: #f1d398; color: #352a17; box-shadow: 0 3px 10px #19201765 }
+.trial-dusk button:hover { background: #ffe5ab }
+.trial-dusk svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
 .trial-camera { position: absolute; top: 20px; right: 22px; z-index: 1 }
 .trial-camera summary { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; cursor: pointer; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 50%; color: var(--brass) }
 .trial-camera summary::-webkit-details-marker { display: none }
 .trial-camera .view-tools { position: static; margin-top: 5px }
-.trial[data-phase=live] .command-rail, .trial[data-phase=result] .muster { display: none }
-.trial[data-phase=live] .muster { padding: 2px 5px; border-radius: 30px }
-.trial[data-phase=live] .muster-heading, .trial[data-phase=live] .muster-row :is(small, em) { display: none }
-.trial[data-phase=live] .muster-row { gap: 3px }
-.trial[data-phase=live] .muster-row button { display: grid; grid-template-columns: 1fr; place-items: center; width: 44px; min-height: 53px; border-radius: 16px }
-.trial[data-phase=live] .muster-row [data-vitals] { color: var(--paper); font-size: 10px; font-variant-numeric: tabular-nums }
-.trial[data-phase=live] .portrait { position: relative; width: 34px; height: 34px }
-.trial[data-phase=live] .muster-row button:disabled { opacity: .45 }
-.muster-row [data-attention] .portrait::after { content: '!'; position: absolute; right: -5px; top: -5px; display: grid; place-items: center; width: 14px; height: 17px; padding-bottom: 3px; clip-path: polygon(0 0,100% 0,100% 100%,50% 80%,0 100%); background: #ffc18d; color: #3a2419; font: bold 12px/1 system-ui }
-.name-tag.hover-name { pointer-events: none }
-.hover-name:not(.is-hovered) { visibility: hidden }
+.trial[data-phase=live] .command-rail { display: none }
+.name-tag.trial-person { min-height: 25px; min-width: 44px; padding-inline: 6px; background: #26342c; color: var(--paper) }
+.name-tag.trial-person:is(:hover, [aria-pressed=true], .is-hovered) { background: #415a47; border-color: #a6e7d4 }
 .trial-command { position: absolute; bottom: 20px; right: 22px; max-width: min(330px,calc(100% - 24px)); max-height: 38dvh; overflow: auto; padding: 10px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; font-size: 12px }
 .trial-command .actions { margin-top: 8px }
-.trial-command .card-hint { margin: 0 }
+.trial-command .card-hint { margin: 4px 0 0 }
 .trial-command h2 { font-size: 22px }
 .trial-command .description { margin-top: 5px }
 .trial-command.trial-result { padding: 18px }
 /* The native post picker is a keyboard alternative to the map, not a HUD card. */
-.trial[data-phase=live] .trial-command:not(:focus-within), .trial-post-picker:not(:focus-within), .warning-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.trial-quote { margin-top: 4px; color: var(--brass); line-height: 1.4 }
+.trial-command.trial-keyboard:not(:focus-within), .warning-announcement { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%) }
+.trial-command.trial-keyboard:focus-within { bottom: 76px }
+.trial-quote { position: fixed; z-index: 2; max-width: min(244px, calc(100vw - 16px)); padding: 5px 8px; border: 1px solid #8ee5d6; border-radius: 4px; background: var(--panel); color: #c8fff4; font-size: 12px; font-weight: 650; line-height: 1.4; pointer-events: none }
+.trial-quote.invalid { border-color: #ecaa83; color: #ffd0af }
 .trial .trial-begin, .trial .trial-finish { white-space: pre-line; line-height: 1.45; padding: 7px 10px; color: var(--paper); border-color: var(--brass); --tag-accent: var(--brass) }
 .trial .trial-begin { color: #352a17; background: #f1d398 }
 .trial-post-picker { display: grid; gap: 4px; margin-bottom: 8px; color: var(--muted); font-size: 11px; font-weight: 700 }
@@ -184,27 +166,26 @@ h2 { font-size: 29px; line-height: 1.02 }
 .trial-clock { color: var(--paper) }
 .trial-clock strong { white-space: nowrap }
 .trial-clock time, .trial-clock span { color: var(--muted) }
+.trial-fallback { margin: 0; padding: 7px 10px; border-top: 1px solid var(--line); background: #392c21; color: #ffe3be; line-height: 1.35 }
+.trial-fallback strong { display: block }
 .trial-warning { border-top: 1px solid var(--line); color: #ffd0af }
 .trial-warning.covered { color: #abedda }
 .trial-entry { grid-column: 1 / -1; color: var(--muted); margin-top: -4px }
 .trial-world-tag { position: absolute; translate: -50% -100%; border: 1px solid var(--line); border-radius: 4px; color: var(--paper); background: var(--panel); padding: 3px 6px; font-size: 10px; font-weight: 700; white-space: nowrap }
-.trial-world-tag.pressure { border-color: #ecaa83; color: #ffd0af }
 .trial-world-tag.covered { border-color: #8ee5d6; color: #abedda }
-.trial-losses { padding-left: 18px; margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6 }
+.trial-world-tag.trial-site-action { min-height: 30px; padding: 4px 8px; color: #ffebbf; border-color: #d7b777; pointer-events: auto }
+.trial-world-tag.trial-site-action:hover:not(:disabled) { background: #594729; border-color: #ffe4ad }
+.trial-tally { margin: 12px 0 0; color: var(--brass); font-weight: 700 }
 @media (max-width: 760px) {
-  .command-rail { top: 9px; left: 9px; width: min(285px, calc(100vw - 18px)) }
-  .trial-heading { padding-block: 6px }
+  .command-rail { top: 12px; left: 12px }
   .trial-heading h1 { font-size: 21px }
-  .portrait { width: 42px; height: 42px }
-  .command-rail { max-width: calc(100vw - 74px) }
   .trial-camera { top: 9px; right: 9px }
   .trial-camera .view-tools { flex-direction: column; width: 44px }
   .trial-camera .view-tools i { display: none }
-  .muster { bottom: 9px; left: 9px; max-width: calc(100% - 18px); padding: 7px 9px }
-  .muster-row { gap: 4px }
-  .muster-row button { column-gap: 4px }
-  .muster-row .portrait { width: 34px; height: 34px }
-  .trial-command { bottom: 100px; right: 9px }
+  .trial-dusk:not([hidden]) { bottom: 12px; right: 12px; left: 12px; gap: 9px }
+  .trial-dusk strong { font-size: 18px }
+  .trial-command { bottom: 9px; right: 9px; max-height: 33dvh }
+  .trial-command .actions button { min-height: 40px }
   .trial[data-phase=live] .trial-command { bottom: 67px }
   .trial[data-phase=result] .trial-command { bottom: 9px }
   .trial-hud { top: 9px; left: 9px; max-width: calc(100vw - 74px); font-size: 12px }

@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { wall, wallJoint, tower, building, resident, gatePennant } from './architecture.ts'
+import { wall, wallJoint, tower, building, resident, gatePennant, campTent } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
 import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
-import { defenderHealth, defenderRange, keepHealth, keepPosts, routePosition, wallIntegrity, type DefenderShot, type Raider, type startDefence } from './defence.ts'
+import { campSite, defenderHealth, defenderRange, gateMarketCost, gateMarketIncome, gateMarketPlot, keepPosts, routePosition, wallIntegrity, type DefenderShot, type Raider, type startDefence } from './defence.ts'
 import { gapEdges, postInGap, walkingRoute } from './travel.ts'
 
 export type Target = { kind: 'corner' | 'wall' | 'plot' | 'person'; id: string } | { kind: 'post'; post: Post }
@@ -11,14 +11,17 @@ export type Mode = 'plan' | 'build' | 'people'
 type Draft = { from: Point[]; to: Point; valid: boolean }
 type TrialMarkers = {
   beginDrawing?: () => void
-  quote?: string
-  civilians?: number
+  closeCost?: number
   contacts: Point[]
+  fallback: boolean
   damage: ReadonlyMap<string, number>
   damagePoints: ReadonlyMap<string, Point>
   defenderHP: ReadonlyMap<string, number>
-  keepHP: number
   destinations: { post: Post; seconds: number }[]
+  canOrder: boolean
+  repairGold?: number
+  market?: { affordable: boolean }
+  expand?: boolean
 }
 type Move = { person: Person; post: Post; path: T.CurvePath<T.Vector3>; departure: number; arrival: number }
 type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; gaps: ReadonlyMap<string, Point> }
@@ -60,6 +63,7 @@ export function createScene(host: HTMLElement) {
 
   const structures = new T.Group(), guides = new T.Group(), previews = new T.Group()
   scene.add(structures, guides, previews)
+  let tent: T.Group | undefined
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enablePan = false
   controls.enableDamping = true
@@ -221,8 +225,6 @@ export function createScene(host: HTMLElement) {
   const walks = new Map<string, Walk>()
   let travelling: Travel | undefined
   let standard: T.Group | undefined, raisedAt = 0, shelterAt = 0
-  let shelterLabel: HTMLElement | undefined
-  let keepLabel = ''
   const townsfolk: { group: T.Group; from: T.Vector3; door: T.Vector3 }[] = []
   let model: Fort, people: Person[] = [], phase: Travel['phase'] | undefined
   type RaiderView = { group: T.Group; impact: T.Mesh; entry: T.Mesh; ground: T.Vector3; motionYaw?: number; impactAt?: number }
@@ -405,6 +407,11 @@ export function createScene(host: HTMLElement) {
     }
     const now = performance.now()
     if (travel) {
+      if (!tent) {
+        tent = campTent()
+        tent.position.set(campSite.x, 0, campSite.z)
+        scene.add(tent)
+      }
       const hall = fort.plots.find(p => p.kind === 'hall')!
       while (townsfolk.length > travel.civilians) release(townsfolk.pop()!.group)
       while (townsfolk.length < travel.civilians) {
@@ -416,16 +423,16 @@ export function createScene(host: HTMLElement) {
       if (travel.phase !== phase) {
         shelterAt = now - travel.elapsed
         townsfolk.forEach(({ group, from, door }, i) => {
-          group.visible = travel.phase === 'prep' || travel.phase === 'live' && !reducedMotion
+          group.visible = travel.phase !== 'live' || !reducedMotion
           group.position.copy(from); stride(group, 0)
-          group.rotation.y = travel.phase === 'prep' ? i * 1.7 : Math.atan2(door.x - from.x, door.z - from.z)
+          group.rotation.y = travel.phase !== 'live' ? i * 1.7 : Math.atan2(door.x - from.x, door.z - from.z)
         })
       }
     }
     const moves = travel?.phase === 'prep' ? undefined : travel?.moves
     people = moves?.size ? [...fort.people, ...Array.from(moves.values(), m => m.person)] : fort.people
     for (const p of people) {
-      // Match the roster portraits regardless of who was deployed first.
+      // Keep each named defender's appearance independent of placement order.
       const variant = p.id === 'edith' ? 2 : p.id === 'rowan' ? 1 : 0
       const group = piece(p.id, `${p.role}:${Boolean(travel)}`, { kind: 'person', id: p.id }, () => resident(p.role, variant, Boolean(travel)))
       const present = animated.get(p.id) === group
@@ -444,7 +451,7 @@ export function createScene(host: HTMLElement) {
       if (travel?.phase === 'prep' && phase !== 'result' && !reducedMotion && present) {
         if (phase === 'prep' && walk?.goal.equals(goal)) continue
         if (group.position.distanceToSquared(goal) > .0001) {
-          const path = walkingRoute(fort, group.position.clone(), goal)
+          const path = walkingRoute(fort, group.position.clone(), goal, travel.gaps, campSite)
           const duration = T.MathUtils.clamp(path.getLength() * 150, 650, 2400)
           walks.set(p.id, { path, goal, departure: now, arrival: now + duration })
           continue
@@ -524,19 +531,29 @@ export function createScene(host: HTMLElement) {
     focusRing = undefined
     plots = []
     badges = []
-    shelterLabel = undefined
-    keepLabel = trial ? `Keep · ${trial.keepHP}/${keepHealth} HP` : ''
-    labels.replaceChildren()
+    const focusedAction = labels.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined
+    const personButtons = new Map<string, HTMLElement>()
+    for (const element of Array.from(labels.children) as HTMLElement[]) {
+      if (element.dataset.person) personButtons.set(element.dataset.person, element)
+      else element.remove()
+    }
     const mark = (shape: T.Mesh, radius: number, target: Target, overlay = false) => marks.push({ at: shape.position, target, radius, overlay, shape })
-    function badge(x: number, y: number, z: number, text: string, css: string, click?: () => void, follow?: T.Vector3) {
-      const element = document.createElement(click ? 'button' : 'span')
+    function badge(x: number, y: number, z: number, text: string, css: string, click?: (() => void) | string, follow?: T.Vector3, existing?: HTMLElement) {
+      const element = existing ?? document.createElement(click ? 'button' : 'span')
       element.className = css
-      element.textContent = text
-      if (click) element.addEventListener('click', click)
-      labels.append(element)
+      if (element.textContent !== text) element.textContent = text
+      if (typeof click === 'string') element.dataset.action = click
+      else if (click) element.addEventListener('click', click)
+      if (!existing) labels.append(element)
       const size = css === 'name-tag' || trial ? { width: element.offsetWidth, height: element.offsetHeight } : undefined
       badges.push({ at: new T.Vector3(x, y, z), follow, element, size })
       return element
+    }
+    function action(at: Point, y: number, text: string, id: string, detail: string, disabled = false) {
+      const element = badge(at.x, y, at.z, text, 'trial-world-tag trial-site-action', id) as HTMLButtonElement
+      element.disabled = disabled
+      element.title = detail
+      element.setAttribute('aria-label', `${text}. ${detail}`)
     }
     if (mode === 'plan') {
       if (!fort.enclosed && !drawing) dash(guides, fort.corners.at(-1)!, fort.corners[0], cream)
@@ -553,8 +570,8 @@ export function createScene(host: HTMLElement) {
         mark(shape, 15, target, drawing)
         if (drawing) {
           disc(c.x, 0.13, c.z, 0.98, isEnd ? teal : gold, guides)
-          const text = isEnd ? 'Extend from here' : `Close loop here${trial?.quote ? `\n${trial.quote}` : ''}`
-          badge(c.x, y, c.z, text, `draft-tag ${isEnd ? 'draft-end' : trial ? 'draft-close trial-finish' : 'draft-close'}`, isStart ? onClose : undefined)
+          const text = isEnd ? 'Extend from here' : trial?.closeCost !== undefined ? `Close fort · ${trial.closeCost} gold` : 'Close loop here'
+          if (!trial || !isEnd) badge(c.x, y, c.z, text, `draft-tag ${isEnd ? 'draft-end' : trial ? 'draft-close trial-finish' : 'draft-close'}`, isStart ? onClose : undefined)
           if (trial && isStart) keepClear.push(shape.position)
         } else if (isEnd && trial?.beginDrawing) {
           badge(c.x, y, c.z, 'Close the fort to keep it safe', 'draft-tag draft-close trial-begin', trial.beginDrawing)
@@ -594,7 +611,7 @@ export function createScene(host: HTMLElement) {
           trial?.destinations.some(d => samePost(d.post, post))
         if (trial && occupied) continue
         const elevation = y + 0.41
-        const inReach = post.kind !== 'yard' && person && trial?.contacts.some(contact => distance({ x, z }, contact) <= defenderRange(person.role))
+        const inReach = post.kind === 'yard' ? trial?.fallback : person && trial?.contacts.some(contact => distance({ x, z }, contact) <= defenderRange(person.role))
         const backdrop = disc(x, elevation - 0.012, z, trial ? 0.64 : 0.38, 0x202b26, guides, undefined, 'fill')
         if (trial) backdrop.material = ink(0x202b26, 0.94)
         const shape = disc(x, elevation, z, trial ? 0.58 : 0.48, occupied ? 0xe5bc93 : inReach ? gold : teal, guides, target, occupied ? 'ring' : 'diamond')
@@ -608,45 +625,49 @@ export function createScene(host: HTMLElement) {
       if (active) focusRing = { shape: disc(at.x, at.y + 0.07, at.z, 0.69, teal, guides), follow: at }
       if (trial) {
         const hp = trial.defenderHP.get(p.id)
-        const label = badge(0, 2.27, 0, hp === undefined ? p.name : `${p.name} · ${hp}/${defenderHealth} HP`, 'name-tag hover-name', undefined, at)
-        label.dataset.person = p.id
+        if (trial.canOrder) {
+          const health = hp === undefined ? '' : ` · ${hp}/${defenderHealth}`
+          const label = badge(0, 2.18, 0, p.name.split(' ')[0] + (hp !== defenderHealth ? health : ''), 'name-tag trial-person', `person:${p.id}`, at, personButtons.get(p.id))
+          personButtons.delete(p.id)
+          label.dataset.person = p.id
+          label.setAttribute('aria-label', `${p.name}, ${p.role}${hp === undefined ? '' : `, ${hp} of ${defenderHealth} HP`}`)
+          label.setAttribute('aria-pressed', String(active))
+          label.title = `${p.name} · ${p.role}${health}`
+        }
       } else {
         const label = badge(0, 2.27, 0, p.name, 'name-tag', () => onPerson(p.id), at)
         label.setAttribute('aria-pressed', String(active))
       }
     }
     if (trial) {
-      const hall = fort.plots.find(p => p.kind === 'hall')
-      if (hall) {
-        const text = trial.civilians === undefined ? keepLabel : `${keepLabel} · ${trial.civilians} sheltered`
-        const element = badge(hall.x, 8.45, hall.z, text, 'trial-world-tag')
-        if (trial.civilians !== undefined) shelterLabel = element
-      }
+      if (!fort.enclosed && !drawing && tent) badge(tent.position.x, 2.25, tent.position.z, 'Camp', 'trial-world-tag')
       for (const wall of fort.walls) {
         const integrity = trial.damage.get(wall.id) ?? wallIntegrity
-        if (integrity >= wallIntegrity) continue
+        if (integrity >= wallIntegrity || (integrity > 0 && trial.repairGold === undefined)) continue
         const at = trial.damagePoints.get(wall.id) ?? lerp(...endpoints(fort, wall), .5)
         const y = wallHeight(wall.material)
-        badge(at.x, y + 1.25, at.z, integrity <= 0 ? 'Breached' : `${integrity}/${wallIntegrity} integrity`, 'trial-world-tag')
+        if (integrity === 0) disc(at.x, 0.35, at.z, 0.86, 0xf6a187, guides)
+        if (trial.repairGold !== undefined) action(at, y + 1.25, `Repair · 1 gold${integrity === 0 ? ' · breach' : ` · ${integrity}/${wallIntegrity}`}`,
+          `repair:${wall.id}`, `${wall.gate ? 'Gatehouse' : `Wall ${wall.id.slice(1)}`}. ${integrity === 0 ? 'Closes the breach' : 'Restores one integrity'}.`, trial.repairGold < 1)
       }
-      let index = 0
-      for (const [state, { group }] of raiderViews) {
-        const name = `Raider ${++index}`
-        if (state.phase === 'escaped') continue
-        const status = state.phase === 'defeated' ? 'defeated'
-          : state.phase === 'retreating' ? 'retreating'
-          : state.phase === 'entering' ? 'entering'
-          : state.phase === 'inside' ? 'inside the fort' : state.approach.entry
-        const css = state.phase === 'retreating' || state.phase === 'defeated' ? 'covered' : 'pressure'
-        badge(0, 2.85, 0, `${name} · ${status} · ${state.hp}/10 HP`, `trial-world-tag ${css}`, undefined, group.position)
+      if (trial.market) {
+        disc(gateMarketPlot.x, .12, gateMarketPlot.z, .64, gold, guides, undefined, 'diamond')
+        action(gateMarketPlot, .8, `Market · ${gateMarketCost} gold`, 'market',
+          `Build the Gate Market. Earn ${gateMarketIncome} gold after a win if the gate stays intact and unhit.`, !trial.market.affordable)
+      }
+      const span = fort.walls.at(-1)!
+      if (trial.expand && (trial.damage.get(span.id) ?? wallIntegrity) === wallIntegrity) {
+        action(lerp(...endpoints(fort, span), .5), wallHeight(span.material) + 1.25, 'Redraw wall', 'expand', 'Add an outward corner. The cost is shown before you commit.')
       }
       for (const { post, seconds } of trial.destinations) {
         if (post.kind === 'wall' && postInGap(fort, post, travelling?.gaps.get(post.id))) continue
         const at = resolvePost(fort, post)!
         disc(at.x, at.y + 0.45, at.z, 0.61, teal, guides)
-        badge(at.x, at.y + 1.2, at.z, `On the way · ${seconds.toFixed(1)}s`, 'trial-world-tag covered')
+        badge(at.x, at.y + .65, at.z, `${seconds.toFixed(1)}s`, 'trial-world-tag covered')
       }
     }
+    for (const element of personButtons.values()) element.remove()
+    if (focusedAction && !focusedAction.startsWith('person:')) labels.querySelector<HTMLElement>(`[data-action="${focusedAction}"]:not(:disabled)`)?.focus({ preventScroll: true })
   }
 
   function showDraft(draft?: Draft) {
@@ -706,8 +727,7 @@ export function createScene(host: HTMLElement) {
       const material = mesh.material
       if (!lit.has(material)) {
         const highlight = material.clone()
-        highlight.emissive.setHex(0x9cf0d6)
-        highlight.emissiveIntensity = 0.42
+        highlight.color.multiplyScalar(1.12)
         lit.set(material, highlight)
       }
       mesh.material = lit.get(material)!
@@ -816,7 +836,7 @@ export function createScene(host: HTMLElement) {
       standard.position.y = 2.1 - 2 * (1 - t) ** 2
       standard.rotation.y = reducedMotion ? 0 : .12 * Math.sin(time * .0024)
     }
-    let outside = 0
+    let sheltering = false
     if (phase === 'live' && !reducedMotion) townsfolk.forEach(({ group, from, door }, i) => {
       if (!group.visible) return
       const t = T.MathUtils.clamp((time - shelterAt - i * 210) / (1600 + i * 210), 0, 1)
@@ -826,19 +846,15 @@ export function createScene(host: HTMLElement) {
       group.rotation.y = Math.atan2(2 * (1 - t) * (door.x - from.x), door.z - from.z)
       stride(group, t > 0 ? .58 * Math.sin((time - shelterAt) * .018 + i) : 0)
       group.visible = t < 1
-      if (group.visible) outside++; else renderer.shadowMap.needsUpdate = true
+      if (group.visible) sheltering = true
+      else renderer.shadowMap.needsUpdate = true
     })
-    if (shelterLabel) {
-      const count = outside ? `${townsfolk.length - outside}/${townsfolk.length}` : `${townsfolk.length}`
-      const text = `${keepLabel} · ${count} sheltered`
-      if (shelterLabel.textContent !== text) shelterLabel.textContent = text
-    }
     let raiderMoved = false
     if (combat) for (const [state, view] of raiderViews) {
       raiderMoved = drawRaider(state, view, time - combat.started, delta) || raiderMoved
     }
     const walking = walks.size && phase !== 'result'
-    if ((walking || outside || raiderMoved || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
+    if ((walking || sheltering || raiderMoved || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
     const walkTime = travelling?.phase === 'live' ? Math.max(travelling.elapsed, combat ? time - combat.started : 0) : time
     for (const [id, walk] of walks) {
       if (phase !== 'result' && !poseWalk(animated.get(id)!, walk, walkTime, true)) {
@@ -866,7 +882,7 @@ export function createScene(host: HTMLElement) {
         const anchor = (p.x + 1) * width / 2
         let x = anchor
         let y = (1 - p.y) * height / 2
-        if (size && !element.hidden && (!element.dataset.person || element.classList.contains('is-hovered'))) {
+        if (size && !element.hidden) {
           const half = size.width / 2, top = y
           // On narrow decks try either shoulder before stacking a name several
           // rows away from its resident. Leave every candidate post clickable.
@@ -925,6 +941,7 @@ export function createScene(host: HTMLElement) {
 
   return {
     canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, turn, zoom,
+    setDrawing: (drawing: boolean) => { controls.enableRotate = !drawing },
     focus: (at: Point) => {
       manualCamera = true
       const target = new T.Vector3(at.x, 1.6, at.z)

@@ -11,12 +11,14 @@ function lastWall(fort: Fort) {
 
 const span = (fort: Fort, wall: Wall) => distance(...endpoints(fort, wall))
 const spanCost = (fort: Fort, wall: Wall) => 2 + Math.ceil(span(fort, wall) / 4)
-export const wallIntegrity = 3
+export const wallIntegrity = 5
 export const defenderHealth = 8
 export const keepHealth = 8
 export const gateMarketCost = 2
 export const gateMarketIncome = 3
-export const waveSize = 2
+export const finalNight = 3
+export const gateMarketPlot = { id: 'gate-market', x: 5.5, z: 2.5, material: 'timber' } as const
+export const campSite = { x: 6, z: -3.6, radius: 2.3 }
 
 export const keepPosts = [
   { kind: 'yard', point: { x: -4, z: -4.5 } },
@@ -26,8 +28,7 @@ export const keepPosts = [
 
 export function buyGateMarket(fort: Fort, gold: number) {
   if (gold < gateMarketCost) throw new Error(`The Gate Market costs ${gateMarketCost} gold.`)
-  const plot = { id: 'gate-market', x: 5.5, z: 2.5, material: 'timber' } as const
-  return { fort: construct({ ...fort, plots: [...fort.plots, plot] }, plot.id, 'market'), gold: gold - gateMarketCost }
+  return { fort: construct({ ...fort, plots: [...fort.plots, gateMarketPlot] }, gateMarketPlot.id, 'market'), gold: gold - gateMarketCost }
 }
 
 export function enclosure(fort: Fort): { fort: Fort; cost: number } {
@@ -72,15 +73,17 @@ type Phase = 'approaching' | 'assaulting' | 'entering' | 'inside' | 'retreating'
 export type Raider = {
   approach: Approach; phase: Phase; hp: number; progress: number; position: Point
   nextStrike: number; struckAt?: number; resolvedAt?: number
+  entryPath?: Point[]; strikeTarget?: string
 }
 export type DefenderShot = { from: Point & { y: number }; to: Point; time: number; role: Person['role'] }
+
+// The river cuts across the western lane past the end of the bluff.
+const clearApproach = (fort: Fort, p: Point) => !(p.x < -17.5 && p.z > 15.5) && !inside(fort.corners, p) && clearOfWalls(fort, p, .8) &&
+  fort.corners.every(c => !c.tower || distance(c, p) > 1.7)
 
 function approaches(fort: Fort, wall: Wall, gap?: Point): Approach[] {
   const [a, b] = endpoints(fort, wall), side = wallFace(fort.corners) / distance(a, b)
   const outward = { x: (a.z - b.z) * side, z: (b.x - a.x) * side }
-  // The river cuts across the western lane past the end of the bluff.
-  const safe = (p: Point) => !(p.x < -17.5 && p.z > 15.5) && !inside(fort.corners, p) && clearOfWalls(fort, p, .8) &&
-    fort.corners.every(c => !c.tower || distance(c, p) > 1.7)
 
   // The raid uses authored lanes on the bluff; every leg still has to clear the player's layout.
   const contacts = gap ? [gap] : (wall.gate ? [.5] : [.5, .19, .81]).map(fraction => lerp(a, b, fraction))
@@ -95,7 +98,7 @@ function approaches(fort: Fort, wall: Wall, gap?: Point): Approach[] {
         const route = [...prefix, near], times = [0]
         for (let i = 1; i < route.length; i++) {
           const from = route[i - 1], to = route[i], leg = distance(from, to), steps = Math.max(1, Math.ceil(leg * 4))
-          for (let step = 0; step <= steps; step++) if (!safe(lerp(from, to, step / steps))) return []
+          for (let step = 0; step <= steps; step++) if (!clearApproach(fort, lerp(from, to, step / steps))) return []
           // Only the shared gate-road legs get the speed bonus.
           times.push(times[i - 1] + 1000 * leg / (road && i < prefix.length ? 3.5 : 2.2))
         }
@@ -116,7 +119,7 @@ function canReach(person: Person, at: Point, target: Point) {
   return person.post.kind !== 'yard' && distance(at, target) <= defenderRange(person.role)
 }
 
-export function startDefence(prepared: Fort, civilians: number, started: number, damaged: ReadonlyMap<string, number> = new Map(), meadowFirst = false, impacts: ReadonlyMap<string, Point> = new Map()) {
+export function startDefence(prepared: Fort, civilians: number, started: number, damaged: ReadonlyMap<string, number> = new Map(), night = 1, impacts: ReadonlyMap<string, Point> = new Map()) {
   const routes = prepared.walls.filter((wall, i) => wall.gate || i >= 4).flatMap(wall => approaches(prepared, wall, damaged.get(wall.id) === 0 ? impacts.get(wall.id) : undefined))
   const posts = positions(prepared)
   const garrison = prepared.people.map(person => ({ person, at: resolvePost(prepared, person.post)! }))
@@ -136,9 +139,15 @@ export function startDefence(prepared: Fort, civilians: number, started: number,
     return (preferred.length ? preferred : candidates).map(route => ({ route, score: score(route) }))
       .reduce<{ route: Approach; score: number } | undefined>((best, candidate) => !best || candidate.score < best.score ? candidate : best, undefined)?.route
   }
-  const first = dispatch(meadowFirst ? meadow : road), second = dispatch(meadowFirst ? road : meadow)
+  const first = dispatch(night === 1 ? road : meadow), second = dispatch(night === 1 ? meadow : road)
   if (!first || !second) throw new Error('Both the road and meadow need a clear approach.')
-  const dispatches = [{ at: 700, approach: first }, { at: 700 + Math.max(3000, first.duration - second.duration + 5000), approach: second }]
+  const secondAt = 700 + Math.max(night === 1 ? 3000 : 1000, first.duration - second.duration + (night === 1 ? 5000 : 600))
+  const dispatches = [
+    { at: 700, approach: first },
+    { at: secondAt, approach: second },
+    ...(night > 1 ? [{ at: 1400, approach: first }] : []),
+    ...(night === finalNight ? [{ at: secondAt + 700, approach: second }] : []),
+  ].sort((a, b) => a.at - b.at)
   const walls = new Map(damaged), damagePoints = new Map(impacts)
   const gaps = new Map([...damagePoints].filter(([id]) => walls.get(id) === 0))
   const keep = prepared.plots.find(plot => plot.kind === 'hall')!
@@ -166,7 +175,7 @@ export function startDefence(prepared: Fort, civilians: number, started: number,
     const at = resolvePost(fort, person.post)!, to = resolvePost(fort, post)!
     const moving = moves.get(person.id)
     const from = moving ? moving.path.getPoint(Math.min(1, Math.max(0, (time - moving.departure) / (moving.arrival - moving.departure)))) : new Vector3(at.x, at.y, at.z)
-    const path = walkingRoute(fort, from, new Vector3(to.x, to.y, to.z), gaps)
+    const path = walkingRoute(fort, from, new Vector3(to.x, to.y, to.z), gaps, campSite)
     const duration = Math.max(500, Math.ceil(path.getLength() * 1000 / (walkingSpeed * step)) * step)
     return { path, departure: time, arrival: time + duration }
   }
@@ -238,6 +247,25 @@ export function startDefence(prepared: Fort, civilians: number, started: number,
     return false
   }
 
+  function enterGap(raider: Raider, contact: Point) {
+    const planned = raider.approach.wallPoint
+    const near = raider.approach.route.at(-1)!
+    const outside = { x: near.x + contact.x - planned.x, z: near.z + contact.z - planned.z }
+    const detour = distance(near, outside) > .01
+    if (detour) {
+      const count = Math.ceil(distance(near, outside) * 4)
+      for (let i = 0; i <= count; i++) if (!clearApproach(fort, lerp(near, outside, i / count))) {
+        raider.phase = 'retreating'; return false
+      }
+    }
+    let landAt = 1.2
+    while (landAt > 1.01 && !inside(fort.corners, lerp(outside, contact, landAt))) landAt = 1 + (landAt - 1) / 2
+    const landing = lerp(outside, contact, landAt)
+    raider.phase = 'entering'
+    raider.entryPath = detour ? [outside, landing] : [landing]
+    return true
+  }
+
   function simulateRaider(raider: Raider, time: number) {
     // Defenders hold their posts and disengage once a Raider breaks off.
     if (raider.phase === 'retreating') {
@@ -246,23 +274,29 @@ export function startDefence(prepared: Fort, civilians: number, started: number,
       if (!raider.progress) { raider.phase = 'escaped'; raider.resolvedAt = time }
       return
     }
+    const id = raider.approach.wallID, gap = gaps.get(id)
+    if (raider.phase === 'assaulting' && gap && !enterGap(raider, gap)) return
     if (raider.phase === 'entering') {
-      const contact = raider.approach.wallPoint, outside = raider.approach.route.at(-1)!
-      let landAt = 1.2
-      while (landAt > 1.01 && !inside(fort.corners, lerp(outside, contact, landAt))) landAt = 1 + (landAt - 1) / 2
-      const landing = lerp(outside, contact, landAt)
       if (defenderAttack(raider, time, inside(fort.corners, raider.position))) return
-      if (walkRaider(raider, landing, 0)) { raider.phase = 'inside'; raider.nextStrike = Infinity }
+      const path = raider.entryPath!
+      if (walkRaider(raider, path[0], 0)) {
+        path.shift()
+        if (!path.length) { raider.phase = 'inside'; raider.nextStrike = Infinity }
+      }
       return
     }
     if (raider.phase === 'inside') {
       if (defenderAttack(raider, time, true)) return
-      const guard = fort.people.filter(p => p.post.kind === 'yard' && distance(p.post.point, raider.position) <= 5)
+      const guard = fort.people.filter(p => p.post.kind === 'yard' && distance(p.post.point, raider.position) <= 3)
         .sort((a, b) => distance(resolvePost(fort, a.post)!, raider.position) - distance(resolvePost(fort, b.post)!, raider.position))[0]
       const target = guard ? resolvePost(fort, guard.post)! : keep
       const stepTo = courtyardStep(raider.position, target)
       if ((!walkRaider(raider, stepTo, stepTo === target ? (guard ? 1.35 : 2.5) : 0)) || stepTo !== target) { raider.nextStrike = Infinity; return }
-      if (raider.nextStrike === Infinity) raider.nextStrike = time + 950
+      const targetID = guard?.id ?? 'keep'
+      if (raider.nextStrike === Infinity || raider.strikeTarget !== targetID) {
+        raider.strikeTarget = targetID
+        raider.nextStrike = Math.max(time + 950, (raider.struckAt ?? -Infinity) + 1300)
+      }
       if (time < raider.nextStrike) return
       raider.struckAt = time; raider.nextStrike = time + 1300
       if (guard) {
@@ -272,17 +306,15 @@ export function startDefence(prepared: Fort, civilians: number, started: number,
       } else keepHP = Math.max(0, keepHP - 2)
       return
     }
-    const id = raider.approach.wallID
     if (raider.phase === 'approaching') {
       raider.progress = Math.min(raider.approach.duration, raider.progress + step)
       raider.position = routePosition(raider.approach, raider.progress)
       if (raider.progress === raider.approach.duration) {
-        raider.phase = gaps.has(id) ? 'entering' : 'assaulting'
-        raider.nextStrike = time + 1350
+        if (gap) { if (enterGap(raider, gap)) defenderAttack(raider, time, false); return }
+        raider.phase = 'assaulting'; raider.nextStrike = time + 1350
       }
     }
     if (defenderAttack(raider, time, false)) return
-    if (raider.phase === 'entering') return
     if (raider.hp <= 2) { raider.phase = 'retreating'; return }
 
     const contact = raider.approach.route.at(-1)!
@@ -314,7 +346,7 @@ export function startDefence(prepared: Fort, civilians: number, started: number,
       damagePoints.set(id, raider.approach.wallPoint)
       raider.struckAt = time
       raider.nextStrike = time + 2200
-      if (integrity === 0) { openGap(id, raider.approach.wallPoint, time); raider.phase = 'entering' }
+      if (integrity === 0) { openGap(id, raider.approach.wallPoint, time); enterGap(raider, raider.approach.wallPoint) }
     }
   }
 
@@ -366,6 +398,7 @@ export function startDefence(prepared: Fort, civilians: number, started: number,
     get civilians() { return keepHP === 0 ? 0 : civilians },
     started,
     get elapsed() { return elapsed },
+    raiderCount: dispatches.length,
     get finished() { return isFinished() },
     get keepHP() { return keepHP },
     get raider() { return raiders.at(-1) },

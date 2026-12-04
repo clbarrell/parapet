@@ -25,7 +25,7 @@ export function postInGap(fort: Fort, post: Post, gap?: Point) {
 
 // Route only when an order changes. Snap each endpoint to the nearest deck or
 // stair segment, including a rerouted walker's position partway along a span.
-export function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3, gaps?: ReadonlyMap<string, Point>) {
+export function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3, gaps?: ReadonlyMap<string, Point>, camp?: Point & { radius: number }) {
   const edges: [T.Vector3, T.Vector3][] = [], feet: T.Vector3[] = []
   const joints = fort.corners.map(c => new T.Vector3(c.x, c.tower ? towerHeight(c.tower) : wallHeight('timber'), c.z))
   const face = wallFace(fort.corners)
@@ -66,15 +66,16 @@ export function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3, gaps?: 
   const startLinks = attach(from), endLinks = attach(to)
   edges.push(...startLinks, ...endLinks)
   if (ground.length) {
-    const houses = fort.plots.filter(p => p.kind).map(p => new T.Vector3(p.x, 0, p.z))
-    const bypass = houses.flatMap(p => Array.from({ length: 8 }, (_, i) => {
+    const obstacles = fort.plots.filter(p => p.kind).map(p => ({ at: new T.Vector3(p.x, 0, p.z), radius: plotRadius }))
+    if (camp) obstacles.push({ at: new T.Vector3(camp.x, 0, camp.z), radius: camp.radius })
+    const bypass = obstacles.flatMap(({ at, radius }) => Array.from({ length: 8 }, (_, i) => {
       const angle = i * Math.PI / 4
-      return new T.Vector3(p.x + plotRadius * Math.cos(angle), 0, p.z + plotRadius * Math.sin(angle))
+      return new T.Vector3(at.x + radius * Math.cos(angle), 0, at.z + radius * Math.sin(angle))
     }))
     const yard = [...ground, ...feet, ...bypass]
     for (const [i, a] of yard.entries()) for (const b of yard.slice(i + 1)) {
       const line = new T.Line3(a, b)
-      if (houses.every(h => line.closestPointToPoint(h, true, new T.Vector3()).distanceTo(h) > plotRadius * .91)) edges.push([a, b])
+      if (obstacles.every(({ at, radius }) => line.closestPointToPoint(at, true, new T.Vector3()).distanceTo(at) > radius * .91)) edges.push([a, b])
     }
   }
 
