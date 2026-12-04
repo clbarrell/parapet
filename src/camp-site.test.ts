@@ -1,6 +1,6 @@
 import { test } from 'node:test'
-import { equal, ok } from 'node:assert/strict'
-import { createCamp } from './camp-site.ts'
+import { deepEqual, equal, ok } from 'node:assert/strict'
+import { cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
 
 // The cottage normally checks the browser preference before adding chimney smoke.
 Object.assign(globalThis, { matchMedia: () => ({matches:true}) })
@@ -8,7 +8,7 @@ Object.assign(globalThis, { matchMedia: () => ({matches:true}) })
 const westOfFire = {x:-3,z:.65}, atBend = {x:6.35,z:8.75}
 
 test('one timber load buys either a second guard or a watch, and starting over restores the choice', () => {
-  const camp = createCamp(true)
+  const camp = createCamp(true,'study')
   const actor = (name: string) => camp.group.children.find(p => p.userData.target?.id === name)
   ok(!actor('Rowan'))
   ok(camp.build('cottage')); equal(camp.build('watch'), false)
@@ -22,7 +22,7 @@ test('one timber load buys either a second guard or a watch, and starting over r
 })
 
 test('Maud can turn back partway up the steps without jumping to either end', () => {
-  const camp = createCamp(), maud = camp.group.children.find(p => p.userData.target?.id === 'Maud')!
+  const camp = createCamp(false,'study'), maud = camp.group.children.find(p => p.userData.target?.id === 'Maud')!
   const fire = maud.position.clone(), previous = fire.clone()
   camp.build('watch')
   for (let i = 0; i < 150 && maud.position.y < .7; i++) { previous.copy(maud.position); camp.update(.025) }
@@ -34,7 +34,7 @@ test('Maud can turn back partway up the steps without jumping to either end', ()
 
 test('the first watch risks one sack, not settlers or shelter, and a timely path order saves it', () => {
   for (const reduced of [false,true]) {
-    const camp = createCamp(reduced), tentsAndPeople = camp.group.children.filter(o => o.type==='Group')
+    const camp = createCamp(reduced,'study'), tentsAndPeople = camp.group.children.filter(o => o.userData.target?.kind === 'plot' || o.userData.target?.kind === 'person')
     for (const posted of [false,true]) {
       ok(camp.order('Maud',westOfFire))
       ok(camp.beginWatch()); equal(camp.raid.sacks, 3); equal(camp.beginWatch(), false)
@@ -74,18 +74,81 @@ test('a late lookout sees the stolen sack on its way out, even with reduced moti
 })
 
 test('the meadow bypasses the old post; night two keeps the camp, Maud’s station and the actual remaining grain', () => {
-  const camp = createCamp(), residentsAndTents = camp.group.children.filter(o => o.type==='Group')
-  const runWatch = () => { ok(camp.beginWatch()); for (let i=0; i<620; i++) camp.update(.05) }
   for (const guardBend of [true,false]) for (const guardCart of [false,true]) {
-    camp.restart(); equal(camp.secondNight(),false); equal(camp.raid.sacks,3)
+    const camp = createCamp(), residentsAndTents = camp.group.children.filter(o => o.userData.target?.kind === 'plot' || o.userData.target?.kind === 'person')
+    const runWatch = () => { ok(camp.beginWatch()); for (let i=0; i<620; i++) camp.update(.05) }
+    equal(camp.nextWatch(),false); equal(camp.raid.sacks,3)
     const post = guardBend ? atBend : westOfFire
     ok(camp.order('Maud',post)); runWatch()
-    ok(camp.secondNight()); equal(camp.secondNight(),false); equal(camp.build('cottage'),false)
+    ok(camp.nextWatch()); equal(camp.nextWatch(),false); equal(camp.build('cottage'),false)
     equal(camp.raid.sacks,guardBend ? 3 : 2); equal(camp.state('Maud').goal.x,post.x); equal(camp.state('Maud').goal.z,post.z)
     if (guardCart) camp.order('Maud','cart')
     runWatch(); equal(camp.raid.result,guardCart ? 'Maud' : 'stolen')
     equal(camp.raid.sacks,1 + Number(guardBend) + Number(guardCart)); equal(camp.beginWatch(),false)
     ok(residentsAndTents.every(o => o.parent === camp.group && o.visible)); equal(camp.built,undefined)
+  }
+})
+
+test('a missed watch funds a cottage, a later dawn brings one villager, and the third watch keeps the same site', () => {
+  const camp = createCamp(true), site = {x:-6,z:-3}
+  const actor = (id: string) => camp.group.children.find(p=>p.userData.target?.id === id)
+  const original = ['Maud','Nell','Bram','common','red-tent','cart','logs'].map(id=>actor(id))
+  const finish = () => {
+    for (let i=0; i<620 && camp.raid.phase!=='finished'; i++) camp.update(.05)
+    equal(camp.raid.phase,'finished')
+  }
+
+  const startGold = camp.account.gold
+  ok(camp.buyCottage(site)); camp.update(90)
+  equal(camp.account.gold,startGold)
+  ok(camp.order('Maud',westOfFire)); camp.update(0)
+  ok(camp.beginWatch()); finish()
+  equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,2)
+  equal(camp.account.gold,startGold+dawnIncome)
+  camp.update(30); equal(camp.account.gold,startGold+dawnIncome)
+
+  ok(camp.previewCottage({x:-.5,z:.65})); ok(camp.buyCottage({x:40,z:10}))
+  ok(camp.previewCottage({x:6.35,z:8.75}))
+  ok(camp.order('Maud',{x:-10,z:-3})); camp.update(0)
+  ok(camp.order('Maud',{x:-3.65,z:-3}))
+  equal(camp.previewCottage(site),'Leave room for residents and their orders.')
+  ok(camp.order('Maud',site)); camp.update(0)
+  ok(camp.previewCottage(site))
+  ok(camp.order('Maud','cart')); camp.update(0)
+  equal(camp.previewCottage(site),undefined); camp.previewCottage()
+  equal(camp.account.gold,startGold+dawnIncome); equal(camp.account.capacity,3); equal(actor('cottage'),undefined)
+  equal(camp.buyCottage(site),undefined)
+  deepEqual(camp.account,{gold:startGold+dawnIncome-cottagePrice,capacity:4,cottage:true,arrived:undefined})
+  equal(camp.residents.length,3); equal(actor('Rowan'),undefined)
+  const cottage = actor('cottage')!
+  equal(cottage.position.x,site.x); equal(cottage.position.z,site.z)
+  ok(camp.buyCottage({x:-11,z:-5})); equal(camp.account.gold,0)
+
+  ok(camp.nextWatch()); ok(camp.beginWatch()); ok(camp.buyCottage({x:-11,z:-5})); equal(camp.account.gold,0)
+  finish(); equal(camp.raid.result,'Maud'); equal(camp.raid.sacks,2)
+  equal(camp.account.arrived,'Rowan'); equal(camp.account.gold,dawnIncome)
+  equal(camp.role('Rowan'),'Villager'); equal(camp.residents.length,4)
+  const rowan = actor('Rowan'), watchPost = camp.state('Maud').goal.clone()
+
+  ok(camp.nextWatch()); equal(camp.raid.night,3); ok(camp.state('Maud').goal.equals(watchPost))
+  ok(camp.beginWatch()); finish(); camp.update(30)
+  equal(camp.raid.sacks,2); equal(camp.account.gold,2*dawnIncome)
+  equal(camp.account.arrived,undefined); equal(camp.residents.length,4)
+  equal(actor('Rowan'),rowan); equal(actor('cottage'),cottage)
+  ok(original.every(o=>o?.parent===camp.group))
+})
+
+test('a prowler reaching an empty cart takes nothing and the camp earns its normal dawn income', () => {
+  const camp = createCamp(true), startGold = camp.account.gold
+  ok(camp.order('Maud',westOfFire)); camp.update(0)
+  for (let night=1; night<=4; night++) {
+    if (night > 1) ok(camp.nextWatch())
+    ok(camp.beginWatch())
+    for (let i=0; i<620 && camp.raid.phase!=='finished'; i++) camp.update(.05)
+    equal(camp.raid.phase,'finished')
+    equal(camp.raid.result,night === 4 ? 'empty' : 'stolen')
+    equal(camp.raid.sacks,Math.max(0,3-night)); equal(camp.account.gold,startGold+night*dawnIncome)
+    equal(camp.account.capacity,3); equal(camp.residents.length,3)
   }
 })
 

@@ -2,8 +2,9 @@ import * as T from 'three'
 import { provisionCart, resident } from './architecture.ts'
 import type { Camper } from './camp-site.ts'
 import { meadowY } from './landscape.ts'
+import type { Point } from './model.ts'
 
-export type WatchResult = Camper | 'stolen'
+export type WatchResult = Camper | 'stolen' | 'empty'
 
 export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reducedMotion: boolean) {
   const cart = provisionCart(), stowed = cart.sacks.map(s => s.position.clone())
@@ -30,6 +31,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     new T.Vector3(27,0,11.5), new T.Vector3(18.9,0,9.6),
     new T.Vector3(13.6,0,5.4), new T.Vector3(11.8,0,1.5), new T.Vector3(9,0,-1.3), new T.Vector3(6.3,0,-2.9), path.getPointAt(1),
   ])
+  const approaches = [path.getPoints(80), meadow.getPoints(80)]
   // Broken pairs of boot prints make the second approach readable in daylight.
   const sole = new T.Shape([[-.8,-1],[.72,-1],[.65,-.22],[1,.44],[.78,.88],[0,1],[-.84,.78],[-1,.33],[-.62,-.28]].map(([x,y]) => new T.Vector2(x,y)))
   const prints = new T.InstancedMesh(new T.ShapeGeometry(sole), new T.MeshBasicMaterial({color:0x6e5d45,transparent:true,opacity:.76,depthWrite:false}), 16)
@@ -40,7 +42,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     print.rotation.set(-Math.PI/2,Math.atan2(dir.x,dir.z) + Math.PI + side,0,'YXZ'); print.scale.set(.115,.24,1); print.updateMatrix(); prints.setMatrixAt(i,print.matrix)
   }
   const actual = new T.Vector3()
-  let night: 1 | 2 = 1, route = path
+  let night = 1, route = path
   let phase: 'ready' | 'approach' | 'withdraw' | 'finished' = 'ready'
   let result: WatchResult | undefined, witness: Camper | undefined, distance = 0, opacity = 0, spottedFor = 0
   let stolen: T.Group | undefined
@@ -50,13 +52,13 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     visitor.removeFromParent(); prints.removeFromParent(); stolen = undefined; witness = undefined
     cart.sacks.forEach((s,i) => { dress(s,false); cart.add(s); s.position.copy(stowed[i]) })
   }
-  function secondNight() {
-    if (night !== 1 || phase !== 'finished') return false
-    night = 2; route = meadow; phase = 'ready'; result = undefined; group.add(prints)
+  function nextNight() {
+    if (phase !== 'finished') return false
+    night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; group.add(prints)
     return true
   }
-  function begin() {
-    if (phase === 'finished' && night === 1) reset() // Replay in the separate building study.
+  function begin(replay = false) {
+    if (phase === 'finished' && replay) reset()
     if (phase !== 'ready') return false
     phase = 'approach'; distance = opacity = spottedFor = 0; witness = undefined; stolen = undefined
     visitor.visible = false; group.add(visitor)
@@ -81,8 +83,8 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     if (phase === 'approach') {
       if (witness) spottedFor += dt
       if (spottedFor >= 1.25 || distance === length) {
-        result = witness ?? 'stolen'; phase = 'withdraw'
         if (!witness) stolen = cart.sacks.filter(s => s.parent === cart).pop()
+        result = witness ?? (stolen ? 'stolen' : 'empty'); phase = 'withdraw'
       }
     } else {
       // Until somebody sees the theft, the player knows only the last stock count.
@@ -92,7 +94,10 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     for (const m of fades.values()) m.opacity = opacity
     return true
   }
+  function crossesApproach(blocked: (from: Point, to: Point) => boolean) {
+    return approaches.some(line => line.some((p, i) => i > 0 && blocked(line[i - 1], p)))
+  }
   cart.userData.target = {kind:'plot',id:'cart'}
-  return {cart, begin, tick, reset, secondNight, get phase() { return phase }, get result() { return result }, get witness() { return witness }, get night() { return night },
+  return {cart, begin, tick, reset, nextNight, crossesApproach, get phase() { return phase }, get result() { return result }, get witness() { return witness }, get night() { return night },
     get sacks() { return cart.sacks.filter(s => s.parent === cart).length }}
 }
