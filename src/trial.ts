@@ -1,7 +1,7 @@
 import './style.css'
-import { buyGateMarket, campSite, defenderRange, enclosure, expansion, finalNight, gateMarketCost, gateMarketPlot, keepHealth, keepPosts, repairWall, startDefence, wallIntegrity } from './defence.ts'
+import { blockedCourtyardSpot, buyGateMarket, campSite, defenderRange, enclosure, expansion, finalNight, formationOrders, gateMarketCost, gateMarketPlot, keepHealth, keepPosts, repairWall, startDefence, wallIntegrity } from './defence.ts'
 import { campSeat } from './fort-life.ts'
-import { distance, endpoints, extend, placePerson, positions, resolvePost, starterFort, type Fort, type Point, type Post } from './model.ts'
+import { distance, endpoints, extend, inside, placePerson, positions, resolvePost, samePost, starterFort, type Fort, type Point, type Post } from './model.ts'
 import { createScene, type Target } from './scene.ts'
 import { postInGap } from './travel.ts'
 
@@ -11,7 +11,7 @@ document.title = `Parapet: ${heading}`
 const app = document.querySelector<HTMLElement>('#app')!
 app.innerHTML = `
   <main class="trial" aria-label="Parapet: ${heading}">
-    <div id="world"></div><div class="vignette"></div><div id="labels"></div>
+    <div id="world"></div><div class="vignette"></div><div id="labels"></div><div class="defence-marquee" aria-hidden="true" hidden></div>
     <div class="command-rail">
       <header class="trial-heading"><div><h1>Parapet</h1><p>${heading}<br>Location: Alder Bend</p></div><a href="?" title="Return to the architectural sandbox">Sandbox</a></header>
       <dl class="stores" aria-label="Settlement resources"></dl>
@@ -41,17 +41,23 @@ const announcement = hud.querySelector<HTMLElement>('.warning-announcement')!
 const notice = app.querySelector<HTMLElement>('.notice')!
 const pointerQuote = app.querySelector<HTMLElement>('.trial-quote')!
 let view: ReturnType<typeof createScene> | undefined
-try { view = createScene(world, study) } catch (error) {
+try { view = createScene(world, study, !study) } catch (error) {
   world.innerHTML = '<div class="unavailable"><h2>The bluff could not be drawn.</h2><p>First defence needs WebGL 2 and hardware acceleration.</p></div>'
   console.error(error)
 }
 
 const starter = starterFort()
-const camp = starter.people.map((p, i) => ({ ...p, post: { kind: 'yard', point: [{ x: 4.4, z: -.75 }, { x: 7.8, z: -1 }, { x: 8.3, z: -4.5 }][i] } as const }))
+const camp = study ? starter.people.map((p, i) => ({ ...p, post: { kind: 'yard', point: [{ x: 4.4, z: -.75 }, { x: 7.8, z: -1 }, { x: 8.3, z: -4.5 }][i] } as const }))
+  : Array.from({ length: 12 }, (_, i) => ({ id: `soldier-${i + 1}`, name: '', role: starter.people[i % 3].role,
+    post: { kind: 'yard', point: { x: campSite.x + 3.4 * Math.cos(i * Math.PI / 6), z: campSite.z + 3.4 * Math.sin(i * Math.PI / 6) } } as const }))
 const focusPerson = (id: string) => labels.querySelector<HTMLButtonElement>(`button[data-person="${id}"]`)?.focus({ preventScroll: true })
 let fort: Fort, gold: number, civilians: number, round: number, expanded: boolean
 let damage = new Map<string, number>(), damagePoints = new Map<string, Point>()
-let selected: string | undefined
+let selected: string | undefined, selectedWall: string | undefined
+let group = new Set<string>(), touchMove = false, touchControls = matchMedia('(any-pointer: coarse)').matches
+const commandIDs = () => selected ? new Set([selected]) : group
+function clearSelection() { selected = undefined; selectedWall = undefined; group = new Set(); touchMove = false }
+const canCommand = () => fort.enclosed && !draft && !expanding && !live?.finished
 let draft: Fort[] | undefined, expanding = false, shelterDrill = false
 let touchRedraw: { point: Point; x: number; y: number } | undefined
 let live: ReturnType<typeof startDefence> | undefined
@@ -63,6 +69,7 @@ const hint = (text: string) => `<p class="card-hint">${text}</p>`
 const title = (name: string, text = '') => `<h2>${name}</h2>${text ? `<p class="description">${text}</p>` : ''}`
 const wallName = (id: string) => fort.walls.find(w => w.id === id)?.gate ? 'Gatehouse'
   : fort.walls.length === 5 && id === fort.walls.at(-1)?.id ? 'New wall' : `Wall ${id.slice(1)}`
+const dayNumber = () => ['I', 'II', 'III'][round - 1]
 const pointFort = () => draft?.at(-1) ?? fort
 function postName(post: Post, detail = false) {
   if (post.kind === 'yard') {
@@ -71,7 +78,7 @@ function postName(post: Post, detail = false) {
   }
   const wall = fort.walls.find(w => w.id === post.id)
   const name = post.kind === 'tower' ? 'Watchtower' : wall && (wall.gate || fort.walls.indexOf(wall) >= 4) ? wallName(wall.id) : 'Wall walk'
-  return detail ? `${name}${name === 'Wall walk' || name === 'Watchtower' ? ` ${post.id.slice(1)}` : ''} · Post ${post.slot + 1}` : name
+  return detail ? `${name}${name === 'Wall walk' || name === 'Watchtower' ? ` ${post.id.slice(1)}` : ''}${post.slot === undefined ? '' : ` · Post ${post.slot + 1}`}` : name
 }
 
 function alert(text: string) {
@@ -86,7 +93,7 @@ function reset() {
   fort = { ...starter, people: camp }
   gold = 10; civilians = 4; round = 1; expanded = false
   damage = new Map(); damagePoints = new Map()
-  live = undefined; draft = undefined; expanding = false; selected = undefined; shelterDrill = false
+  live = undefined; draft = undefined; expanding = false; clearSelection(); shelterDrill = false
   if (study) {
     const closed = enclosure(fort)
     gold -= closed.cost
@@ -103,7 +110,7 @@ function reset() {
 
 function beginDrawing() {
   if (live || fort.enclosed || draft) return
-  selected = undefined
+  clearSelection()
   draft = [fort]
   render()
   labels.querySelector<HTMLButtonElement>('.trial-finish')?.focus({ preventScroll: true })
@@ -111,7 +118,9 @@ function beginDrawing() {
 
 function selectPerson(id: string) {
   if (!fort.enclosed || draft || expanding || live?.finished || (live && !live.fort.people.some(p => p.id === id) && !live.moves.has(id))) return
-  selected = selected === id ? undefined : id
+  const already = selected === id
+  clearSelection()
+  if (!already) selected = id
   render()
 }
 
@@ -120,7 +129,7 @@ const postOptions = (shown: Fort) => [
   ...positions(shown).filter(({ post }) => !postInGap(shown, post, live?.gaps.get(post.id) ?? (damage.get(post.id) === 0 ? damagePoints.get(post.id) : undefined))),
   ...keepPosts.map(post => ({ ...resolvePost(shown, post)!, post })),
 ]
-const postKey = (post: Post) => post.kind === 'yard' ? `yard:${post.point.x}:${post.point.z}` : `${post.kind}:${post.id}:${post.slot}`
+const postKey = (post: Post) => post.kind === 'yard' ? `yard:${post.point.x}:${post.point.z}` : `${post.kind}:${post.id}:${post.along ?? post.slot}`
 
 function postChoices(shown: Fort) {
   const moves = [...(live?.moves.values() ?? [])]
@@ -133,10 +142,6 @@ function postChoices(shown: Fort) {
     const eta = live && !rerouting ? ` · ${(live.transferTime(person.id, at.post) / 1000).toFixed(1)}s` : ''
     return `<option value="${postKey(at.post)}">${postName(at.post, true)}${eta}${coverage && coverage.length ? ` · ${coverage.join(' + ')}` : ''}</option>`
   }).join('')}</select></label>`
-}
-
-function samePost(a: Post, b: Post) {
-  return postKey(a) === postKey(b)
 }
 
 const emblems = {
@@ -152,7 +157,8 @@ function render(animate = false, clockUpdate = false) {
   trial.dataset.phase = live?.finished ? 'result' : live ? 'live' : 'prep'
   const focus = panel.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined
   const shown = live?.fort ?? pointFort()
-  const target: Target | undefined = selected ? { kind: 'person', id: selected } : undefined
+  const target: Target | undefined = selected ? { kind: 'person', id: selected } : selectedWall ? { kind: 'wall', id: selectedWall } : undefined
+  const selection = commandIDs()
   view?.hover()
   view?.showDraft()
   pointerQuote.hidden = true
@@ -170,12 +176,12 @@ function render(animate = false, clockUpdate = false) {
     contacts, fallback: activeRaiders().some(r => r.phase === 'entering' || r.phase === 'inside'),
     damage: integrity, damagePoints: impacts, defenderHP: live?.defenderHP ?? new Map(),
     destinations: live?.finished ? [] : Array.from(live?.moves.values() ?? [], move => ({ post: move.post, seconds: (move.arrival - move.departure) / 1000 })),
-    canOrder: shown.enclosed && !expanding && !live?.finished,
-    ...(preparing && !selected ? { repairGold: gold, market: !market ? { affordable: gold >= gateMarketCost } : undefined,
+    canOrder: shown.enclosed && !expanding && !live?.finished, selection,
+    ...(preparing && !selection.size ? { repairGold: gold, market: !market ? { affordable: gold >= gateMarketCost } : undefined,
       expand: round > 1 && !expanded } : {}),
   })
   if (draft) view?.showDraft({ from: [shown.corners.at(-1)!], to: shown.corners[0], valid: true })
-  view?.canvas.classList.toggle('aim', Boolean(draft || expanding || selected))
+  view?.canvas.classList.toggle('aim', Boolean(draft || expanding || selection.size))
   const person = camp.find(p => p.id === selected)
   stores.innerHTML = ([['Gold', gold], ['Defenders', shown.people.length + (live?.moves.size ?? 0)], ['Population', live?.civilians ?? civilians]] as const).map(([name, value]) =>
     `<div>${emblem(name)}<dt>${name}</dt><dd>${value}</dd></div>`).join('')
@@ -185,11 +191,11 @@ function render(animate = false, clockUpdate = false) {
     drill.disabled = !view
     drill.textContent = shelterDrill ? 'All clear' : 'Call to shelter'
   }
-  duskHint.innerHTML = `<strong>${round === 1 ? 'First watch' : 'Dawn'} · Night ${round}/${finalNight}</strong><span>${person
-    ? `Choose a diamond or courtyard spot for ${person.name.split(' ')[0]}.`
-    : `${['Gate road first, then Far meadow.', 'Three Raiders tonight. Two from the meadow.', 'Two Raiders from each front, close together.'][round - 1]}${round === 1 ? ' Select a defender to give an order.' : ''}`}</span>`
+  duskHint.innerHTML = `<strong>Day ${dayNumber()} · Before the bell</strong>${study && person
+    ? `<span>Choose a diamond or courtyard spot for ${person.name.split(' ')[0]}.</span>` : ''}`
   panel.classList.toggle('trial-result', !!live?.finished)
   panel.classList.toggle('trial-keyboard', !!person)
+  panel.classList.toggle('trial-group', !study && group.size > 0)
   let markup = ''
   if (live?.finished) {
     const final = round === finalNight
@@ -205,7 +211,9 @@ function render(animate = false, clockUpdate = false) {
   } else if (draft || expanding) {
     markup = `<p>${draft ? 'Add a corner on open ground, or finish at the gold post.' : 'Choose an outward corner for the new wall.'}</p>` +
       buttons(...(draft && draft.length > 1 ? [button('Undo corner', 'undo')] : []), button('Cancel', 'clear'))
-  } else if (person) markup = postChoices(shown)
+  } else if (!study && group.size && !touchMove) markup = `<p><strong>${group.size} selected</strong></p>${touchControls
+    ? buttons(button('Move selected', 'move-group')) : hint('Right-click the courtyard, keep or a wall.')}`
+  else if (person) markup = postChoices(shown)
   hud.hidden = !live || live.finished
   paintHud()
   // Leave the native picker open while the clock updates the scene and HUD.
@@ -221,7 +229,6 @@ function render(animate = false, clockUpdate = false) {
 
 function paintHud() {
   if (!live) return
-  const stopped = live.raiders.filter(r => r.resolvedAt !== undefined).length
   const incoming = activeRaiders()
   const breached = incoming.some(r => r.phase === 'entering' || r.phase === 'inside')
   const urgency = { approaching: 0, assaulting: 1, entering: 2, inside: 3, retreating: -1, defeated: -1, escaped: -1 }
@@ -234,7 +241,7 @@ function paintHud() {
     return { status, html: `<div class="trial-warning"><strong>${status}</strong><small class="trial-entry">${entry} · ${front.length > 1 ? `${front.length} Raiders` : `Raider ${r.hp}/10 HP`} · ${health}/${wallIntegrity} wall</small></div>` }
   })
   const fallback = 'Move defenders to diamonds around the keep.'
-  const html = `<div class="trial-clock"><strong>Night ${round}/${finalNight} · Keep ${live.keepHP}/${keepHealth}</strong><span>${stopped}/${live.raiderCount} stopped</span></div>` +
+  const html = `<div class="trial-clock"><strong>Night ${dayNumber()} · The watch</strong><span>Keep ${live.keepHP}/${keepHealth}</span></div>` +
     (breached ? `<p class="trial-fallback"><strong>Fall back to the keep</strong>${fallback}</p>` : '') + alerts.map(a => a.html).join('')
   const status = [breached ? fallback : '', ...alerts.map(a => a.status)].filter(Boolean).join(' ') || 'Watching the approaches'
   if (announcement.textContent !== status) announcement.textContent = status
@@ -249,10 +256,12 @@ function advance(now = performance.now()) {
   if (live.finished) {
     window.clearInterval(clock)
     if (live.keepHP > 0) gold += civilians + live.income
-    selected = undefined
+    clearSelection()
     render()
   } else if (previousFort !== live.fort || previous !== visibleState()) {
-    if (selected && live.defenderHP.get(selected) === 0) selected = undefined
+    if (selected && live.defenderHP.get(selected) === 0) clearSelection()
+    for (const id of group) if (live.defenderHP.get(id) === 0) group.delete(id)
+    if (!commandIDs().size) touchMove = false
     render(false, true)
   }
   else { view?.syncCombat(live.fort, live); paintHud() }
@@ -278,15 +287,40 @@ function choosePost(post: Post) {
       if (live.finished || live.defenderHP.get(id) === 0) return
       live.order(id, post, now)
       const move = live.moves.get(id)!
-      if (panel.contains(document.activeElement)) alert(`${move.person.name.split(' ')[0]} → ${postName(post, true)} · ${((move.arrival - move.departure) / 1000).toFixed(1)}s`)
+      if (panel.contains(document.activeElement)) alert(`${study ? move.person.name.split(' ')[0] : move.person.role} → ${postName(post, true)} · ${((move.arrival - move.departure) / 1000).toFixed(1)}s`)
     } else {
-      if (post.kind === 'yard' && distance(post.point, campSite) < campSite.radius) throw new Error('Choose open ground beside the tent.')
+      if (post.kind === 'yard' && blockedCourtyardSpot(post.point)) throw new Error('Choose open ground clear of the tent and cart.')
       fort = placePerson(fort, id, post)
     }
-    selected = undefined
+    clearSelection()
     render()
     return true
   } catch (error) { alert((error as Error).message); if (live) render() }
+}
+
+function commandAt(x: number, y: number) {
+  if (!view || !canCommand() || !commandIDs().size) return
+  const { point, target } = view.pointer(x, y, false, true)
+  if (!point) return
+  const structure = target?.kind === 'wall' ? { kind: 'wall' as const, id: target.id }
+    : target?.kind === 'corner' && fort.corners.some(c => c.id === target.id && c.tower) ? { kind: 'tower' as const, id: target.id } : undefined
+  const at = target?.kind === 'plot' && target.id === 'hall' ? keepPosts[0].point : point
+  if (!structure && !inside(fort.corners, at)) { alert('Choose ground inside the fort or a wall walkway.'); return }
+  const now = performance.now()
+  if (live) advance(now)
+  if (!canCommand()) return
+  const ids = commandIDs()
+  let sent: number
+  if (live) sent = live.orderGroup(ids, at, structure, now)
+  else {
+    const gap = structure?.kind === 'wall' && damage.get(structure.id) === 0 ? damagePoints.get(structure.id) : undefined
+    const orders = formationOrders(fort, ids, at, structure, gap)
+    fort = { ...fort, people: fort.people.map(p => orders.has(p.id) ? { ...p, post: orders.get(p.id)! } : p) }
+    sent = orders.size
+  }
+  if (sent) touchMove = false
+  alert(sent ? `${sent} of ${ids.size} moving${structure?.kind === 'wall' ? ' to the wall' : ''}.` : 'No new positions available there.')
+  render()
 }
 
 function isClose(point: Point, target?: Target) {
@@ -309,7 +343,11 @@ function atPoint(point: Point, target?: Target) {
     } else if (!fort.enclosed && target?.kind === 'corner' && target.id === fort.corners.at(-1)!.id) beginDrawing()
     else if (target?.kind === 'person') selectPerson(target.id)
     else if (target?.kind === 'post') choosePost(target.post)
+    else if (!live && fort.enclosed && target?.kind === 'wall') {
+      clearSelection(); selectedWall = target.id; render()
+    }
     else if (selected && !live && !target) choosePost({ kind: 'yard', point })
+    else if (selectedWall) { clearSelection(); render() }
     else if (selected && live) { selected = undefined; render() }
   } catch (error) { alert((error as Error).message) }
 }
@@ -369,16 +407,20 @@ app.addEventListener('click', event => {
     case 'minus': view?.zoom(1 / 1.22); return
     case 'plus': view?.zoom(1.22); return
     case 'reset': view?.reset(); return
-    case 'clear': selected = undefined; draft = undefined; expanding = false; break
+    case 'clear': clearSelection(); draft = undefined; expanding = false; break
+    case 'move-group': touchMove = !touchMove; break
     case 'undo': if (draft && draft.length > 1) draft.pop(); break
     case 'market':
       if (live || gold < gateMarketCost) return
       try { ({ fort, gold } = buyGateMarket(fort, gold)) } catch (error) { alert((error as Error).message) }
       break
+    case 'select-closing-wall':
+      clearSelection(); selectedWall = fort.walls.at(-1)!.id; break
     case 'expand':
+      if (live || round === 1 || expanded || selectedWall !== fort.walls.at(-1)?.id) return
       if ((damage.get(fort.walls.at(-1)!.id) ?? wallIntegrity) < wallIntegrity) { alert('Repair this span before redrawing it.'); return }
       if (fort.people.some(p => p.post.kind === 'wall' && p.post.id === fort.walls.at(-1)!.id)) { alert('Move defenders off the new wall before expanding it.'); return }
-      selected = undefined; expanding = true; break
+      clearSelection(); expanding = true; break
     case 'retry-night':
       if (!live?.finished || live.keepHP > 0) return
       live = undefined; break
@@ -389,19 +431,18 @@ app.addEventListener('click', event => {
       if (live || !fort.enclosed || draft || expanding || !view) return
       window.clearTimeout(noticeTimer)
       notice.hidden = true
-      try { live = startDefence(fort, civilians, performance.now(), damage, round, damagePoints) }
+      try { live = startDefence(fort, civilians, performance.now(), damage, round, damagePoints, !study) }
       catch (error) { alert((error as Error).message); return }
-      shelterDrill = false; selected = undefined
+      shelterDrill = false; clearSelection()
       clock = window.setInterval(advance, 100); break
     case 'next':
       if (!live?.finished || live.keepHP === 0 || round === finalNight) return
       fort = { ...live.fort, people: [...live.fort.people, ...Array.from(live.moves.values(), ({ person, post }) => ({ ...person, post }))] }
       for (const defender of camp.filter(p => live!.defenderHP.get(p.id) === 0)) {
-        // Camp spots are more than twice the yard clearance apart, so each
-        // remaining defender can block at most one spot.
         const spot = [defender, ...camp].find(({ post }) => !fort.people.some(person =>
-          person.post.kind === 'yard' && distance(person.post.point, post.point) < 1.1))!
-        fort.people.push({ ...defender, post: spot.post })
+          person.post.kind === 'yard' && distance(person.post.point, post.point) < 1.1))
+        const post = spot?.post ?? formationOrders({ ...fort, people: [...fort.people, defender] }, new Set([defender.id]), campSite).get(defender.id)
+        if (post) fort.people.push({ ...defender, post })
       }
       damage = new Map(live.walls); damagePoints = new Map(live.damagePoints)
       live = undefined; round++; view?.reset(); break
@@ -409,6 +450,7 @@ app.addEventListener('click', event => {
   }
   render()
   if (event.detail === 0) {
+    if (action === 'select-closing-wall') labels.querySelector<HTMLElement>('[data-action=expand]')?.focus({ preventScroll: true })
     if (action === 'expand') panel.querySelector('button')?.focus({ preventScroll: true })
     if (action === 'market' || action === 'next') dusk.querySelector('button')!.focus({ preventScroll: true })
   }
@@ -424,10 +466,17 @@ panel.addEventListener('change', event => {
   }
 })
 
-let down: { x: number; y: number; id: number; dragged: boolean } | undefined
+const marquee = app.querySelector<HTMLElement>('.defence-marquee')!
+let down: { x: number; y: number; id: number; dragged: boolean; button: number; orbitX?: number } | undefined
+const box = (a: { x: number; y: number }, x: number, y: number) => ({ left: Math.min(a.x, x), top: Math.min(a.y, y), right: Math.max(a.x, x), bottom: Math.max(a.y, y) })
+if (!study) view?.canvas.addEventListener('contextmenu', e => e.preventDefault())
 view?.canvas.addEventListener('pointerdown', e => {
-  down = e.button === 0 && e.isPrimary && !down ? { x: e.clientX, y: e.clientY, id: e.pointerId, dragged: false } : undefined
-  if (!down) { clearPreview(); return }
+  if (!study && e.pointerType === 'touch') touchControls = true
+  if (down && e.pointerType === 'touch') { down = undefined; marquee.hidden = true; clearPreview(); return }
+  if (!e.isPrimary || down || (e.button !== 0 && (study || e.button !== 2))) return
+  down = { x: e.clientX, y: e.clientY, id: e.pointerId, dragged: false, button: e.button,
+    orbitX: !study && e.metaKey && e.button === 0 ? e.clientX : undefined }
+  if (!study && e.pointerType !== 'touch') view?.canvas.setPointerCapture(e.pointerId)
   if ((draft || expanding) && view) {
     view.canvas.setPointerCapture(e.pointerId)
     const { point, target } = drawingPoint(e)
@@ -439,8 +488,32 @@ view?.canvas.addEventListener('pointerup', e => {
   if (down?.id !== e.pointerId) return
   const drawing = draft || expanding
   const dragged = down.dragged || Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 5
+  const gesture = down
   down = undefined
+  marquee.hidden = true
   pointerQuote.hidden = true
+  if (gesture.orbitX !== undefined) return
+  if (!study && !drawing && canCommand() && view) {
+    if (gesture.button === 2 || e.pointerType === 'touch' && touchMove) {
+      if (!dragged) commandAt(e.clientX, e.clientY)
+    } else if (dragged && e.pointerType !== 'touch') {
+      const { left, top, right, bottom } = box(gesture, e.clientX, e.clientY)
+      clearSelection()
+      group = new Set(view.peopleInBox(left, top, right, bottom))
+      render()
+    } else if (!dragged) {
+      const { point, target } = view.pointer(e.clientX, e.clientY, e.pointerType === 'touch')
+      if (target?.kind === 'person') {
+        if (e.pointerType !== 'touch') clearSelection()
+        if (group.has(target.id)) group.delete(target.id); else group.add(target.id)
+        selected = undefined; selectedWall = undefined
+        render()
+      } else if (!live && point && target?.kind === 'wall') atPoint(point, target)
+      else if (selectedWall || !target && e.pointerType !== 'touch') { clearSelection(); render() }
+    }
+    return
+  }
+  if (gesture.button !== 0) return
   if ((drawing || !dragged) && view) {
     const { point, target } = drawing ? drawingPoint(e) : view.pointer(e.clientX, e.clientY, e.pointerType === 'touch')
     if (!point) { clearPreview(); return }
@@ -456,9 +529,17 @@ view?.canvas.addEventListener('pointerup', e => {
   }
 })
 function clearPreview() { touchRedraw = undefined; pointerQuote.hidden = true; view?.hover(); view?.showDraft() }
-view?.canvas.addEventListener('pointercancel', () => { down = undefined; clearPreview() })
+for (const type of ['pointercancel', 'lostpointercapture'] as const) view?.canvas.addEventListener(type, e => {
+  if (down?.id === e.pointerId) { down = undefined; marquee.hidden = true; clearPreview() }
+})
 view?.canvas.addEventListener('pointermove', e => {
-  if (!view || live?.finished) return
+  if (!view) return
+  if (down?.id === e.pointerId && down.orbitX !== undefined) {
+    view.turn((down.orbitX - e.clientX) * 4 / view.canvas.clientHeight)
+    down.orbitX = e.clientX
+    return
+  }
+  if (live?.finished) return
   if (draft || expanding) {
     if (down?.id === e.pointerId || (!e.buttons && e.pointerType !== 'touch')) {
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 5) { down.dragged = true; touchRedraw = undefined }
@@ -471,17 +552,43 @@ view?.canvas.addEventListener('pointermove', e => {
     down.dragged = true
     clearPreview()
   }
+  if (!study && canCommand() && down?.id === e.pointerId && down.dragged && down.button === 0 && e.pointerType !== 'touch') {
+    const { left, top, right, bottom } = box(down, e.clientX, e.clientY)
+    Object.assign(marquee.style, { left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px` })
+    marquee.hidden = false
+  }
   if (e.buttons || e.pointerType === 'touch') return
+  if (!study && canCommand() && commandIDs().size) {
+    const { point, target } = view.pointer(e.clientX, e.clientY, false, true)
+    if (point && target?.kind === 'wall') {
+      const shown = live?.fort ?? fort
+      const reserved = live ? { ...shown, people: [...shown.people, ...Array.from(live.moves.values(), m => ({ ...m.person, post: m.post }))] } : shown
+      const gap = live?.gaps.get(target.id) ?? (damage.get(target.id) === 0 ? damagePoints.get(target.id) : undefined)
+      const [post] = formationOrders(reserved, commandIDs(), point, { kind: 'wall', id: target.id }, gap).values()
+      if (post) { view.hover(); view.showPlacement(resolvePost(shown, post)!, true); return }
+    }
+    view.showDraft()
+  }
   const { target } = view.pointer(e.clientX, e.clientY)
   view.hover(!live || target?.kind === 'person' || target?.kind === 'post' ? target : undefined)
 })
 view?.canvas.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' || !touchRedraw) clearPreview() })
 world.addEventListener('wheel', clearPreview, { capture: true, passive: true })
+const panKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
+const held = new Set<string>()
+const updatePan = () => view?.setPan(Number(held.has('KeyD') || held.has('ArrowRight')) - Number(held.has('KeyA') || held.has('ArrowLeft')),
+  Number(held.has('KeyW') || held.has('ArrowUp')) - Number(held.has('KeyS') || held.has('ArrowDown')))
+window.addEventListener('keyup', e => { if (held.delete(e.code)) updatePan() })
+window.addEventListener('blur', () => { held.clear(); updatePan() })
 window.addEventListener('keydown', e => {
+  if (!study && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLSelectElement) && panKeys.includes(e.code)) {
+    e.preventDefault(); held.add(e.code); updatePan()
+  }
   if (e.key === 'Escape') {
     const issuer = panel.contains(document.activeElement) ? selected : undefined
     down = undefined
-    selected = undefined; draft = undefined; expanding = false; render()
+    marquee.hidden = true
+    clearSelection(); draft = undefined; expanding = false; render()
     if (issuer) focusPerson(issuer)
   }
   if (!live && draft && draft.length > 1 && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); draft.pop(); render() }

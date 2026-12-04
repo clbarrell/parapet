@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok, throws } from 'node:assert/strict'
 import { test } from 'node:test'
-import { buyGateMarket, enclosure, expansion, keepPosts, repairWall, startDefence } from './defence.ts'
-import { clearOfWalls, distance, extend, inside, lerp, moveCorner, placePerson, removeWall, setGate, starterFort } from './model.ts'
+import { buyGateMarket, enclosure, expansion, formationOrders, keepPosts, repairWall, startDefence } from './defence.ts'
+import { cartSite, clearOfWalls, distance, endpoints, extend, inside, lerp, moveCorner, placePerson, removeWall, resolvePost, setGate, starterFort } from './model.ts'
 import type { Post } from './model.ts'
 
 const close = () => enclosure(starterFort()).fort
@@ -13,6 +13,57 @@ function until(battle: ReturnType<typeof startDefence>, condition: () => boolean
   ok(condition())
   return battle.started + battle.elapsed
 }
+
+test('courtyard orders park soldiers beside the cart and route them around it', () => {
+  const base = close(), id = base.people[0].id
+  const fort = placePerson(base, id, { kind: 'yard', point: { x: 2.1, z: 7.1 } })
+  const ids = new Set([id])
+  const post = formationOrders(fort, ids, cartSite).get(id)
+  ok(post?.kind === 'yard' && distance(post.point, cartSite) >= cartSite.radius)
+  const battle = startDefence(fort, 4, 0)
+  battle.order(id, { kind: 'yard', point: { x: 7.6, z: 7.1 } }, 0)
+  const path = battle.moves.get(id)!.path
+  for (let i = 0; i <= 30; i++) ok(distance(path.getPoint(i / 30), cartSite) >= 1.85)
+})
+
+test('a live group takes four evenly spaced wall positions centered on the click without restarting the same order', () => {
+  const base = close(), fourth = { ...base.people[0], id: 'fourth' }
+  const fort = { ...base, people: [...base.people, fourth] }
+  const ids = new Set(fort.people.map(p => p.id)), battle = startDefence(fort, 4, 0)
+  const point = { x: 2.37, z: 10 }, gate = { kind: 'wall', id: 'w1' } as const
+  equal(battle.orderGroup(ids, point, gate, 0), 4)
+  const moves = [...battle.moves.values()]
+  const xs = moves.map(({ post }) => resolvePost(fort, post)!.x).sort((a, b) => a - b)
+  deepEqual(xs.map(x => +x.toFixed(2)), [.57, 1.77, 2.97, 4.17])
+  equal(battle.orderGroup(ids, point, gate, 200), 0)
+  deepEqual([...battle.moves.values()].map(m => m.arrival), moves.map(m => m.arrival))
+})
+
+test('wall orders find room beyond a guard on the next wall and stay on the clicked side of a breach', () => {
+  const base = close(), wall = base.walls.find(w => w.id === 'w4')!, [a, b] = endpoints(base, wall)
+  const approach = { kind: 'wall', id: 'w3', along: .94 } as const
+  const fort = placePerson(base, base.people[0].id, approach)
+  const gap = lerp(a, b, .48), target = { kind: 'wall', id: wall.id } as const
+  const id = base.people[1].id, ids = new Set([id])
+  const post = formationOrders(fort, ids, a, target, gap).get(id)
+  ok(post?.kind === 'wall' && post.along !== undefined && post.along < .3)
+  ok(distance(resolvePost(fort, post)!, resolvePost(fort, approach)!) >= 1.1)
+  equal(formationOrders(fort, ids, gap, target, gap).size, 0)
+})
+
+test('a courtyard swordsman steps toward a visible intruder without leaving his assigned area', () => {
+  const base = close(), point = { x: 3.5, z: 5 }, guard = { ...base.people[1], post: { kind: 'yard', point } as const }
+  const battle = startDefence({ ...base, people: [guard] }, 4, 0, new Map([['w1', 0]]), 1, new Map([['w1', { x: 0, z: 10 }]]), true)
+  until(battle, () => battle.moves.has(guard.id))
+  const enemy = battle.raiders.find(r => r.phase === 'inside')!
+  const first = resolvePost(battle.fort, battle.moves.get(guard.id)!.post)!
+  ok(distance(first, enemy.position) < distance(point, enemy.position))
+  for (let i = 0; i < 200 && !battle.finished; i++) {
+    battle.advance(battle.elapsed + 100)
+    const post = battle.moves.get(guard.id)?.post ?? battle.fort.people.find(p => p.id === guard.id)?.post
+    if (post) ok(distance(point, resolvePost(battle.fort, post)!) <= 2.35)
+  }
+})
 
 test('a defender taking a night order from camp walks around the tent', () => {
   const prepared = placePerson(close(), 'rowan', { kind: 'yard', point: { x: 7.8, z: -1 } })

@@ -145,12 +145,15 @@ h2 { font-size: 29px; line-height: 1.02 }
 .trial[data-phase=live] .command-rail { display: none }
 .name-tag.trial-person { min-height: 25px; min-width: 44px; padding-inline: 6px; background: #26342c; color: var(--paper) }
 .name-tag.trial-person:is(:hover, [aria-pressed=true], .is-hovered) { background: #415a47; border-color: #a6e7d4 }
+.name-tag.unnamed-soldier:not(:focus-visible), .trial-site-action.trial-wall-select:not(:focus-visible) { clip-path: inset(50%); pointer-events: none }
+.defence-marquee { position: fixed; pointer-events: none; border: 1px solid #a6e7d4; background: #8ee5d626; z-index: 1 }
 .trial-command { position: absolute; bottom: 20px; right: 22px; max-width: min(330px,calc(100% - 24px)); max-height: 38dvh; overflow: auto; padding: 10px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; font-size: 12px }
 .trial-command .actions { margin-top: 8px }
 .trial-command .card-hint { margin: 4px 0 0 }
 .trial-command h2 { font-size: 22px }
 .trial-command .description { margin-top: 5px }
 .trial-command.trial-result { padding: 18px }
+.trial[data-phase=prep] .trial-command.trial-group { bottom: 76px }
 /* The native post picker is a keyboard alternative to the map, not a HUD card. */
 .trial-command.trial-keyboard:not(:focus-within), .warning-announcement { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%) }
 .trial-command.trial-keyboard:focus-within { bottom: 76px }
@@ -186,6 +189,7 @@ h2 { font-size: 29px; line-height: 1.02 }
   .trial-dusk strong { font-size: 18px }
   .trial-command { bottom: 9px; right: 9px; max-height: 33dvh }
   .trial-command .actions button { min-height: 40px }
+  .trial[data-phase=prep] .trial-command.trial-group { bottom: 88px }
   .trial[data-phase=live] .trial-command { bottom: 67px }
   .trial[data-phase=result] .trial-command { bottom: 9px }
   .trial-hud { top: 9px; left: 9px; max-width: calc(100vw - 74px); font-size: 12px }

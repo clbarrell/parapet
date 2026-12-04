@@ -25,7 +25,7 @@ export function postInGap(fort: Fort, post: Post, gap?: Point) {
 
 // Route only when an order changes. Snap each endpoint to the nearest deck or
 // stair segment, including a rerouted walker's position partway along a span.
-export function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3, gaps?: ReadonlyMap<string, Point>, camp?: Point & { radius: number }) {
+export function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3, gaps?: ReadonlyMap<string, Point>, props: readonly (Point & { radius: number })[] = []) {
   const edges: [T.Vector3, T.Vector3][] = [], feet: T.Vector3[] = []
   const joints = fort.corners.map(c => new T.Vector3(c.x, c.tower ? towerHeight(c.tower) : wallHeight('timber'), c.z))
   const face = wallFace(fort.corners)
@@ -33,20 +33,21 @@ export function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3, gaps?: 
     const [a, b] = endpoints(fort, wall), length = distance(a, b), y = wallHeight(wall.material)
     const dx = (b.x - a.x) / length, dz = (b.z - a.z) / length
     const at = (along: number, height: number, side = 0) => new T.Vector3(a.x + along * dx - side * face * dz, height, a.z + along * dz + side * face * dx)
-    const start = at(a.tower ? 1.3 : 0, y), end = at(length - (b.tower ? 1.3 : 0), y)
     const gap = gaps?.get(wall.id)
     const opening = gap && !wall.gate ? gapEdges(a, b, gap) : undefined
-    const before = opening ? at(opening[0], y) : end
-    const after = opening ? at(opening[1], y) : start
-    edges.push([joints[fort.corners.indexOf(a)], start], [start, before], [end, joints[fort.corners.indexOf(b)]])
-    if (opening) edges.push([after, end])
-    const stair = wallStairs(length, wall.material === 'stone', wall.gate)
-    if (stair) {
-      const along = length / 2 + stair.end
-      if (opening && along > opening[0] && along < opening[1]) continue
-      const foot = at(length / 2 + stair.start, 0, stair.z), top = at(along, y, stair.z)
+    for (const [low, high] of opening ? [[0, opening[0]], [opening[1], length]] : [[0, length]]) {
+      const from = low === 0 && a.tower ? Math.min(1.3, high) : low
+      const to = high === length && b.tower ? Math.max(low, length - 1.3) : high
+      const start = at(from, y), end = at(to, y)
+      if (low === 0) edges.push([joints[fort.corners.indexOf(a)], start])
+      if (high === length) edges.push([end, joints[fort.corners.indexOf(b)]])
+      const stair = wallStairs(high - low, wall.material === 'stone', wall.gate)
+      if (!stair) { edges.push([start, end]); continue }
+      const middle = (low + high) / 2, along = middle + stair.end - .15
+      const foot = at(middle + stair.start, 0, stair.z), top = at(along, y, stair.z)
+      const landing = at(Math.min(to, Math.max(from, along)), y)
       feet.push(foot)
-      edges.push([foot, top], [top, opening && along <= opening[0] ? before : end])
+      edges.push([start, landing], [landing, end], [foot, top], [top, landing])
     }
   }
   const ground = [from, to].filter(p => p.y < .02)
@@ -65,9 +66,9 @@ export function walkingRoute(fort: Fort, from: T.Vector3, to: T.Vector3, gaps?: 
   }
   const startLinks = attach(from), endLinks = attach(to)
   edges.push(...startLinks, ...endLinks)
-  if (ground.length) {
+  if (ground.length || gaps?.size) {
     const obstacles = fort.plots.filter(p => p.kind).map(p => ({ at: new T.Vector3(p.x, 0, p.z), radius: plotRadius }))
-    if (camp) obstacles.push({ at: new T.Vector3(camp.x, 0, camp.z), radius: camp.radius })
+    for (const p of props) obstacles.push({ at: new T.Vector3(p.x, 0, p.z), radius: p.radius })
     const bypass = obstacles.flatMap(({ at, radius }) => Array.from({ length: 8 }, (_, i) => {
       const angle = i * Math.PI / 4
       return new T.Vector3(at.x + radius * Math.cos(angle), 0, at.z + radius * Math.sin(angle))
