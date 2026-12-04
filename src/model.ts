@@ -5,7 +5,8 @@ export type Building = typeof buildings[number]
 export type Corner = Point & { id: string; tower?: Material }
 export type Wall = { id: string; from: string; to: string; material: Material; gate: boolean }
 export type Plot = Point & { id: string; kind?: Building; material: Material }
-export type Post = { kind: 'yard'; point: Point } | { kind: 'wall' | 'tower'; id: string; slot: number }
+export type Post = { kind: 'yard'; point: Point } | { kind: 'wall' | 'tower'; id: string; slot: number; along?: never }
+  | { kind: 'wall'; id: string; along: number; slot?: never }
 export type Person = { id: string; name: string; role: 'Archer' | 'Swordsman' | 'Pikeman'; post: Post }
 export type Fort = {
   terrain: 'alder-bend'; corners: Corner[]; walls: Wall[]; enclosed: boolean;
@@ -32,6 +33,7 @@ export const gateRoad = [
   [23, 29], [30, 34], [38, 42], [43, 54], [51, 68],
 ].map(([x, z]) => ({ x, z }))
 export const meadowApproach = [{ x: -18, z: -54 }, { x: -18, z: -43 }, { x: -19.5, z: -26 }, { x: -19, z: -18 }]
+export const cartSite = { x: 4.9, z: 7.1, radius: 2.05 }
 
 export function starterFort(): Fort {
   return {
@@ -205,7 +207,7 @@ export function removeWall(fort: Fort, id: string): Fort {
 
 export function gateConversionIssue(fort: Fort, wall: Wall) {
   if (wall.gate) {
-    if (fort.people.some(p => p.post.kind === 'wall' && p.post.id === wall.id && p.post.slot >= wallPostCount)) {
+    if (fort.people.some(p => p.post.kind === 'wall' && p.post.id === wall.id && (p.post.slot ?? -1) >= wallPostCount)) {
       return 'Move residents off the gatehouse-only posts before removing its deck.'
     }
   } else if (distance(...endpoints(fort, wall)) < 6) return 'A gate needs a span at least 6 paces long.'
@@ -272,10 +274,16 @@ export function positions(fort: Fort) {
 
 export function resolvePost(fort: Fort, post: Post) {
   if (post.kind === 'yard') return { ...post.point, y: 0 }
+  if (post.along !== undefined) {
+    const wall = fort.walls.find(w => w.id === post.id)
+    if (!wall || !Number.isFinite(post.along) || post.along < 0 || post.along > 1) return
+    return { ...lerp(...endpoints(fort, wall), post.along), y: wallHeight(wall.material) }
+  }
   return positions(fort).find(p => samePost(p.post, post))
 }
 
-const samePost = (a: Post, b: Post) => a.kind !== 'yard' && b.kind !== 'yard' && a.kind === b.kind && a.id === b.id && a.slot === b.slot
+export const samePost = (a: Post, b: Post) => a.kind === 'yard' ? b.kind === 'yard' && distance(a.point, b.point) < .01
+  : b.kind !== 'yard' && a.kind === b.kind && a.id === b.id && a.slot === b.slot && a.along === b.along
 const crowded = (a: Point & { y: number }, b: Point & { y: number }) => Math.abs(a.y - b.y) < 1 && distance(a, b) < 1.1
 
 export function placePerson(fort: Fort, id: string, post: Post): Fort {

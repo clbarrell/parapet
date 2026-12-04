@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { provisionCart } from './architecture.ts';
-import { gateRoad } from './model.ts';
+import { cartSite, gateRoad } from './model.ts';
 
 type Point = readonly [number, number];
 type Transform = readonly [number, number, number, number, number, number, number, number, number, THREE.Color];
@@ -80,7 +80,7 @@ function farY(x: number, z: number) {
   return farLipY + smooth((farEdge(z) - x) / 12) * (1.5 + 2.8 * noise(x * .07, z * .06));
 }
 
-export function createLandscape(): THREE.Group {
+export function createLandscape(cartInFort = false): THREE.Group {
   const landscape = new THREE.Group();
   landscape.name = 'Crestfall river bluff';
   let seed = 0x43cb17d9;
@@ -498,8 +498,9 @@ export function createLandscape(): THREE.Group {
   batch('Waterline sedges', blades, bladeMaterial, riverside, false);
 
   const cart = provisionCart();
-  cart.rotation.y = 1.12;
-  cart.position.set(10.6, meadowY(10.6, 21.45), 21.45);
+  const [cartX, cartZ] = cartInFort ? [cartSite.x + .6, cartSite.z] : [10.6, 21.45];
+  cart.rotation.y = cartInFort ? Math.PI / 2 : 1.12;
+  cart.position.set(cartX, meadowY(cartX, cartZ), cartZ);
   landscape.add(cart);
   return landscape;
 }

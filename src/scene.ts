@@ -3,8 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { wall, wallJoint, tower, building, resident, gatePennant, campTent } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
 import { createFortLife, poseDefender } from './fort-life.ts'
-import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
-import { campSite, defenderHealth, defenderRange, gateMarketCost, gateMarketIncome, gateMarketPlot, keepPosts, routePosition, wallIntegrity, type DefenderShot, type Raider, type startDefence } from './defence.ts'
+import { clearOfWalls, distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, samePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
+import { campSite, courtyardObstacles, defenderHealth, defenderRange, gateMarketCost, gateMarketIncome, gateMarketPlot, keepPosts, routePosition, wallIntegrity, type DefenderShot, type Raider, type startDefence } from './defence.ts'
 import { gapEdges, postInGap, walkingRoute } from './travel.ts'
 
 export type Target = { kind: 'corner' | 'wall' | 'plot' | 'person'; id: string } | { kind: 'post'; post: Post }
@@ -20,6 +20,7 @@ type TrialMarkers = {
   defenderHP: ReadonlyMap<string, number>
   destinations: { post: Post; seconds: number }[]
   canOrder: boolean
+  selection?: ReadonlySet<string>
   repairGold?: number
   market?: { affordable: boolean }
   expand?: boolean
@@ -28,12 +29,7 @@ type Move = { person: Person; post: Post; path: T.CurvePath<T.Vector3>; departur
 type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; gaps: ReadonlyMap<string, Point>; shelterDrill: boolean }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
-function samePost(a: Post, b: Post) {
-  if (a.kind === 'yard') return b.kind === 'yard' && distance(a.point, b.point) < .01
-  return b.kind === a.kind && a.id === b.id && a.slot === b.slot
-}
-
-export function createScene(host: HTMLElement, study = false) {
+export function createScene(host: HTMLElement, study = false, commandInput = false) {
   const scene = new T.Scene()
   scene.background = new T.Color('#a9b8a3')
   scene.fog = new T.Fog('#b4c8bb', 84, 152)
@@ -58,7 +54,7 @@ export function createScene(host: HTMLElement, study = false) {
   sun.shadow.bias = -0.00027
   sun.shadow.normalBias = 0.065
   scene.add(sun)
-  const landscape = createLandscape()
+  const landscape = createLandscape(commandInput || study)
   scene.add(landscape)
   const meadow = landscape.getObjectByName('Bluff-top meadows')!
 
@@ -75,7 +71,8 @@ export function createScene(host: HTMLElement, study = false) {
   controls.maxPolarAngle = 0.99
   controls.rotateSpeed = 0.4
   controls.zoomSpeed = 0.6
-  controls.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
+  controls.mouseButtons = commandInput ? { LEFT: null, MIDDLE: T.MOUSE.ROTATE, RIGHT: null } : { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
+  const pan = new T.Vector2()
   const homeTarget = new T.Vector3(-1.9, 1, 1.7)
   const home = new T.Vector3(38, 46, 53).add(homeTarget)
   controls.target.copy(homeTarget)
@@ -456,7 +453,7 @@ export function createScene(host: HTMLElement, study = false) {
       if (travel?.phase === 'prep' && phase !== 'result' && !reducedMotion && present) {
         if (phase === 'prep' && walk?.goal.equals(goal)) continue
         if (group.position.distanceToSquared(goal) > .0001) {
-          const path = walkingRoute(fort, group.position.clone(), goal, travel.gaps, campSite)
+          const path = walkingRoute(fort, group.position.clone(), goal, travel.gaps, courtyardObstacles)
           const duration = T.MathUtils.clamp(path.getLength() * 150, 650, 2400)
           walks.set(p.id, { path, goal, departure: now, arrival: now + duration })
           continue
@@ -524,17 +521,17 @@ export function createScene(host: HTMLElement, study = false) {
   type Marker = { at: T.Vector3; target: Target; radius: number; overlay: boolean; shape: T.Mesh }
   let marks: Marker[] = []
   let keepClear: T.Vector3[] = []
-  let focusRing: { shape: T.Mesh; follow: T.Vector3 } | undefined
+  let focusRings: { shape: T.Mesh; follow: T.Vector3 }[] = []
   let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
   let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = []
   let shelterLabel: HTMLElement | undefined
   let choosingPost = false
   function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void, trial?: TrialMarkers) {
-    choosingPost = mode === 'people' && selected?.kind === 'person'
+    choosingPost = !commandInput && mode === 'people' && selected?.kind === 'person'
     for (const child of [...guides.children]) release(child)
     marks = []
     keepClear = []
-    focusRing = undefined
+    focusRings = []
     plots = []
     badges = []
     shelterLabel = undefined
@@ -628,18 +625,19 @@ export function createScene(host: HTMLElement, study = false) {
     }
     if (mode === 'people') for (const p of people) {
       const at = animated.get(p.id)!.position
-      const active = selected?.kind === 'person' && selected.id === p.id
-      if (active) focusRing = { shape: disc(at.x, at.y + 0.07, at.z, 0.69, teal, guides), follow: at }
+      const active = trial?.selection?.has(p.id) || selected?.kind === 'person' && selected.id === p.id
+      if (active) focusRings.push({ shape: disc(at.x, at.y + 0.07, at.z, commandInput ? .55 : .69, teal, guides), follow: at })
       if (trial) {
         const hp = trial.defenderHP.get(p.id)
         if (trial.canOrder) {
           const health = hp === undefined ? '' : ` · ${hp}/${defenderHealth}`
-          const label = badge(0, 2.18, 0, p.name.split(' ')[0] + (hp !== defenderHealth ? health : ''), 'name-tag trial-person', `person:${p.id}`, at, personButtons.get(p.id))
+          const label = badge(0, 2.18, 0, commandInput ? p.role : p.name.split(' ')[0] + (hp !== defenderHealth ? health : ''),
+            `name-tag trial-person${commandInput ? ' unnamed-soldier' : ''}`, `person:${p.id}`, at, personButtons.get(p.id))
           personButtons.delete(p.id)
           label.dataset.person = p.id
-          label.setAttribute('aria-label', `${p.name}, ${p.role}${hp === undefined ? '' : `, ${hp} of ${defenderHealth} HP`}`)
+          label.setAttribute('aria-label', `${commandInput ? p.role : `${p.name}, ${p.role}`}${hp === undefined ? '' : `, ${hp} of ${defenderHealth} HP`}`)
           label.setAttribute('aria-pressed', String(active))
-          label.title = `${p.name} · ${p.role}${health}`
+          if (!commandInput) label.title = `${p.name} · ${p.role}${health}`
         }
       } else {
         const label = badge(0, 2.27, 0, p.name, 'name-tag', () => onPerson(p.id), at)
@@ -668,13 +666,16 @@ export function createScene(host: HTMLElement, study = false) {
       }
       const span = fort.walls.at(-1)!
       if (trial.expand && (trial.damage.get(span.id) ?? wallIntegrity) === wallIntegrity) {
-        action(lerp(...endpoints(fort, span), .5), wallHeight(span.material) + 1.25, 'Redraw wall', 'expand', 'Add an outward corner. The cost is shown before you commit.')
+        const at = lerp(...endpoints(fort, span), .5), y = wallHeight(span.material) + 1.25
+        if (selected?.kind === 'wall' && selected.id === span.id) {
+          action(at, y, 'Redraw wall', 'expand', 'Add an outward corner. The cost is shown before you commit.')
+        } else badge(at.x, y, at.z, 'Select closing wall', 'trial-world-tag trial-site-action trial-wall-select', 'select-closing-wall')
       }
       for (const { post, seconds } of trial.destinations) {
         if (post.kind === 'wall' && postInGap(fort, post, travelling?.gaps.get(post.id))) continue
         const at = resolvePost(fort, post)!
         disc(at.x, at.y + 0.45, at.z, 0.61, teal, guides)
-        badge(at.x, at.y + .65, at.z, `${seconds.toFixed(1)}s`, 'trial-world-tag covered')
+        if (!commandInput) badge(at.x, at.y + .65, at.z, `${seconds.toFixed(1)}s`, 'trial-world-tag covered')
       }
     }
     for (const element of personButtons.values()) element.remove()
@@ -748,17 +749,58 @@ export function createScene(host: HTMLElement, study = false) {
 
   const ray = new T.Raycaster(), groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0)
   const postRay = new T.Raycaster()
-  function pointer(x: number, y: number, touchPosts = false) {
+  function targetObject(object: T.Object3D | null): T.Object3D | null {
+    while (object && !object.userData.target) object = object.parent
+    return object
+  }
+  function peopleInBox(left: number, top: number, right: number, bottom: number) {
+    const bounds = renderer.domElement.getBoundingClientRect()
+    const blocking = structures.children.filter(o => o.userData.target?.kind !== 'person')
+    return people.filter(p => [.9, 1.43].some(y => {
+      const at = animated.get(p.id)!.position.clone().add(new T.Vector3(0, y, 0)), ndc = at.clone().project(camera)
+      const x = bounds.left + (ndc.x + 1) * bounds.width / 2, screenY = bounds.top + (1 - ndc.y) * bounds.height / 2
+      if (x < left || x > right || screenY < top || screenY > bottom) return false
+      postRay.setFromCamera(new T.Vector2(ndc.x, ndc.y), camera)
+      const hit = postRay.intersectObjects(blocking, true)[0]
+      return !hit || postRay.ray.direction.dot(at.sub(postRay.ray.origin)) <= hit.distance + .15
+    })).map(p => p.id)
+  }
+  function pointer(x: number, y: number, touchPosts = false, ordering = false) {
     const { left, top, width, height } = renderer.domElement.getBoundingClientRect()
     const pos = new T.Vector2(x - left, y - top)
     ray.setFromCamera(new T.Vector2(2 * pos.x / width - 1, 1 - 2 * pos.y / height), camera)
     const world = ray.ray.intersectPlane(groundPlane, new T.Vector3())
     const point = world ? { x: Math.round(world.x * 2) / 2, z: Math.round(world.z * 2) / 2 } : undefined
-    const hit = ray.intersectObjects(structures.children, true)[0]
-    let obj: T.Object3D | null | undefined = hit?.object
-    while (obj && !obj.userData.target) obj = obj.parent
+    const hit = ray.intersectObjects(ordering ? structures.children.filter(o => o.userData.target?.kind !== 'person') : structures.children, true)[0]
+    const obj = hit && targetObject(hit.object)
     const front = obj?.userData.target as Target | undefined
+    if (ordering) {
+      if (front?.kind === 'wall') return { point: hit.point, target: front }
+      if (!front && model && world && (!inside(model.corners, world) || !clearOfWalls(model, world, 1.5))) {
+        let best = 8, wall: { point: Point; target: Target } | undefined
+        for (const span of model.walls) {
+          const [a, b] = endpoints(model, span), y = wallHeight(span.material)
+          const [start, end] = [a, b].map(p => {
+            const screen = new T.Vector3(p.x, y, p.z).project(camera)
+            return new T.Vector2((screen.x + 1) * width / 2, (1 - screen.y) * height / 2)
+          })
+          const line = end.sub(start)
+          const along = T.MathUtils.clamp(pos.clone().sub(start).dot(line) / line.lengthSq(), 0, 1)
+          const d = pos.distanceTo(start.addScaledVector(line, along))
+          if (d >= best || postInGap(model, { kind: 'wall', id: span.id, along }, travelling?.gaps.get(span.id))) continue
+          best = d
+          wall = { point: lerp(a, b, along), target: { kind: 'wall', id: span.id } }
+        }
+        if (wall) return wall
+      }
+      return { point: world ?? undefined, target: front }
+    }
     if (phase && front?.kind === 'person') return { point, target: front }
+    if (commandInput && phase) {
+      const r = touchPosts ? 13 : 8
+      const [id] = peopleInBox(x - r, y - r, x + r, y + r)
+      if (id) return { point, target: { kind: 'person', id } as const }
+    }
     let best = Infinity, target: Target | undefined
     for (const marker of marks) {
       const projected = marker.at.clone().project(camera)
@@ -833,6 +875,15 @@ export function createScene(host: HTMLElement, study = false) {
   function draw(time: number) {
     const delta = Math.min((time - last) / 1000, 0.05)
     last = time
+    if (pan.lengthSq()) {
+      const forward = controls.target.clone().sub(camera.position).setY(0).normalize()
+      const right = forward.clone().cross(T.Object3D.DEFAULT_UP)
+      const shift = forward.multiplyScalar(pan.y).addScaledVector(right, pan.x).normalize().multiplyScalar(14 * delta / camera.zoom)
+      shift.x = T.MathUtils.clamp(controls.target.x + shift.x, -32, 32) - controls.target.x
+      shift.z = T.MathUtils.clamp(controls.target.z + shift.z, -32, 32) - controls.target.z
+      controls.target.add(shift)
+      camera.position.add(shift)
+    }
     if (cameraGoal) {
       const t = reducedMotion ? 1 : 1 - Math.exp(-delta * 10)
       camera.zoom = T.MathUtils.lerp(camera.zoom, cameraGoal.zoom, t)
@@ -879,7 +930,7 @@ export function createScene(host: HTMLElement, study = false) {
         renderer.shadowMap.needsUpdate = true
       }
     }
-    if (focusRing) {
+    for (const focusRing of focusRings) {
       focusRing.shape.position.copy(focusRing.follow)
       focusRing.shape.position.y += .07
     }
@@ -957,7 +1008,8 @@ export function createScene(host: HTMLElement, study = false) {
   }
 
   return {
-    canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, turn, zoom,
+    canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, peopleInBox, turn, zoom,
+    setPan: (x: number, y: number) => { pan.set(x, y); if (x || y) { cameraGoal = undefined; manualCamera = true } },
     setDrawing: (drawing: boolean) => { controls.enableRotate = !drawing },
     focus: (at: Point) => {
       manualCamera = true
