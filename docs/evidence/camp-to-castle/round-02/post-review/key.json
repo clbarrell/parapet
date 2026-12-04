@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-02/post-prior/post.webm",
+    "start": "23.87",
+    "end": "29.27",
+    "sha256": "dcacec95b08e7dfe760e50b38e3b513f2d2ee54e75a5ec19caba7f173c8cd6a5"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-02/post-current/post.webm",
+    "start": "23.99",
+    "end": "29.39",
+    "sha256": "9dfaa0ce927985fadcc682214be3a7593d5e290b49d2a441ee3e332410a16bfd"
+  }
+}

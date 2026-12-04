@@ -1,0 +1,135 @@
+[
+  {
+    "frame": "opening",
+    "seconds": 0.65,
+    "action": "Open a fresh campaign on fixed Alder Bend.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nSelect a person, then a spot to watch. The archer stays out; villagers shelter at dusk unless you post them.\n\n2 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nBegin watch\nNext residentPost beside cart"
+  },
+  {
+    "frame": "dawn-1",
+    "seconds": 31.09,
+    "action": "Resolve watch 1 and read the account.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 1\n2 sacks\n\nOne sack was stolen. 2 sacks remain. All 3 residents are safe. Camp work earned 2 gold. You can afford a cottage.\n\n4 gold\n3 of 3 beds occupied\n\nMaud can see the worn trail from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nPrepare for watch 2\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "frame": "built-cottage",
+    "seconds": 32.33,
+    "action": "Build the cottage at the chosen site.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 2 preparations\n2 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n0 gold\n3 of 4 beds occupied\n\nMaud cannot see the boot prints from this post.\n\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\n\nCottage raised. Spent 4 gold. A newcomer can take the empty bed at dawn.\n\nBegin watch 2\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "frame": "dawn-2",
+    "seconds": 53.95,
+    "action": "Resolve watch 2 and read the account.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 2\n2 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. Camp work earned 2 gold. Rowan moved into the cottage.\n\n2 gold\n4 of 4 beds occupied\n\nMaud can see the boot prints from this post.\n\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nPrepare for watch 3\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "frame": "hall-footprint",
+    "seconds": 55.04,
+    "action": "Inspect the proposed hall and alternative sites.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nPlace the timber hall\n2 sacks\n\nRings mark clear sites. Choose a spot on the map, then confirm.\n\n2 gold\n4 of 4 beds occupied\n\nSite chosen. Build here or choose another spot.\n\nBuild here \u00b7 2 gold\nCancel"
+  },
+  {
+    "frame": "built-hall",
+    "seconds": 55.16,
+    "action": "Build the hall at the chosen site.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 3 preparations\n2 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n0 gold\n4 of 4 beds occupied\n\nMaud can see the boot prints from this post.\n\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\n\nTimber hall raised. Spent 2 gold. Unposted villagers will shelter here at dusk.\n\nBegin watch 3\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "frame": "shelter",
+    "seconds": 60.79,
+    "action": "Select Nell during the third watch to check where she sheltered.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Nell \u00b7 Villager \u00b7 Inside\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nOn watch\n2 sacks\n\nLookouts can see across open grass. Select a shelter to choose someone inside.\n\n0 gold\n4 of 4 beds occupied\n\nNell, Bram, Rowan sheltered in the timber hall.\n\nNext residentPost beside cart\n\nNell, Villager, inside the timber hall."
+  },
+  {
+    "frame": "dawn-3",
+    "seconds": 76.78,
+    "action": "Resolve watch 3 and read the account.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Nell \u00b7 Villager\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 3\n2 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. Camp work earned 2 gold.\n\n2 gold\n4 of 4 beds occupied\n\nNell cannot see the boot prints from this post.\n\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nPrepare for watch 4\nNext residentPost beside cart\n\nNell, Villager, walking to camp."
+  },
+  {
+    "frame": "built-yard",
+    "seconds": 77.94,
+    "action": "Build the yard at the chosen site.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Nell \u00b7 Villager\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 4 preparations\n2 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n0 gold\n4 of 4 beds occupied\n\nNell cannot see the boot prints from this post.\n\nBank and palisade\nFrom 3 gold \u00b7 Enclose the grain\n\nWork yard raised. Spent 2 gold. You can commission a palisade.\n\nBegin watch 4\nNext residentPost beside cart\n\nNell, Villager, walking to camp."
+  },
+  {
+    "frame": "dawn-4",
+    "seconds": 99.52,
+    "action": "Resolve watch 4 and read the account.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Nell \u00b7 Villager\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 4\n2 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. Camp work earned 2 gold.\n\n2 gold\n4 of 4 beds occupied\n\nNell cannot see the boot prints from this post.\n\nBank and palisade\nFrom 3 gold \u00b7 Enclose the grain\nPrepare for watch 5\nNext residentPost beside cart\n\nNell, Villager, walking to camp."
+  },
+  {
+    "frame": "dawn-5",
+    "seconds": 122.11,
+    "action": "Resolve watch 5 and read the account.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Nell \u00b7 Villager\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 5\n2 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. Camp work earned 2 gold.\n\n4 gold\n4 of 4 beds occupied\n\nNell cannot see the boot prints from this post.\n\nBank and palisade\nFrom 3 gold \u00b7 Enclose the grain\nPrepare for watch 6\nNext residentPost beside cart\n\nNell, Villager, walking to camp."
+  },
+  {
+    "frame": "yard-preview",
+    "seconds": 123.26,
+    "action": "Choose the narrower connected timber enclosure.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nLay out the palisade\n2 sacks\n\nThe outlines show where each available yard would close. Choose a layout, then confirm.\n\n4 gold\n4 of 4 beds occupied\n\nTrack yard\n3 gold \u00b7 Near the tents\nWide meadow yard\n4 gold \u00b7 More meadow and trail inside\n\nTrack yard will close around the grain.\n\nBuild enclosure \u00b7 3 gold\nCancel"
+  },
+  {
+    "frame": "timber-fort",
+    "seconds": 127.6,
+    "action": "Keep Maud inside, away from the meadow approach.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nWatch 6 preparations\n2 sacks\n\nTrack yard encloses the grain. Post a lookout where they can see the boot prints.\n\n1 gold\n4 of 4 beds occupied\n\nMaud cannot see the boot prints from this post.\n\nTimber gate\n1 gold \u00b7 Convert a span\n\nTrack yard enclosed. Spent 3 gold. Convert a span to add a gate.\n\nBegin watch 6\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "frame": "dawn-6",
+    "seconds": 151.64,
+    "action": "Resolve watch 6 and read the account.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nDawn after watch 6\n2 sacks\n\nThe meadow span held but split. Repair costs 1 gold. No grain was lost. All 4 residents are safe. Camp work earned 2 gold.\n\n3 gold\n4 of 4 beds occupied\n\nMaud cannot see the boot prints from this post.\n\nTimber gate\n1 gold \u00b7 Convert a span\nPrepare for watch 7\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "frame": "paid-repair",
+    "seconds": 151.97,
+    "action": "Pay the quoted cost: Repair meadow span \u00b7 1 gold.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nDawn after watch 6\n2 sacks\n\nThe meadow span held but split. The split timbers are repaired. No grain was lost. All 4 residents are safe. Camp work earned 2 gold.\n\n2 gold\n4 of 4 beds occupied\n\nMaud cannot see the boot prints from this post.\n\nTimber gate\n1 gold \u00b7 Convert a span\n\nMeadow span repaired. Spent 1 gold.\n\nPrepare for watch 7\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "frame": "selected-span",
+    "seconds": 153.22,
+    "action": "Choose the meadow span for in-place conversion.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Parapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nChoose a gate span\n2 sacks\n\nHighlighted spans can take a gate. Its leaves control passage and the deck gives one resident a post.\n\n2 gold\n4 of 4 beds occupied\n\nRiver span\n1 gold \u00b7 Add an entrance and post\nTrack span\n1 gold \u00b7 Add an entrance and post\nMeadow span\n1 gold \u00b7 Add an entrance and post\nBack span\n1 gold \u00b7 Add an entrance and post\n\nMeadow span will gain a barred gate and a deck post.\n\nConvert span \u00b7 1 gold\nCancel"
+  },
+  {
+    "frame": "staffed-gate",
+    "seconds": 159.95,
+    "action": "Post Maud on the converted timber gate.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nWatch 7 preparations\n2 sacks\n\nTrack yard encloses the grain. The gate is barred. Post a lookout where they can see the boot prints.\n\n1 gold\n4 of 4 beds occupied\n\nMaud can see the boot prints from this post.\n\nMeadow span converted. Spent 1 gold. The new gate is barred.\n\nBegin watch 7\nOpen barred gate\nPost at gate\nNext residentPost beside cart\n\nMaud, Archer, walking to the gate post."
+  },
+  {
+    "frame": "gate-watch",
+    "seconds": 165.2,
+    "action": "Follow Maud's watch from the gate.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nOn watch\n2 sacks\n\nLookouts can see across open grass. Select a shelter to choose someone inside.\n\n1 gold\n4 of 4 beds occupied\n\nMaud can see the boot prints from this post.\n\nNell, Bram, Rowan sheltered in the timber hall.\n\nPost at gate\nNext residentPost beside cart\n\nMaud, Archer, at the gate post."
+  },
+  {
+    "frame": "dawn-7",
+    "seconds": 173.56,
+    "action": "Resolve watch 7 and read the account.",
+    "url": "http://127.0.0.1:14785/",
+    "ui": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nDawn after watch 7\n2 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. Camp work earned 2 gold.\n\n3 gold\n4 of 4 beds occupied\n\nMaud can see the boot prints from this post.\n\nPrepare for watch 8\nOpen barred gate\nPost at gate\nNext residentPost beside cart\n\nMaud, Archer, at the gate post."
+  }
+]

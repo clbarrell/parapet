@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-01/placement-capture/placement.webm",
+    "start": "24.72",
+    "end": "28.72",
+    "sha256": "c28c79bd8799f5091f2e9ce52976cdd016800c17717436dcfc1f20b24cacf78e"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-02/plot-capture/placement.webm",
+    "start": "26.64",
+    "end": "30.64",
+    "sha256": "4ce24d2b39bbe147c21c305cb57802fbafdf756a19c89419c45531dde964b700"
+  }
+}

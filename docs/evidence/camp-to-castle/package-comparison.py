@@ -10,7 +10,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("folder", type=Path)
 parser.add_argument("ffmpeg")
 parser.add_argument("--clip", nargs=3, action="append", metavar=("FILE", "START", "END"), required=True)
-parser.add_argument("--hide-heading", metavar="FILE", help="Blend out the source's upper-left game name.")
+parser.add_argument("--hide-heading", action="append", default=[], metavar="FILE",
+                    help="Blend out this source's upper-left game name. Repeat for multiple files.")
 args = parser.parse_args()
 if len(args.clip) != 2:
     parser.error("Exactly two excerpts are required")
@@ -24,7 +25,7 @@ for label, (source, start, end) in zip("AB", order):
     length = float(end) - float(start)
     if length <= 0:
         parser.error("Each excerpt needs a positive runtime")
-    mask = "delogo=x=25:y=22:w=157:h=24," if source == args.hide_heading else ""
+    mask = "delogo=x=25:y=22:w=157:h=24," if source in args.hide_heading else ""
     subprocess.run([args.ffmpeg, "-nostdin", "-v", "error", "-ss", start, "-i", source,
                     "-t", str(length), "-map_metadata", "-1", "-map_chapters", "-1", "-an",
                     "-vf", mask + "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1",
