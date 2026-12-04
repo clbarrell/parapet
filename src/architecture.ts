@@ -213,7 +213,7 @@ export function wallStairs(length: number, stone: boolean, gate: boolean) {
   return length >= 5.4 ? { start: Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25)), end: end - .015, z: -.98 } : undefined;
 }
 
-export function wall(length: number, stone: boolean, gate: boolean, closed = false): THREE.Group {
+export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number): THREE.Group {
   const m = new Model();
   const end = length / 2, deck = wallHeight(stone ? 'stone' : 'timber');
   const opening = gate ? (stone ? 1.03 : .99) : 0;
@@ -231,9 +231,11 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       m.box(mortar, (a + b) / 2, .11, 0, b - a, .22, .9);
       const n = Math.ceil((b - a) / .235), gap = (b - a) / n;
       for (let i = 0; i < n; i++) {
-        const x = a + (i + .5) * gap, h = 2.12 + sample(i + a) * .12;
+        const x = a + (i + .5) * gap, damaged = hit !== undefined && Math.abs(x - hit) < .74;
+        const h = (damaged ? 1.41 : 2.12) + sample(i + a) * .12;
         m.box(pick(wood, i + a), x, (h + .15) / 2, .42, gap - .017, h - .15, .24);
-        m.part(cone, pick(wood, i + a), x, h + .105, .42, gap * 1.08, .22, .25, 0, Math.PI / 12);
+        if (damaged) m.box(pale, x, h, .42, gap - .024, .044, .23, 0, 0, (i % 2 ? 1 : -1) * .17);
+        else m.part(cone, pick(wood, i + a), x, h + .105, .42, gap * 1.08, .22, .25, 0, Math.PI / 12);
         timberGrain(m, x - gap * .24, h * .61, .545, .32 + sample(i) * .57, i);
       }
       for (const y of [.36, 1.57]) m.box(oak, (a + b) / 2, y, .549, b - a, .14, .10);
@@ -246,6 +248,11 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       }
       m.box(bark, (a + b) / 2, 1.68, -.19, b - a, .19, .86);
     }
+  }
+  if (!stone && hit !== undefined) {
+    const x = THREE.MathUtils.clamp(hit, -end + .5, end - .5);
+    m.beam(pale, [x - .65, .13, 1.48], [x + .40, .92, .72], .17);
+    m.beam(wood[1], [x + .78, .13, 1.18], [x + .23, .48, .72], .18);
   }
   if (gate) {
     if (stone) {

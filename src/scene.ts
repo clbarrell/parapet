@@ -1054,10 +1054,10 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
     canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, peopleInBox, turn, zoom,
     setPan: (x: number, y: number) => { pan.set(x, y); if (x || y) { cameraGoal = undefined; manualCamera = true } },
     setDrawing: (drawing: boolean) => { controls.enableRotate = !drawing },
-    focus: (at: Point) => {
+    focus: (at: Point, zoom = 1.8) => {
       manualCamera = true
       const target = new T.Vector3(at.x, 1.6, at.z)
-      cameraGoal = { zoom: 1.8, target, position: camera.position.clone().sub(controls.target).add(target) }
+      cameraGoal = { zoom, target, position: camera.position.clone().sub(controls.target).add(target) }
     },
     reset: () => { manualCamera = true; cameraGoal = { zoom: 1, position: home, target: homeTarget } },
   }

@@ -13,11 +13,14 @@
 .camp-copy { margin-top: 6px; font-size: 13px; line-height: 1.45; color: #efe4cd; text-wrap: pretty }
 .camp-account { display: flex; flex-wrap: wrap; gap: 5px 15px; margin-top: 9px; color: #efe4cd; font-size: 12px; font-variant-numeric: tabular-nums }
 .camp-account [data-gold] { color: var(--brass); font-weight: 680 }
+.camp-sight, .camp-shelter { margin-top: 5px; font-size: 12px; line-height: 1.4; color: #c5eedf }
 .camp-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px }
-.camp-housing { grid-template-columns: 1fr }
 .camp-choices button { display: flex; align-items: center; gap: 9px; text-align: left; padding: 9px 10px; background: #d2b07012; border: 1px solid #d2b07077; border-radius: 4px }
 .camp-choices button:hover:not(:disabled), .camp-orders button:hover:not(:disabled), .camp-exit:hover { background: #4d5441; border-color: var(--brass) }
-.camp-housing button:disabled { opacity: 1; background: transparent; border-color: var(--line); color: var(--muted) }
+.camp-choices button:disabled { opacity: 1; background: transparent; border-color: var(--line); color: var(--muted) }
+.camp-choices button[aria-pressed=true] { background: #d2b07028; border-color: var(--brass) }
+.camp :is(.camp-projects,.camp-layouts,.camp-spans) button { min-height: 44px; padding: 6px 9px }
+.camp :is(.camp-projects,.camp-layouts,.camp-spans) strong { font-size: 16px }
 .camp-choices svg { width: 31px; height: 31px; color: #e8c48e }
 .camp-choices strong { display: block; font: 600 18px/1.1 var(--serif) }
 .camp-choices small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.25; color: var(--muted) }
