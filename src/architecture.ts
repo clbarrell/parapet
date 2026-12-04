@@ -865,8 +865,15 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
   return m.finish();
 }
 
-export function resident(role: Role | 'Civilian' | 'Raider', variant: number, articulated = false): THREE.Group {
+export function resident(role: Role | 'Civilian' | 'Raider', variant: number, articulated = false, study = false): THREE.Group {
   const m = new Model();
+  function mount(part: Model, x: number, y: number, z: number) {
+    const joint = part.finish();
+    joint.position.set(x, y, z);
+    for (const mesh of joint.children) mesh.position.sub(joint.position);
+    m.group.add(joint);
+    return joint;
+  }
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
   const hair = pick([0x3e302a, 0x784a34, 0x5a3c31, 0x8c6749], variant + 3);
   const raider = role === 'Raider';
@@ -897,87 +904,136 @@ export function resident(role: Role | 'Civilian' | 'Raider', variant: number, ar
   m.box(bark, 0, .727, .184, .051, .031, .012);
   m.oval(oak, -.232, .68, -.03, .137, .175, .138);
   m.oval(role === 'Swordsman' ? iron : linen, 0, 1.076, -.018, .328, .149, .285);
-  m.oval(skin, 0, 1.258, .015, .352, .37, .33);
-  m.oval(skin, 0, 1.249, .179, .078, .091, .073);
+  const head = study ? new Model() : m;
+  head.oval(skin, 0, 1.258, .015, .352, .37, .33);
+  head.oval(skin, 0, 1.249, .179, .078, .091, .073);
   for (const s of [-1, 1]) {
-    m.oval(skin, s * .17, 1.252, .01, .079, .104, .081);
-    m.oval(dark, s * .07, 1.278, .169, .033, .032, .02);
-    m.box(hair, s * .079, 1.309, .167, .061, .015, .02, 0, s * .17, s * .09, false);
+    head.oval(skin, s * .17, 1.252, .01, .079, .104, .081);
+    head.oval(dark, s * .07, 1.278, .169, .033, .032, .02);
+    head.box(hair, s * .079, 1.309, .167, .061, .015, .02, 0, s * .17, s * .09, false);
   }
-  if (Math.floor(Math.abs(variant)) % 3 !== 1) m.oval(hair, 0, 1.149, .113, .176, .136, .138);
-  else m.oval(hair, 0, 1.197, .162, .073, .022, .019);
+  if (Math.floor(Math.abs(variant)) % 3 !== 1) head.oval(hair, 0, 1.149, .113, .176, .136, .138);
+  else head.oval(hair, 0, 1.197, .162, .073, .022, .019);
   if (role === 'Civilian') {
-    m.oval(variant % 2 ? hair : linen, 0, 1.393, -.026, .383, .207, .34);
+    head.oval(variant % 2 ? hair : linen, 0, 1.393, -.026, .383, .207, .34);
     m.box(linen, 0, .783, .151, .26, .24, .04);
   } else if (raider) {
     m.oval(coat, 0, 1.39, -.078, .48, .41, .41);
     m.oval(dark, 0, 1.024, -.085, .63, .24, .395);
     m.box(linen, 0, .91, -.208, .065, .34, .025, 0, 0, -.42);
   } else if (role === 'Archer') {
-    m.oval(coat, 0, 1.375, -.053, .407, .328, .33);
-    m.oval(wood[2], 0, 1.402, .055, .411, .072, .326);
-    m.beam(brass, [-.158, 1.439, .011], [-.296, 1.608, -.108], .033, .025);
+    head.oval(coat, 0, 1.375, -.053, .407, .328, .33);
+    head.oval(wood[2], 0, 1.402, .055, .411, .072, .326);
+    head.beam(brass, [-.158, 1.439, .011], [-.296, 1.608, -.108], .033, .025);
     m.beam(oak, [-.205, .739, -.19], [.223, 1.198, -.18], .137, .128, round);
     for (let i = 0; i < 3; i++) m.beam(linen, [.158 + i * .036, 1.12, -.181], [.245 + i * .035, 1.36 + i * .034, -.209], .022, .022, round);
   } else {
-    m.oval(role === 'Swordsman' ? iron : hair, 0, 1.4, -.02, .394, .262, .352);
-    m.part(round, role === 'Swordsman' ? iron : oak, 0, 1.366, -.017, .445, .064, .387);
+    head.oval(role === 'Swordsman' ? iron : hair, 0, 1.4, -.02, .394, .262, .352);
+    head.part(round, role === 'Swordsman' ? iron : oak, 0, 1.366, -.017, .445, .064, .387);
     if (role === 'Swordsman') {
-      m.oval(0x899194, 0, 1.487, -.03, .089, .109, .343);
-      m.box(iron, 0, 1.337, .198, .058, .127, .043);
-    } else m.box(brass, 0, 1.368, .183, .071, .055, .025);
+      head.oval(0x899194, 0, 1.487, -.03, .089, .109, .343);
+      head.box(iron, 0, 1.337, .198, .058, .127, .043);
+    } else head.box(brass, 0, 1.368, .183, .071, .055, .025);
   }
+  if (study) m.group.userData.head = mount(head, 0, 1.14, 0);
   const left: Point = role === 'Archer' ? [-.448, .943, .118] : [-.325, .77, .203];
   const right: Point = raider ? [.37, 1.035, .17] : role === 'Archer' ? [.285, .757, .14] : role === 'Swordsman' ? [.361, .813, .123] : [.4, .86, .066];
-  const axeArm = raider && articulated ? new Model() : m;
+  const rightArm = study || raider && articulated ? new Model() : m;
+  const leftArm = study ? new Model() : m;
   for (const [side, hand] of [[-1, left], [1, right]] as const) {
     const shoulder: Point = [side * .226, 1.003, -.017];
     const elbow: Point = [hand[0] * .87, (hand[1] + .91) / 2 - .045, -.005];
-    const arm = side === 1 ? axeArm : m;
+    const arm = side === 1 ? rightArm : leftArm;
     arm.oval(role === 'Swordsman' ? iron : coat, ...shoulder, .21, .215, .218);
     arm.beam(coat, shoulder, elbow, .153, .153, round);
     arm.beam(role === 'Swordsman' ? iron : oak, elbow, hand, .123, .119, round);
     arm.oval(skin, ...hand, .136, .129, .123);
   }
-  if (role === 'Civilian') return m.finish();
   if (raider) {
-    axeArm.beam(bark, [.34, .7, .08], [.48, 1.7, .32], .084, .084, round);
-    axeArm.box(edge, .48, 1.68, .32, .24, .23, .46, .23, 0, -.13);
-    axeArm.box(iron, .48, 1.68, .48, .25, .25, .12, .23, 0, -.13);
-    if (axeArm !== m) {
-      const arm = axeArm.finish();
-      arm.position.set(.226, 1.003, -.017);
-      for (const mesh of arm.children) mesh.position.sub(arm.position);
-      m.group.add(arm);
-      m.group.userData.axeArm = arm;
-    }
+    rightArm.beam(bark, [.34, .7, .08], [.48, 1.7, .32], .084, .084, round);
+    rightArm.box(edge, .48, 1.68, .32, .24, .23, .46, .23, 0, -.13);
+    rightArm.box(iron, .48, 1.68, .48, .25, .25, .12, .23, 0, -.13);
+    if (articulated) m.group.userData.axeArm = mount(rightArm, .226, 1.003, -.017);
   } else if (role === 'Archer') {
     const [x, y, z] = left;
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(x + .132, y - .49, z), new THREE.Vector3(x - .018, y - .31, z),
       new THREE.Vector3(x - .015, y, z), new THREE.Vector3(x + .055, y + .28, z), new THREE.Vector3(x + .22, y + .43, z),
     ]);
-    m.part(new THREE.TubeGeometry(curve, 12, .035, 6), edge, 0, 0, 0, 1, 1, 1);
-    m.beam(linen, [x + .132, y - .49, z], [x + .22, y + .43, z], .012, .012, round);
+    leftArm.part(new THREE.TubeGeometry(curve, 12, .035, 6), edge, 0, 0, 0, 1, 1, 1);
+    leftArm.beam(linen, [x + .132, y - .49, z], [x + .22, y + .43, z], .012, .012, round);
   } else if (role === 'Swordsman') {
     const [x, y, z] = right;
-    m.beam(bark, [x - .048, y - .107, z], [x + .046, y + .134, z], .057, .056, round);
-    m.oval(brass, x - .048, y - .108, z, .078, .079, .073);
-    m.beam(brass, [x - .04, y + .159, z], [x + .198, y + .061, z], .051);
-    m.beam(0xb2b9b3, [x + .082, y + .128, z], [x + .247, y + .601, z], .089, .032);
-    m.part(cone, 0xc9cec3, x + .26, y + .63, z, .089, .095, .035, 0, 0, -.35);
-    m.part(round, brass, -.292, .732, .307, .504, .084, .504, Math.PI / 2, .16);
-    m.part(round, navy, -.292, .732, .354, .453, .057, .453, Math.PI / 2, .16);
-    m.oval(iron, -.292, .732, .397, .123, .123, .07);
-    for (const s of [-1, 1]) m.box(brass, -.292 + s * .112, .732, .39, .07, .049, .014, 0, 0, Math.PI / 4);
-  } else {
+    rightArm.beam(bark, [x - .048, y - .107, z], [x + .046, y + .134, z], .057, .056, round);
+    rightArm.oval(brass, x - .048, y - .108, z, .078, .079, .073);
+    rightArm.beam(brass, [x - .04, y + .159, z], [x + .198, y + .061, z], .051);
+    rightArm.beam(0xb2b9b3, [x + .082, y + .128, z], [x + .247, y + .601, z], .089, .032);
+    rightArm.part(cone, 0xc9cec3, x + .26, y + .63, z, .089, .095, .035, 0, 0, -.35);
+    leftArm.part(round, brass, -.292, .732, .307, .504, .084, .504, Math.PI / 2, .16);
+    leftArm.part(round, navy, -.292, .732, .354, .453, .057, .453, Math.PI / 2, .16);
+    leftArm.oval(iron, -.292, .732, .397, .123, .123, .07);
+    for (const s of [-1, 1]) leftArm.box(brass, -.292 + s * .112, .732, .39, .07, .049, .014, 0, 0, Math.PI / 4);
+  } else if (role === 'Pikeman') {
     const [x, y, z] = right;
-    m.beam(oak, [x + .05, .045, z - .06], [x - .051, 1.974, z + .082], .058, .058, round);
-    m.beam(iron, [x - .045, 1.85, z + .068], [x - .056, 2.021, z + .081], .077, .077, round);
-    m.part(cone, 0xb0b8b1, x - .062, 2.089, z + .093, .126, .235, .09, 0, 0, .055);
-    m.box(brass, x - .054, 1.878, z + .11, .088, .066, .034);
-    m.part(swallowtail, slate[1], x + .059, 1.863, z + .089, .197, .248, 1, 0, -.2, .22, true, flat);
+    rightArm.beam(oak, [x + .05, .045, z - .06], [x - .051, 1.974, z + .082], .058, .058, round);
+    rightArm.beam(iron, [x - .045, 1.85, z + .068], [x - .056, 2.021, z + .081], .077, .077, round);
+    rightArm.part(cone, 0xb0b8b1, x - .062, 2.089, z + .093, .126, .235, .09, 0, 0, .055);
+    rightArm.box(brass, x - .054, 1.878, z + .11, .088, .066, .034);
+    rightArm.part(swallowtail, slate[1], x + .059, 1.863, z + .089, .197, .248, 1, 0, -.2, .22, true, flat);
   }
-  m.group.name = role;
+  if (study) {
+    m.group.userData.leftArm = mount(leftArm, -.226, 1.003, -.017);
+    const arm = mount(rightArm, .226, 1.003, -.017);
+    m.group.userData.rightArm = arm;
+    const grip = new THREE.Object3D();
+    grip.position.set(...right).sub(arm.position);
+    arm.add(grip);
+    m.group.userData.grip = grip;
+  }
+  if (role !== 'Civilian') m.group.name = role;
+  const figure = m.finish();
+  if (!study || role === 'Civilian') return figure;
+  // The visual pose can sit below the root without moving its post or pick target.
+  const actor = new THREE.Group();
+  actor.userData = { ...figure.userData, figure };
+  actor.add(figure);
+  return actor;
+}
+
+export function workProps(job: 'split' | 'wash' | 'stack' | 'sweep') {
+  const station = new Model(), tool = new Model();
+  if (job === 'split') {
+    station.log(bark, .38, .24, .77, .68, .48);
+    station.log(pale, .38, .49, .77, .63, .06);
+    station.box(edge, .37, .61, .77, .26, .23, .28, 0, .35, .12);
+    tool.beam(oak, [0, -.15, -.07], [0, .57, .2], .075, .075, round);
+    tool.box(0x98a0a0, 0, .56, .31, .15, .25, .31, .35);
+  } else if (job === 'wash') {
+    station.log(bark, 0, .32, .72, 1.25, .64);
+    station.log(0x719b9a, 0, .641, .72, 1.08, .028);
+    for (const y of [.16, .51]) station.log(edge, 0, y, .72, 1.27, .067);
+    station.box(linen, -.4, .64, 1.04, .39, .095, .57, -.24, .3, .24);
+    tool.box(0xffe4af, -.08, -.07, .12, .46, .11, .37, .13, .12, .2);
+  } else if (job === 'stack') {
+    for (const x of [-.39, .03, .45]) for (const y of [.14, .36]) {
+      station.beam(bark, [x, y, .8], [x, y, 1.45], .24, .24, round);
+      station.log(pale, x, y, 1.46, .21, .043);
+    }
+    tool.beam(edge, [-.34, 0, 0], [.22, 0, .09], .21, .21, round);
+  } else {
+    for (const x of [-.34, -.17, .17, .37]) station.box(pale, x + .3, .024, .69 + x * x, .075, .039, .25, 0, x * 6);
+    tool.beam(oak, [0, .41, -.24], [0, -.69, .47], .075, .075, round);
+    tool.box(0xc2a16a, 0, -.76, .53, .45, .22, .24, -.52);
+    tool.box(bark, 0, -.682, .49, .37, .054, .25, -.52);
+  }
+  return { station: station.finish(), tool: tool.finish() };
+}
+
+export function campBench() {
+  const m = new Model();
+  m.box(edge, 0, .41, 0, 1.58, .14, .52);
+  for (const x of [-.56, .56]) m.box(bark, x, .18, 0, .14, .36, .4);
+  m.box(0x54667a, -.38, .53, -.04, .56, .11, .42, 0, .2);
+  m.log(oak, .47, .59, -.07, .19, .22);
   return m.finish();
 }

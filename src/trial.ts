@@ -1,19 +1,22 @@
 import './style.css'
 import { buyGateMarket, campSite, defenderRange, enclosure, expansion, finalNight, gateMarketCost, gateMarketPlot, keepHealth, keepPosts, repairWall, startDefence, wallIntegrity } from './defence.ts'
+import { campSeat } from './fort-life.ts'
 import { distance, endpoints, extend, placePerson, positions, resolvePost, starterFort, type Fort, type Point, type Post } from './model.ts'
 import { createScene, type Target } from './scene.ts'
 import { postInGap } from './travel.ts'
 
-document.title = 'Parapet: First defence'
+const study = new URLSearchParams(location.search).has('fort-life')
+const heading = study ? 'Life in the fort' : 'First defence'
+document.title = `Parapet: ${heading}`
 const app = document.querySelector<HTMLElement>('#app')!
 app.innerHTML = `
-  <main class="trial" aria-label="Parapet: First defence">
+  <main class="trial" aria-label="Parapet: ${heading}">
     <div id="world"></div><div class="vignette"></div><div id="labels"></div>
     <div class="command-rail">
-      <header class="trial-heading"><div><h1>Parapet</h1><p>First defence<br>Location: Alder Bend</p></div><a href="?" title="Return to the architectural sandbox">Sandbox</a></header>
+      <header class="trial-heading"><div><h1>Parapet</h1><p>${heading}<br>Location: Alder Bend</p></div><a href="?" title="Return to the architectural sandbox">Sandbox</a></header>
       <dl class="stores" aria-label="Settlement resources"></dl>
     </div>
-    <div class="trial-dusk" hidden><p data-dusk-hint></p><button type="button" data-action="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M5 17h14l-2-3v-4a5 5 0 0 0-10 0v4zm5 3a2 2 0 0 0 4 0"/></svg>Ring the bell</button></div>
+    <div class="trial-dusk" hidden><p data-dusk-hint></p>${study ? '<div class="actions"><button type="button" data-action="drill">Call to shelter</button>' : ''}<button type="button" data-action="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M5 17h14l-2-3v-4a5 5 0 0 0-10 0v4zm5 3a2 2 0 0 0 4 0"/></svg>Ring the bell</button>${study ? '</div>' : ''}</div>
     <details class="trial-camera"><summary aria-label="Camera controls" title="Camera controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.4"/></svg></summary><div class="view-tools" role="group" aria-label="Adjust camera">
       <button data-action="left" aria-label="Orbit left" title="Orbit left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m14 6-6 6 6 6"/></svg></button>
       <button data-action="right" aria-label="Orbit right" title="Orbit right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m10 6 6 6-6 6"/></svg></button><i></i>
@@ -32,12 +35,13 @@ const trial = app.querySelector<HTMLElement>('.trial')!
 const panel = app.querySelector<HTMLElement>('.trial-command')!, hud = app.querySelector<HTMLElement>('.trial-hud')!
 const stores = app.querySelector<HTMLElement>('.stores')!
 const dusk = app.querySelector<HTMLElement>('.trial-dusk')!, duskHint = dusk.querySelector<HTMLElement>('[data-dusk-hint]')!
+const bell = dusk.querySelector<HTMLButtonElement>('[data-action=start]')!, drill = dusk.querySelector<HTMLButtonElement>('[data-action=drill]')
 const roundStatus = hud.querySelector<HTMLElement>('[data-round-status]')!
 const announcement = hud.querySelector<HTMLElement>('.warning-announcement')!
 const notice = app.querySelector<HTMLElement>('.notice')!
 const pointerQuote = app.querySelector<HTMLElement>('.trial-quote')!
 let view: ReturnType<typeof createScene> | undefined
-try { view = createScene(world) } catch (error) {
+try { view = createScene(world, study) } catch (error) {
   world.innerHTML = '<div class="unavailable"><h2>The bluff could not be drawn.</h2><p>First defence needs WebGL 2 and hardware acceleration.</p></div>'
   console.error(error)
 }
@@ -48,7 +52,7 @@ const focusPerson = (id: string) => labels.querySelector<HTMLButtonElement>(`but
 let fort: Fort, gold: number, civilians: number, round: number, expanded: boolean
 let damage = new Map<string, number>(), damagePoints = new Map<string, Point>()
 let selected: string | undefined
-let draft: Fort[] | undefined, expanding = false
+let draft: Fort[] | undefined, expanding = false, shelterDrill = false
 let touchRedraw: { point: Point; x: number; y: number } | undefined
 let live: ReturnType<typeof startDefence> | undefined
 let clock: number | undefined, noticeTimer = 0
@@ -82,7 +86,16 @@ function reset() {
   fort = { ...starter, people: camp }
   gold = 10; civilians = 4; round = 1; expanded = false
   damage = new Map(); damagePoints = new Map()
-  live = undefined; draft = undefined; expanding = false; selected = undefined
+  live = undefined; draft = undefined; expanding = false; selected = undefined; shelterDrill = false
+  if (study) {
+    const closed = enclosure(fort)
+    gold -= closed.cost
+    fort = { ...closed.fort, people: [
+      { ...camp[0], post: camp[2].post },
+      { ...camp[1], post: { kind: 'yard', point: campSeat } },
+      { ...camp[2], post: { kind: 'wall', id: 'w1', slot: 2 } },
+    ] }
+  }
   notice.hidden = true
   view?.reset()
   render()
@@ -149,7 +162,7 @@ function render(animate = false, clockUpdate = false) {
   const gaps = live?.gaps ?? new Map([...impacts].filter(([id]) => integrity.get(id) === 0))
   const market = shown.plots.some(p => p.id === gateMarketPlot.id)
   const preparing = !live && shown.enclosed && !draft && !expanding
-  view?.sync(shown, animate, { moves: live?.moves ?? new Map(), elapsed: live?.elapsed ?? 0, civilians: live?.civilians ?? civilians, phase: live?.finished ? 'result' : live ? 'live' : 'prep', gaps })
+  view?.sync(shown, animate, { moves: live?.moves ?? new Map(), elapsed: live?.elapsed ?? 0, civilians: live?.civilians ?? civilians, phase: live?.finished ? 'result' : live ? 'live' : 'prep', gaps, shelterDrill })
   view?.syncCombat(shown, live)
   const contacts = activeRaiders().filter(r => r.phase === 'approaching' || r.phase === 'assaulting').map(r => r.approach.route.at(-1)!)
   view?.decorate(shown, shown.enclosed ? 'people' : 'plan', target, labels, selectPerson, Boolean(draft), closeFort, {
@@ -167,7 +180,11 @@ function render(animate = false, clockUpdate = false) {
   stores.innerHTML = ([['Gold', gold], ['Defenders', shown.people.length + (live?.moves.size ?? 0)], ['Population', live?.civilians ?? civilians]] as const).map(([name, value]) =>
     `<div>${emblem(name)}<dt>${name}</dt><dd>${value}</dd></div>`).join('')
   dusk.hidden = !preparing
-  dusk.querySelector('button')!.disabled = !view
+  bell.disabled = !view
+  if (drill) {
+    drill.disabled = !view
+    drill.textContent = shelterDrill ? 'All clear' : 'Call to shelter'
+  }
   duskHint.innerHTML = `<strong>${round === 1 ? 'First watch' : 'Dawn'} · Night ${round}/${finalNight}</strong><span>${person
     ? `Choose a diamond or courtyard spot for ${person.name.split(' ')[0]}.`
     : `${['Gate road first, then Far meadow.', 'Three Raiders tonight. Two from the meadow.', 'Two Raiders from each front, close together.'][round - 1]}${round === 1 ? ' Select a defender to give an order.' : ''}`}</span>`
@@ -343,7 +360,7 @@ app.addEventListener('click', event => {
     gold = repairWall(damage, id, gold)
     if (damage.get(id) === wallIntegrity) { damage.delete(id); damagePoints.delete(id) }
     render()
-    if (event.detail === 0 && document.activeElement === document.body) dusk.querySelector('button')!.focus({ preventScroll: true })
+    if (event.detail === 0 && document.activeElement === document.body) bell.focus({ preventScroll: true })
     return
   }
   switch (action) {
@@ -365,13 +382,16 @@ app.addEventListener('click', event => {
     case 'retry-night':
       if (!live?.finished || live.keepHP > 0) return
       live = undefined; break
+    case 'drill':
+      if (!study || live) return
+      shelterDrill = !shelterDrill; break
     case 'start':
       if (live || !fort.enclosed || draft || expanding || !view) return
       window.clearTimeout(noticeTimer)
       notice.hidden = true
       try { live = startDefence(fort, civilians, performance.now(), damage, round, damagePoints) }
       catch (error) { alert((error as Error).message); return }
-      selected = undefined
+      shelterDrill = false; selected = undefined
       clock = window.setInterval(advance, 100); break
     case 'next':
       if (!live?.finished || live.keepHP === 0 || round === finalNight) return
