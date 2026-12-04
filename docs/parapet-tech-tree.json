@@ -1,0 +1,293 @@
+{
+  "stages": [
+    "Shelter",
+    "Timber fort",
+    "First masonry",
+    "Developed castle"
+  ],
+  "requirementRule": "Complete every project in all, plus one project in any when any is not empty.",
+  "projects": [
+    {
+      "id": "camp",
+      "stage": 0,
+      "title": "Bluff camp",
+      "action": "Start",
+      "requires": {
+        "all": [],
+        "any": []
+      },
+      "effect": "Begin with an open yard, a starter defender and basic timber work.",
+      "historicalNote": "Launceston: terrain was part of the enclosure."
+    },
+    {
+      "id": "hall",
+      "stage": 0,
+      "title": "Timber hall",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "camp"
+        ],
+        "any": []
+      },
+      "effect": "Give villagers a visible refuge before there is a keep.",
+      "historicalNote": "Hen Domen and Launceston: enclosed sites held timber halls and other working buildings."
+    },
+    {
+      "id": "yard",
+      "stage": 0,
+      "title": "Work yard",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "camp"
+        ],
+        "any": []
+      },
+      "effect": "Commission structural timber projects. Basic paid patching remains available from the start.",
+      "historicalNote": "Framlingham: repairs and provisioning appear together in the accounts."
+    },
+    {
+      "id": "wall",
+      "stage": 1,
+      "title": "Bank and palisade",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "yard"
+        ],
+        "any": []
+      },
+      "effect": "Close a defended yard using the bluff and timber spans.",
+      "historicalNote": "Hen Domen: palisade remains on the rampart."
+    },
+    {
+      "id": "gate",
+      "stage": 1,
+      "title": "Timber gate",
+      "action": "Convert",
+      "affectedStructure": "one palisade span",
+      "requires": {
+        "all": [
+          "wall"
+        ],
+        "any": []
+      },
+      "effect": "Trade a wall span for controlled access and a post.",
+      "historicalNote": "A working entrance is a separate job from the wall."
+    },
+    {
+      "id": "lookout",
+      "stage": 1,
+      "title": "Lookout platform",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "wall"
+        ],
+        "any": []
+      },
+      "effect": "Provide a post facing one approach.",
+      "historicalNote": "Edinburgh’s records support paid watch, not this game prerequisite."
+    },
+    {
+      "id": "watch",
+      "stage": 1,
+      "title": "Assign a watch",
+      "action": "Assign role",
+      "requires": {
+        "all": [
+          "lookout"
+        ],
+        "any": []
+      },
+      "effect": "Assign an existing defender at dusk. A visible cue reveals one approach earlier; no extra recruit is required.",
+      "historicalNote": "The lantern cue and its gameplay effect are invented."
+    },
+    {
+      "id": "store",
+      "stage": 1,
+      "title": "Stores",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "hall"
+        ],
+        "any": []
+      },
+      "effect": "Stage one reserve near the yard or refuge. Intended effect: a modest dawn recovery benefit.",
+      "historicalNote": "Historic provisioning is documented; the reserve bonus is invention."
+    },
+    {
+      "id": "hold",
+      "stage": 1,
+      "title": "Timber strongpoint",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "hall",
+          "wall"
+        ],
+        "any": []
+      },
+      "effect": "Add a fallback destination distinct from the hall.",
+      "historicalNote": "Alder Bend can use a raised site rather than require every map to build a motte."
+    },
+    {
+      "id": "mason",
+      "stage": 2,
+      "title": "Mason’s yard",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "yard"
+        ],
+        "any": []
+      },
+      "effect": "Commission masonry as separately funded projects. Timber upkeep stays useful.",
+      "historicalNote": "Masons and material transport show up in Edinburgh and Beaumaris records."
+    },
+    {
+      "id": "stonegate",
+      "stage": 2,
+      "title": "Stone gatehouse",
+      "action": "Upgrade in place",
+      "affectedStructure": "the timber gate",
+      "requires": {
+        "all": [
+          "mason",
+          "gate"
+        ],
+        "any": []
+      },
+      "effect": "Rebuild the entrance without having to rebuild the curtain.",
+      "historicalNote": "Launceston added its stone gatehouse to an existing rampart."
+    },
+    {
+      "id": "stonewall",
+      "stage": 2,
+      "title": "Stone curtain",
+      "action": "Upgrade in place",
+      "affectedStructure": "palisade spans",
+      "requires": {
+        "all": [
+          "mason",
+          "wall"
+        ],
+        "any": []
+      },
+      "effect": "Replace selected spans. Completion means a connected stone circuit along the buildable perimeter, with terrain completing the boundary where relevant.",
+      "historicalNote": "Launceston retained timber and earth alongside masonry."
+    },
+    {
+      "id": "tower",
+      "stage": 2,
+      "title": "Great tower",
+      "action": "Convert",
+      "affectedStructure": "the timber strongpoint",
+      "requires": {
+        "all": [
+          "mason",
+          "hold"
+        ],
+        "any": []
+      },
+      "effect": "Replace the timber strongpoint with a compact stone refuge on the same site. Choose this or a shell keep.",
+      "historicalNote": "Dover is a high-status analogy, not a required size or floor plan."
+    },
+    {
+      "id": "shell",
+      "stage": 2,
+      "title": "Shell keep",
+      "action": "Convert",
+      "affectedStructure": "the timber strongpoint",
+      "requires": {
+        "all": [
+          "mason",
+          "hold"
+        ],
+        "any": []
+      },
+      "effect": "Where terrain allows, replace the timber strongpoint with an enclosed raised precinct. Choose this or a great tower.",
+      "historicalNote": "Totnes changed from a probable timber tower to a masonry shell."
+    },
+    {
+      "id": "garrison",
+      "stage": 2,
+      "title": "Guardroom",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "gate",
+          "store"
+        ],
+        "any": []
+      },
+      "effect": "Add a room beside the gate and open optional recruitment slots. The draft does not prescribe individual soldiers versus small groups.",
+      "historicalNote": "Castle Acre had a guardroom; the roster model is invention."
+    },
+    {
+      "id": "guard",
+      "stage": 2,
+      "title": "Recruit a defender",
+      "action": "Recruit unit",
+      "requires": {
+        "all": [
+          "garrison"
+        ],
+        "any": []
+      },
+      "effect": "Recruit to fill a new post. Recruiting is optional and never gates masonry or the end state.",
+      "historicalNote": "Garrisons varied by site and time."
+    },
+    {
+      "id": "ready",
+      "stage": 3,
+      "title": "Self-contained inner refuge",
+      "action": "Fit out",
+      "affectedStructure": "the great tower or shell keep",
+      "requires": {
+        "all": [
+          "store"
+        ],
+        "any": [
+          "tower",
+          "shell"
+        ]
+      },
+      "effect": "Add protected water and a reserve to either stone refuge. “Self-contained” means the yard can be lost in a game night, not unlimited endurance.",
+      "historicalNote": "Dover and Rochester had protected water, but supplies still mattered."
+    },
+    {
+      "id": "ward",
+      "stage": 3,
+      "title": "Outer works",
+      "action": "Build new",
+      "requires": {
+        "all": [
+          "stonegate",
+          "stonewall"
+        ],
+        "any": []
+      },
+      "effect": "Add an outer gate enclosure or a separate ward if the site has room. Optional; no second circuit is required on the bluff.",
+      "historicalNote": "Castle Acre separated wards; Beaumaris planned nested circuits on open ground."
+    },
+    {
+      "id": "castle",
+      "stage": 3,
+      "title": "Developed castle",
+      "action": "Milestone",
+      "requires": {
+        "all": [
+          "stonegate",
+          "stonewall",
+          "ready"
+        ],
+        "any": []
+      },
+      "effect": "Earn the milestone with a completed stone circuit, rebuilt entrance and working refuge. Timber service buildings can remain.",
+      "historicalNote": "This checklist is a Parapet end state, not a definition of a historical castle."
+    }
+  ]
+}
