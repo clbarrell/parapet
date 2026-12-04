@@ -103,6 +103,19 @@ const swallowtail = new THREE.ShapeGeometry(new THREE.Shape([
   new THREE.Vector2(-.5, 0), new THREE.Vector2(-.5, -1), new THREE.Vector2(0, -.79),
   new THREE.Vector2(.5, -1), new THREE.Vector2(.5, 0),
 ]));
+export function campTent() {
+  const model = new Model();
+  for (const sign of [-1, 1]) {
+    model.box(linen, sign * .77, .99, 0, .07, 2.33, 2.7, 0, 0, sign * .7);
+    model.beam(oak, [sign * 1.54, .09, 1.34], [0, 1.94, 1.34], .08);
+  }
+  model.part(triangle, 0xc5ab80, 0, .09, -1.27, 3.08, 1.84, 1, 0, 0, 0, true, flat);
+  model.beam(oak, [0, 1.94, -1.42], [0, 1.94, 1.42], .09);
+  model.box(oak, -1.82, .25, -.57, .65, .5, .65);
+  model.box(0x73785a, 1.68, .16, .65, .48, .32, .68);
+  return model.finish();
+}
+
 // A bell-cast roof: four sweeping planes with a flared skirt and a steep crown.
 const spire = new THREE.LatheGeometry([new THREE.Vector2(.71, 0), new THREE.Vector2(.71, .045),
   new THREE.Vector2(.51, .21), new THREE.Vector2(.526, .214), new THREE.Vector2(.35, .42),
