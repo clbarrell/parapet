@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { wall, wallJoint, tower, building, resident, gatePennant, campTent } from './architecture.ts'
 import { createLandscape } from './landscape.ts'
+import { createFortLife, poseDefender } from './fort-life.ts'
 import { distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
 import { campSite, defenderHealth, defenderRange, gateMarketCost, gateMarketIncome, gateMarketPlot, keepPosts, routePosition, wallIntegrity, type DefenderShot, type Raider, type startDefence } from './defence.ts'
 import { gapEdges, postInGap, walkingRoute } from './travel.ts'
@@ -24,7 +25,7 @@ type TrialMarkers = {
   expand?: boolean
 }
 type Move = { person: Person; post: Post; path: T.CurvePath<T.Vector3>; departure: number; arrival: number }
-type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; gaps: ReadonlyMap<string, Point> }
+type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; gaps: ReadonlyMap<string, Point>; shelterDrill: boolean }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
 function samePost(a: Post, b: Post) {
@@ -32,7 +33,7 @@ function samePost(a: Post, b: Post) {
   return b.kind === a.kind && a.id === b.id && a.slot === b.slot
 }
 
-export function createScene(host: HTMLElement) {
+export function createScene(host: HTMLElement, study = false) {
   const scene = new T.Scene()
   scene.background = new T.Color('#a9b8a3')
   scene.fog = new T.Fog('#b4c8bb', 84, 152)
@@ -226,6 +227,7 @@ export function createScene(host: HTMLElement) {
   let travelling: Travel | undefined
   let standard: T.Group | undefined, raisedAt = 0, shelterAt = 0
   const townsfolk: { group: T.Group; from: T.Vector3; door: T.Vector3 }[] = []
+  let fortLife: ReturnType<typeof createFortLife> | undefined
   let model: Fort, people: Person[] = [], phase: Travel['phase'] | undefined
   type RaiderView = { group: T.Group; impact: T.Mesh; entry: T.Mesh; ground: T.Vector3; motionYaw?: number; impactAt?: number }
   const raiderViews = new Map<Raider, RaiderView>()
@@ -406,12 +408,15 @@ export function createScene(host: HTMLElement) {
       group.position.set(p.x, 0, p.z)
     }
     const now = performance.now()
-    if (travel) {
-      if (!tent) {
-        tent = campTent()
-        tent.position.set(campSite.x, 0, campSite.z)
-        scene.add(tent)
-      }
+    if (travel && !tent) {
+      tent = campTent()
+      tent.position.set(campSite.x, 0, campSite.z)
+      scene.add(tent)
+    }
+    if (travel && study) {
+      fortLife ??= createFortLife(scene, fort.plots.find(p => p.kind === 'hall')!)
+      fortLife.sync(travel.civilians, travel.shelterDrill || travel.phase !== 'prep', now, travel.elapsed)
+    } else if (travel) {
       const hall = fort.plots.find(p => p.kind === 'hall')!
       while (townsfolk.length > travel.civilians) release(townsfolk.pop()!.group)
       while (townsfolk.length < travel.civilians) {
@@ -434,7 +439,7 @@ export function createScene(host: HTMLElement) {
     for (const p of people) {
       // Keep each named defender's appearance independent of placement order.
       const variant = p.id === 'edith' ? 2 : p.id === 'rowan' ? 1 : 0
-      const group = piece(p.id, `${p.role}:${Boolean(travel)}`, { kind: 'person', id: p.id }, () => resident(p.role, variant, Boolean(travel)))
+      const group = piece(p.id, `${p.role}:${Boolean(travel)}`, { kind: 'person', id: p.id }, () => resident(p.role, variant, Boolean(travel), study))
       const present = animated.get(p.id) === group
       animated.set(p.id, group)
       const move = moves?.get(p.id), at = resolvePost(fort, move?.post ?? p.post)!
@@ -522,6 +527,7 @@ export function createScene(host: HTMLElement) {
   let focusRing: { shape: T.Mesh; follow: T.Vector3 } | undefined
   let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
   let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = []
+  let shelterLabel: HTMLElement | undefined
   let choosingPost = false
   function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void, trial?: TrialMarkers) {
     choosingPost = mode === 'people' && selected?.kind === 'person'
@@ -531,6 +537,7 @@ export function createScene(host: HTMLElement) {
     focusRing = undefined
     plots = []
     badges = []
+    shelterLabel = undefined
     const focusedAction = labels.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined
     const personButtons = new Map<string, HTMLElement>()
     for (const element of Array.from(labels.children) as HTMLElement[]) {
@@ -640,6 +647,10 @@ export function createScene(host: HTMLElement) {
       }
     }
     if (trial) {
+      if (study && travelling && (travelling.shelterDrill || travelling.phase === 'live')) {
+        const hall = fort.plots.find(p => p.kind === 'hall')!
+        shelterLabel = badge(hall.x, 8.45, hall.z, `${travelling.civilians} sheltered`, 'trial-world-tag')
+      }
       if (!fort.enclosed && !drawing && tent) badge(tent.position.x, 2.25, tent.position.z, 'Camp', 'trial-world-tag')
       for (const wall of fort.walls) {
         const integrity = trial.damage.get(wall.id) ?? wallIntegrity
@@ -849,13 +860,19 @@ export function createScene(host: HTMLElement) {
       if (group.visible) sheltering = true
       else renderer.shadowMap.needsUpdate = true
     })
+    const life = fortLife?.draw(time, delta, reducedMotion)
+    if (shelterLabel && life) {
+      const text = life.outside ? `${life.count - life.outside}/${life.count} sheltered` : `${life.count} sheltered`
+      if (shelterLabel.textContent !== text) shelterLabel.textContent = text
+    }
     let raiderMoved = false
     if (combat) for (const [state, view] of raiderViews) {
       raiderMoved = drawRaider(state, view, time - combat.started, delta) || raiderMoved
     }
     const walking = walks.size && phase !== 'result'
-    if ((walking || sheltering || raiderMoved || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
+    if ((walking || sheltering || life?.moving || raiderMoved || standard && time - raisedAt < 900) && time - shadowTime > 90) { renderer.shadowMap.needsUpdate = true; shadowTime = time }
     const walkTime = travelling?.phase === 'live' ? Math.max(travelling.elapsed, combat ? time - combat.started : 0) : time
+    if (study) for (const person of people) poseDefender(animated.get(person.id)!, person, time, walks.has(person.id), phase === 'prep', delta, reducedMotion)
     for (const [id, walk] of walks) {
       if (phase !== 'result' && !poseWalk(animated.get(id)!, walk, walkTime, true)) {
         walks.delete(id)
@@ -905,7 +922,7 @@ export function createScene(host: HTMLElement) {
         element.style.top = `${y}px`
       }
     }
-    if (!reducedMotion) {
+    if (!study && !reducedMotion) {
       let i = 0
       for (const group of animated.values()) group.rotation.z = 0.038 * Math.sin(time * 0.0028 + i++ * 2.2)
     }

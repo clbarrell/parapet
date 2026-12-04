@@ -20,6 +20,8 @@ Afterward, note their device, whether they noticed a breach and tried falling ba
 
 Requires Node.js 22.18 or newer and a browser with WebGL 2. Run `npm ci`, then `npm run dev` and open the URL Vite prints. Use `npm test` for the layout and placement rules and `npm run build` for the type-check and production build.
 
+For the opt-in **Life in the fort** motion study, add `?fort-life` to that URL. **Call to shelter** and **All clear** replay the villagers' departure and return without starting a night. Select a defender in the scene to give orders in either state. The study doesn't add resources, assignments, or saved progress.
+
 - **Perimeter · 1:** Start drawing, click dry ground to extend the open end, then click the first gold marker to close it. Select a span to fit a gate or split it; select a gold corner to move it or add a watchtower.
 - **Buildings · 2:** Once enclosed, select a marked plot and choose what to put there. Select any built timber piece to upgrade it individually to sandstone.
 - **Residents · 3:** Select a person in the scene or roster, then click open courtyard ground or a marked post. A wall span has three posts, a watchtower has four, and a gatehouse has five. Residents stay where you put them.
