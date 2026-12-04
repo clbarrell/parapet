@@ -1,13 +1,13 @@
 # Alder Bend campaign progress
 
-**Reference setup · 4 December 2026.** No candidate has entered playtest. Campaign base `6e992020846f7fae3758bdd8b09d2986d5cc765c` is the fetched `origin/main`. The regression comparison is the PR #13 merge `f0f0c42dc8d9eae7a69f0831ba5e6aafd64548d2` (PR head `a526e659683aed4c9714692d2192d2ee04143563`). The game source and committed project graph match between these revisions.
+**Round 1 · 4 December 2026.** The builder is implementing the first home and a continuing dawn. Campaign base `6e992020846f7fae3758bdd8b09d2986d5cc765c` is the fetched `origin/main`. The regression comparison is the PR #13 merge `f0f0c42dc8d9eae7a69f0831ba5e6aafd64548d2` (PR head `a526e659683aed4c9714692d2192d2ee04143563`). The game source and committed project graph match between these revisions.
 
 ## Sources
 
 - The [Crestfall brief](references/crestfall-game-design-brief.md) supplies the settlement's look, how residents spend their day and the preparation, watch and dawn rhythm. Measure the proposed 20–30 minute duration in ordinary play.
 - The [19-project tree](parapet-tech-tree.json) supplies the unlock rule and physical effects. The [research note](medieval-fort-defence-research.md) informs places, materials and the difference between yard and refuge. The encounter design uses fictional game rules.
 - The [original pre-round mockup](references/crestfall-castle-concept.png) shows how a sandstone circuit follows the bluff and how a tower, courtyard residents and approach road read at play zoom. The original-named PNG supplied alongside the checks matches the image fetched from Git (1672 × 941, SHA-256 `6235903f6d49be2ad881828bbe76d090a38435ea21c2b1d1cb209318521fac6f`).
-- Thronefall capture in progress. Use actual timecoded gameplay for the two interaction comparisons. [Nordfels](https://www.youtube.com/watch?v=VVkJpOCJ34Y) · [Uncut VOD](https://www.youtube.com/watch?v=wWevBBYkECE) · [Steam footage](https://store.steampowered.com/app/2239150/Thronefall/)
+- Two continuous Nordfels excerpts show a footprint and three-coin commitment at **0:10.50–0:14.50**, then a river-bend warning and response at **0:21.25–0:34.75**. The footage, sample frames, timecodes and alternate VOD and Steam captures are [available locally](evidence/camp-to-castle/reference/README.md). [Nordfels source](https://www.youtube.com/watch?v=VVkJpOCJ34Y)
 - The [baseline playbacks and reproduction commands](evidence/camp-to-castle/baseline/README.md) cover the default entry, both watches, the old chapter button, a missed opening and the study cottage. Baseline checks passed 35/35 and the production bundle built from a clean archive after `npm ci`.
 
 ## Playable slices
@@ -87,7 +87,8 @@ Every system and project below is required unless its Scope cell says optional. 
 
 | Round / revision | Slice, seed and actions | Build / replay / recording | Played critique and evidence | Blind verdict and reason | Next gap | Human status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Setup · `f0f0c42` | Fixed Alder Bend. First watch at starting posts, then move Maud to the cart. Repeat with Maud west of the fire on night one. | 35/35 tests, production build passed. [At 0:46.7](evidence/camp-to-castle/baseline/run/06-second-dawn.jpg) Maud's second watch ends with three sacks. [At 0:48.6](evidence/camp-to-castle/baseline/run/07-first-defence.jpg) the chapter opens with 12 defenders, four civilians and 10 gold. The [missed-watch replay](evidence/camp-to-castle/baseline/miss/session.json) records the two-sack control. | — | — | Pin comparable footage before changing gameplay. | No human sessions |
+| Setup · `f0f0c42` | Fixed Alder Bend. First watch at starting posts, then move Maud to the cart. Repeat with Maud west of the fire on night one. | 35/35 tests, production build passed. [At 0:46.7](evidence/camp-to-castle/baseline/run/06-second-dawn.jpg) Maud's second watch ends with three sacks. [At 0:48.6](evidence/camp-to-castle/baseline/run/07-first-defence.jpg) the chapter opens with 12 defenders, four civilians and 10 gold. The [missed-watch replay](evidence/camp-to-castle/baseline/miss/session.json) records the two-sack control. | — | — | First funded home on the same bend. | No human sessions |
+| 1 · candidate pending | Make room. Fixed Alder Bend from the ordinary entry. | Implementation underway. | Awaiting build | Awaiting paired clips | Check the home, its resident and previous losses after the second watch. | No human sessions |
 
 At each candidate handoff record its SHA and any dirty patch, a clean local build URL, starting save if used, and viewport. Preserve the player's actions, screenshots, expectations, outcomes and biggest improvement. Give the critic only anonymized matched clips and a rubric. Keep the randomized key away from the critic until the verdict. Name both critiques in the next builder handoff. Two consecutive rounds without meaningful improvement on the same gap trigger an owner review.
 
