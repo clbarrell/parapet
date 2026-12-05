@@ -1,0 +1,18 @@
+
+> crestfall-sandbox@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 23 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.37 kB │ gzip:   0.26 kB
+dist/assets/camp-ClJU6CbV.css     5.85 kB │ gzip:   1.95 kB
+dist/assets/scene-akcxPsm7.css   14.37 kB │ gzip:   4.01 kB
+dist/assets/index-7SaiHumT.js     2.33 kB │ gzip:   1.18 kB
+dist/assets/main-U7d3DXIA.js     17.26 kB │ gzip:   7.21 kB
+dist/assets/trial-dqHOSVIN.js    22.37 kB │ gzip:   8.77 kB
+dist/assets/camp-W-DHiHRD.js     66.18 kB │ gzip:  25.15 kB
+dist/assets/scene-DaiZssWK.js   657.64 kB │ gzip: 185.26 kB
+✓ built in 709ms

@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-06/ordinary/masonry.webm",
+    "start": "155.5",
+    "end": "159.5",
+    "sha256": "127a4fd26d812d40e6f69eefc20ef11cc64eba31829967a54d3d307c424b44aa"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/reference/placement.mp4",
+    "start": "0",
+    "end": "4",
+    "sha256": "5fb1844a65d65bcab78b12ab4abb3b7c7781bbc4cdc911ef6d598d85e5c19097"
+  }
+}

@@ -1,0 +1,358 @@
+[
+  {
+    "action": "built yard",
+    "watch": 1,
+    "gold": 0,
+    "sacks": 3,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "open": false,
+    "stoneGate": false,
+    "stone": [],
+    "damage": []
+  },
+  {
+    "action": "settled Maud",
+    "watch": 1,
+    "gold": 3,
+    "sacks": 3,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "open": false,
+    "stoneGate": false,
+    "stone": [],
+    "damage": []
+  },
+  {
+    "action": "settled stolen",
+    "watch": 2,
+    "gold": 4,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [],
+    "damage": []
+  },
+  {
+    "action": "settled damaged",
+    "watch": 3,
+    "gold": 5,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "built mason",
+    "watch": 3,
+    "gold": 2,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "settled Maud",
+    "watch": 4,
+    "gold": 5,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "converted back",
+    "watch": 4,
+    "gold": 2,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "back"
+    ],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "settled Maud",
+    "watch": 5,
+    "gold": 5,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "back"
+    ],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "converted west",
+    "watch": 5,
+    "gold": 2,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "back"
+    ],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "settled Maud",
+    "watch": 6,
+    "gold": 5,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "back"
+    ],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "converted track",
+    "watch": 6,
+    "gold": 2,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "track",
+      "back"
+    ],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "settled Maud",
+    "watch": 7,
+    "gold": 5,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "track",
+      "back"
+    ],
+    "damage": [
+      "meadow"
+    ]
+  },
+  {
+    "action": "repaired meadow",
+    "watch": 7,
+    "gold": 4,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "track",
+      "back"
+    ],
+    "damage": []
+  },
+  {
+    "action": "converted meadow",
+    "watch": 7,
+    "gold": 1,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "track",
+      "meadow",
+      "back"
+    ],
+    "damage": []
+  },
+  {
+    "action": "settled damaged",
+    "watch": 8,
+    "gold": 4,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "track",
+      "meadow",
+      "back"
+    ],
+    "damage": [
+      "track"
+    ]
+  },
+  {
+    "action": "settled Maud",
+    "watch": 9,
+    "gold": 7,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "track",
+      "meadow",
+      "back"
+    ],
+    "damage": [
+      "track"
+    ]
+  },
+  {
+    "action": "repaired track",
+    "watch": 9,
+    "gold": 6,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "open": false,
+    "stoneGate": false,
+    "stone": [
+      "west",
+      "track",
+      "meadow",
+      "back"
+    ],
+    "damage": []
+  },
+  {
+    "action": "stone gatehouse in the existing circuit",
+    "watch": 9,
+    "gold": 1,
+    "sacks": 2,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram"
+    ],
+    "plan": "meadow",
+    "gate": "track",
+    "open": false,
+    "stoneGate": true,
+    "stone": [
+      "west",
+      "track",
+      "meadow",
+      "back"
+    ],
+    "damage": []
+  }
+]

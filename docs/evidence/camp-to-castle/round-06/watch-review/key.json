@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-05/gate/gate-watch.webm",
+    "start": "128",
+    "end": "165.5",
+    "sha256": "e217d76b7860f67e13290b04701360edb8e8f01b3091a9b97664f1df17fdb597"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-06/response/gate-watch.webm",
+    "start": "84.5",
+    "end": "109.5",
+    "sha256": "a73afabcf55045be2dd71378e282d2ae5ae898bdd2ee4ee2e3683c9e58b47da2"
+  }
+}
