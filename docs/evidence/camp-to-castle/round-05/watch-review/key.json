@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-05/day-nine/nine-watches.webm",
+    "start": "242.5",
+    "end": "269.5",
+    "sha256": "070bb73601013dfe7085e45f47451865e60679d6e9bad625193fdfb5ff46b327"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/reference/threat.mp4",
+    "start": "0",
+    "end": "13.5",
+    "sha256": "fcf6db638bb6dc7f56ef0101d05fde9bff72d76cd2ae3056a1a0bbfc696ea87a"
+  }
+}

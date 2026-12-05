@@ -1,0 +1,128 @@
+{
+  "track": {
+    "watch": 8,
+    "gold": 7,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram",
+      "Rowan"
+    ],
+    "startSacks": 3,
+    "waveSize": 3,
+    "target": "track",
+    "light": true,
+    "cue": "track",
+    "seconds": 16,
+    "result": "damaged",
+    "damage": [
+      "track"
+    ],
+    "endSacks": 3
+  },
+  "back": {
+    "watch": 8,
+    "gold": 7,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram",
+      "Rowan"
+    ],
+    "startSacks": 3,
+    "waveSize": 3,
+    "target": "back",
+    "light": true,
+    "cue": "back",
+    "seconds": 14,
+    "result": "damaged",
+    "damage": [
+      "back"
+    ],
+    "endSacks": 3
+  },
+  "unchanged": {
+    "watch": 8,
+    "gold": 7,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram",
+      "Rowan"
+    ],
+    "startSacks": 3,
+    "waveSize": 3,
+    "target": "track",
+    "light": true,
+    "cue": "track",
+    "seconds": 16,
+    "result": "damaged",
+    "damage": [
+      "track"
+    ],
+    "endSacks": 3
+  },
+  "cosmetic": {
+    "watch": 8,
+    "gold": 7,
+    "people": [
+      "Maud",
+      "Nell",
+      "Bram",
+      "Rowan"
+    ],
+    "startSacks": 3,
+    "waveSize": 3,
+    "target": "track",
+    "light": true,
+    "cue": "track",
+    "seconds": 16,
+    "result": "damaged",
+    "damage": [
+      "track"
+    ],
+    "endSacks": 3
+  },
+  "lookout": {
+    "vacant": {
+      "watch": 8,
+      "gold": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "startSacks": 3,
+      "waveSize": 3,
+      "target": "track",
+      "light": true,
+      "cue": "track",
+      "seconds": 16,
+      "result": "damaged",
+      "damage": [
+        "track"
+      ],
+      "endSacks": 3
+    },
+    "staffed": {
+      "watch": 8,
+      "gold": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "startSacks": 3,
+      "waveSize": 3,
+      "target": "track",
+      "light": true,
+      "cue": "track",
+      "seconds": 19,
+      "result": "damaged",
+      "damage": [
+        "track"
+      ],
+      "endSacks": 3
+    }
+  }
+}

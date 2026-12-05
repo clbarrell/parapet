@@ -1,0 +1,22 @@
+[
+  {
+    "event": "settled-4",
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 4\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 3 residents are safe.\n\n6 gold\n3 of 3 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard\n\nMaud can see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLow wooden fence\nFrom 1 gold \u00b7 Slows the prowler\nBank and palisade\n2 gold \u00b7 Needs low fence and work yard\nTimber gate\n1 gold \u00b7 Needs palisade\nPrepare for watch 5\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "event": "built-stores",
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 5 preparations\n3 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n1 gold\n3 of 3 beds occupied\n0/2 reserve sacks\n\nMaud can see the boot prints from this post.\n\nCottage\n4 gold \u00b7 Earn 3 more gold at dawn.\nLow wooden fence\nFrom 1 gold \u00b7 Slows the prowler\nBank and palisade\n2 gold \u00b7 Needs low fence and work yard\nTimber gate\n1 gold \u00b7 Needs palisade\n\nStores built. Spent 5 gold. Workers fill the reserve at watch settlement. It can replace a stolen sack.\n\nBegin watch 5\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "event": "settled-5",
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 5\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 3 residents are safe.\n\n4 gold\n3 of 3 beds occupied\n1/2 reserve sacks\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 sack to Stores\n\nMaud can see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nLow wooden fence\nFrom 1 gold \u00b7 Slows the prowler\nBank and palisade\n2 gold \u00b7 Needs low fence and work yard\nTimber gate\n1 gold \u00b7 Needs palisade\nPrepare for watch 6\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "event": "left-cart-unguarded",
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nWatch 6 preparations\n3 sacks\n\nBoot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.\n\n4 gold\n3 of 3 beds occupied\n1/2 reserve sacks\n\nMaud cannot see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nLow wooden fence\nFrom 1 gold \u00b7 Slows the prowler\nBank and palisade\n2 gold \u00b7 Needs low fence and work yard\nTimber gate\n1 gold \u00b7 Needs palisade\nBegin watch 6\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "event": "settled-6",
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 6\n3 sacks\n\nOne sack was stolen. Stores put one reserve sack back on the cart. 3 sacks on the cart. All 3 residents are safe.\n\n7 gold\n3 of 3 beds occupied\n1/2 reserve sacks\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 sack to Stores\n\nMaud cannot see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nLow wooden fence\nFrom 1 gold \u00b7 Slows the prowler\nBank and palisade\n2 gold \u00b7 Needs low fence and work yard\nTimber gate\n1 gold \u00b7 Needs palisade\nPrepare for watch 7\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  }
+]

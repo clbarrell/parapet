@@ -1,0 +1,59 @@
+
+> crestfall-sandbox@0.1.0 test
+> node --test src/*.test.ts
+
+✔ one timber load buys either a second guard or a watch, and starting over restores the choice (37.700583ms)
+✔ Maud can turn back partway up the steps without jumping to either end (10.868583ms)
+✔ the first watch risks one sack, not settlers or shelter, and a timely path order saves it (35.433417ms)
+✔ a late lookout sees the stolen sack on its way out, even with reduced motion (18.984667ms)
+✔ the meadow bypasses the old post; night two keeps the camp, Maud’s station and the actual remaining grain (54.528125ms)
+✔ a missed watch funds a cottage, a later dawn brings one villager, and the third watch keeps the same site (28.880416ms)
+✔ a prowler reaching an empty cart takes nothing and the camp earns its normal dawn income (22.801ms)
+✔ the missed opening still funds a hall and yard, the same settlement repairs a split span and uses the converted gate (125.690416ms)
+✔ a barred meadow gate intercepts a missed watch and the same open passage exposes the grain (42.677ms)
+✔ a live order to the ungated meadow deck saves a span that splits in the matched control (35.698167ms)
+✔ the low fence keeps the track opening, slows a missed meadow watch, and raises on the same line (14.652959ms)
+✔ a moving settler can spot the prowler before reaching an off-path destination (8.023208ms)
+✔ villagers leaving shelter do not displace a lookout posted at their home (5.706875ms)
+✔ a new gate changes the next watch at fixed time, population and funds on either yard line (341.015583ms)
+✔ the same dawn band damages a different actual span, and a live order stops it (83.175791ms)
+✔ a working settlement earns only on settlement, banks reserve grain and can afford a staffed lookout by day nine (30.140375ms)
+✔ a resident who reaches the lookout gets more warning time on the same approach (50.740542ms)
+✔ the first unstaffed cue gives a wide-yard meadow post time to protect a new track or river gate (64.133792ms)
+✔ the work yard pays when its worker takes a reachable spot beside an occupied door (5.136625ms)
+✔ courtyard orders park soldiers beside the cart and route them around it (31.107666ms)
+✔ a live group takes four evenly spaced wall positions centered on the click without restarting the same order (20.92225ms)
+✔ wall orders find room beyond a guard on the next wall and stay on the clicked side of a breach (0.355666ms)
+✔ a courtyard swordsman steps toward a visible intruder without leaving his assigned area (8.79325ms)
+✔ a defender taking a night order from camp walks around the tent (7.049167ms)
+✔ construction prices the added spans and credits the one being replaced (5.75975ms)
+✔ a full wall holds for four hits, breaches on the fifth, then the undefended keep falls (11.597417ms)
+✔ the two fronts overlap more as reinforcements arrive on nights two and three (54.507459ms)
+✔ every defender can repel a Raider without a manual attack order (49.754125ms)
+✔ a swordsman steps into range on his own deck and attacks without an order (19.862042ms)
+✔ a voluntary move cannot take a post already reserved by a player order (23.54575ms)
+✔ a palisade expanded to the old riverbank entry still has a reachable meadow approach (21.15275ms)
+✔ coordinated hits can defeat rather than drive off a Raider (20.441625ms)
+✔ arrivals and combat outcomes do not depend on how often the view polls (78.06925ms)
+✔ moving defenders reserve destinations and rerouting frees the old post (16.578125ms)
+✔ orders after a breach save the keep, and the exact opening remains at dawn until paid repair (57.089042ms)
+✔ the market costs treasury gold and pays only when the Gatehouse stays shut and unhit (43.859ms)
+✔ a bend changes the travel quote between the same named posts (17.838708ms)
+✔ a Raider follows the courtyard around a concave extension after entering the gap (13.171083ms)
+✔ attackers routed to different points on one span cross at the same opening (8.139625ms)
+✔ drawing closes the loop and creates reproducible, shape-dependent plots (4.951167ms)
+✔ construction allows only one building of each type, including starter buildings (0.790875ms)
+✔ an expansion keeps built plots, wall identities and materials (0.985541ms)
+✔ gate conversion preserves the wall posts and protects occupied extra posts (1.992208ms)
+✔ tower and minimum-width gate posts remain distinct and above their decks (2.922042ms)
+✔ reshaping cannot squeeze occupied posts together; saved assignments round-trip (2.195ms)
+✔ removal leaves one redrawable chain without dropping other structures or posts (2.172375ms)
+✔ the tower approach belongs to the courtyard on convex and concave corners in either winding (0.290167ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1251.423916
