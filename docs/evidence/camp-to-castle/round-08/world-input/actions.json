@@ -1,0 +1,32 @@
+[
+  {
+    "device": "desktop",
+    "event": "tent-roof",
+    "visible": "Rough hall \u00b7 2 gold\nSame doorway and beds\nConfirm\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "device": "desktop",
+    "event": "invalid-site",
+    "visible": "Cancel\nWork yard \u00b7 2 gold\nKeep the footprint and door on the open bluff.\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "device": "desktop",
+    "event": "right-click-order",
+    "visible": "Maud \u00b7 3s\nMoving\nGuard grain\nMaud\u2019s post \u00b7 3s\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nRight-click to post \u00b7 Esc clears selection"
+  },
+  {
+    "device": "desktop",
+    "event": "start-at-fire",
+    "visible": "Maud\u2019s post \u00b7 3s\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nSelect a resident to post a lookout"
+  },
+  {
+    "device": "phone",
+    "event": "touch-upgrade",
+    "visible": "Alder Bend\nCanvas camp\n0\n3\n3/3\nWatch 1\n\nRough hall \u00b7 2 gold spent\n\nSelect a resident to post a lookout"
+  },
+  {
+    "device": "keyboard",
+    "event": "tab-to-tent-and-confirm",
+    "visible": "Alder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nRough hall \u00b7 2 gold spent\n\nSelect a resident to post a lookout"
+  }
+]

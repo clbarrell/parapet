@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-08/ordinary/campaign.webm",
+    "start": "240",
+    "end": "246",
+    "sha256": "47c9ecca22c7c616637076d1d2a736f52abb8e05ef72678bd56ed8e0a7e91e51"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-07/ordinary/campaign.webm",
+    "start": "198.75",
+    "end": "204.75",
+    "sha256": "f0bcedd6c457ad08c05ec4636416edf202c8b88c73ef24cf0795cbdd54057454"
+  }
+}

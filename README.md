@@ -1,12 +1,16 @@
 # Parapet · Alder Bend
 
-Start with two tents, a grain cart, Maud the archer and two villagers, Nell and Bram. Select someone in the camp, then click clear ground to post them there. You can change orders during either watch. Unposted villagers shelter at dusk; select the large tent to call someone back out. With the map focused, Q/E select residents, WASD adjust their destination, and H sends them home.
+The ordinary game opens on Alder Bend with two tents, the grain cart, Maud, Nell and Bram. Gold, grain and occupied beds are shown across the top. Inspect the main tent to improve it in place, the timber stack to start a work yard, or a marked plot to preview a building. Confirm the price at the site to spend. The hearth starts the next watch.
 
-A prowler tries a different approach each night. Anyone outdoors can spot them, but tents block sight. An unnoticed theft costs one sack at dawn; no one dies. Both tents, posted lookouts and remaining sacks carry into the second night. The second dawn leads to **First defence**, a later chapter with its own garrison and treasury. The optional `?camp=study` compares a cottage and a watch post outside this opening.
+Select a resident and right-click a walkable spot or wall post to send them there. A primary click on clear ground deselects. On touch, tap a resident and then a destination. With the map focused, Q/E cycle through residents, WASD adjust the destination and H sends the selected person home.
+
+The same settlement carries through dawn. Housing makes room for Rowan, working villagers bring in gold and damaged spans can be repaired for a price. Lone prowlers arrive after dark. A larger band appears at first light. A changed gate can draw the next approach to a different side of the yard.
+
+The optional `?camp=study` compares a cottage and a watch post in a separate session.
 
 ## Play First defence
 
-Continue from camp or open `?defence` to play three nights at the fort. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
+Open the separate `?defence` trial to play three nights at its prepared fort. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
 
 Twelve unnamed defenders start beside the camp tent. Click a soldier or drag a box around several, then right-click to send them to the courtyard, the keep, or a wall. On a wall, the group spreads out near where you click. On touch, tap soldiers to select them, then tap **Move selected** and choose a destination. With a keyboard, Tab to a defender and activate it to open the post picker. Hold ⌘ and drag or use the middle mouse button to orbit; use WASD or the arrows to pan.
 

@@ -1,0 +1,104 @@
+{
+  "view": [
+    390,
+    844
+  ],
+  "overflow": false,
+  "hud": [
+    [
+      "2",
+      [
+        159,
+        6,
+        41,
+        38
+      ]
+    ],
+    [
+      "3",
+      [
+        200,
+        13,
+        42,
+        24
+      ]
+    ],
+    [
+      "3/3",
+      [
+        242,
+        13,
+        56,
+        24
+      ]
+    ],
+    [
+      "Watch 1",
+      [
+        333,
+        17,
+        43,
+        12
+      ]
+    ]
+  ],
+  "map": [
+    {
+      "key": "hearth",
+      "name": "Begin watch 1",
+      "box": [
+        221,
+        463,
+        46,
+        46
+      ],
+      "hit": true
+    },
+    {
+      "key": "common",
+      "name": "Main tent",
+      "box": [
+        264,
+        294,
+        43,
+        43
+      ],
+      "hit": true
+    },
+    {
+      "key": "plot-cottage",
+      "name": "Cottage",
+      "box": [
+        133,
+        389,
+        43,
+        43
+      ],
+      "hit": true
+    },
+    {
+      "key": "plot-yard",
+      "name": "Work yard",
+      "box": [
+        281,
+        447,
+        43,
+        43
+      ],
+      "hit": true
+    },
+    {
+      "key": "fence",
+      "name": "Fence line",
+      "box": [
+        247,
+        533,
+        43,
+        43
+      ],
+      "hit": true
+    }
+  ],
+  "text": "Alder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nSelect a resident to post a lookout",
+  "errors": []
+}

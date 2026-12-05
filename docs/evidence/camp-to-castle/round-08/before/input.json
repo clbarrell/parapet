@@ -1,0 +1,27 @@
+[
+  {
+    "action": "opening",
+    "seconds": 0.0,
+    "visible": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nClick a resident, then right-click a spot to post them. Villagers shelter at dusk unless posted.\n\n2 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 Earn 2 more gold at dawn.\nRough hall\n2 gold \u00b7 Raise the main tent on log walls\nWork yard\n2 gold \u00b7 +1 gold with a worker\nLow wooden fence\nFrom 1 gold \u00b7 Slows the prowler\nBank and palisade\n2 gold \u00b7 Needs low fence and work yard\nTimber gate\n1 gold \u00b7 Needs palisade\nBegin watch\nNext residentPost beside cart"
+  },
+  {
+    "action": "tent-preview",
+    "seconds": 1.68,
+    "visible": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nPreview the rough hall\n3 sacks\n\nThe shared doorway and shelter stay on this plot.\n\n2 gold\n3 of 3 beds occupied\n\nThe new shelter will use the same entrance.\n\nUpgrade here \u00b7 2 gold\nCancel"
+  },
+  {
+    "action": "paid-on-tent",
+    "seconds": 3.38,
+    "visible": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nClick a resident, then right-click a spot to post them. Villagers shelter at dusk unless posted.\n\n0 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 Earn 4 more gold at dawn.\nTimber hall\n2 gold \u00b7 Earn 2 more gold at dawn.\nWork yard\n2 gold \u00b7 Earn 2 more gold at dawn.\nStores\n5 gold \u00b7 Needs the timber hall.\nLow wooden fence\nFrom 1 gold \u00b7 Earn gold at dawn\nBank and palisade\n2 gold \u00b7 Needs low fence and work yard\nTimber gate\n1 gold \u00b7 Needs palisade\n\nRough hall built. Spent 2 gold. Unposted villagers still use the shared doorway at dusk.\n\nBegin watch\nNext residentPost beside cart"
+  },
+  {
+    "action": "watch-start",
+    "seconds": 5.49,
+    "visible": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nOn watch\n3 sacks\n\nLookouts can see across open grass. Select a shelter to choose someone inside.\n\n0 gold\n3 of 3 beds occupied\n\nNext residentPost beside cart"
+  },
+  {
+    "action": "watch",
+    "seconds": 8.07,
+    "visible": "Parapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nOn watch\n3 sacks\n\nLookouts can see across open grass. Select a shelter to choose someone inside.\n\n0 gold\n3 of 3 beds occupied\n\nNell, Bram sheltered in the rough hall.\n\nNext residentPost beside cart"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-08/opening/ordinary.webm",
+    "start": "4.0",
+    "end": "9.65",
+    "sha256": "c8153923b4e5856c78efae4a03933b5785e760fbb4307e77d985d8a3da3875f8"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-08/before/opening.webm",
+    "start": "2.0",
+    "end": "7.65",
+    "sha256": "a6f825d7640fad9ac6e4bd1c492ba50063a542a715b7308af85c66e82ab1ae7a"
+  }
+}
