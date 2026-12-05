@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
-import { gatePrice, palisadePrice, repairPrice, spanIds, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
+import { gatePrice, palisadePrice, repairPrice, spanIds, stoneGatePrice, stoneSpanPrice, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 
 // The cottage normally checks the browser preference before adding chimney smoke.
 Object.assign(globalThis, { matchMedia: () => ({matches:true}) })
@@ -352,7 +352,7 @@ test('villagers leaving shelter do not displace a lookout posted at their home',
   ok(nell.goal.distanceTo(home) > .69 && nell.goal.distanceTo(home) < 1.5)
 })
 
-function payFor(camp:ReturnType<typeof createCamp>,project:'yard'|'cottage'|'stores'|'lookout') {
+function payFor(camp:ReturnType<typeof createCamp>,project:'yard'|'cottage'|'stores'|'lookout'|'mason') {
   const at = camp.markSites(project)[0]
   ok(at,camp.buildingLock(project))
   equal(camp.buyProject(project,at),undefined)
@@ -553,4 +553,150 @@ test('the work yard pays when its worker takes a reachable spot beside an occupi
   const work=camp.state('Nell').goal
   ok(Math.hypot(work.x-door.x,work.z-door.z)>.7)
   camp.update(20); equal(camp.state('Nell').moving,false); equal(camp.account.gold,3)
+})
+
+test('masonry quotes and previews preserve the occupied gate, open leaves and gold until paid', () => {
+  const camp=readyYard('track')
+  const piece=camp.group.children.find(o=>o.userData.target?.id==='track')!
+  const pose=piece.position.clone()
+  const existing=camp.group.children.filter(o=>o.userData.target?.kind==='plot' || o.userData.target?.kind==='person')
+  equal(camp.stoneLock('stonegate'),'Needs the mason’s yard.')
+  settledWatch(camp)
+  payFor(camp,'mason')
+  equal(camp.stoneLock('stonegate'),'Needs a timber gate.')
+  equal(camp.buyGate('track'),undefined); equal(camp.toggleGate(),undefined)
+  settledWatch(camp)
+  const before=camp.account.gold
+  equal(camp.buyStone('stonegate','meadow'),'Choose the existing gate.')
+  equal(camp.account.gold,before)
+  ok(camp.order('Maud','gate'))
+  equal(camp.buyStone('stonegate','track'),'Wait for residents to finish using these stairs.')
+  equal(camp.account.gold,before)
+  camp.update(16)
+  const post=camp.state('Maud').goal.clone()
+  equal(post.y,1.85)
+  ok(camp.markStone('stonegate','track'))
+  equal(piece.visible,false)
+  camp.clearBuildPreview()
+  equal(piece.visible,true); equal(camp.account.gold,before)
+  equal(camp.buyStone('stonegate','track'),undefined); equal(camp.account.gold,before-stoneGatePrice)
+  equal(camp.yard.gate,'track'); equal(camp.yard.open,true); equal(camp.yard.stoneGate,true)
+  deepEqual(camp.yard.stone,[])
+  equal(camp.state('Maud').station,'gate'); equal(camp.state('Maud').moving,false)
+  deepEqual(camp.state('Maud').goal.toArray(),[post.x,2.55,post.z])
+  ok(camp.group.children.find(o=>o.userData.target?.id==='Maud')!.position.equals(camp.state('Maud').goal))
+  ok(piece.position.equals(pose)); equal(piece.children[0].name,'Sandstone gatehouse')
+  ok(existing.every(o=>o.parent===camp.group))
+  ok(camp.order('Maud',{x:-2.5,z:10.25})); camp.update(16)
+  equal(camp.state('Maud').goal.z,10.25); equal(camp.state('Maud').goal.y,0)
+  equal(camp.raid.sacks,3)
+})
+
+test('four independently funded curtain spans close the circuit and still take a separate gatehouse', () => {
+  const camp=readyYard()
+  const post={kind:'wall',id:'meadow',at:{x:9,z:-1.65}} as const
+  ok(camp.order('Maud',post)); camp.update(12)
+  settledWatch(camp)
+  payFor(camp,'mason')
+  const original=camp.group.children.filter(o=>o.userData.target?.kind==='wall')
+  for (const [index,id] of spanIds.entries()) {
+    ok(camp.order('Maud',post)); camp.update(12)
+    if (index===3) {
+      ok(camp.nextWatch()); ok(camp.beginWatch())
+      equal(camp.stoneLock('stonewall'),'Build between watches.')
+      finishWatch(camp)
+    } else settledWatch(camp)
+    const balance=camp.account.gold
+    equal(camp.buyStone('stonewall',id),undefined)
+    equal(camp.account.gold,balance-stoneSpanPrice)
+    deepEqual(camp.yard.stone,spanIds.slice(0,index+1))
+  }
+  equal(camp.yard.gate,undefined); equal(camp.yard.stoneGate,false)
+  ok(original.every(o=>o.parent===camp.group && o.children[0].name==='Sandstone rampart'))
+  equal(camp.buyRepair('track'),undefined)
+  equal(camp.buyGate('track'),undefined)
+  deepEqual(camp.yard.stone,spanIds); equal(camp.yard.stoneGate,false)
+  ok(camp.order('Maud','gate')); camp.update(12); equal(camp.state('Maud').goal.y,2.55)
+  settledWatch(camp); settledWatch(camp)
+  equal(camp.buyStone('stonegate','track'),undefined); equal(camp.yard.stoneGate,true)
+  deepEqual(camp.yard.stone,spanIds); equal(camp.yard.open,false)
+})
+
+test('a missed stone gatehouse watch gains three seconds, takes damage, and still needs paid repair', () => {
+  const run = (stone:boolean) => {
+    const camp=fixedFirstLight('track')
+    payFor(camp,'mason')
+    if (stone) equal(camp.buyStone('stonegate','track'),undefined)
+    ok(camp.beginWatch())
+    let contact=0
+    for (let i=0;i<1400 && camp.raid.phase==='approach';i++) {
+      camp.update(.05)
+      if (camp.raid.contact) contact++
+      if (camp.raid.contact) equal(camp.raid.contact.stone,stone)
+    }
+    finishWatch(camp)
+    equal(camp.raid.result,'damaged'); deepEqual(camp.yard.damage,['track'])
+    equal(camp.raid.sacks,3)
+    const gold=camp.account.gold
+    equal(camp.buyStone('stonewall','track'),'Repair this span before rebuilding it.')
+    equal(camp.toggleGate(),'Repair the gate before moving its leaves.')
+    equal(camp.account.gold,gold)
+    equal(camp.buyRepair('track'),undefined); equal(camp.account.gold,gold-repairPrice)
+    deepEqual(camp.yard.damage,[])
+    return contact
+  }
+  const wood=run(false), stone=run(true)
+  ok(Math.abs((stone-wood)*.05-3)<.06)
+})
+
+test('the live first-sight forecast distinguishes a moving interception from a late alarm', () => {
+  for (const wait of [0,3,5]) {
+    const camp=createCamp()
+    payFor(camp,'yard'); ok(camp.order('Maud','cart')); settledWatch(camp)
+    equal(camp.buyPlan('meadow'),undefined); settledWatch(camp)
+    equal(camp.buyPalisade(),undefined)
+    ok(camp.order('Maud',{kind:'wall',id:'meadow',at:{x:11,z:6}})); camp.update(20)
+    settledWatch(camp); ok(camp.nextWatch()); equal(camp.buyGate('track'),undefined)
+    const toTrack={kind:'wall',id:'track'} as const, previous=camp.state('Maud').goal.clone()
+    equal(camp.predictIntercept('Maud',toTrack),undefined)
+    ok(camp.beginWatch())
+    equal(camp.predictIntercept('Maud',toTrack),undefined)
+    for (let i=0;i<600 && !camp.warningOrder;i++) camp.update(.05)
+    for (let i=0;i<wait/.05;i++) camp.update(.05)
+    const order = camp.warningOrder!
+    const forecast=camp.predictIntercept('Maud',order)
+    ok(forecast); ok(forecast.moving)
+    equal(forecast.canTurn,wait<5); equal(forecast.afterContact,wait>0)
+    ok(camp.state('Maud').goal.equals(previous))
+    ok(camp.order('Maud',order))
+    finishWatch(camp)
+    equal(camp.firstSight?.id,'Maud'); ok(camp.firstSight.moving)
+    ok(camp.firstSight.at.distanceTo(forecast.at)<.23)
+    equal(camp.raid.result,wait<5 ? 'Maud' : 'damaged')
+  }
+})
+
+test('a civilian’s first-light sight warns while Maud supplies the actual drive-off', () => {
+  const camp=fixedFirstLight('track')
+  ok(camp.order('Nell',{kind:'wall',id:'track',at:{x:1,z:8.6}})); camp.update(15)
+  ok(camp.beginWatch())
+  for (let i=0;i<400 && !camp.warningOrder;i++) camp.update(.05)
+  const warn=camp.warningOrder!
+  const civilian=camp.predictIntercept('Nell')
+  ok(civilian?.alarmOnly); equal(civilian.canTurn,false)
+  ok(camp.order('Maud',warn))
+  finishWatch(camp)
+  equal(camp.raid.witness,'Nell'); equal(camp.firstSight?.id,'Maud'); equal(camp.raid.result,'Maud')
+})
+
+test('a paid project cannot occupy the only masonry stair on a chosen run', () => {
+  const camp=readyYard()
+  settledWatch(camp); settledWatch(camp)
+  payFor(camp,'mason')
+  const corner={x:-11,z:5}, gold=camp.account.gold
+  equal(camp.previewProject('stores',corner),'Leave this wall’s stair and landing clear.')
+  equal(camp.buyProject('stores',corner),'Leave this wall’s stair and landing clear.')
+  equal(camp.account.gold,gold)
+  ok(!camp.markSites('stores').some(p=>p.x===corner.x && p.z===corner.z))
+  equal(camp.stoneIssue('stonewall','west'),undefined)
 })

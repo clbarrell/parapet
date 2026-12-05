@@ -18,6 +18,7 @@ const round = new THREE.CylinderGeometry(.5, .5, 1, 12);
 const tapered = new THREE.CylinderGeometry(.34, .5, 1, 12);
 const cone = new THREE.ConeGeometry(.5, 1, 12);
 const sphere = new THREE.SphereGeometry(.5, 12, 8);
+for (const geometry of [cube,round,tapered,cone,sphere]) geometry.userData.architectureShared = true
 const matte = new THREE.MeshStandardMaterial({ roughness: .94 });
 const flat = new THREE.MeshStandardMaterial({ roughness: .96, side: THREE.DoubleSide });
 
@@ -231,10 +232,13 @@ export function lowRails(length:number, jamb?:'left'|'right') {
   return m.finish()
 }
 
-export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number): THREE.Group {
+export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number, stoneGate = stone): THREE.Group {
   const m = new Model();
-  const end = length / 2, deck = wallHeight(stone ? 'stone' : 'timber');
-  const opening = gate ? (stone ? 1.03 : .99) : 0;
+  const highDeck = stone || gate && stoneGate
+  const end = length / 2, deck = wallHeight(highDeck ? 'stone' : 'timber');
+  const rise = deck-wallHeight('timber')
+  const opening = gate ? (stoneGate ? 1.03 : .99) : 0;
+  const stoneHit = gate && hit!==undefined && Math.abs(hit)<1.1 ? stoneGate : stone
   const runs: [number, number][] = gate ? [[-end, -opening], [opening, end]] : [[-end, end]];
   for (const [a, b] of runs) {
     if (stone) {
@@ -250,30 +254,37 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       const n = Math.ceil((b - a) / .235), gap = (b - a) / n;
       for (let i = 0; i < n; i++) {
         const x = a + (i + .5) * gap, damaged = hit !== undefined && Math.abs(x - hit) < .74;
-        const h = (damaged ? 1.41 : 2.12) + sample(i + a) * .12;
+        const h = (damaged ? 1.41 : 2.12) + sample(i + a) * .12 + rise;
         m.box(pick(wood, i + a), x, (h + .15) / 2, .42, gap - .017, h - .15, .24);
         if (damaged) m.box(pale, x, h, .42, gap - .024, .044, .23, 0, 0, (i % 2 ? 1 : -1) * .17);
         else m.part(cone, pick(wood, i + a), x, h + .105, .42, gap * 1.08, .22, .25, 0, Math.PI / 12);
         timberGrain(m, x - gap * .24, h * .61, .545, .32 + sample(i) * .57, i);
       }
-      for (const y of [.36, 1.57]) m.box(oak, (a + b) / 2, y, .549, b - a, .14, .10);
+      for (const y of [.36, 1.57+rise]) m.box(oak, (a + b) / 2, y, .549, b - a, .14, .10);
       const spans = Math.max(1, Math.round((b - a) / 1.65));
       for (let i = 0; i <= spans; i++) {
         const x = THREE.MathUtils.lerp(a + .09, b - .09, i / spans);
-        m.box(bark, x, .99, .605, .18, 1.98, .16);
+        m.box(bark, x, .99+rise/2, .605, .18, 1.98+rise, .16);
         m.box(edge, x, 1.19, .697, .21, .065, .025);
-        m.beam(oak, [x, .22, -.55], [x, 1.68, -.215], .14);
+        m.beam(oak, [x, .22, -.55], [x, 1.68+rise, -.215], .14);
       }
-      m.box(bark, (a + b) / 2, 1.68, -.19, b - a, .19, .86);
+      m.box(bark, (a + b) / 2, 1.68+rise, -.19, b - a, .19, .86);
     }
   }
-  if (!stone && hit !== undefined) {
+  if (hit !== undefined) {
     const x = THREE.MathUtils.clamp(hit, -end + .5, end - .5);
-    m.beam(pale, [x - .65, .13, 1.48], [x + .40, .92, .72], .17);
-    m.beam(wood[1], [x + .78, .13, 1.18], [x + .23, .48, .72], .18);
+    if (stoneHit) {
+      const scar = gate && Math.abs(x)<1.1 ? 1.14 : x
+      m.beam(dark,[scar-.19,.16,.72],[scar+.12,.61,.72],.079)
+      m.beam(dark,[scar+.12,.61,.72],[scar-.11,1.07,.72],.066)
+      for (let i=0;i<4;i++) m.box(pick(sand,i),scar+.39*(i-1.5),.16,.86+.12*(i%2),.31,.25,.27,.26*i,.55*i)
+    } else {
+      m.beam(pale, [x - .65, .13, 1.48], [x + .40, .92, .72], .17);
+      m.beam(wood[1], [x + .78, .13, 1.18], [x + .23, .48, .72], .18);
+    }
   }
   if (gate) {
-    if (stone) {
+    if (stoneGate) {
       const spring = 1.38, inner = .86, outer = 1.09;
       for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
         m.box(pick(sand, i + s), s * .946, spring * (i + .5) / 4, .16, .2, spring / 4 - .012, 1.6);
@@ -342,25 +353,25 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       for (const s of [-1, 1]) {
         for (let i = 0; i < 5; i++) {
           const x = (i + .5) * .18;
-          const h = stone ? 1.38 + Math.sqrt(.86 ** 2 - x ** 2) : 1.65;
+          const h = stoneGate ? 1.38 + Math.sqrt(.86 ** 2 - x ** 2) : 1.65;
           m.box(wood[i], s * x, h / 2, .47, .174, h, .13);
         }
         for (const y of [.34, 1.23]) m.box(iron, s * .48, y, .55, .81, .09, .055);
         m.oval(iron, s * .12, .84, .57, .10, .12, .095);
       }
-    } else for (const s of [-1, 1]) gateLeaf(m, s * (opening - .11), s, stone ? 1.85 : 1.43);
+    } else for (const s of [-1, 1]) gateLeaf(m, s * (opening - .11), s, stoneGate ? 1.85 : 1.43);
     // A covered passage below; a wider, continuous guard deck above it.
     const half = gateDeckHalfWidth, rear = -gatePostDepth - .57;
     for (const s of [-1, 1]) {
       const x = s * (half - .14);
-      if (stone) masonry(m, x - .15, x + .15, 0, deck - .13, rear / 2 - .18, 1.06, 71 + s);
+      if (stoneGate) masonry(m, x - .15, x + .15, 0, deck - .13, rear / 2 - .18, 1.06, 71 + s);
       else {
         m.box(sand[2], x, .105, rear + .16, .37, .21, .38);
         m.box(bark, x, deck / 2, rear + .16, .21, deck, .24);
         m.beam(oak, [x, .87, rear + .16], [x, deck - .08, -.42], .15);
       }
     }
-    if (stone) {
+    if (stoneGate) {
       m.box(sand[2], 0, deck - .22, rear + .16, half * 2, .29, .28);
       m.box(sand[1], 0, deck - .076, (rear - .64) / 2, half * 2, .15, -.64 - rear);
       for (let i = -2; i <= 2; i++) m.box(pick(sand, i + 24), i * .51, deck - .032, -1.08, .5, .07, .94);
@@ -368,7 +379,7 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       m.box(bark, 0, deck - .21, rear + .15, half * 2, .27, .21);
       boards(m, -half, half, deck, (rear - .64) / 2, -.64 - rear);
     }
-    const rail = stone ? sand[2] : oak;
+    const rail = stoneGate ? sand[2] : oak;
     const access = rear + .06;
     m.box(rail, 0, deck + .37, access, half * 2, .12, .12);
     for (const x of [-half + .06, 0, half - .06]) m.box(rail, x, deck + .17, access, .14, .42, .15);
@@ -395,7 +406,7 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
   } else {
     boards(m, -end, end, deck, -.15, .99);
   }
-  const stair = wallStairs(length, stone, gate);
+  const stair = wallStairs(length, highDeck, gate);
   const railEnd = stair ? end - .62 : end;
   for (const [from, to] of gate ? [[-end, -gateDeckHalfWidth], [gateDeckHalfWidth, railEnd]] : [[-end, railEnd]]) {
     if (to <= from + .1) continue;
@@ -405,10 +416,10 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
     for (let i = 0; i <= n; i++) m.box(color, THREE.MathUtils.lerp(from + .055, to - .05, i / n), deck + .18, -.576, .11, .36, .12);
   }
   if (stair) {
-    stairs(m, stair.start, stair.end, stair.z, deck, stone);
+    stairs(m, stair.start, stair.end, stair.z, deck, highDeck);
     m.box(stone ? sand[1] : oak, end - .22, deck - .065, -.658, .42, .13, .34);
   }
-  m.group.name = `${stone ? 'Sandstone' : 'Timber'} ${gate ? 'gatehouse' : 'rampart'}`;
+  m.group.name = `${(gate ? stoneGate : stone) ? 'Sandstone' : 'Timber'} ${gate ? 'gatehouse' : 'rampart'}`;
   return m.finish();
 }
 
@@ -860,6 +871,28 @@ export function campStores() {
   })
   m.group.name = 'Covered timber stores'
   return Object.assign(m.finish(),{sacks})
+}
+
+export function masonsYard() {
+  const m = new Model()
+  for (const x of [-1.18,1.18]) {
+    for (const z of [-.78,.59]) m.log(bark,x,.99,z,.16,1.98)
+    m.beam(oak,[x,1.42,.61],[x,1.92,.12],.08)
+  }
+  m.box(linen,0,2,-.12,2.65,.10,1.78,.19)
+  m.box(oak,0,2.13,.74,2.66,.09,.12)
+  m.box(bark,0,.56,-.43,2.18,.13,.66)
+  for (const x of [-.88,.88]) m.box(oak,x,.29,-.43,.16,.58,.53)
+  masonry(m,-.48,.35,.64,.94,-.45,.55,26)
+  m.beam(wood[2],[.48,.68,-.47],[.9,.68,-.22],.063)
+  m.box(iron,.91,.7,-.22,.17,.10,.19,0,.4)
+  for (let i=0;i<5;i++) {
+    const x = -.96+(.46*i)%1.88, z = .44+.33*(i%2)
+    m.box(pick(sand,i+9),x,.18,z,.42,.32,.41,.06,.24*i)
+    if (i%2===0) m.box(pick(sand,i+21),x,.43,z,.33,.17,.29,0,-.25)
+  }
+  m.group.name = 'Mason’s yard'
+  return m.finish()
 }
 
 export function provisionCart() {

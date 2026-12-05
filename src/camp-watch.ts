@@ -67,6 +67,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   let obstacle: (TimberContact & {distance:number}) | undefined, contactFor = 0
   let contact: TimberContact | undefined
   let fenceCrossed: (TimberContact & {distance:number}) | undefined
+  let response: Camper | undefined
 
   const exposed = () => cart.sacks.filter(s=>s.parent===cart)
   function restoreSack() {
@@ -80,13 +81,13 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   function reset() {
     night = 1; route = path; phase = 'ready'; result = undefined
     visitor.removeFromParent(); band.removeFromParent(); prints.removeFromParent(); stolen = []; witness = undefined
-    contact = fenceCrossed = target = undefined
+    contact = fenceCrossed = target = response = undefined
     cart.sacks.forEach((s,i) => { dress(s,false); cart.add(s); s.position.copy(stowed[i]) })
   }
   function nextNight() {
     if (phase !== 'finished') return false
     night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; stolen = []
-    contact = fenceCrossed = target = undefined
+    contact = fenceCrossed = target = response = undefined
     if (!timber.gate && !isFirstLight(night)) group.add(prints)
     else prints.removeFromParent()
     return true
@@ -116,7 +117,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     if (phase === 'finished' && replay) reset()
     if (phase !== 'ready') return false
     phase = 'approach'; distance = opacity = spottedFor = 0; witness = undefined; stolen = []
-    obstacle = undefined; contact = fenceCrossed = target = undefined; contactFor = 0; lookoutStaffed = false
+    obstacle = undefined; contact = fenceCrossed = target = response = undefined; contactFor = 0; lookoutStaffed = false
     selectRoute()
     const daylight = isFirstLight(night)
     speed = daylight ? 1.18 : target ? 1.35 : 1.65
@@ -135,19 +136,45 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     } else { visitor.visible = false; group.add(visitor) }
     return true
   }
+  function attackWindow(daylight:boolean) {
+    if (obstacle?.low) return 2.5
+    return (daylight ? 5 : timber.gate ? 4.75 : 2.5)+(obstacle?.stone ? 3 : 0)
+  }
+  function approachPoint(out:T.Vector3, progress:number, length:number) {
+    out.copy(route.getPointAt(progress/length))
+    const lift = fenceCrossed && progress>fenceCrossed.distance && progress<fenceCrossed.distance+1.6
+      ? .69*Math.sin(Math.PI*(progress-fenceCrossed.distance)/1.6) : 0
+    out.y = meadowY(out.x,out.z)+lift
+    return lift
+  }
+  function predictSight(sight:(point:T.Vector3,step:number,time:number)=>T.Vector3|undefined, canDriveOff:boolean) {
+    if (!warning() || response) return
+    const daylight = isFirstLight(night), length = route.getLength(), stop = obstacle?.distance ?? length
+    const secondsToStop = (stop-distance)/speed
+    const remaining = secondsToStop+(obstacle && !obstacle.low ? attackWindow(daylight)-contactFor : 0)
+    const point = new T.Vector3(), step = .05
+    let first:{at:T.Vector3;seconds:number;afterContact:boolean} | undefined, seenFor = 0
+    for (let elapsed=step; elapsed<=remaining+.00001; elapsed+=step) {
+      approachPoint(point,Math.min(stop,distance+elapsed*speed),length)
+      const at = sight(point,step,elapsed)
+      if (at) first ??= {at:at.clone(),seconds:elapsed,afterContact:!!obstacle && elapsed>=secondsToStop}
+      if (!canDriveOff) { if (first) return {...first,canTurn:false}; continue }
+      if (daylight ? at : first) seenFor += step
+      else seenFor = 0
+      if (seenFor>=1.25) return first && {...first,canTurn:true}
+    }
+    return first && {...first,canTurn:!daylight && !obstacle}
+  }
   function tick(dt: number, sees: (p: T.Vector3, archerOnly?:boolean) => Camper | undefined, staffed:boolean) {
     if (phase !== 'approach' && phase !== 'withdraw') return false
     const length = route.getLength(), stop = obstacle?.distance ?? length
     const daylight = isFirstLight(night), advancing = phase==='approach'
     const advance = advancing ? Math.max(0,dt-(stop-distance)/speed) : 0
     distance = T.MathUtils.clamp(distance + dt * (advancing ? speed : -3),0,stop)
-    actual.copy(route.getPointAt(distance/length))
-    const lift = fenceCrossed && distance>fenceCrossed.distance && distance<fenceCrossed.distance+1.6
-      ? .69*Math.sin(Math.PI*(distance-fenceCrossed.distance)/1.6) : 0
-    actual.y = meadowY(actual.x,actual.z)+lift
+    const lift = approachPoint(actual,distance,length)
     const lookout = sees(actual)
     witness ??= lookout
-    const rally = daylight ? lookout==='Maud' || sees(actual,true)==='Maud' : !!witness
+    const rally = daylight ? lookout==='Maud' ? lookout : sees(actual,true) : witness
     function pose(model:T.Group,progress:number,stride:number) {
       const dir = route.getTangentAt(progress/length)
       model.rotation.y = Math.atan2(dir.x,dir.z) + (advancing ? 0 : Math.PI)
@@ -172,10 +199,10 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     opacity = reducedMotion ? Number(!!lookout) : T.MathUtils.clamp(opacity + dt*(lookout ? 2.5 : -1.8),0,1)
     visitor.visible = opacity > 0
     if (advancing) {
-      if (rally) spottedFor += dt
+      if (rally) { response ??= rally; spottedFor += dt }
       else if (daylight) spottedFor = 0
       if (obstacle && distance === stop) { contact = obstacle; contactFor += advance }
-      const delay = obstacle?.low ? 2.5 : daylight ? 5 : timber.gate ? 4.75 : 2.5
+      const delay = attackWindow(daylight)
       const repelled = spottedFor >= 1.25
       if (obstacle?.low && contactFor>=delay && !repelled) {
         fenceCrossed = obstacle; obstacle = contact = undefined; contactFor = 0
@@ -205,8 +232,15 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   function crossesApproach(blocked: (from: Point, to: Point) => boolean) {
     return approaches.some(line => line.some((p, i) => i > 0 && blocked(line[i - 1], p)))
   }
+  function warning() {
+    const daylight = isFirstLight(night)
+    const leadTime = daylight || timber.gate ? lookoutStaffed ? 22 : 17 : lookoutStaffed ? 13 : 8
+    const signsAt = lookoutStaffed ? .8 : daylight || timber.gate ? 3.9 : 3.5
+    if (night>1 && phase==='approach' && (!witness || daylight) && target && !fenceCrossed &&
+      distance>=Math.max(signsAt,target.distance-speed*leadTime)) return target.id
+  }
   cart.userData.target = {kind:'plot',id:'cart'}
-  return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach,
+  return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight,
     get firstLight() { return isFirstLight(night) }, get nextFirstLight() { return isFirstLight(night+1) },
     get taken() { return stolen.length }, get target() { return target },
     get seconds() { return target ? Math.max(0,Math.ceil((target.distance-distance)/speed)) : 0 },
@@ -218,13 +252,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
       return night===1 ? trailMarks : timber.gate || isFirstLight(night) ? [] : bootMarks
     },
     get contact() { return contact }, get fenceCrossed() { return fenceCrossed?.id },
-    get warning() {
-      const daylight = isFirstLight(night)
-      const leadTime = daylight || timber.gate ? lookoutStaffed ? 22 : 17 : lookoutStaffed ? 13 : 8
-      const signsAt = lookoutStaffed ? .8 : daylight || timber.gate ? 3.9 : 3.5
-      if (night>1 && phase==='approach' && (!witness || daylight) && target && !fenceCrossed &&
-        distance>=Math.max(signsAt,target.distance-speed*leadTime)) return target.id
-    },
+    get warning() { return warning() }, get response() { return response },
     get night() { return night }, get phase() { return phase }, get result() { return result },
     get witness() { return witness }, get sacks() { return exposed().length }}
 }
