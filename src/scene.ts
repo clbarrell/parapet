@@ -30,7 +30,7 @@ type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: nu
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
 type CampBadge = {at:T.Vector3; element:HTMLElement}
-type CampScene = { group: T.Group; label: CampBadge; markers?:CampBadge[]; readonly dusk: boolean; update(delta: number): boolean }
+type CampScene = { group: T.Group; label: CampBadge; markers?:CampBadge[]; readonly dusk: boolean; readonly firstLight: boolean; update(delta: number): boolean }
 
 export function createScene(host: HTMLElement, mode: boolean | CampScene = false, commandInput = false) {
   const study = mode === true, camp = typeof mode === 'object' ? mode : undefined
@@ -860,6 +860,8 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
 
   let last = 0, shadowTime = 0, campShadowDirty = false
   const moon = new T.Color(0x9db8eb), day = sun.color.clone(), nightSky = new T.Color(0x9eb3da), daySky = sky.color.clone()
+  const sunriseSky = new T.Color(0xf4dfc6), sunriseSun = new T.Color(0xffbe7a)
+  const usualSun = sun.position.clone(), lowSun = new T.Vector3(32,15,21)
   function drawRaider(state: Raider, view: RaiderView, elapsed: number, delta: number) {
     const { group, impact, entry } = view
     const age = elapsed - (state.struckAt ?? -Infinity)
@@ -923,9 +925,14 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
         if (camp.update(Math.min(remaining, .05))) campShadowDirty = true
       }
       const mix = reducedMotion ? 1 : 1 - Math.exp(-delta * 2)
-      sky.color.lerp(camp.dusk ? nightSky : daySky, mix); sun.color.lerp(camp.dusk ? moon : day, mix)
-      sky.intensity = T.MathUtils.lerp(sky.intensity, camp.dusk ? .46 : 1.58, mix)
-      sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .50 : 3.05, mix)
+      const dawn = camp.firstLight, lightAt = dawn ? lowSun : usualSun
+      sky.color.lerp(camp.dusk ? nightSky : dawn ? sunriseSky : daySky, mix)
+      sun.color.lerp(camp.dusk ? moon : dawn ? sunriseSun : day, mix)
+      sky.intensity = T.MathUtils.lerp(sky.intensity, camp.dusk ? .61 : dawn ? 1.77 : 1.58, mix)
+      sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .65 : dawn ? 3.85 : 3.05, mix)
+      if (sun.position.distanceToSquared(lightAt)>.0025) {
+        sun.position.lerp(lightAt,mix); campShadowDirty = true
+      }
       firelight.intensity = T.MathUtils.lerp(firelight.intensity, camp.dusk ? 12 : 0, mix)
     }
     if (cameraGoal) {
@@ -1059,6 +1066,10 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       manualCamera = true
       const target = new T.Vector3(at.x, 1.6, at.z)
       cameraGoal = { zoom, target, position: camera.position.clone().sub(controls.target).add(target) }
+    },
+    saveFrame: () => {
+      const target = (cameraGoal?.target ?? controls.target).clone(), zoom = cameraGoal?.zoom ?? camera.zoom
+      return () => { cameraGoal = {zoom,target,position:camera.position.clone().sub(controls.target).add(target)} }
     },
     reset: () => { manualCamera = true; cameraGoal = { zoom: 1, position: home, target: homeTarget } },
   }

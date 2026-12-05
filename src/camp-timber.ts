@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { lowRails, wall, wallJoint, wallStairs } from './architecture.ts'
 import { footprint } from './camp-ground.ts'
+import { meadowY } from './landscape.ts'
 import { distance, inside, wallHeight, type Point } from './model.ts'
 
 export const timberPlans = {
@@ -70,13 +71,15 @@ export function createCampTimber(group:T.Group) {
   const at = (span:Span,x:number,y:number,z:number) => span.pivot.localToWorld(new T.Vector3(x,y,z))
   const along = (span:Span,point:Point) => ((point.x-span.pivot.position.x)*(span.b.x-span.a.x)+(point.z-span.pivot.position.z)*(span.b.z-span.a.z))/span.len
   const lane = (span:Span,x:number) => at(span,T.MathUtils.clamp(x,-span.len/2+.78,span.len/2-.22),height,laneZ)
+  function fenceRuns(span:Span,id:TimberPlan) {
+    const end = span.len/2
+    if (span.id!=='track') return [[-end,end]]
+    const middle = timberPlans[id].entryX-span.pivot.position.x
+    return [[-end,middle-1.12],[middle+1.12,end]]
+  }
   function runs(span:Span) {
     const end = span.len/2
-    if (!raised && plan && span.id==='track') {
-      // Keep the worn track as the entrance until a full gate can be built.
-      const middle = timberPlans[plan].entryX-span.pivot.position.x
-      return [[-end,middle-1.12],[middle+1.12,end]]
-    }
+    if (!raised && plan) return fenceRuns(span,plan)
     return span.id===gate && open ? [[-end,-opening],[opening,end]] : [[-end,end]]
   }
 
@@ -90,7 +93,8 @@ export function createCampTimber(group:T.Group) {
     }
     if (raised) span.pivot.add(wall(span.len,false,span.id===gate,!open,span.hit))
     for (const [a,b] of runs(span)) {
-      const piece = raised ? groundStrip(b-a) : lowRails(b-a)
+      const jamb = span.id==='track' && !raised ? a===-span.len/2 ? 'right' : 'left' : undefined
+      const piece = raised ? groundStrip(b-a) : lowRails(b-a,jamb)
       piece.position.set((a+b)/2,raised ? .09 : 0,0); span.pivot.add(piece)
     }
   }
@@ -138,6 +142,21 @@ export function createCampTimber(group:T.Group) {
     return {deck:span.deck, point:lane(span,x)}
   }
 
+  function gatePostAt(id:TimberSpan) {
+    const span = section(id)
+    return span?.deck && {deck:span.deck,point:at(span,0,height,-1.05)}
+  }
+
+  function approach(id:TimberSpan) {
+    const span = section(id)
+    if (!span) return
+    // The river side has a narrow strip of ground between the fence and the bluff lip.
+    const way = id==='west' ? [[18.3-span.pivot.position.z,-8.5],[14.85-span.pivot.position.z,1.55],[span.len*.31,1.55],[0,1.55]]
+      : id==='back' ? [[-span.len/2-6.5,6.4],[-9,4],[0,2.1]]
+      : [[16.5,15],[6,9],[0,2.1]]
+    return [...way.map(([x,z])=>at(span,x,0,z)),at(span,0,0,0),at(span,0,0,-1.62)]
+  }
+
   function convert(id:TimberSpan) {
     const span = section(id)!
     gate = id; open = false
@@ -174,24 +193,50 @@ export function createCampTimber(group:T.Group) {
     return first
   }
 
-  function markLine({a,b,len}:Span,height:number,material:T.Material) {
+  function markLine({a,b}:Span,height:number,material:T.Material) {
     const mesh = new T.Mesh(guideGeometry,material)
     mesh.position.set((a.x+b.x)/2,height,(a.z+b.z)/2)
     mesh.rotation.y = Math.atan2(a.z-b.z,b.x-a.x)
-    mesh.scale.set(len,1,.18); mesh.renderOrder=3; guides.add(mesh)
+    mesh.scale.set(distance(a,b),1,.18); mesh.renderOrder=3; guides.add(mesh)
   }
   function markPlans(options:{id:TimberPlan; valid:boolean}[],selected?:TimberPlan) {
     guides.clear()
     for (const {id,valid} of options) {
-      for (const span of timberDraft(id)) markLine(span,id===selected ? .093 : .083,valid ? id===selected ? chosenMaterial : guideMaterial : blockedMaterial)
+      for (const span of timberDraft(id)) for (const [lo,hi] of fenceRuns(span,id)) {
+        markLine({...span,a:at(span,lo,0,0),b:at(span,hi,0,0)},id===selected ? .093 : .083,valid ? id===selected ? chosenMaterial : guideMaterial : blockedMaterial)
+      }
     }
   }
   function markSpans(ids:TimberSpan[],selected?:TimberSpan) {
     guides.clear()
     for (const id of ids) {
       const span = section(id)
-      if (span) markLine(span,2.41,id===selected ? chosenMaterial : guideMaterial)
+      if (span && (!selected || id===selected)) markLine(span,2.41,id===selected ? chosenMaterial : guideMaterial)
     }
+    const span = selected && section(selected)
+    if (!span) return
+    for (const x of [-opening,opening]) {
+      const edge = new T.Mesh(guideGeometry,chosenMaterial)
+      edge.position.copy(at(span,x,.045,0))
+      edge.rotation.y = span.pivot.rotation.y
+      edge.scale.set(.12,1,2.85); edge.renderOrder=3; guides.add(edge)
+    }
+    for (const face of [.94,-1.45]) {
+      for (const x of [-opening,opening]) {
+        const upright = new T.Mesh(gateJambGeometry,chosenMaterial)
+        upright.position.copy(at(span,x,1.38,face)); guides.add(upright)
+      }
+      const lintel = new T.Mesh(gateLintelGeometry,chosenMaterial)
+      lintel.position.copy(at(span,0,2.75,face)); lintel.rotation.y = span.pivot.rotation.y; guides.add(lintel)
+    }
+    for (let i=0;i<6;i++) {
+      const print = new T.Mesh(gatePrintGeometry,chosenMaterial)
+      const point = span.id==='west' ? at(span,.3+i*.41,0,i%2 ? 1.69 : 1.32) : at(span,i%2 ? .2 : -.2,0,2.15+i*.4)
+      point.y = meadowY(point.x,point.z)+.16
+      // Mark only the approach immediately outside the proposed gate.
+      print.position.copy(point); print.rotation.y = span.pivot.rotation.y; print.renderOrder = 3; guides.add(print)
+    }
+    return at(span,0,0,0)
   }
   function markRaise(valid:boolean) {
     guides.clear()
@@ -201,10 +246,16 @@ export function createCampTimber(group:T.Group) {
     }
   }
 
-  return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,markPlans,markSpans,markRaise,post,clearGuide:()=>guides.clear(),
-    warningPoint(id:TimberSpan) { const span = section(id); return span && (post(id)?.point ?? at(span,0,.67,0)) },
+  const gateJambGeometry = new T.BoxGeometry(.13,2.8,.13)
+  const gateLintelGeometry = new T.BoxGeometry(2*opening+.13,.13,.13)
+  const gatePrintGeometry = new T.BoxGeometry(.23,.045,.37)
+  return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide:()=>guides.clear(),
+    warningPoint(id:TimberSpan,point?:Point) {
+      const span = section(id)
+      return span && (post(id,point)?.point ?? at(span,point ? along(span,point) : 0,.67,0))
+    },
     inside:(at:Point)=>!!plan && inside(timberCorners(plan),at),
     get plan(){return plan}, get raised(){return raised}, get spans(){return spans}, get gate(){return gate},get open(){return open},
-    get gatePost() { const span = gate && section(gate); return span?.deck && {deck:span.deck,point:at(span,0,height,-1.05)} },
+    get gatePost() { return gate && gatePostAt(gate) },
     get obstacles(){return obstacles}, get gatePassage(){return gate && footprint(section(gate)!.pivot,opening,wallDepth)}}
 }

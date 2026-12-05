@@ -213,15 +213,19 @@ export function wallStairs(length: number, stone: boolean, gate: boolean) {
   return length >= 5.4 ? { start: Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25)), end: end - .015, z: -.98 } : undefined;
 }
 
-export function lowRails(length:number) {
+export function lowRails(length:number, jamb?:'left'|'right') {
   const m = new Model(), bays = Math.max(1,Math.ceil(length/1.55)), first = -length/2
   for (let i=0; i<=bays; i++) {
     const x = first+length*i/bays, height = .73+sample(i+length)*.14
-    m.log(pick(wood,i),x,height/2,0,.146,height)
-    m.part(cone,edge,x,height+.025,0,.15,.08,.15,0,.24)
+    m.log(bark,x,height/2,0,.23,height)
+    m.part(cone,edge,x,height+.025,0,.24,.08,.24,0,.24)
+    if ((i===0 && jamb==='left') || (i===bays && jamb==='right')) {
+      m.log(oak,x,height/2,0,.31,height)
+      m.log(linen,x,height-.17,0,.319,.12)
+    }
     if (i===bays) continue
     const next = first+length*(i+1)/bays
-    for (const y of [.30,.58]) m.beam(pick(wood,i+y),[x,y,.067],[next,y+(sample(i+y)-.5)*.084,.067],.099,.105,round)
+    for (const y of [.30,.58]) m.beam(y>.5 ? edge : oak,[x,y,.067],[next,y+(sample(i+y)-.5)*.084,.067],.165,.15,round)
   }
   m.group.name = 'Low timber rails'
   return m.finish()
@@ -839,6 +843,23 @@ function grainSack() {
   m.oval(linen, 0, .31, 0, .56, .68, .63);
   m.log(oak, 0, .61, 0, .12, .065);
   return m.finish();
+}
+
+export function campStores() {
+  const m = new Model()
+  boards(m,-1.13,1.13,.22,0,1.78)
+  for (const x of [-1.03,1.03]) for (const z of [-.72,.73]) m.log(bark,x,.92,z,.19,1.84)
+  m.box(oak,0,1.83,0,2.52,.14,2.1,.19)
+  for (const x of [-1.05,-.7,-.35,0,.35,.7,1.05]) m.box(pick(wood,x*13),x,1.94,0,.36,.105,2.18,.19)
+  m.box(oak,0,1.99,.99,2.57,.14,.1)
+  m.box(wood[2],0,1.12,-.74,2.07,1.34,.13)
+  crate(m,-.71,-.22,.55,.23)
+  const sacks = [-.13,.62].map(x=>{
+    const sack = grainSack(); sack.position.set(x,.22,.28); sack.visible = false; m.group.add(sack)
+    return sack
+  })
+  m.group.name = 'Covered timber stores'
+  return Object.assign(m.finish(),{sacks})
 }
 
 export function provisionCart() {

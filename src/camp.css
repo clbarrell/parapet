@@ -13,7 +13,7 @@
 .camp-copy { margin-top: 6px; font-size: 13px; line-height: 1.45; color: #efe4cd; text-wrap: pretty }
 .camp-account { display: flex; flex-wrap: wrap; gap: 5px 15px; margin-top: 9px; color: #efe4cd; font-size: 12px; font-variant-numeric: tabular-nums }
 .camp-account [data-gold] { color: var(--brass); font-weight: 680 }
-.camp-sight, .camp-shelter { margin-top: 5px; font-size: 12px; line-height: 1.4; color: #c5eedf }
+.camp-sight, .camp-shelter, .camp-income { margin-top: 5px; font-size: 12px; line-height: 1.4; color: #c5eedf }
 .camp-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px }
 .camp-choices button { display: flex; align-items: center; gap: 9px; text-align: left; padding: 9px 10px; background: #d2b07012; border: 1px solid #d2b07077; border-radius: 4px }
 .camp-choices button:hover:not(:disabled), .camp-orders button:hover:not(:disabled), .camp-exit:hover { background: #4d5441; border-color: var(--brass) }
@@ -32,7 +32,7 @@
 .camp-pin::after { content: ''; position: absolute; top: 100%; left: calc(50% - 4px); border: 4px solid transparent; border-top-color: inherit }
 .camp-destination { color: #d6fff5; background: #193c37; border-color: #92d9c7 }
 .camp-destination.holding { background: #27493e; border-color: #d0e2b1 }
-.camp-warning { color: #fff3d9; background: #653c2e; border-color: #f2ba88 }
+.camp-warning { color: #fff3d9; background: #653c2e; border-color: #f2ba88; font-size: 12px }
 .camp-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px }
 .camp-orders button { background: #18251e62; border: 1px solid var(--line); border-radius: 3px; min-height: 34px; padding: 5px 8px; font-size: 12px; color: #e8dcc0 }
 .camp-orders button[data-restart] { margin-left: auto; text-decoration: underline; text-underline-offset: .18em; border-color: transparent; background: transparent }
