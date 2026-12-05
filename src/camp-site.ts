@@ -742,6 +742,9 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, build, restart, role, order, state, update, beginWatch, nextWatch, previewProject, buyProject,
     buildingLock, markSites, clearBuildPreview, markSight, planIssue, buyPlan, gateIssue, buyGate, buyRepair, toggleGate,
     refugeIssue, previewRefuge, buyRefuge, onShelf,
+    shelterAll() {
+      return presentPeople().filter(p=>p.station!=='refuge' && order(p.id,'refuge')).map(p=>p.id)
+    },
     shelterVillagers() {
       return settlers().filter(p=>p.station!=='refuge' && order(p.id,'refuge')).map(p=>p.id)
     },

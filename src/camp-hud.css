@@ -1,0 +1,263 @@
+.alder-board {
+  --slate: #1d2b2deF;
+  --pale: #f9ebcf;
+  --gilt: #f6cf8f;
+  --verdigris: #b4e9d9;
+  --ember: #ffba9c;
+  --hairline: #d4b47b80;
+  color: var(--pale);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.alder-board [hidden] { display: none !important }
+.alder-hud {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+  padding: max(8px, env(safe-area-inset-top)) 16px 0;
+  gap: 8px;
+}
+.alder-identity,
+.alder-balance,
+.alder-clock {
+  display: flex;
+  align-items: center;
+  color: var(--pale);
+  background: var(--slate);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 4px 10px #17261943;
+}
+.alder-identity {
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px 0 7px;
+  border-radius: 1px 1px 14px 1px;
+}
+.alder-identity > svg { width: 29px; height: 34px; color: var(--gilt) }
+.alder-identity h1 {
+  font: 700 19px/.95 var(--serif);
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.alder-identity span { color: #e4cb9e; font-size: 10px; font-weight: 650 }
+.alder-balance { margin-left: auto; height: 34px; padding-inline: 4px; border-radius: 1px 1px 9px 9px }
+.alder-balance > * {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  white-space: nowrap;
+}
+.alder-balance > * + * { border-left: 1px solid #f6cf8f34 }
+.alder-balance > button { pointer-events: auto; height: 32px }
+.alder-balance > button:hover { background: #f3d9a323 }
+.alder-balance svg, .alder-clock svg { color: var(--gilt); width: 17px; height: 17px }
+.alder-balance span { font-size: 10px; color: #e8d7b8 }
+.alder-clock { white-space: nowrap; gap: 6px; font-size: 11px; height: 34px; padding: 0 9px; border-radius: 1px 1px 1px 9px }
+.alder-clock > span { display: grid; place-items: center }
+.alder-dawn {
+  position: absolute;
+  right: 18px;
+  top: 53px;
+  padding: 4px 7px;
+  border-radius: 3px;
+  background: #243331e8;
+  color: var(--pale);
+  font-size: 11px;
+}
+.alder-receipt {
+  position: absolute;
+  top: 49px;
+  right: 16px;
+  padding: 8px 12px;
+  display: grid;
+  gap: 4px;
+  max-width: min(320px,calc(100vw - 30px));
+  color: var(--pale);
+  background: var(--slate);
+  border-top: 2px solid var(--gilt);
+  box-shadow: 0 6px 18px #18292264;
+  pointer-events: auto;
+}
+.alder-receipt p { font-size: 12px }
+.alder-pins { position: absolute; z-index: 1; inset: 0; pointer-events: none }
+.alder-pin {
+  --pin: var(--gilt);
+  position: absolute;
+  inset: 0 auto auto 0;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  max-width: min(275px,80vw);
+  width: max-content;
+  padding: 4px 8px 4px 6px;
+  border: 1px solid color-mix(in srgb,var(--pin) 54%,#293532);
+  border-radius: 4px;
+  color: var(--pale);
+  background: var(--slate);
+  box-shadow: 0 2px 5px #1826237a;
+  letter-spacing: .01em;
+  text-align: left;
+  line-height: 1.14;
+}
+.alder-pin::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: var(--stem,0px);
+  transform-origin: top center;
+  transform: rotate(var(--bearing,0deg));
+  background: linear-gradient(transparent 16px, color-mix(in srgb,var(--pin) 85%,transparent));
+}
+.alder-pin span { display: grid; gap: 2px }
+.alder-pin small { color: #efddba; font-size: 10px; font-weight: 600; line-height: 1.18 }
+.alder-pin b { font-size: 11px; font-weight: 760 }
+.alder-pin > svg { color: var(--pin); width: 16px; height: 16px }
+button.alder-pin { pointer-events: auto }
+button.alder-pin:hover, button.alder-pin:focus-visible {
+  z-index: 4;
+  background: #334044;
+  color: #fff9e7;
+  border-color: var(--pin);
+}
+.alder-pin.pip-only { padding: 5px; min-width: 30px; place-content: center; border-radius: 50% }
+.alder-pin.tone-order { --pin: var(--verdigris) }
+.alder-pin.tone-warning { --pin: var(--ember) }
+.alder-pin.tone-watch { --pin: #ffdda2; color: #28251d; background: #f0d19b; border-color: #fff1cb; border-radius: 3px 10px 3px 10px; }
+.alder-pin.tone-watch:hover, .alder-pin.tone-watch:focus-visible { color: #28251d; background: #ffe5b1 }
+.alder-pin.tone-watch > svg { color: #6a482a }
+.alder-pin[data-pin="quote"] { min-height: 36px; border-top: 2px solid var(--pin); }
+.alder-pin[data-pin="quote"] b { font: 700 15px/1.03 var(--serif) }
+.alder-pin[data-pin="confirm"] { --pin: #c8f1d9; color: #143024; background: #bcdcc5 }
+.alder-pin[data-pin="confirm"] > svg { color: #244c35 }
+.alder-pin[data-pin="confirm"]:hover, .alder-pin[data-pin="confirm"]:focus-visible { background: #d8f2de; color: #143024 }
+.alder-notice, .alder-keys {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  translate: -50% 0;
+  color: #fff1d7;
+  text-align: center;
+  pointer-events: none;
+}
+.alder-notice {
+  bottom: 44px;
+  opacity: 0;
+  padding: 5px 9px;
+  border-radius: 3px;
+  background: #263532e8;
+  transition: opacity .2s;
+  font-size: 12px;
+  max-width: 88vw;
+  width: max-content;
+}
+.alder-notice.shown { opacity: 1 }
+.alder-keys {
+  bottom: 12px;
+  width: max-content;
+  max-width: 94vw;
+  color: #fff4db;
+  font-size: 11px;
+  text-shadow: 0 1px 3px #121f17, 0 0 8px #121f17;
+}
+@media (max-width: 570px) {
+  .alder-hud { padding-inline: 8px; column-gap: 5px; flex-wrap: wrap }
+  .alder-identity { height: 36px; padding: 0 7px 0 4px; gap: 3px }
+  .alder-identity > svg { width: 24px }
+  .alder-identity h1 { font-size: 16px }
+  .alder-identity span { font-size: 9px }
+  .alder-balance { margin-left: auto }
+  .alder-balance > * { padding-inline: 5px }
+  .alder-balance span { display: none }
+  .alder-clock { height: 29px; font-size: 10px; padding-inline: 5px }
+  .alder-clock svg { width: 13px }
+  .alder-dawn { top: 76px; right: 8px }
+  .alder-receipt { top: 76px; right: 8px }
+}
+@media (pointer: coarse) {
+  button.alder-pin { min-height: 43px; padding: 5px 8px }
+  button.alder-pin.pip-only { min-width: 43px }
+  .alder-balance > button { height: 38px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alder-notice { transition: none }
+}
+
+.alder-pin.pip-only { width: 30px; height: 30px; padding: 0; }
+.alder-pin.pip-only > span {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  translate: -50% 0;
+  width: max-content;
+  padding: 5px 7px;
+  border-radius: 3px;
+  color: var(--pale);
+  background: var(--slate);
+  pointer-events: none;
+}
+.alder-pin.pip-only:is(:hover,:focus-visible) > span { display: block }
+.alder-pin[data-pin="first-sight"] { width: 24px; min-width: 24px; height: 24px; min-height: 24px; opacity: .9 }
+.alder-pin[data-pin="first-sight"] > svg { width: 13px; height: 13px }
+@media (pointer: coarse) {
+  button.alder-pin.pip-only { width: 43px; height: 43px; }
+}
+@media (pointer: coarse) {
+  button.alder-pin.pip-only {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  button.alder-pin.pip-only > svg {
+    width: 27px;
+    height: 27px;
+    padding: 5px;
+    border-radius: 50%;
+    background: var(--slate);
+    border: 1px solid var(--hairline);
+  }
+  button.alder-pin.pip-only:is(:hover,:focus-visible) { background: transparent; border-color: transparent }
+}
+.alder-pin::before, .alder-pin > svg { pointer-events: none }
+
+.alder-pin.tone-watch.pip-only {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #fde4ae;
+  border-radius: 50%;
+  background: #eec98a;
+  box-shadow: 0 2px 5px #34261390;
+}
+.alder-pin.tone-watch.pip-only:is(:hover,:focus-visible) { background: #ffe5b1; border-color: #fff0cd }
+.alder-pin.tone-watch.pip-only > svg { width: 18px; height: 18px }
+@media (pointer: coarse) {
+  .alder-pin.tone-watch.pip-only {
+    width: 46px;
+    height: 46px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  .alder-pin.tone-watch.pip-only > svg {
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+    background: #eec98a;
+    border-color: #fde4ae;
+    box-shadow: 0 2px 5px #34261390;
+  }
+  .alder-pin.tone-watch.pip-only:is(:hover,:focus-visible) { background: transparent; border-color: transparent }
+}

@@ -811,6 +811,26 @@ test('a late open gate exposes the yard and actual refuge arrivals protect named
   }
 })
 
+test('one shelter order includes Maud and counts only people who reached the refuge', () => {
+  const camp=earnCastle('meadow','shell')
+  while (camp.raid.night<17) defendedNext(camp)
+  equal(camp.toggleGate(),undefined)
+  ok(camp.order('Maud',{kind:'wall',id:'west',at:{x:-15.5,z:-8}}))
+  camp.update(20)
+  ok(camp.nextWatch())
+  ok(camp.beginWatch())
+  for (let i=0;i<1400 && !camp.raid.yardExposed;i++) camp.update(.05)
+  ok(camp.raid.yardExposed)
+  deepEqual(camp.shelterAll(),['Maud','Nell','Bram','Rowan'])
+  deepEqual(camp.shelterAll(),[])
+  deepEqual(camp.refuge.indoors,[])
+  for (let i=0;i<280 && camp.refuge.indoors.length<4;i++) camp.update(.05)
+  deepEqual(camp.refuge.indoors,['Maud','Nell','Bram','Rowan'])
+  finishWatch(camp)
+  deepEqual(camp.refuge.shelteredLast,['Maud','Nell','Bram','Rowan'])
+  equal(camp.refuge.used,1)
+})
+
 test('a later repeat hit forces the same damaged gate open until paid repair', () => {
   const camp=campWithGate('track')
   ok(camp.order('Maud',westOfFire)); camp.update(10)

@@ -30,7 +30,8 @@ type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: nu
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
 type CampBadge = {at:T.Vector3; element:HTMLElement}
-type CampScene = { group: T.Group; label: CampBadge; markers?:CampBadge[]; readonly dusk: boolean; readonly firstLight: boolean; update(delta: number): boolean }
+type CampProjection = (at: T.Vector3) => {x:number; y:number; visible:boolean}
+type CampScene = { group: T.Group; label?: CampBadge; markers?:CampBadge[]; readonly dusk: boolean; readonly firstLight: boolean; update(delta: number): boolean; hud?(project:CampProjection,width:number,height:number):void }
 
 export function createScene(host: HTMLElement, mode: boolean | CampScene = false, commandInput = false) {
   const study = mode === true, camp = typeof mode === 'object' ? mode : undefined
@@ -70,7 +71,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   if (camp) structures.add(camp.group)
   let tent: T.Group | undefined
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.enablePan = false
+  controls.enablePan = !!camp?.hud
   controls.enableDamping = true
   controls.dampingFactor = 0.14
   controls.minZoom = 0.68
@@ -79,7 +80,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   controls.maxPolarAngle = 0.99
   controls.rotateSpeed = 0.4
   controls.zoomSpeed = 0.6
-  controls.mouseButtons = commandInput ? { LEFT: null, MIDDLE: T.MOUSE.ROTATE, RIGHT: null } : { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
+  controls.mouseButtons = commandInput ? { LEFT: null, MIDDLE: T.MOUSE.ROTATE, RIGHT: null } : { LEFT: T.MOUSE.ROTATE, MIDDLE: camp?.hud ? T.MOUSE.PAN : T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
   const pan = new T.Vector2()
   const homeTarget = new T.Vector3(-1.9, 1, 1.7)
   const home = new T.Vector3(38, 46, 53).add(homeTarget)
@@ -535,7 +536,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   let keepClear: T.Vector3[] = []
   let focusRings: { shape: T.Mesh; follow: T.Vector3 }[] = []
   let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
-  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = camp ? [camp.label,...(camp.markers ?? [])] : []
+  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = camp ? [...(camp.label ? [camp.label] : []),...(camp.markers ?? [])] : []
   let shelterLabel: HTMLElement | undefined
   let choosingPost = false
   function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void, trial?: TrialMarkers) {
@@ -858,6 +859,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
     return { point, target: target ?? front ?? (plot ? plot.target : undefined) }
   }
 
+  const hudPoint = new T.Vector3()
   let last = 0, shadowTime = 0, campShadowDirty = false
   const moon = new T.Color(0x9db8eb), day = sun.color.clone(), nightSky = new T.Color(0x9eb3da), daySky = sky.color.clone()
   const sunriseSky = new T.Color(0xf4dfc6), sunriseSun = new T.Color(0xffbe7a)
@@ -1041,6 +1043,13 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       const t = Math.min((time - started) / 250, 1)
       group.scale.y = 1 - 0.13 * (1 - t) ** 3
       if (t === 1) { arrivals.delete(group); renderer.shadowMap.needsUpdate = true }
+    }
+    if (camp?.hud) {
+      const {clientWidth:width,clientHeight:height} = host
+      camp.hud(at => {
+        const point = hudPoint.copy(at).project(camera)
+        return {x:(1+point.x)*width/2,y:(1-point.y)*height/2,visible:Math.abs(point.z)<=1}
+      },width,height)
     }
     renderer.render(scene, camera)
   }
