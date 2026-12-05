@@ -1,0 +1,31 @@
+Parapet · Alder Bend — first playthrough
+5 December 2026 · fresh Chrome browser context · 1440 × 960 viewport
+
+Goal
+Give the people of Alder Bend a sturdier home and grow their camp into a fort. I stayed in the starting game and progressed by earning gold from watches.
+
+Actions and observations
+
+1. Arrival and first watch. The camp started with two tents, three residents, three occupied beds, three sacks, and 2 gold. I selected Maud and tried to left-click near the cart to aim, which dropped the selection. The ensuing right-click told me to select a resident first. I used the stated click-then-right-click sequence on a clear spot beside the trail. The post preview said she could see the worn trail. I spent the starting 2 gold on the rough hall instead of the fence because shelter was my first goal. The ghost showed the existing tent changing in place and preserving its doorway. At dusk, Nell and Bram sheltered there, the fire lit the entrance, and Maud stayed outside. She called out and sent the prowler running. At dawn, three sacks and all three residents were safe; the camp earned 2 gold.
+
+2. After watch 1. I used the 2 gold on the work yard, placing it on the suggested ring behind the tents. I chose it to unlock the palisade later. Watch 2 showed boot prints skirting the meadow, but the game said Maud still had sight from her original post. I kept her there. Same outcome, another 2 gold.
+
+3. After watch 2. I compared the two outlines for the low fence and chose Track yard for 1 gold. It enclosed my buildings and left me 1 gold toward the palisade. The rails kept an opening on the track. Watch 3 advised posting with sight of the boot prints. Maud already had sight, so I kept her at the original post for the third watch. The prowler was turned back again; my balance reached 3 gold. I expected the new route and rails to demand a new post sooner. The same solution worked through all three watches.
+
+4. After watch 3. I spent 2 gold raising the rails in place into the bank and palisade. The stair, elevated walk, and closed perimeter made it look and work like a different settlement. I spent the last gold converting Track span into the barred timber gate. I expected the name to put the gate at the worn track crossing. The gate appeared farther along the same wall, offset from the visible dirt trail. With Maud selected, I tried Post at gate. The movement estimate was six seconds, and the panel said she would have no sight of the boot prints. Once she was holding, it confirmed that result. I hovered over the deck on the meadow side, saw that she could see the prints from there, and right-clicked to send her there. The route estimate was twelve seconds. I waited until she was holding the meadow span, kept the gate barred, and started watch 4. Footsteps by the meadow span appeared, Maud spotted movement and called out, and the prowler left empty-handed. The changed post felt like a decision with a payoff.
+
+5. After watch 4. I spent the 2 gold on a timber hall upgrade. It used the same plot and shared doorway. I kept Maud on the meadow span and the gate barred for watch 5. The footsteps and outcome repeated. The extra dawn income left me 2 gold toward the cottage.
+
+6. After watch 6. The same meadow defense held again. I had saved 4 gold and put a cottage on clear ground between the work yard and timber hall. The cottage was visible as a ghost before I chose a site, so I initially expected Build here to be ready. It remained disabled until I clicked clear ground and saw “Site chosen.” The confirmed cottage took the camp from three beds to four. The game said a newcomer could take the empty bed at dawn, so I kept the successful defense in place for one more watch.
+
+7. Dawn after watch 7. Maud turned the prowler back again. Rowan moved into the cottage, filling the fourth bed. All four residents and all three original sacks were safe. I stopped here with the timber hall, work yard, cottage, bank and palisade, barred track gate, and Maud on the meadow deck. The UI called the settlement Timber yard and offered preparations for watch 8.
+
+Screenshots
+
+01-arrival.png — canvas camp and starting projects.
+02-rough-hall.png — ghost of the planned rough hall in the main tent's place.
+03-first-watch.png — Maud's sight area and the fire-lit shelter.
+04-gate-span-preview.png — Track span selected, with the entire wall highlighted.
+05-gate-lookout.png — the built gate, its position relative to the track, and the warning that Maud cannot see the boot prints.
+06-maud-turns-back-prowler.png — Maud on the meadow span sights the prowler. The red hood and boot prints are visible at the bottom right.
+07-completed-fort.png — Rowan at the cottage and the dawn report after watch 7.

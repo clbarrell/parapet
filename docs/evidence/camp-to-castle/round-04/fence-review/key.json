@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-04/sources/candidate/first-enclosure.webm",
+    "start": "51.25",
+    "end": "58.45",
+    "sha256": "d2182910de9f5fbe6d00dc4a204d05744dd6007ff8152cf016f8a46cc8bc43f8"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-04/sources/prior/first-enclosure.webm",
+    "start": "52.25",
+    "end": "59.45",
+    "sha256": "38d588b711d08736ce3a1570d443a737d75b91a89950a103930582096342ddb6"
+  }
+}

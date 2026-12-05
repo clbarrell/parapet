@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-04/sources/prior/first-shelter.webm",
+    "start": "1.0",
+    "end": "8.8",
+    "sha256": "50fc9997dc52d4842d061609c22213e5e81353c25b712f98757b7ec6a54cd95d"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-04/sources/candidate/first-shelter.webm",
+    "start": "1.0",
+    "end": "8.8",
+    "sha256": "5bd05ed8929b65de8010fa9ec0ec00f9461d8da919067eca06958f68cee9d110"
+  }
+}
