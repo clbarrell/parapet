@@ -1,7 +1,7 @@
 """Play the same camp from tents through a mixed yard and its last curtain span."""
 import json
 import re
-import sys
+import argparse
 from pathlib import Path
 from time import monotonic
 
@@ -9,11 +9,12 @@ from playwright.sync_api import expect, sync_playwright
 from timber_start import timber_start
 
 
-def run(url, folder):
+def run(url, folder, review_port=None):
     folder.mkdir(parents=True, exist_ok=False)
     size = {"width":1280, "height":720}
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True)
+        flags = [f"--remote-debugging-port={review_port}", "--remote-debugging-address=127.0.0.1"] if review_port else []
+        browser = pw.chromium.launch(channel="chrome", headless=True, args=flags)
         context = browser.new_context(viewport=size, record_video_dir=folder, record_video_size=size)
         page = context.new_page()
         try:
@@ -128,6 +129,9 @@ def run(url, folder):
             expect(curtain).to_be_hidden()
             expect(page.locator("main")).to_contain_text("4 of 4 beds occupied")
             record("completed-circuit")
+            if review_port:
+                print(f"Stone settlement ready on loopback port {review_port}", flush=True)
+                page.wait_for_event("close", timeout=0)
         finally:
             video = page.video
             context.close()
@@ -136,4 +140,9 @@ def run(url, folder):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1], Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("url")
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--review-port", type=int, help="Leave the completed circuit open and keep recording.")
+    args = parser.parse_args()
+    run(args.url, args.output, args.review_port)

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Gameplay comparison</title>
+<style>body{margin:0;background:#202021;color:white;font:16px system-ui}main{max-width:1280px;margin:auto}
+nav{display:flex;justify-content:center;gap:1rem;margin:.6rem}button{font:inherit;padding:.4rem 1.6rem}
+button[aria-pressed="true"]{outline:3px solid #9fd}video{display:block;width:100%;max-height:88vh}</style>
+<main><nav aria-label="Choose a clip"><button aria-pressed="true">A</button><button aria-pressed="false">B</button></nav>
+<video controls playsinline preload="auto" src="A.mp4"></video></main>
+<script>const video=document.querySelector('video');for(const button of document.querySelectorAll('button')){
+button.onclick=()=>{for(const other of document.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button));
+video.src=button.textContent+'.mp4';video.play()}}</script>

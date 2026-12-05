@@ -1,0 +1,164 @@
+[
+  {
+    "action": "invalid-mason",
+    "seconds": 142.79,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nPlace the mason\u2019s yard\n3 sacks\n\nChoose a ring or clear ground. Confirm the site before paying.\n\n6 gold\n4 of 4 beds occupied\n\nKeep the footprint and door on the open bluff.\n\nBuild here \u00b7 3 gold\nCancel"
+  },
+  {
+    "action": "mason-preview",
+    "seconds": 142.94,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nPlace the mason\u2019s yard\n3 sacks\n\nChoose a ring or clear ground. Confirm the site before paying.\n\n6 gold\n4 of 4 beds occupied\n\nSite chosen. Confirm or choose another spot.\n\nBuild here \u00b7 3 gold\nCancel"
+  },
+  {
+    "action": "working-mason",
+    "seconds": 144.27,
+    "gold": 3,
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nWatch 7 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 1 more gold at dawn.\nStone gatehouse\n4 gold \u00b7 Earn 1 more gold at dawn.\nStone curtain\n3 gold per span \u00b7 0 of 4 in stone\n\nMason\u2019s yard built. Spent 3 gold. The stone gatehouse and curtain spans can now be quoted separately.\n\nBegin watch 7\nOpen barred gate\nPost at gate\nDeselect\nRepair track span \u00b7 1 gold\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "action": "dawn-7",
+    "seconds": 175.04,
+    "gold": 7,
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nDawn after watch 7\n3 sacks\n\nThe meadow span kept the prowler outside. No grain was lost. All 4 residents are safe. The next watch starts at sunrise.\n\n7 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 1 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone gatehouse\n4 gold \u00b7 Rebuild your entrance in place\nStone curtain\n3 gold per span \u00b7 0 of 4 in stone\nPrepare for watch 8\nOpen barred gate\nPost at gate\nDeselect\nRepair track span \u00b7 1 gold\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "action": "repaired-track",
+    "seconds": 175.19,
+    "gold": 6,
+    "screen": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nFirst light \u00b7 Watch 8 preparations\n3 sacks\n\nThree raiders are expected at sunrise. Look for the map cue and give Maud a clear view of their approach.\n\n6 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 2 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone gatehouse\n4 gold \u00b7 Rebuild your entrance in place\nStone curtain\n3 gold per span \u00b7 0 of 4 in stone\n\nTrack span repaired. Spent 1 gold.\n\nBegin at first light \u00b7 Watch 8\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "action": "gatehouse-preview",
+    "seconds": 184.23,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nPreview the stone gatehouse\n3 sacks\n\nThe arch uses your existing passage and joins the wall walk.\n\n6 gold\n4 of 4 beds occupied\n\nTrack span. Same footing. Raises the deck. Masonry buys three extra seconds under pressure.\n\nBuild gatehouse \u00b7 4 gold\nCancel"
+  },
+  {
+    "action": "mixed-gatehouse",
+    "seconds": 185.4,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nFirst light \u00b7 Watch 8 preparations\n3 sacks\n\nThree raiders are expected at sunrise. Look for the map cue and give Maud a clear view of their approach.\n\n2 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 3 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 6 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 2 more gold at dawn.\nStone curtain\n3 gold per span \u00b7 Earn 1 more gold at dawn.\n\nStone gatehouse built on the track span. Spent 4 gold. The leaves are still barred.\n\nBegin at first light \u00b7 Watch 8\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the gate post."
+  },
+  {
+    "action": "stone-gate-open",
+    "seconds": 185.51,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nFirst light \u00b7 Watch 8 preparations\n3 sacks\n\nThree raiders are expected at sunrise. Look for the map cue and give Maud a clear view of their approach. The gate is open.\n\n2 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 3 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 6 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 2 more gold at dawn.\nStone curtain\n3 gold per span \u00b7 Earn 1 more gold at dawn.\n\nThe gate is open. Residents can pass through.\n\nBegin at first light \u00b7 Watch 8\nBar gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the gate post."
+  },
+  {
+    "action": "first-light-preview",
+    "seconds": 189.47,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\nRaiders \u00b7 Back span \u00b7 15s\nMaud \u00b7 sight in ~15s\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nFirst light \u00b7 Raiders near the back span\n3 sacks\n\nMaud can turn them back from a post with a clear view. Click a resident, then right-click a spot to post them.\n\n2 gold\n4 of 4 beds occupied\n\nMaud cannot see the approach from this post.\n\nIf ordered now, first sight in ~15s while moving. Enough time to turn them back.\n\nNell, Bram, Rowan sheltered in the timber hall.\n\nPost at gate\nPost at back span \u00b7 In time\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the gate post."
+  },
+  {
+    "action": "first-light-order",
+    "seconds": 189.59,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud moving \u00b7 18s\nRaiders \u00b7 Back span \u00b7 15s\nMaud \u00b7 sight in ~15s\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nFirst light \u00b7 Raiders near the back span\n3 sacks\n\nMaud can turn them back from a post with a clear view. Click a resident, then right-click a spot to post them.\n\n2 gold\n4 of 4 beds occupied\n\nMaud will see the approach from the destination.\n\nOn this route, first sight in ~15s while moving. Enough time to turn them back.\n\nNell, Bram, Rowan sheltered in the timber hall.\n\nPost at gate\nPost at back span \u00b7 In time\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to the back span."
+  },
+  {
+    "action": "crossing-the-yard",
+    "seconds": 192.17,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud moving \u00b7 15s\nRaiders \u00b7 Back span \u00b7 12s\nMaud \u00b7 sight in ~12s\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nFirst light \u00b7 Raiders near the back span\n3 sacks\n\nMaud can turn them back from a post with a clear view. Click a resident, then right-click a spot to post them.\n\n2 gold\n4 of 4 beds occupied\n\nMaud will see the approach from the destination.\n\nOn this route, first sight in ~12s while moving. Enough time to turn them back.\n\nNell, Bram, Rowan sheltered in the timber hall.\n\nPost at gate\nPost at back span \u00b7 In time\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to the back span."
+  },
+  {
+    "action": "dawn-8",
+    "seconds": 212.66,
+    "gold": 6,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nMorning after watch 8\n3 sacks\n\nMaud turned the raiders back. No grain was lost. All 4 residents are safe.\n\n6 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 2 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone curtain\n3 gold per span \u00b7 0 of 4 in stone\nPrepare for watch 9\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "curtain-preview-back",
+    "seconds": 212.85,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nChoose a curtain span\n3 sacks\n\n0 of 4 curtain spans in stone. Choose a highlighted run to rebuild on its current footing.\n\n6 gold\n4 of 4 beds occupied\n\nRiver span\n3 gold \u00b7 Stone wall walk\nTrack span\n3 gold \u00b7 Stone wall walk\nMeadow span\nRepair this span before rebuilding it.\nBack span\n3 gold \u00b7 Stone wall walk\n\nBack span. Same footing. Raises the deck. Masonry buys three extra seconds under pressure.\n\nRebuild span \u00b7 3 gold\nCancel"
+  },
+  {
+    "action": "stone-back",
+    "seconds": 212.94,
+    "gold": 3,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nWatch 9 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 1 more gold at dawn.\nStone curtain\n3 gold per span \u00b7 1 of 4 in stone\n\nBack span rebuilt. Spent 3 gold. 1 of 4 curtain spans in stone.\n\nBegin watch 9\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "dawn-9",
+    "seconds": 245.04,
+    "gold": 7,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nDawn after watch 9\n3 sacks\n\nThe river span held but split. Repair costs 1 gold. No grain was lost. All 4 residents are safe.\n\n7 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 1 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone curtain\n3 gold per span \u00b7 1 of 4 in stone\nPrepare for watch 10\nOpen barred gate\nPost at gate\nDeselect\nRepair river span \u00b7 1 gold\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "repaired-west",
+    "seconds": 245.19,
+    "gold": 6,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nWatch 10 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n6 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 2 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone curtain\n3 gold per span \u00b7 1 of 4 in stone\n\nRiver span repaired. Spent 1 gold.\n\nBegin watch 10\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "curtain-preview-west",
+    "seconds": 245.36,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nChoose a curtain span\n3 sacks\n\n1 of 4 curtain spans in stone. Choose a highlighted run to rebuild on its current footing.\n\n6 gold\n4 of 4 beds occupied\n\nRiver span\n3 gold \u00b7 Stone wall walk\nTrack span\n3 gold \u00b7 Stone wall walk\nMeadow span\nRepair this span before rebuilding it.\nBack span\nThis piece is already built in stone.\n\nRiver span. Same footing. Raises the deck. Masonry buys three extra seconds under pressure.\n\nRebuild span \u00b7 3 gold\nCancel"
+  },
+  {
+    "action": "stone-west",
+    "seconds": 245.48,
+    "gold": 3,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nWatch 10 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 1 more gold at dawn.\nStone curtain\n3 gold per span \u00b7 2 of 4 in stone\n\nRiver span rebuilt. Spent 3 gold. 2 of 4 curtain spans in stone.\n\nBegin watch 10\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "dawn-10",
+    "seconds": 277.62,
+    "gold": 7,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nDawn after watch 10\n3 sacks\n\nThe track span held but chipped. Repair costs 1 gold. No grain was lost. All 4 residents are safe.\n\n7 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 1 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone curtain\n3 gold per span \u00b7 2 of 4 in stone\nPrepare for watch 11\nOpen barred gate\nPost at gate\nDeselect\nRepair track span \u00b7 1 gold\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "repaired-track",
+    "seconds": 277.76,
+    "gold": 6,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nWatch 11 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n6 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 2 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone curtain\n3 gold per span \u00b7 2 of 4 in stone\n\nTrack span repaired. Spent 1 gold.\n\nBegin watch 11\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "curtain-preview-track",
+    "seconds": 277.91,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nChoose a curtain span\n3 sacks\n\n2 of 4 curtain spans in stone. Choose a highlighted run to rebuild on its current footing.\n\n6 gold\n4 of 4 beds occupied\n\nRiver span\nThis piece is already built in stone.\nTrack span\n3 gold \u00b7 Stone wall walk\nMeadow span\nRepair this span before rebuilding it.\nBack span\nThis piece is already built in stone.\n\nTrack span. Same footing. Keeps the raised deck. Masonry buys three extra seconds under pressure.\n\nRebuild span \u00b7 3 gold\nCancel"
+  },
+  {
+    "action": "stone-track",
+    "seconds": 278.04,
+    "gold": 3,
+    "screen": "Maud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nWatch 11 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 1 more gold at dawn.\nStone curtain\n3 gold per span \u00b7 3 of 4 in stone\n\nTrack span rebuilt. Spent 3 gold. 3 of 4 curtain spans in stone.\n\nBegin watch 11\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "dawn-11",
+    "seconds": 307.65,
+    "gold": 7,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nDawn after watch 11\n3 sacks\n\nThe meadow span kept the prowler outside. No grain was lost. All 4 residents are safe.\n\n7 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 1 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone curtain\n3 gold per span \u00b7 3 of 4 in stone\nPrepare for watch 12\nOpen barred gate\nPost at gate\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "repaired-meadow",
+    "seconds": 307.81,
+    "gold": 6,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nWatch 12 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n6 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 2 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nStone curtain\n3 gold per span \u00b7 3 of 4 in stone\n\nMeadow span repaired. Spent 1 gold.\n\nBegin watch 12\nOpen barred gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "curtain-preview-meadow",
+    "seconds": 307.96,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nMixed masonry\nFort sandbox\nChoose a curtain span\n3 sacks\n\n3 of 4 curtain spans in stone. Choose a highlighted run to rebuild on its current footing.\n\n6 gold\n4 of 4 beds occupied\n\nRiver span\nThis piece is already built in stone.\nTrack span\nThis piece is already built in stone.\nMeadow span\n3 gold \u00b7 Stone wall walk\nBack span\nThis piece is already built in stone.\n\nMeadow span. Same footing. Raises the deck. Masonry buys three extra seconds under pressure.\n\nRebuild span \u00b7 3 gold\nCancel"
+  },
+  {
+    "action": "stone-meadow",
+    "seconds": 308.08,
+    "gold": 3,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nWatch 12 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 1 more gold at dawn.\n\nMeadow span rebuilt. Spent 3 gold. The stone curtain now closes the circuit.\n\nBegin watch 12\nOpen barred gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "completed-circuit",
+    "seconds": 308.17,
+    "gold": 3,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nWatch 12 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 1 more gold at dawn.\n\nMeadow span rebuilt. Spent 3 gold. The stone curtain now closes the circuit.\n\nBegin watch 12\nOpen barred gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  }
+]

@@ -1,0 +1,68 @@
+
+> crestfall-sandbox@0.1.0 test
+> node --test src/*.test.ts
+
+✔ one timber load buys either a second guard or a watch, and starting over restores the choice (21.548125ms)
+✔ Maud can turn back partway up the steps without jumping to either end (10.713083ms)
+✔ the first watch risks one sack, not settlers or shelter, and a timely path order saves it (25.709625ms)
+✔ a late lookout sees the stolen sack on its way out, even with reduced motion (15.836959ms)
+✔ the meadow bypasses the old post; night two keeps the camp, Maud’s station and the actual remaining grain (32.201458ms)
+✔ a missed watch funds a cottage, a later dawn brings one villager, and the third watch keeps the same site (13.246916ms)
+✔ a prowler reaching an empty cart takes nothing and the camp earns its normal dawn income (10.076875ms)
+✔ the missed opening still funds a hall and yard, the same settlement repairs a split span and uses the converted gate (30.574666ms)
+✔ a barred meadow gate intercepts a missed watch and the same open passage exposes the grain (23.990041ms)
+✔ a live order to the ungated meadow deck saves a span that splits in the matched control (23.889833ms)
+✔ the low fence keeps the track opening, slows a missed meadow watch, and raises on the same line (8.562125ms)
+✔ a moving settler can spot the prowler before reaching an off-path destination (5.594083ms)
+✔ villagers leaving shelter do not displace a lookout posted at their home (6.415458ms)
+✔ a new gate changes the next watch at fixed time, population and funds on either yard line (190.1905ms)
+✔ the same dawn band damages a different actual span, and a live order stops it (60.545208ms)
+✔ a working settlement earns only on settlement, banks reserve grain and can afford a staffed lookout by day nine (22.437834ms)
+✔ a resident who reaches the lookout gets more warning time on the same approach (27.985084ms)
+✔ the first unstaffed cue gives a wide-yard meadow post time to protect a new track or river gate (39.295ms)
+✔ the work yard pays when its worker takes a reachable spot beside an occupied door (5.35675ms)
+✔ masonry quotes and previews preserve the occupied gate, open leaves and gold until paid (18.627792ms)
+✔ four independently funded curtain spans close the circuit and still take a separate gatehouse (23.365791ms)
+✔ a missed stone gatehouse watch gains three seconds, takes damage, and still needs paid repair (34.571875ms)
+✔ the live first-sight forecast distinguishes a moving interception from a late alarm (27.714833ms)
+✔ a civilian’s first-light sight warns while Maud supplies the actual drive-off (13.68275ms)
+✔ a paid project cannot occupy the only masonry stair on a chosen run (12.116125ms)
+✔ the visible raised shelf leaves both fence lines viable and the earned refuge routes are exclusive (62.736458ms)
+✔ a late open gate exposes the yard and actual refuge arrivals protect named workers and a sack (115.845ms)
+✔ a later repeat hit forces the same damaged gate open until paid repair (16.533416ms)
+✔ courtyard orders park soldiers beside the cart and route them around it (14.414542ms)
+✔ a live group takes four evenly spaced wall positions centered on the click without restarting the same order (11.449458ms)
+✔ wall orders find room beyond a guard on the next wall and stay on the clicked side of a breach (0.314417ms)
+✔ a courtyard swordsman steps toward a visible intruder without leaving his assigned area (5.37675ms)
+✔ a defender taking a night order from camp walks around the tent (3.449666ms)
+✔ construction prices the added spans and credits the one being replaced (3.220292ms)
+✔ a full wall holds for four hits, breaches on the fifth, then the undefended keep falls (9.267541ms)
+✔ the two fronts overlap more as reinforcements arrive on nights two and three (29.290333ms)
+✔ every defender can repel a Raider without a manual attack order (26.308167ms)
+✔ a swordsman steps into range on his own deck and attacks without an order (9.20575ms)
+✔ a voluntary move cannot take a post already reserved by a player order (6.581ms)
+✔ a palisade expanded to the old riverbank entry still has a reachable meadow approach (11.129584ms)
+✔ coordinated hits can defeat rather than drive off a Raider (12.981ms)
+✔ arrivals and combat outcomes do not depend on how often the view polls (18.620791ms)
+✔ moving defenders reserve destinations and rerouting frees the old post (7.457167ms)
+✔ orders after a breach save the keep, and the exact opening remains at dawn until paid repair (30.22875ms)
+✔ the market costs treasury gold and pays only when the Gatehouse stays shut and unhit (33.081834ms)
+✔ a bend changes the travel quote between the same named posts (13.241708ms)
+✔ a Raider follows the courtyard around a concave extension after entering the gap (9.113042ms)
+✔ attackers routed to different points on one span cross at the same opening (5.443667ms)
+✔ drawing closes the loop and creates reproducible, shape-dependent plots (4.438917ms)
+✔ construction allows only one building of each type, including starter buildings (0.658709ms)
+✔ an expansion keeps built plots, wall identities and materials (0.860334ms)
+✔ gate conversion preserves the wall posts and protects occupied extra posts (2.020833ms)
+✔ tower and minimum-width gate posts remain distinct and above their decks (1.258042ms)
+✔ reshaping cannot squeeze occupied posts together; saved assignments round-trip (0.984541ms)
+✔ removal leaves one redrawable chain without dropping other structures or posts (1.236959ms)
+✔ the tower approach belongs to the courtyard on convex and concave corners in either winding (0.154167ms)
+ℹ tests 56
+ℹ suites 0
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1073.362125

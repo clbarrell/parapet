@@ -1,0 +1,140 @@
+[
+  {
+    "action": "stone-settlement",
+    "seconds": 0.03,
+    "gold": 3,
+    "screen": "Maud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nWatch 12 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Earn 1 more gold at dawn.\n\nMeadow span rebuilt. Spent 3 gold. The stone curtain now closes the circuit.\n\nBegin watch 12\nOpen barred gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "settled-12",
+    "seconds": 9.29,
+    "gold": 7,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nDawn after watch 12\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. The next watch starts at sunrise.\n\n7 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 1 more gold at dawn.\nTimber strongpoint\n4 gold \u00b7 Separate fallback for the residents\nPrepare for watch 13\nOpen barred gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "hold-preview",
+    "seconds": 9.49,
+    "gold": 7,
+    "screen": "Parapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nPlace the timber strongpoint\n3 sacks\n\nChoose a clear plot. A Shell keep needs the full raised shelf inside the Wide meadow yard.\n\n7 gold\n4 of 4 beds occupied\n\nRaised shelf chosen. This site can take either stone conversion.\n\nBuild here \u00b7 4 gold\nChoose raised shelf\nCancel"
+  },
+  {
+    "action": "hold-built",
+    "seconds": 10.82,
+    "gold": 3,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nFirst light \u00b7 Watch 13 preparations\n3 sacks\n\nThree raiders are expected at sunrise. Look for the map cue and give Maud a clear view of their approach.\n\n3 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 2 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 5 more gold at dawn.\nGreat tower\n5 gold \u00b7 Earn 2 more gold at dawn.\nShell keep\n5 gold \u00b7 Earn 2 more gold at dawn.\n\nTimber strongpoint built. Spent 4 gold. Order residents here when the yard is at risk.\n\nBegin at first light \u00b7 Watch 13\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the back span."
+  },
+  {
+    "action": "settled-13",
+    "seconds": 36.28,
+    "gold": 7,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nMorning after watch 13\n3 sacks\n\nMaud turned the raiders back. No grain was lost. All 4 residents are safe.\n\n7 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 1 more gold at dawn.\nGreat tower\n5 gold \u00b7 Convert the same strongpoint\nShell keep\n5 gold \u00b7 Convert the same strongpoint\nPrepare for watch 14\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the river span."
+  },
+  {
+    "action": "shell-preview",
+    "seconds": 36.45,
+    "gold": 7,
+    "screen": "Parapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nPreview the shell keep\n3 sacks\n\nThe shelter stays on the same footprint with the same entrance.\n\n7 gold\n4 of 4 beds occupied\n\nPreview on the existing refuge. Confirm to pay.\n\nConvert strongpoint \u00b7 5 gold\nCancel"
+  },
+  {
+    "action": "shell-complete",
+    "seconds": 37.78,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nWatch 14 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n2 gold\n4 of 4 beds occupied\n\nStores\n5 gold \u00b7 Earn 3 more gold at dawn.\nLookout platform\n8 gold \u00b7 Earn 6 more gold at dawn.\nFit out inner refuge\n3 gold \u00b7 Needs Stores.\n\nShell keep built on the strongpoint site. Spent 5 gold.\n\nBegin watch 14\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the river span."
+  },
+  {
+    "action": "settled-14",
+    "seconds": 62.96,
+    "gold": 6,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nDawn after watch 14\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe.\n\n6 gold\n4 of 4 beds occupied\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nStores\n5 gold \u00b7 Keep up to 2 sacks in reserve\nLookout platform\n8 gold \u00b7 Earn 2 more gold at dawn.\nFit out inner refuge\n3 gold \u00b7 Needs Stores.\nPrepare for watch 15\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the track span."
+  },
+  {
+    "action": "stores-preview",
+    "seconds": 63.13,
+    "gold": 6,
+    "screen": "Parapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nPlace the stores\n3 sacks\n\nChoose a ring or clear ground. Confirm the site before paying.\n\n6 gold\n4 of 4 beds occupied\n\nSite chosen. Confirm or choose another spot.\n\nBuild here \u00b7 5 gold\nCancel"
+  },
+  {
+    "action": "stores-built",
+    "seconds": 64.45,
+    "gold": 1,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nWatch 15 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n1 gold\n4 of 4 beds occupied\n0/2 reserve sacks\n\nLookout platform\n8 gold \u00b7 Earn 7 more gold at dawn.\nFit out inner refuge\n3 gold \u00b7 Earn 2 more gold at dawn.\n\nStores built. Spent 5 gold. Workers fill the reserve at watch settlement. It can replace a stolen sack.\n\nBegin watch 15\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the track span."
+  },
+  {
+    "action": "settled-15",
+    "seconds": 88.68,
+    "gold": 5,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nDawn after watch 15\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe.\n\n5 gold\n4 of 4 beds occupied\n1/2 reserve sacks\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan \u00b7 +1 sack to Stores\n\nLookout platform\n8 gold \u00b7 Earn 3 more gold at dawn.\nFit out inner refuge\n3 gold \u00b7 Protect water and one sack\nPrepare for watch 16\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the meadow span."
+  },
+  {
+    "action": "ready-preview",
+    "seconds": 88.83,
+    "gold": 5,
+    "screen": "Parapet \u00b7 Alder Bend\n\nStone curtain\nFort sandbox\nFit out the inner refuge\n3 sacks\n\nProtect a source of water and one reserve sack from the yard.\n\n5 gold\n4 of 4 beds occupied\n1/2 reserve sacks\n\nPreview on the existing refuge. Confirm to pay.\n\nFit out refuge \u00b7 3 gold\nCancel"
+  },
+  {
+    "action": "ready-complete",
+    "seconds": 90.15,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nWatch 16 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n2 gold\n4 of 4 beds occupied\n0/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\nLookout platform\n8 gold \u00b7 Earn 6 more gold at dawn.\n\nRefuge fitted out. Spent 3 gold. Water and one reserve space are protected here. Developed Castle earned. The settlement can keep playing.\n\nBegin watch 16\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the meadow span."
+  },
+  {
+    "action": "developed-castle",
+    "seconds": 91.45,
+    "gold": 2,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nWatch 16 preparations\n3 sacks\n\nThe track span gate is barred. Watch for footsteps before sending a lookout.\n\n2 gold\n4 of 4 beds occupied\n0/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\nLookout platform\n8 gold \u00b7 Earn 6 more gold at dawn.\n\nRefuge fitted out. Spent 3 gold. Water and one reserve space are protected here. Developed Castle earned. The settlement can keep playing.\n\nBegin watch 16\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the meadow span."
+  },
+  {
+    "action": "settled-16",
+    "seconds": 99.24,
+    "gold": 6,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud moving \u00b7 11s\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nDawn after watch 16\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe.\n\n6 gold\n4 of 4 beds occupied\n1/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan \u00b7 +1 sack to Stores\n\nLookout platform\n8 gold \u00b7 Earn 2 more gold at dawn.\nPrepare for watch 17\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to the back span."
+  },
+  {
+    "action": "settled-17",
+    "seconds": 116.64,
+    "gold": 10,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nDawn after watch 17\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 4 residents are safe. The next watch starts at sunrise.\n\n10 gold\n4 of 4 beds occupied\n2/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan \u00b7 +1 sack to Stores\n\nLookout platform\n8 gold \u00b7 Staff it for earlier warning\nPrepare for watch 18\nOpen barred gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the river span."
+  },
+  {
+    "action": "open-gate-before-first-light",
+    "seconds": 140.81,
+    "gold": 10,
+    "screen": "Maud \u00b7 Archer \u00b7 Inside\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nFirst light \u00b7 Watch 18 preparations\n3 sacks\n\nThree raiders are expected at sunrise. Look for the map cue and give Maud a clear view of their approach. The gate is open.\n\n10 gold\n4 of 4 beds occupied\n2/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\nMaud sheltered in the Shell keep.\n\nLookout platform\n8 gold \u00b7 Staff it for earlier warning\n\nThe gate is open. Residents can pass through.\n\nBegin at first light \u00b7 Watch 18\nBar gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, inside Shell keep."
+  },
+  {
+    "action": "warning-at-gate",
+    "seconds": 144.24,
+    "gold": 10,
+    "screen": "Maud \u00b7 Archer \u00b7 Inside\nBack to fire\nRaiders \u00b7 Track span \u00b7 17s\nMaud \u00b7 sight in ~7s\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nFirst light \u00b7 Raiders near the track span\n3 sacks\n\nMaud can turn them back from a post with a clear view. Click a resident, then right-click a spot to post them.\n\n10 gold\n4 of 4 beds occupied\n2/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\nIf ordered now, first sight in ~7s while moving. Enough time to turn them back.\n\nMaud sheltered in the Shell keep.\n\nPost at gate\nPost at track span \u00b7 In time\nSend villagers to refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, inside Shell keep."
+  },
+  {
+    "action": "fallback-order",
+    "seconds": 144.36,
+    "gold": 10,
+    "screen": "Maud \u00b7 Archer \u00b7 Inside\nBack to fire\nRaiders \u00b7 Track span \u00b7 17s\nMaud \u00b7 sight in ~7s\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nFirst light \u00b7 Raiders near the track span\n3 sacks\n\nMaud can turn them back from a post with a clear view. Click a resident, then right-click a spot to post them.\n\n10 gold\n4 of 4 beds occupied\n2/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\nIf ordered now, first sight in ~7s while moving. Enough time to turn them back.\n\nMaud sheltered in the Shell keep.\n\nPost at gate\nPost at track span \u00b7 In time\nDeselect\nNext residentPost beside cart\n\nNell, Bram, Rowan heading to the refuge."
+  },
+  {
+    "action": "residents-moving",
+    "seconds": 146.46,
+    "gold": 10,
+    "screen": "Maud \u00b7 Archer \u00b7 Inside\nBack to fire\nRaiders \u00b7 Track span \u00b7 15s\nMaud \u00b7 sight in ~7s\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nFirst light \u00b7 Raiders near the track span\n3 sacks\n\nMaud can turn them back from a post with a clear view. Click a resident, then right-click a spot to post them.\n\n10 gold\n4 of 4 beds occupied\n2/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\nIf ordered now, first sight in ~7s while moving. Enough time to turn them back.\n\nMaud sheltered in the Shell keep.\n\nPost at gate\nPost at track span \u00b7 In time\nDeselect\nNext residentPost beside cart\n\nNell, Bram, Rowan heading to the refuge."
+  },
+  {
+    "action": "exposed-yard",
+    "seconds": 160.95,
+    "gold": 10,
+    "screen": "Maud \u00b7 Archer \u00b7 Inside\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nFirst light \u00b7 Yard exposed \u00b7 17s\n3 sacks\n\nThe threat came through the open gate. Send residents to the refuge. The hall and cart are exposed.\n\n10 gold\n4 of 4 beds occupied\n2/2 reserve sacks\nProtected water \u00b7 1/1 sack\n\nMaud, Nell, Bram, Rowan sheltered in the Shell keep.\n\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, inside Shell keep."
+  },
+  {
+    "action": "settled-18",
+    "seconds": 192.15,
+    "gold": 14,
+    "screen": "Maud \u00b7 Archer\nRowan moving \u00b7 5s\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nMorning after watch 18\n2 sacks\n\n2 sacks were stolen. The protected reserve put one sack back on the cart. 2 sacks on the cart. All 4 residents are safe. Maud, Nell, Bram, Rowan sheltered in the Shell keep. The raiders took one sack from the yard Stores.\n\n14 gold\n4 of 4 beds occupied\n1/2 reserve sacks\nProtected water \u00b7 0/1 sack\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nLookout platform\n8 gold \u00b7 Staff it for earlier warning\nPrepare for watch 19\nBar gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to the fire."
+  },
+  {
+    "action": "refuge-result",
+    "seconds": 192.25,
+    "gold": 14,
+    "screen": "Maud \u00b7 Archer\nRowan moving \u00b7 5s\n\nParapet \u00b7 Alder Bend\n\nDeveloped Castle\nFort sandbox\nMorning after watch 18\n2 sacks\n\n2 sacks were stolen. The protected reserve put one sack back on the cart. 2 sacks on the cart. All 4 residents are safe. Maud, Nell, Bram, Rowan sheltered in the Shell keep. The raiders took one sack from the yard Stores.\n\n14 gold\n4 of 4 beds occupied\n1/2 reserve sacks\nProtected water \u00b7 0/1 sack\n\n+2 gold from camp work \u00b7 +1 from Nell at the yard \u00b7 +1 from Rowan\n\nLookout platform\n8 gold \u00b7 Staff it for earlier warning\nPrepare for watch 19\nBar gate\nPost at gate\nShelter Maud in refuge\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to the fire."
+  }
+]
