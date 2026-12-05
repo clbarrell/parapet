@@ -31,7 +31,9 @@ export type Footprint = ReturnType<typeof footprint>
 
 export function overlaps(a: Footprint, b: Footprint) {
   const edges = [[0,1],[1,3],[3,2],[2,0]]
+  const center = (f:Footprint) => f.corners[0].clone().lerp(f.corners[3],.5)
   return edges.some(([i,j])=>a.crosses(b.corners[i],b.corners[j],.12) || b.crosses(a.corners[i],a.corners[j],.12))
+    || a.crosses(center(b),center(b),.12) || b.crosses(center(a),center(a),.12)
 }
 
 // Continuous destinations. Corners are detours, never places a click snaps to.

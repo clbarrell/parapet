@@ -38,6 +38,10 @@
 .camp-intercept.actual { border-style: solid }
 .camp-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px }
 .camp-orders button { background: #18251e62; border: 1px solid var(--line); border-radius: 3px; min-height: 34px; padding: 5px 8px; font-size: 12px; color: #e8dcc0 }
+.camp-orders button.late { color: #ffd0ba; border-color: #b77b60 }
+.camp-orders [data-shelter-villagers] { background: #bce3b3; color: #283724; border-color: #cce6bc; font-weight: 680 }
+.camp-orders [data-shelter-villagers]:hover:not(:disabled) { background: #ddedce; color: #253622 }
+.camp-desk-right { left: auto; right: 24px }
 .camp-orders button[data-restart] { margin-left: auto; text-decoration: underline; text-underline-offset: .18em; border-color: transparent; background: transparent }
 .camp-orders :is([data-watch],[data-confirm]) { background: var(--brass); border-color: var(--brass); color: #312b20; font-weight: 680 }
 .camp-orders :is([data-watch],[data-confirm]):hover:not(:disabled) { background: #f7dab0 }

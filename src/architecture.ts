@@ -895,6 +895,81 @@ export function masonsYard() {
   return m.finish()
 }
 
+export function refugeShelf(height:number) {
+  const m = new Model()
+  m.part(tapered,0x8c7e62,0,height*.33,0,5.65,height*.66,5.65,Math.PI,Math.PI/12)
+  m.log(0x9ca173,0,height*.72,0,5.18,height*.56)
+  for (let i=0;i<12;i++) {
+    const a = (i+.2)*Math.PI/6
+    const edge = 2.32+sample(i)*.22
+    m.part(cube,pick([0x918679,0xa29782,0xaaa18e],i),Math.sin(a)*edge,.19,Math.cos(a)*edge,.43+sample(i+7)*.22,.35,.61,.14*i,a,.12)
+  }
+  const steps = new Model()
+  for (let i=0;i<5;i++) {
+    const y = height*(5-i)/5
+    steps.box(pick(sand,i),0,y/2,2.15+i*.235,1.12,y,.3)
+  }
+  m.group.name = 'Raised refuge shelf'
+  return Object.assign(m.finish(),{steps:steps.finish()})
+}
+
+export function innerRefuge(stage:'hold'|'tower'|'shell') {
+  const m = new Model()
+  if (stage==='hold') {
+    facade(m,2.77,2.8,2.52,false,true)
+    for (const x of [-1.29,1.29]) for (const z of [-1.06,1.06]) {
+      m.log(bark,x,1.49,z,.28,2.98)
+      m.beam(edge,[x,.22,z],[x*.89,2.16,z*.83],.13)
+    }
+    roof(m,0,2.8,0,3.03,2.74,1.56,clay,plaster)
+    door(m,0,1.34,1.72,.84,false)
+    banner(m,0,2.62,1.44,.61,.69)
+    pennant(m,0,4.41,0)
+  } else if (stage==='tower') {
+    facade(m,2.9,4.43,2.8,true,true)
+    for (const side of [-1,1]) {
+      circularMasonry(m,side*1.12,-.84,4.91,.49)
+      turretRoof(m,side*1.12,4.87,-.84,.52)
+      arrowSlit(m,side*.84,3.39,1.45,.68)
+    }
+    roof(m,0,4.46,.02,3.28,3.1,1.22,slate,sand[1])
+    door(m,0,1.45,1.81,1.05,true)
+    banner(m,0,3.57,1.5,.66,1.0)
+    pennant(m,0,5.68,0)
+  } else {
+    const n=16, radius=2.19
+    for (let i=1;i<n-1;i++) {
+      const a = (i+.5)*Math.PI*2/n, x = Math.sin(a)*radius, z = Math.cos(a)*radius
+      for (let row=0;row<5;row++) {
+        m.box(pick(sand,i*9+row),x,(row+.5)*.31,z,.925,.303,.40,0,a)
+      }
+      m.box(sand[3],x,1.59,z,.92,.10,.49,0,a)
+      m.box(pale,x,1.77,z,.47,.30,.38,0,a)
+    }
+    for (const side of [-1,1]) circularMasonry(m,side*.86,1.92,1.77,.32)
+    m.box(oak,0,1.65,1.96,1.65,.18,.16)
+    m.box(sand[1],0,.45,-.91,1.81,.9,.83)
+    roof(m,0,.94,-.91,1.99,1.02,.77,slate,sand[0])
+    pennant(m,-.88,1.79,1.93)
+    banner(m,.86,1.63,2.24,.3,.66)
+  }
+  m.group.name = stage==='hold' ? 'Timber strongpoint' : stage==='tower' ? 'Great tower' : 'Shell keep'
+  return m.finish()
+}
+
+export function protectedSupplies(shell:boolean) {
+  const m = new Model(), x=.87, z=shell ? .43 : 1.54
+  circularMasonry(m,x,z,.53,.34)
+  m.log(0x47888c,x,.545,z,.55,.025)
+  for (const side of [-1,1]) m.log(bark,x+side*.43,.7,z,.10,1.4)
+  m.box(slate[0],x,1.38,z,1.02,.12,.85,.17)
+  m.group.name = 'Covered cistern and protected reserve'
+  const sack = grainSack()
+  sack.position.set(shell ? -.82 : -1.03, 0, shell ? .45 : 1.56)
+  m.group.add(sack)
+  return Object.assign(m.finish(),{sack})
+}
+
 export function provisionCart() {
   const m = new Model();
   boards(m, -.63, .63, .66, 0, 2.02);

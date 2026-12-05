@@ -69,7 +69,8 @@ export function createCampTimber(group:T.Group) {
   const blockedMaterial = new T.MeshBasicMaterial({color:0xf29a7d,toneMapped:false,depthWrite:false})
   const previewMaterial = new T.MeshBasicMaterial({color:0xc4e9cf,transparent:true,opacity:.65,depthWrite:false})
   let plan:TimberPlan | undefined, spans:Span[] = []
-  let raised = false, gate:TimberSpan | undefined, open = false, stoneGate = false
+  let raised = false, gate:TimberSpan | undefined, open = false, stoneGate = false, forcedOpen = false
+  const gateOpen = () => open || forcedOpen
   let masonryGhost:T.Group | undefined
   const joints = new Map<TimberSpan,T.Group>()
   let obstacles = [] as {id:TimberSpan; footprint:Span['blocked']}[]
@@ -90,7 +91,7 @@ export function createCampTimber(group:T.Group) {
   function runs(span:Span) {
     const end = span.len/2
     if (!raised && plan) return fenceRuns(span,plan)
-    return span.id===gate && open ? [[-end,-opening],[opening,end]] : [[-end,end]]
+    return span.id===gate && gateOpen() ? [[-end,-opening],[opening,end]] : [[-end,end]]
   }
 
   function release(child:T.Object3D) {
@@ -104,7 +105,7 @@ export function createCampTimber(group:T.Group) {
   }
   function redraw(span:Span) {
     for (const child of [...span.pivot.children]) release(child)
-    if (raised) span.pivot.add(wall(span.len,span.stone,span.id===gate,!open,span.hit,stoneGate))
+    if (raised) span.pivot.add(wall(span.len,span.stone,span.id===gate,!gateOpen(),span.hit,stoneGate))
     for (const [a,b] of runs(span)) {
       const jamb = span.id==='track' && !raised ? a===-span.len/2 ? 'right' : 'left' : undefined
       const piece = raised ? groundStrip(b-a) : lowRails(b-a,jamb)
@@ -113,7 +114,7 @@ export function createCampTimber(group:T.Group) {
   }
   function syncObstacles() {
     obstacles = spans.flatMap(segment=>{
-      if (raised && (segment.id !== gate || !open)) return [{id:segment.id,footprint:segment.blocked}]
+      if (raised && (segment.id !== gate || !gateOpen())) return [{id:segment.id,footprint:segment.blocked}]
       return runs(segment).map(([lo,hi])=>({id:segment.id,footprint:footprint(segment.pivot,(hi-lo)/2,raised ? wallDepth : .145,raised,0,(hi+lo)/2)}))
     })
   }
@@ -212,7 +213,18 @@ export function createCampTimber(group:T.Group) {
   function repair(id:TimberSpan) {
     const span = section(id)!
     span.hit = undefined
-    redraw(span)
+    if (id===gate) forcedOpen = false
+    redraw(span); syncObstacles()
+  }
+
+  function vulnerableGate() {
+    return !!gate && (gateOpen() || section(gate)?.hit!==undefined)
+  }
+  function forceGate(contact:TimberContact) {
+    if (contact.id!==gate || Math.abs(contact.along)>1.1 || gateOpen() || !vulnerableGate()) return false
+    forcedOpen = true
+    redraw(section(gate)!); syncObstacles()
+    return true
   }
 
   function barrier(from:Point,to:Point):TimberContact | undefined {
@@ -297,7 +309,7 @@ export function createCampTimber(group:T.Group) {
     if (!span) return
     const midpoint = at(span,0,0,0)
     if (valid) {
-      masonryGhost = wall(span.len,project==='stonewall' || span.stone,span.id===gate,!open,span.hit,project==='stonegate' || stoneGate)
+      masonryGhost = wall(span.len,project==='stonewall' || span.stone,span.id===gate,!gateOpen(),span.hit,project==='stonegate' || stoneGate)
       masonryGhost.position.copy(midpoint); masonryGhost.rotation.y = span.pivot.rotation.y
       masonryGhost.traverse(o=>{ if (o instanceof T.Mesh) { o.material = previewMaterial; o.castShadow = o.receiveShadow = false } })
       span.pivot.visible = false; group.add(masonryGhost)
@@ -308,14 +320,14 @@ export function createCampTimber(group:T.Group) {
   const gateJambGeometry = new T.BoxGeometry(.13,2.8,.13)
   const gateLintelGeometry = new T.BoxGeometry(2*opening+.13,.13,.13)
   const gatePrintGeometry = new T.BoxGeometry(.23,.045,.37)
-  return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,
+  return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,vulnerableGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,
     buildStone,previewStone,stoneEntry,
     warningPoint(id:TimberSpan,point?:Point) {
       const span = section(id)
       return span && (post(id,point)?.point ?? at(span,point ? along(span,point) : 0,.67,0))
     },
     inside:(at:Point)=>!!plan && inside(timberCorners(plan),at),
-    get plan(){return plan}, get raised(){return raised}, get spans(){return spans}, get gate(){return gate},get open(){return open},get stoneGate(){return stoneGate},
+    get plan(){return plan}, get raised(){return raised}, get spans(){return spans}, get gate(){return gate},get open(){return gateOpen()},get forcedOpen(){return forcedOpen},get stoneGate(){return stoneGate},
     get gatePost() { return gate && gatePostAt(gate) },
     get obstacles(){return obstacles}, get gatePassage(){return gate && footprint(section(gate)!.pivot,opening,wallDepth)}}
 }

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
+import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, stoneGatePrice, stoneSpanPrice, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 
 // The cottage normally checks the browser preference before adding chimney smoke.
@@ -352,7 +353,7 @@ test('villagers leaving shelter do not displace a lookout posted at their home',
   ok(nell.goal.distanceTo(home) > .69 && nell.goal.distanceTo(home) < 1.5)
 })
 
-function payFor(camp:ReturnType<typeof createCamp>,project:'yard'|'cottage'|'stores'|'lookout'|'mason') {
+function payFor(camp:ReturnType<typeof createCamp>,project:'yard'|'cottage'|'stores'|'lookout'|'mason'|'hold') {
   const at = camp.markSites(project)[0]
   ok(at,camp.buildingLock(project))
   equal(camp.buyProject(project,at),undefined)
@@ -699,4 +700,128 @@ test('a paid project cannot occupy the only masonry stair on a chosen run', () =
   equal(camp.account.gold,gold)
   ok(!camp.markSites('stores').some(p=>p.x===corner.x && p.z===corner.z))
   equal(camp.stoneIssue('stonewall','west'),undefined)
+})
+
+function campWithGate(plan:TimberPlan) {
+  const camp=createCamp()
+  equal(camp.buyProject('rough',commonSite),undefined)
+  settledWatch(camp)
+  equal(camp.buyProject('hall',commonSite),undefined)
+  ok(camp.order('Maud','cart')); camp.update(6)
+  settledWatch(camp)
+  payFor(camp,'yard')
+  settledWatch(camp)
+  equal(camp.buyPlan(plan),undefined)
+  if (!camp.raiseIssue()) equal(camp.buyPalisade(),undefined)
+  defendedNext(camp)
+  if (!camp.yard.raised) equal(camp.buyPalisade(),undefined)
+  defendedNext(camp)
+  equal(camp.raid.night,5); equal(camp.buyGate('track'),undefined)
+  payFor(camp,'cottage')
+  return camp
+}
+
+function defendedNext(camp:ReturnType<typeof createCamp>) {
+  if (camp.raid.phase==='finished') ok(camp.nextWatch())
+  ok(camp.beginWatch())
+  let ordered=false
+  for (let i=0;i<1600 && camp.raid.phase!=='finished';i++) {
+    camp.update(.05)
+    if (!ordered && camp.warningOrder && camp.yard.raised) {
+      ok(camp.order('Maud',camp.warningOrder)); ordered=true
+    }
+  }
+  equal(camp.raid.phase,'finished')
+}
+
+function earnCastle(plan:TimberPlan,form:'tower'|'shell') {
+  const camp=campWithGate(plan)
+  const landmarks=camp.group.children.filter(o=>o.userData.target?.kind==='plot' || o.userData.target?.kind==='person')
+  const at=form==='shell' ? raisedRefuge : {x:4.5,z:-8}
+  const jobs:(()=>void)[]=[
+    ()=>equal(camp.buyProject('hold',at),undefined),()=>payFor(camp,'mason'),
+    ()=>{
+      const funds=camp.account.gold
+      if (form==='tower') {
+        equal(camp.previewRefuge('shell'),'The Shell keep needs enough room on the raised shelf.')
+        equal(camp.buyRefuge('shell'),'The Shell keep needs enough room on the raised shelf.')
+        equal(camp.account.gold,funds)
+      }
+      equal(camp.previewRefuge(form),undefined); camp.clearBuildPreview(); equal(camp.account.gold,funds)
+      equal(camp.buyRefuge(form),undefined)
+      ok(camp.refugeIssue(form==='tower' ? 'shell' : 'tower'))
+      equal(camp.refuge.at.x,at.x); equal(camp.refuge.at.z,at.z)
+    },
+    ()=>payFor(camp,'stores'),()=>equal(camp.buyRefuge('ready'),undefined),
+    ()=>equal(camp.buyStone('stonegate','track'),undefined),
+    ...spanIds.map(id=>()=>equal(camp.buyStone('stonewall',id),undefined)),
+  ]
+  const prices=[campProjects.hold.price,campProjects.mason.price,refugeWorks[form].price,campProjects.stores.price,refugeWorks.ready.price,stoneGatePrice,...spanIds.map(()=>stoneSpanPrice)]
+  for (let i=0;i<jobs.length;i++) {
+    ok(!camp.castle)
+    while (camp.account.gold<prices[i]) defendedNext(camp)
+    const funds=camp.account.gold
+    jobs[i]()
+    equal(camp.account.gold,funds-prices[i])
+  }
+  ok(camp.castle)
+  ok(camp.raid.night<=17)
+  ok(landmarks.every(o=>o.parent===camp.group))
+  deepEqual(camp.residents,['Maud','Nell','Bram','Rowan'])
+  return camp
+}
+
+test('the visible raised shelf leaves both fence lines viable and the earned refuge routes are exclusive', () => {
+  const outset=createCamp()
+  ok(outset.group.getObjectByName('Raised refuge shelf'))
+  ok(outset.refuge.shelf)
+  ok(outset.buildingLock('hold')?.includes('Timber hall'))
+  ok(!outset.castle)
+  for (const [plan,form] of [['track','tower'],['meadow','shell']] as const) {
+    const camp=earnCastle(plan,form)
+    equal(camp.refuge.stage,form); equal(camp.refuge.raised,form==='shell')
+    equal(camp.refuge.fitted,true); deepEqual(camp.yard.stone,spanIds)
+    ok(camp.group.getObjectByName('Covered cistern and protected reserve'))
+    equal(camp.raid.sacks,3)
+  }
+})
+
+test('a late open gate exposes the yard and actual refuge arrivals protect named workers and a sack', () => {
+  for (const [plan,form,evacuate] of [['track','tower',true],['meadow','shell',true],['meadow','shell',false]] as const) {
+    const camp=earnCastle(plan,form)
+    while(camp.raid.night<17) defendedNext(camp)
+    equal(camp.refuge.reserve,1)
+    equal(camp.toggleGate(),undefined)
+    ok(camp.order('Maud',{kind:'wall',id:'west',at:{x:timberPlans[plan].left,z:-8}})); camp.update(20)
+    ok(camp.nextWatch()); ok(camp.beginWatch())
+    equal(camp.raid.night,18); equal(camp.raid.firstLight,true)
+    for(let i=0;i<1400&&!camp.raid.yardExposed&&camp.raid.phase==='approach';i++) camp.update(.05)
+    ok(camp.raid.yardExposed); ok(camp.raid.yardSeconds>=8)
+    equal(camp.refuge.indoors.length,0)
+    if (evacuate) deepEqual(camp.shelterVillagers(),['Nell','Bram','Rowan'])
+    finishWatch(camp)
+    equal(camp.raid.taken,2); equal(camp.raid.sacks,evacuate ? 2 : 1)
+    deepEqual(camp.refuge.shelteredLast,evacuate ? ['Nell','Bram','Rowan'] : [])
+    deepEqual(camp.refuge.rattled,evacuate ? [] : ['Nell','Bram','Rowan'])
+    equal(camp.refuge.reserve,evacuate ? 0 : 1); equal(camp.refuge.outerLost,1)
+    ok(camp.castle); equal(camp.residents.length,4)
+    const funds=camp.account.gold
+    defendedNext(camp)
+    equal(camp.account.gold,funds+(evacuate ? 4 : 2))
+  }
+})
+
+test('a later repeat hit forces the same damaged gate open until paid repair', () => {
+  const camp=campWithGate('track')
+  ok(camp.order('Maud',westOfFire)); camp.update(10)
+  settledWatch(camp)
+  equal(camp.raid.night,6); deepEqual(camp.yard.damage,['track']); equal(camp.yard.open,false)
+  while (camp.raid.night<9) defendedNext(camp)
+  ok(camp.order('Maud',{kind:'wall',id:'west',at:{x:-14,z:-8}})); camp.update(20)
+  settledWatch(camp)
+  equal(camp.raid.night,10); equal(camp.raid.forced,true); equal(camp.raid.yardExposed,true)
+  equal(camp.yard.forcedOpen,true); deepEqual(camp.yard.damage,['track'])
+  const funds=camp.account.gold
+  equal(camp.buyRepair('track'),undefined)
+  equal(camp.account.gold,funds-repairPrice); equal(camp.yard.open,false); deepEqual(camp.yard.damage,[])
 })

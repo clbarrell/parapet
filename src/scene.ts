@@ -1060,6 +1060,10 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
 
   return {
     canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, peopleInBox, turn, zoom,
+    screenPoint: (at:T.Vector3) => {
+      const point = at.clone().project(camera), bounds = renderer.domElement.getBoundingClientRect()
+      return {x:bounds.left+(1+point.x)*bounds.width/2,y:bounds.top+(1-point.y)*bounds.height/2}
+    },
     setPan: (x: number, y: number) => { pan.set(x, y); if (x || y) { cameraGoal = undefined; manualCamera = true } },
     setDrawing: (drawing: boolean) => { controls.enableRotate = !drawing },
     focus: (at: Point, zoom = 1.8) => {
