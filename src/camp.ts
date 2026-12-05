@@ -1,6 +1,6 @@
 import './style.css'
 import './camp.css'
-import { campProjects, cottagePrice, createCamp, dawnIncome, type Camper, type CampProject, type Destination } from './camp-site.ts'
+import { campProjects, cottagePrice, createCamp, dawnIncome, type Camper, type CampProject, type Destination, type WallOrder } from './camp-site.ts'
 import { gatePrice, repairPrice, spanIds, spanNames, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import type { Point } from './model.ts'
 import { createScene } from './scene.ts'
@@ -22,7 +22,10 @@ const signs = {
 }
 const glyph = (id: keyof typeof signs) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${signs[id]}</svg>`
 app.innerHTML = `<main class="camp" aria-label="Canvas camp at Alder Bend">
-  <div id="world"><div class="camp-person"><span></span><button data-home hidden>Return home</button></div></div><div class="vignette"></div>
+  <div id="world">
+    <div class="camp-person"><span></span><button data-home hidden>Return home</button></div>
+    <div class="camp-pin camp-destination" style="display:none"></div><div class="camp-pin camp-warning" style="display:none"></div>
+  </div><div class="vignette"></div>
   <header class="camp-heading"><p>Parapet · Alder Bend</p><h1>${study ? 'Camp building study' : 'Canvas camp'}</h1></header>
   <a class="camp-exit" href="?sandbox">Fort sandbox</a>
   <section class="camp-desk" aria-label="Camp orders">
@@ -51,6 +54,7 @@ app.innerHTML = `<main class="camp" aria-label="Canvas camp at Alder Bend">
       <button data-watch>Begin watch</button><button data-restart hidden>Start over</button>
       <button data-confirm hidden>Build here</button><button data-cancel hidden>Cancel</button>
       <button data-gate-leaves hidden>Open gate</button><button data-gate-post hidden>Post at gate</button>
+      <button data-wall-post hidden>Post at threatened span</button><button data-deselect hidden>Deselect</button>
       ${spanIds.map(id=>`<button data-repair="${id}" hidden>Repair ${spanNames[id].toLowerCase()} · ${repairPrice} gold</button>`).join('')}
     </div>
     <div class="camp-map-actions quiet"><button data-cycle tabindex="-1">Next resident</button><button data-cart tabindex="-1">Post beside cart</button></div>
@@ -66,6 +70,8 @@ function play() {
   } catch { /* The choice also works in memory. */ }
   const world = app.querySelector<HTMLElement>('#world')!
   const label = world.querySelector<HTMLElement>('.camp-person')!
+  const destination = world.querySelector<HTMLElement>('.camp-destination')!
+  const warningMark = world.querySelector<HTMLElement>('.camp-warning')!
   const status = app.querySelector<HTMLElement>('.camp-status')!
   const heading = app.querySelector<HTMLHeadingElement>('h2')!
   const projects = app.querySelector<HTMLElement>('.camp-projects')!
@@ -77,19 +83,36 @@ function play() {
   const repairButtons = [...app.querySelectorAll<HTMLButtonElement>('[data-repair]')]
   const gateLeaves = app.querySelector<HTMLButtonElement>('[data-gate-leaves]')!
   const gatePost = app.querySelector<HTMLButtonElement>('[data-gate-post]')!
+  const wallPost = app.querySelector<HTMLButtonElement>('[data-wall-post]')!
+  const deselect = app.querySelector<HTMLButtonElement>('[data-deselect]')!
   const confirm = app.querySelector<HTMLButtonElement>('[data-confirm]')!
   const buildNote = app.querySelector<HTMLParagraphElement>('.camp-build-note')!
   const sight = app.querySelector<HTMLParagraphElement>('.camp-sight')!
   const shelterCount = app.querySelector<HTMLParagraphElement>('.camp-shelter')!
   let placement: Placement | undefined, placementButton: HTMLButtonElement | undefined
   let builtNote = ''
+  const touchOnly = matchMedia('(hover: none) and (pointer: coarse)').matches
+  const howToPost = touchOnly ? 'Tap a resident, then tap a spot to post them.' : 'Click a resident, then right-click a spot to post them.'
   const canOrder = () => !placement && (!study || !!site.built)
-  function sightNote(at?:Point|'gate') {
+  function sightNote(at?:Point|WallOrder|'gate') {
     const id = canOrder() ? site.selected : undefined
     const canSee = site.markSight(id,at)
-    const message = canSee === undefined ? '' : `${id} ${canSee ? 'can' : 'cannot'} see the ${site.raid.night===1 ? 'worn trail' : 'boot prints'} from ${at ? 'here' : 'this post'}.`
+    const trail = site.raid.night===1 ? 'worn trail' : 'boot prints'
+    const message = id && canSee!==undefined ? at ? `${id} ${canSee ? 'could see' : 'could not see'} the ${trail} from here.`
+      : site.state(id).moving ? `${id} ${canSee ? 'will' : 'will not'} see the ${trail} from the destination.`
+      : `${id} ${canSee ? 'can' : 'cannot'} see the ${trail} from this post.` : ''
     sight.hidden = !message
     if (sight.textContent !== message) sight.textContent = message
+  }
+  function updateOrderMark() {
+    const id = canOrder() ? site.command : undefined
+    const state = id && site.state(id)
+    const text = state ? state.moving ? `${id} moving · ${Math.max(1,Math.ceil(state.seconds))}s` : `${id} holding` : ''
+    if (destination.textContent !== text) {
+      destination.textContent = text
+      destination.style.display = text ? '' : 'none'
+      destination.classList.toggle('holding',!!state && !state.moving)
+    }
   }
   function orders() {
     const id=site.selected, show=canOrder()
@@ -100,23 +123,28 @@ function play() {
     shelterCount.hidden = !sheltered.length
     if (sheltered.length) shelterCount.textContent = `${sheltered.join(', ')} sheltered in the timber hall.`
     label.style.display = show && id ? '' : 'none'
+    deselect.hidden = !show || !id
+    const warning = !study && site.raid.warning
+    wallPost.hidden = !show || !warning || !id
+    if (warning) wallPost.textContent = `Post at ${spanNames[warning].toLowerCase()}`
     app.querySelector<HTMLElement>('.camp-map-actions')!.hidden = !show
     gatePost.hidden = !show || !site.yard.gate || !id
+    updateOrderMark()
     if (!id) { status.textContent=''; status.classList.add('quiet'); sightNote(); return }
-    const {station,moving,visible,shelter}=site.state(id)
+    const {station,span,moving,visible,shelter}=site.state(id)
     label.firstElementChild!.textContent = `${id} · ${site.role(id)}${visible ? '' : ' · Inside'}`
     const home = app.querySelector<HTMLButtonElement>('[data-home]')!
     const onWatch = site.raid.phase === 'approach' || site.raid.phase === 'withdraw'
     home.textContent = onWatch && site.role(id) === 'Villager' ? 'Take shelter' : id === 'Maud' ? 'Back to fire' : id === 'Rowan' ? 'Back to cottage' : 'Back to camp'
     home.hidden = !show || station==='home' || station==='shelter'
-    const where = station==='cart' ? 'the cart' : station==='ground' ? 'your chosen spot' : station==='watch' ? 'the deck' : station==='gate' ? 'the gate post' : shelter==='hall' ? 'the timber hall' : id==='Rowan' ? 'the cottage' : station==='shelter' ? 'the common tent' : id==='Maud' ? 'the fire' : 'camp'
-    status.classList.add('quiet')
-    const text = !show ? '' : `${id}, ${site.role(id)}, ${moving ? 'walking to' : visible ? 'at' : 'inside'} ${where}.`
+    const where = station==='cart' ? 'the cart' : station==='ground' ? 'your chosen spot' : station==='watch' ? 'the deck' : station==='gate' ? 'the gate post' : span ? `the ${spanNames[span].toLowerCase()}` : shelter==='hall' ? 'the timber hall' : id==='Rowan' ? 'the cottage' : station==='shelter' ? 'the common tent' : id==='Maud' ? 'the fire' : 'camp'
+    status.classList.toggle('quiet',!span)
+    const text = !show ? '' : `${id}, ${site.role(id)}, ${moving ? 'walking to' : span ? 'holding' : visible ? 'at' : 'inside'} ${where}.`
     if (status.textContent !== text) status.textContent = text
     sightNote()
   }
   function note(text: string) { status.classList.remove('quiet'); status.textContent = text }
-  function select(id: Camper) { site.select(id); orders() }
+  function select(id?: Camper) { site.select(id); orders() }
   function cycle(step: number, ids = site.residents) {
     if (!ids.length) return
     const i = site.selected ? ids.indexOf(site.selected) : -1
@@ -126,16 +154,19 @@ function play() {
     if (!canOrder()) return
     if (!site.selected) { note('Select a resident in camp first.'); return }
     if (site.order(site.selected,where)) orders()
+    else if (typeof where==='object' && 'kind' in where) note('Choose a clear deck spot with a reachable stair.')
     else note(site.yard.gate && !site.yard.open ? 'Choose reachable ground. Unbar the gate before crossing it.' : 'Choose an unoccupied spot you can reach.')
   }
   function render() {
     const built = site.built
-    const {phase,result,sacks,night,contact} = site.raid, lost = result === 'stolen', active = phase === 'approach' || phase === 'withdraw'
+    const {phase,result,sacks,night,contact,warning} = site.raid, lost = result === 'stolen', active = phase === 'approach' || phase === 'withdraw'
     const stock = `${sacks} ${sacks === 1 ? 'sack' : 'sacks'}`
     const people = site.residents.length, {gold,capacity,cottage,arrived} = site.account
     const {plan,gate,open,damage} = site.yard
     const contactName = contact ? spanNames[contact.id].toLowerCase() : 'palisade'
-    let title = 'The first watch', copy = 'Select a person, then a spot to watch. The archer stays out; villagers shelter at dusk unless you post them.'
+    warningMark.style.display = warning ? '' : 'none'
+    if (warning) warningMark.textContent = `Footsteps · ${spanNames[warning]}`
+    let title = 'The first watch', copy = `${howToPost} Villagers shelter at dusk unless posted.`
     if (placement?.kind==='building') {
       title = `Place the ${campProjects[placement.project].name.toLowerCase()}`
       copy = 'Rings mark clear sites. Choose a spot on the map, then confirm.'
@@ -148,7 +179,7 @@ function play() {
       copy = built === 'watch' ? 'Maud can see farther from the deck. Select anyone, then open ground or the platform to move.' : built === 'cottage' ? 'Rowan joins the watch. Choose anyone, then open ground to cover the grain or the path.' : 'Try one timber build against the same prowler. This is a separate building study.'
     } else if (night > 1 && phase === 'ready') {
       title = `Watch ${night} preparations`
-      copy = plan ? `${timberPlans[plan].name} encloses the grain. ${gate ? `The gate is ${open ? 'open' : 'barred'}. ` : ''}Post a lookout where they can see the boot prints.`
+      copy = plan ? `${timberPlans[plan].name} encloses the grain. ${gate ? `The gate is ${open ? 'open' : 'barred'}. ` : ''}${touchOnly ? 'Tap' : 'Right-click'} a span to use its deck as a lookout.`
         : 'Boot prints skirt the bend through the meadow. Your posted lookouts stayed where you left them.'
     } else if (active) {
       title = site.raid.witness ? `${site.raid.witness} calls out` : 'On watch'
@@ -157,6 +188,9 @@ function play() {
       else if (contact && (!site.raid.witness || result==='damaged' || result==='blocked')) {
         title = phase==='approach' ? `A knock at the ${contactName}` : result==='damaged' ? 'Timbers split' : 'The yard holds'
         copy = phase==='approach' ? 'Something is testing the barrier. Post someone who can see the approach.' : 'The barrier kept the prowler away from the grain.'
+      } else if (warning) {
+        title = `Footsteps by the ${spanNames[warning].toLowerCase()}`
+        copy = `A lookout on the marked deck can see beyond the wall. ${howToPost}`
       }
     } else if (phase === 'finished') {
       const outcome = result==='damaged' ? `The ${contactName} held but split. ${contact && damage.includes(contact.id) ? `Repair costs ${repairPrice} gold.` : 'The split timbers are repaired.'} No grain was lost.`
@@ -276,13 +310,15 @@ function play() {
   }
   const publicPhase = () => site.raid.phase === 'withdraw' && !site.raid.witness && !site.raid.contact ? 'approach' : site.raid.phase
   const view = createScene(world,
-    {group:site.group, label:{at:site.labelAt,element:label}, get dusk() { return site.raid.phase === 'approach' || site.raid.phase === 'withdraw' }, update(delta) {
-      const before = publicPhase(), {witness,contact} = site.raid, changed = site.update(delta, orders)
-      if (before !== publicPhase() || witness !== site.raid.witness || contact !== site.raid.contact) render()
+    {group:site.group, label:{at:site.labelAt,element:label}, markers:[{at:site.destinationAt,element:destination},{at:site.warningAt,element:warningMark}],
+      get dusk() { return site.raid.phase === 'approach' || site.raid.phase === 'withdraw' }, update(delta) {
+      const before = publicPhase(), {witness,contact,warning} = site.raid, changed = site.update(delta, orders)
+      if (before !== publicPhase() || witness !== site.raid.witness || contact !== site.raid.contact || warning !== site.raid.warning) render()
+      updateOrderMark()
       return changed
     }})
-  view.canvas.setAttribute('aria-label', 'Canvas camp. Select a person, then open ground. Select a shelter to choose someone inside. On the map, Q and E choose residents, W, A, S, D move their destination, C posts them by the cart, and H returns them home. Drag to orbit or scroll to zoom.' +
-    (study ? '' : ' G posts the selected resident at the gate. When placing a building, W, A, S, D move it, Enter selects or confirms the site, and Escape cancels.'))
+  view.canvas.setAttribute('aria-label', `Canvas camp. ${study ? 'Select a resident, then click ground to move.' : howToPost} Select a shelter to choose someone inside. Escape deselects. Q and E choose residents, W, A, S, D move their destination, C posts them by the cart, and H returns them home. Drag to orbit or scroll to zoom.` +
+    (study ? '' : ' G posts at the gate. F posts at the threatened span when footsteps are heard. When placing a building, W, A, S, D move it, Enter selects or confirms the site, and Escape cancels.'))
   view.canvas.tabIndex = 0
   view.canvas.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -301,6 +337,7 @@ function play() {
     else if (key==='h') send('home')
     else if (key==='c') send('cart')
     else if (key==='g' && site.yard.gate) send('gate')
+    else if (key==='f' && site.raid.warning) send({kind:'wall',id:site.raid.warning})
     else if (['w','a','s','d'].includes(event.key.toLowerCase())) {
       if (site.selected) {
         const {x,z}=site.state(site.selected).goal
@@ -310,8 +347,9 @@ function play() {
     event.preventDefault()
   })
   app.addEventListener('keydown',event=>{
-    if (event.key !== 'Escape' || !placement) return
-    event.preventDefault(); closePlacement(); placementButton?.focus({preventScroll:true})
+    if (event.key !== 'Escape') return
+    if (placement) { event.preventDefault(); closePlacement(); placementButton?.focus({preventScroll:true}) }
+    else if (site.selected) { event.preventDefault(); select(); view.canvas.focus({preventScroll:true}) }
   })
   app.addEventListener('click', event => {
     const btn = (event.target as Element).closest<HTMLButtonElement>('button')
@@ -353,6 +391,10 @@ function play() {
       builtNote = site.toggleGate() ?? (site.yard.open ? 'The gate is open. Residents can pass through.' : 'The gate is barred. The passage is closed.')
     } else if (btn === gatePost) {
       send('gate'); return
+    } else if (btn === wallPost && site.raid.warning) {
+      send({kind:'wall',id:site.raid.warning}); return
+    } else if (btn === deselect) {
+      select(); view.canvas.focus({preventScroll:true}); return
     } else if (study && (choice === 'cottage' || choice === 'watch') && site.build(choice)) {
       try { sessionStorage.setItem(store, choice) } catch { /* Memory-only camp. */ }
     } else if (btn.hasAttribute('data-restart')) {
@@ -367,8 +409,9 @@ function play() {
     } else return
     render(); (site.raid.phase === 'approach' ? view.canvas : heading).focus({preventScroll:true})
   })
-  // A click orders; a camera drag or pinch never does.
+  // A drag or pinch only moves the camera.
   let start: PointerEvent | undefined
+  world.addEventListener('contextmenu',event=>event.preventDefault())
   view.canvas.addEventListener('pointerdown', e => { start = e.isPrimary ? e : undefined })
   view.canvas.addEventListener('pointermove', e => {
     if (start && Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)>6) start=undefined
@@ -377,18 +420,20 @@ function play() {
       const {point} = view.pointer(e.clientX,e.clientY)
       if (point) aimProject(point,false)
     } else if (!placement && !study && site.selected) {
-      const {point,target} = view.pointer(e.clientX,e.clientY)
-      sightNote(target?.kind==='wall' && target.id===site.yard.gate ? 'gate' : target ? undefined : point)
+      const {point,target,surface} = view.pointer(e.clientX,e.clientY,false,true)
+      sightNote(target?.kind==='wall' ? {kind:'wall',id:target.id as TimberSpan,at:surface} : target ? undefined : point)
     }
   })
   view.canvas.addEventListener('pointerleave',()=>sightNote())
   view.canvas.addEventListener('pointercancel', () => { start=undefined })
   view.canvas.addEventListener('pointerup', e => {
-    const click = start?.pointerId === e.pointerId && e.button === 0 && Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY) <= 6
+    const click = start?.pointerId === e.pointerId && e.button === start.button && Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY) <= 6
     start=undefined
-    if (!click) return
-    const {point,target} = view.pointer(e.clientX,e.clientY,e.pointerType === 'touch')
+    if (!click || (e.button!==0 && e.button!==2)) return
+    const touch = e.pointerType==='touch', secondary = e.button===2
+    const {point,target,surface} = view.pointer(e.clientX,e.clientY,touch,secondary && !placement)
     if (placement) {
+      if (secondary) return
       if (placement.kind==='building' && point) aimProject(point,true)
       if (placement.kind==='wall' && point) {
         const plan = site.pickPlan(point)
@@ -398,16 +443,23 @@ function play() {
       return
     }
     if (!canOrder()) return
-    if (target?.kind === 'person' && site.residents.includes(target.id as Camper)) select(target.id as Camper)
-    else if (target?.kind === 'plot' && (target.id==='common' || !study && ['cottage','hall'].includes(target.id))) {
+    if (!secondary && target?.kind === 'person' && site.residents.includes(target.id as Camper)) {
+      const id = target.id as Camper
+      select(id===site.selected && !touch ? undefined : id)
+      return
+    }
+    if (!secondary && !touch && !study && site.selected) { select(); return }
+    if (!secondary && target?.kind === 'plot' && (target.id==='common' || !study && ['cottage','hall'].includes(target.id))) {
       const inside = site.residents.filter(id => {
         const state=site.state(id)
         return state.shelter === target.id && !state.visible
       })
       if (inside.length) cycle(1,inside); else note('No one is inside.')
+      return
     }
-    else if (target?.kind === 'plot' && (target.id==='cart' || target.id==='watch')) send(target.id)
-    else if (target?.kind === 'wall' && target.id===site.yard.gate) send('gate')
+    if (!secondary && !touch && !study) return
+    if (target?.kind === 'plot' && (target.id==='cart' || target.id==='watch')) send(target.id)
+    else if (target?.kind === 'wall') send({kind:'wall',id:target.id as TimberSpan,at:surface})
     else if (target) note('Choose open ground beside the structure.')
     else if (point) send(point)
   })

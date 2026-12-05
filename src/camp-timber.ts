@@ -21,6 +21,10 @@ export function timberCorners(id: TimberPlan): Point[] {
 
 const wallDepth = .69
 const opening = .86
+export type WalkDeck = {
+  span?:TimberSpan; entry:T.Vector3; foot:T.Vector3; landing:T.Vector3;
+  walkway:T.Vector3[]; align?:(point:Point)=>T.Vector3;
+}
 const bankMaterial = new T.MeshStandardMaterial({color:0x8d7753,roughness:1})
 function groundStrip(len:number) {
   const geometry = new T.BoxGeometry(len,.24,1.66)
@@ -37,7 +41,8 @@ function spanDraft(id: TimberSpan, a:Point, b:Point) {
   pivot.position.set((a.x+b.x)/2,0,(a.z+b.z)/2)
   pivot.rotation.y = Math.atan2(a.z-b.z,b.x-a.x)
   pivot.userData.target = {kind:'wall',id}
-  return {id,a,b,len,pivot,blocked:footprint(pivot,len/2+.09,wallDepth,true), hit:undefined as number | undefined}
+  return {id,a,b,len,pivot,blocked:footprint(pivot,len/2+.09,wallDepth,true),
+    hit:undefined as number | undefined, deck:undefined as WalkDeck | undefined}
 }
 
 export function timberDraft(plan: TimberPlan) {
@@ -58,9 +63,12 @@ export function createCampTimber(group:T.Group) {
   let plan:TimberPlan | undefined, spans:Span[] = []
   let gate:TimberSpan | undefined, open = false
   let obstacles = [] as {id:TimberSpan; footprint:Span['blocked']}[]
-  let access: {foot:T.Vector3; landing:T.Vector3; post:T.Vector3} | undefined
+  const height = wallHeight('timber'), laneZ = -.24
 
   const section = (id:TimberSpan) => spans.find(span=>span.id===id)
+  const at = (span:Span,x:number,y:number,z:number) => span.pivot.localToWorld(new T.Vector3(x,y,z))
+  const along = (span:Span,point:Point) => ((point.x-span.pivot.position.x)*(span.b.x-span.a.x)+(point.z-span.pivot.position.z)*(span.b.z-span.a.z))/span.len
+  const lane = (span:Span,x:number) => at(span,T.MathUtils.clamp(x,-span.len/2+.78,span.len/2-.22),height,laneZ)
   const gaps = (span:Span) => span.id === gate && open
     ? [[-span.len/2,-opening],[opening,span.len/2]] : [[-span.len/2,span.len/2]]
 
@@ -85,20 +93,37 @@ export function createCampTimber(group:T.Group) {
 
   function build(id:TimberPlan) {
     plan = id; spans = timberDraft(id)
-    for (const span of spans) { group.add(span.pivot); redraw(span) }
+    for (const span of spans) { group.add(span.pivot); setupDeck(span); redraw(span) }
     for (const at of timberCorners(id)) {
       const joint = wallJoint(false,false)
       joint.position.set(at.x,0,at.z); group.add(joint)
     }
   }
 
+  function setupDeck(span:Span) {
+    const stair = wallStairs(span.len,false,span.id===gate)
+    if (!stair) return
+    const top = stair.end-.14, join = span.len/2-.22
+    const points = {
+      span:span.id,
+      entry:at(span,stair.start,0,-1.5), foot:at(span,stair.start,0,stair.z), landing:at(span,top,height,stair.z),
+      walkway:[at(span,join,height,-.65),lane(span,join)], align:(point:Point)=>lane(span,along(span,point)),
+    }
+    // Keep the same deck identity if a staffed span converts between watches.
+    if (span.deck) Object.assign(span.deck,points); else span.deck = points
+  }
+
+  function post(id:TimberSpan, point?:Point) {
+    const span = section(id)
+    if (!span?.deck) return
+    const x = T.MathUtils.clamp(point ? along(span,point) : 0,-span.len/2+.78,span.len/2-.76)
+    return {deck:span.deck, point:lane(span,x)}
+  }
+
   function convert(id:TimberSpan) {
-    const span = section(id)!, stair = wallStairs(span.len,false,true)!
+    const span = section(id)!
     gate = id; open = false
-    const height = wallHeight('timber')
-    const world = (x:number,y:number,z:number) => span.pivot.localToWorld(new T.Vector3(x,y,z))
-    access = {foot:world(stair.start,0,stair.z), landing:world(stair.end-.14,height,stair.z), post:world(0,height,-1.05)}
-    redraw(span)
+    setupDeck(span); redraw(span)
   }
 
   function setGateOpen(value:boolean) {
@@ -126,8 +151,7 @@ export function createCampTimber(group:T.Group) {
       const fraction = shape.entry(from,to,.09)
       if (fraction === undefined || first && first.fraction <= fraction) continue
       const span = section(id)!, x = from.x+(to.x-from.x)*fraction, z = from.z+(to.z-from.z)*fraction
-      const along = ((x-span.pivot.position.x)*(span.b.x-span.a.x)+(z-span.pivot.position.z)*(span.b.z-span.a.z))/span.len
-      first = {id,along,fraction}
+      first = {id,along:along(span,{x,z}),fraction}
     }
     return first
   }
@@ -152,8 +176,9 @@ export function createCampTimber(group:T.Group) {
     }
   }
 
-  return {build,convert,hit,repair,barrier,setGateOpen,markPlans,markSpans,clearGuide:()=>guides.clear(),
+  return {build,convert,hit,repair,barrier,setGateOpen,markPlans,markSpans,post,clearGuide:()=>guides.clear(),
     inside:(at:Point)=>!!plan && inside(timberCorners(plan),at),
-    get plan(){return plan}, get spans(){return spans}, get gate(){return gate},get open(){return open}, get access(){return access},
+    get plan(){return plan}, get spans(){return spans}, get gate(){return gate},get open(){return open},
+    get gatePost() { const span = gate && section(gate); return span?.deck && {deck:span.deck,point:at(span,0,height,-1.05)} },
     get obstacles(){return obstacles}, get gatePassage(){return gate && footprint(section(gate)!.pivot,opening,wallDepth)}}
 }

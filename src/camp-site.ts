@@ -2,13 +2,16 @@ import * as T from 'three'
 import { building, campDeck, campHearth, campWatch, canvasTent, carvedDefender, resident, timberLoad } from './architecture.ts'
 import { createCampWatch } from './camp-watch.ts'
 import { footprint, groundRoute, onTerrace, overlaps, type Footprint } from './camp-ground.ts'
-import { createCampTimber, gatePrice, repairPrice, spanIds, timberCorners, timberDraft, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
+import { createCampTimber, gatePrice, repairPrice, spanIds, timberCorners, timberDraft, timberPlans, type TimberPlan, type TimberSpan, type WalkDeck } from './camp-timber.ts'
 import { inside, type Point } from './model.ts'
 
 export type CampBuild = 'cottage' | 'watch'
 const campRoles = {Maud:'Archer', Nell:'Villager', Bram:'Villager', Rowan:'Foot guard'} as const
 export type Camper = keyof typeof campRoles
-export type Destination = Point | 'cart' | 'watch' | 'gate' | 'home'
+export type WallOrder = {kind:'wall'; id:TimberSpan; at?:Point}
+export type Destination = Point | WallOrder | 'cart' | 'watch' | 'gate' | 'home'
+type Step = {at:T.Vector3; deck?:WalkDeck}
+const pace = 3.9
 export const cottagePrice = 4
 export const dawnIncome = 2
 export const campProjects = {
@@ -64,6 +67,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   trail.receiveShadow = true; group.add(trail)
   const raid = createCampWatch(group, track, reducedMotion, timber)
   const tentDoor = common.localToWorld(v(0,0,2.95)), landing = stair(campDeck.landingZ,campDeck.height)
+  const studyDeck:WalkDeck = {entry:foot,foot,landing,walkway:[]}
   const props = [footprint(common,2.12,2.62,true), footprint(redTent,1.48,1.8,true), footprint(hearth,.79,.73),
     footprint(logs,.72,1.08), footprint(raid.cart,.8,1.64,false,-.61), footprint(watch,3.46,.84),
     footprint(watch,.53,(campDeck.landingZ-campDeck.footZ)/2,false,(campDeck.footZ+campDeck.landingZ)/2,campDeck.stairX)]
@@ -73,7 +77,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function camper(id: Camper, model: T.Group, home: T.Vector3) {
     model.userData.target = {kind:'person',id}; model.position.copy(home); model.rotation.y = .55
     if (id !== 'Rowan') group.add(model)
-    return {id, model, home, goal:home, station:'home', route:[] as T.Vector3[], stride:0, assigned:false}
+    return {id, model, home, goal:home, station:'home', route:[] as Step[], deck:undefined as WalkDeck | undefined,
+      post:undefined as WalkDeck | undefined, stride:0, assigned:false}
   }
   const people = {Maud:camper('Maud',carvedDefender('Archer',0),atFire), Nell:camper('Nell',resident('Civilian',0,true),v(-2.45,0,2)),
     Bram:camper('Bram',resident('Civilian',1,true),v(-.95,0,-1)), Rowan:camper('Rowan',study ? carvedDefender('Swordsman',1) : resident('Civilian',2,true),doorstep)}
@@ -88,8 +93,18 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const mesh = new T.Mesh(new T.RingGeometry(inner,outer,40),new T.MeshBasicMaterial({color,toneMapped:false,transparent:true,depthWrite:false}))
     mesh.renderOrder=2; mesh.rotation.x=-Math.PI/2; mesh.raycast = () => {}; group.add(mesh); return mesh
   }
-  const selectedRing = ring(.58,.70,0xffda89), destinationRing = ring(.36,.48,0xa2d9c8), labelAt = new T.Vector3()
-  let selected: Camper | undefined
+  const selectedRing = ring(.58,.70,0xffda89), destinationRing = ring(.55,.71,0xc7f5e8), labelAt = new T.Vector3()
+  const warningRing = ring(.69,.88,0xf2b377)
+  const destinationAt = new T.Vector3(), warningAt = new T.Vector3()
+  const destinationStake = new T.Mesh(new T.CylinderGeometry(.027,.037,.78,8),new T.MeshBasicMaterial({color:0xc7f5e8,toneMapped:false}))
+  group.add(destinationStake)
+  let selected: Camper | undefined, lastOrdered: Camper | undefined
+  function orderedResident() {
+    const id = selected && people[selected].assigned ? selected : lastOrdered
+    if (!id) return
+    const person = people[id]
+    if (person.route.length || person.post?.span) return person
+  }
   let built: CampBuild | undefined, dirty = true
   let gold = 2, arrived: Camper | undefined
   const ghosts = new Map<CampProject,T.Group>()
@@ -135,7 +150,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   function crossesOrders(draft:Footprint) {
     return presentPeople().some(p => {
-      const points = [p.model.position,...p.route,p.goal]
+      const points = [p.model.position,...p.route.map(step=>step.at),p.goal]
       return draft.crosses(p.home,p.home,.36) || points.some((to,i)=>{
         const from = points[Math.max(0,i-1)]
         return Math.min(from.y,to.y)<.3 && draft.crosses(from,to,.36)
@@ -238,32 +253,61 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (timber.open && crossesOrders(full)) return 'Clear the opening before barring the gate.'
     timber.setGateOpen(!timber.open); dirty = true
   }
-  function walk(id: Camper, goal: T.Vector3, station: string) {
-    const p = people[id], from = p.model.position, elevated = from.y > 0, toDeck = goal.y > 0
-    const deck = timber.access ?? {foot,landing,post:atWatch}
+  function walk(id: Camper, goal: T.Vector3, station: string, toDeck?:WalkDeck) {
+    const p = people[id], from = p.model.position, fromDeck = from.y > .001 ? p.deck : undefined
     if (!p.model.parent) return false
     const occupied = (spot: T.Vector3) => presentPeople().some(other => other !== p && other.goal.distanceToSquared(spot) < .48)
     if (station !== 'shelter' && occupied(goal)) {
       if (station !== 'home') return false
       // A lookout can claim a vacated home. Return beside them rather than stacking figures.
       const nearby = Array.from({length:8}, (_,i) => v(goal.x + Math.cos(i*Math.PI/4), 0, goal.z + Math.sin(i*Math.PI/4)))
-        .find(spot => !occupied(spot) && groundRoute(elevated ? deck.foot : from,spot,present()))
+        .find(spot => !occupied(spot) && groundRoute(fromDeck?.entry ?? from,spot,present()))
       if (!nearby) return false
       goal = nearby
     }
-    const viaGround = groundRoute(elevated ? deck.foot : from,toDeck ? deck.foot : goal,present())
-    if (!viaGround) return false
-    const stepsDown = from.y >= deck.post.y-.001 ? [deck.landing,deck.foot] : [deck.foot]
-    p.route = elevated && toDeck ? [deck.landing,goal] : [...(elevated ? stepsDown : []), ...viaGround, ...(toDeck ? [deck.landing,goal] : [])]
+    const floor = !!fromDeck && from.y >= fromDeck.landing.y-.001
+    const steps:Step[] = []
+    const add = (at:T.Vector3,deck?:WalkDeck) => steps.push({at,deck})
+    if (toDeck && fromDeck===toDeck) {
+      if (floor) { if (toDeck.align) add(toDeck.align(from),toDeck) }
+      else {
+        add(toDeck.landing,toDeck)
+        for (const point of toDeck.walkway) add(point,toDeck)
+      }
+    } else {
+      const viaGround = groundRoute(fromDeck?.entry ?? from,toDeck?.entry ?? goal,present())
+      if (!viaGround) return false
+      if (fromDeck) {
+        if (floor) {
+          if (fromDeck.align) add(fromDeck.align(from),fromDeck)
+          for (const point of [...fromDeck.walkway].reverse()) add(point,fromDeck)
+          add(fromDeck.landing,fromDeck)
+        }
+        add(fromDeck.foot); add(fromDeck.entry)
+      }
+      for (const point of viaGround) add(point)
+      if (toDeck) {
+        add(toDeck.foot); add(toDeck.landing,toDeck)
+        for (const point of toDeck.walkway) add(point,toDeck)
+      }
+    }
+    if (toDeck?.align) add(toDeck.align(goal),toDeck)
+    if (toDeck) add(goal,toDeck)
+    p.route = steps; p.post = toDeck
     p.goal = goal; p.station = station; p.model.visible = true; dirty = true
     return true
   }
   function order(id: Camper, where: Destination) {
     if (where === 'watch' && built !== 'watch') return false
     const p = people[id], isHome = where === 'home', shelter = isHome && role(id) === 'Villager' && activeWatch()
-    const goal = typeof where !== 'string' ? v(where.x,0,where.z) : where === 'cart' ? cartPost : where === 'watch' ? atWatch : where === 'gate' ? timber.access?.post : shelter ? shelterDoor(id) : p.home
-    if (!goal || !walk(id,goal,shelter ? 'shelter' : typeof where === 'string' ? where : 'ground')) return false
-    p.assigned = !isHome; return true
+    const wall = typeof where==='object' && 'kind' in where ? where : undefined
+    const raised = wall ? timber.post(wall.id,wall.at) : where==='gate' ? timber.gatePost : where==='watch' ? {deck:studyDeck,point:atWatch} : undefined
+    if ((wall || where==='gate' || where==='watch') && !raised) return false
+    const goal = raised?.point ?? (typeof where==='object' && 'x' in where ? v(where.x,0,where.z) : where==='cart' ? cartPost : shelter ? shelterDoor(id) : p.home)
+    const station = shelter ? 'shelter' : typeof where==='string' ? where : wall ? 'wall' : 'ground'
+    if (!walk(id,goal,station,raised?.deck)) return false
+    p.assigned = !isHome; lastOrdered = isHome ? undefined : id
+    return true
   }
   function build(choice: CampBuild) {
     if (!study || built || activeWatch()) return false
@@ -275,15 +319,17 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function restart() {
     if (!study) return
     built = undefined; dirty = true
-    raid.reset(); selected = undefined
+    raid.reset(); selected = lastOrdered = undefined
     group.remove(cottage, watch, people.Rowan.model); group.add(logs, redTent)
     for (const p of Object.values(people)) {
-      p.route=[]; p.goal=p.home; p.assigned=false; p.station='home'; p.model.visible=true; p.model.position.copy(p.home); p.model.rotation.y = .55
+      p.route=[]; p.deck=p.post=undefined; p.goal=p.home; p.assigned=false; p.station='home'; p.model.visible=true; p.model.position.copy(p.home); p.model.rotation.y = .55
       for (const leg of p.model.userData.legs) leg.rotation.x = 0
     }
   }
   function state(id: Camper) {
-    const p = people[id]; return {station:p.station, moving:!!p.route.length, goal:p.goal, visible:p.model.visible,
+    const p = people[id]
+    const seconds = p.route.reduce((total,step,i)=>total+step.at.distanceTo(p.route[i-1]?.at ?? p.model.position),0)/pace
+    return {station:p.station, span:p.post?.span, moving:!!p.route.length, seconds, goal:p.goal, visible:p.model.visible,
       shelter:p.station==='shelter' ? shelter(id) : undefined}
   }
   function nextWatch() {
@@ -304,21 +350,23 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   sightGeometry.setIndex(Array.from({length:sightSteps},(_,i)=>[0,i+1,(i+1)%sightSteps+1]).flat())
   const sightMesh = new T.Mesh(sightGeometry,new T.MeshBasicMaterial({color:0xa6e7d4,side:T.DoubleSide,opacity:.12,transparent:true,depthWrite:false,toneMapped:false}))
   sightMesh.visible=false; sightMesh.frustumCulled=false; sightMesh.renderOrder=1; group.add(sightMesh)
-  const sightRays = (at:T.Vector3) => [
+  const sightRays = (at:T.Vector3,deck?:WalkDeck) => [
     ...terrainProps().filter(b=>b.opaque),
-    ...timber.obstacles.filter(w=>w.id!==timber.gate || at.y<1.8).map(w=>w.footprint),
+    ...timber.obstacles.filter(w=>w.id!==deck?.span || at.y<1.8).map(w=>w.footprint),
   ]
   const range = (at:T.Vector3) => 7+2.9*at.y
   function sees(at:T.Vector3,point:T.Vector3,blockers:Footprint[]) {
     return at.distanceToSquared(point)<=range(at)**2 && !blockers.some(b=>b.crosses(at,point,-.15))
   }
-  function markSight(id?:Camper,where?:Point|'gate') {
+  function markSight(id?:Camper,where?:Point|WallOrder|'gate') {
     const p = id && people[id]
-    const at = where==='gate' ? timber.access?.post : where ? v(where.x,0,where.z) : p?.goal
+    const raised = where==='gate' ? timber.gatePost : typeof where==='object' && 'kind' in where ? timber.post(where.id,where.at) : undefined
+    const ground = typeof where==='object' && 'x' in where ? where : undefined
+    const at = raised?.point ?? (ground ? v(ground.x,0,ground.z) : !where ? p?.goal : undefined)
     sightMesh.visible = !!p && !!at && (p.model.visible || !!where) && !study &&
-      (typeof where!=='object' || onTerrace(where) && !present().some(shape=>shape.crosses(where,where,.19)))
+      (!ground || onTerrace(ground) && !present().some(shape=>shape.crosses(ground,ground,.19)))
     if (!sightMesh.visible || !at) return
-    const reach = Math.sqrt(range(at)**2-at.y**2), blockers = sightRays(at)
+    const reach = Math.sqrt(range(at)**2-at.y**2), blockers = sightRays(at,raised?.deck ?? (!where ? p?.post : undefined))
     sightPositions.setXYZ(0,at.x,.045,at.z)
     for (let i=0; i<sightSteps; i++) {
       const angle = i/sightSteps*Math.PI*2, dx = Math.cos(angle)*reach, dz = Math.sin(angle)*reach
@@ -331,7 +379,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   function observer(point: T.Vector3): Camper | undefined {
     for (const p of Object.values(people)) {
-      if (p.model.parent && p.model.visible && sees(p.model.position,point,sightRays(p.model.position))) {
+      if (p.model.parent && p.model.visible && sees(p.model.position,point,sightRays(p.model.position,p.deck))) {
         p.model.rotation.y = Math.atan2(point.x-p.model.position.x,point.z-p.model.position.z)
         return p.id
       }
@@ -341,13 +389,14 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     let changed = dirty; dirty = false
     for (const p of Object.values(people)) {
       if (!p.route.length) continue
-      let budget = reducedMotion && (raid.phase === 'ready' || raid.phase === 'finished') ? Infinity : delta*3.9
+      let budget = reducedMotion && (raid.phase === 'ready' || raid.phase === 'finished') ? Infinity : delta*pace
       const pos = p.model.position
       while (p.route.length) {
-        const next = p.route[0], d = pos.distanceTo(next)
+        const {at:next,deck} = p.route[0], d = pos.distanceTo(next)
+        if (deck) p.deck = deck
         if (d>0) p.model.rotation.y = Math.atan2(next.x-pos.x,next.z-pos.z)
         if (budget < d) { pos.lerp(next,budget/d); p.stride += budget; break }
-        pos.copy(next); p.stride += d; budget -= d; p.route.shift()
+        pos.copy(next); p.deck = deck; p.stride += d; budget -= d; p.route.shift()
       }
       if (!p.route.length) { p.model.visible = p.station !== 'shelter'; onArrival?.() }
       const swing = reducedMotion || !p.route.length ? 0 : Math.sin(p.stride * 4.4) * .63
@@ -371,15 +420,27 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       }
     }
     const p = selected && people[selected]
-    selectedRing.visible = !!p && p.model.visible; destinationRing.visible = !!p && !!p.route.length
+    const command = orderedResident()
+    selectedRing.visible = !!p && p.model.visible; destinationRing.visible = destinationStake.visible = !!command
+    if (command) {
+      destinationRing.position.copy(command.goal).y += .07
+      destinationStake.position.copy(command.goal).y += .44
+      destinationAt.copy(command.goal).y += 1.15
+    }
+    const warningPost = raid.warning && timber.post(raid.warning)
+    warningRing.visible = !!warningPost
+    if (warningPost) {
+      warningRing.position.copy(warningPost.point).y += .09
+      warningAt.copy(warningPost.point).y += 2.55
+    }
     if (p) {
-      selectedRing.position.copy(p.model.position).y += .055; destinationRing.position.copy(p.goal).y += .06
+      selectedRing.position.copy(p.model.position).y += .055
       const home = shelter(p.id), hiddenHome = home==='common' ? common.position : projects[home].position
       labelAt.copy(p.model.visible ? p.model.position : hiddenHome).y += p.model.visible ? (selected==='Maud' ? 2.55 : 2) : home==='hall' ? 5.4 : 4.15
     }
     return changed || active
   }
-  return {group, labelAt, build, restart, role, order, state, update, beginWatch, nextWatch, previewProject, buyProject,
+  return {group, labelAt, destinationAt, warningAt, build, restart, role, order, state, update, beginWatch, nextWatch, previewProject, buyProject,
     buildingLock, markSites, clearBuildPreview, markSight, planIssue, buyPlan, gateIssue, buyGate, buyRepair, toggleGate,
     markPlans(selected?:TimberPlan) {
       const options = planIds.map(id=>({id,valid:!planIssue(id)})).filter(option=>option.valid || option.id===selected)
@@ -387,10 +448,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     },
     pickPlan(at:Point) { return planIds.find(id=>planFootprints[id].some(span=>span.blocked.crosses(at,at,.55))) },
     markGateSpans(selected?:TimberSpan) { timber.markSpans(spanIds.filter(id=>!gateIssue(id)),selected) },
-    select(id: Camper) { if (people[id].model.parent) selected=id }, get selected(){return selected},
+    select(id?: Camper) { if (!id || people[id].model.parent) selected=id }, get selected(){return selected},
+    get command() { return orderedResident()?.id },
     get residents() { return presentPeople().map(p=>p.id) },
     get account() { return {gold, capacity:hasProject('cottage') ? 4 : 3, cottage:hasProject('cottage'), arrived} },
     get completed() { return projectIds.filter(hasProject) },
     get yard() { return {plan:timber.plan,gate:timber.gate,open:timber.open,damage:timber.spans.filter(span=>span.hit!==undefined).map(span=>span.id)} },
-    get raid() { return raid as Pick<typeof raid, 'night' | 'phase' | 'result' | 'witness' | 'sacks' | 'contact'> }, get built() { return built }}
+    get raid() { return raid as Pick<typeof raid, 'night' | 'phase' | 'result' | 'witness' | 'sacks' | 'contact' | 'warning'> }, get built() { return built }}
 }

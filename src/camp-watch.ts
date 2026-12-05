@@ -100,9 +100,8 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
       if (witness) spottedFor += dt
       if (obstacle && distance === stop) { contact = obstacle; contactFor += advance }
       if (spottedFor >= 1.25 || distance === length || contactFor >= 2.5) {
-        if (!witness && contact) {
-          result = timber.hit(contact) ? 'damaged' : 'blocked'
-        } else {
+        if (contact && spottedFor < 1.25) result = timber.hit(contact) ? 'damaged' : 'blocked'
+        else {
           if (!witness) stolen = cart.sacks.filter(s => s.parent === cart).pop()
           result = witness ?? (stolen ? 'stolen' : 'empty')
         }
@@ -121,6 +120,9 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   }
   cart.userData.target = {kind:'plot',id:'cart'}
   return {cart, begin, tick, reset, nextNight, crossesApproach, get marks() { return night === 1 ? trailMarks : bootMarks }, get contact() { return contact },
+    get warning() {
+      if (night>1 && phase==='approach' && !witness && obstacle && distance >= Math.max(3.5,obstacle.distance-1.65*8)) return obstacle.id
+    },
     get phase() { return phase }, get result() { return result }, get witness() { return witness }, get night() { return night },
     get sacks() { return cart.sacks.filter(s => s.parent === cart).length }}
 }

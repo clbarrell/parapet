@@ -29,7 +29,8 @@ type Move = { person: Person; post: Post; path: T.CurvePath<T.Vector3>; departur
 type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; gaps: ReadonlyMap<string, Point>; shelterDrill: boolean }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
-type CampScene = { group: T.Group; label: { at: T.Vector3; element: HTMLElement }; readonly dusk: boolean; update(delta: number): boolean }
+type CampBadge = {at:T.Vector3; element:HTMLElement}
+type CampScene = { group: T.Group; label: CampBadge; markers?:CampBadge[]; readonly dusk: boolean; update(delta: number): boolean }
 
 export function createScene(host: HTMLElement, mode: boolean | CampScene = false, commandInput = false) {
   const study = mode === true, camp = typeof mode === 'object' ? mode : undefined
@@ -534,7 +535,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   let keepClear: T.Vector3[] = []
   let focusRings: { shape: T.Mesh; follow: T.Vector3 }[] = []
   let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
-  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = camp ? [camp.label] : []
+  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = camp ? [camp.label,...(camp.markers ?? [])] : []
   let shelterLabel: HTMLElement | undefined
   let choosingPost = false
   function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void, trial?: TrialMarkers) {
@@ -783,10 +784,10 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
     const world = ray.ray.intersectPlane(groundPlane, new T.Vector3())
     if (camp) {
       const visible = camp.group.children.filter(o => o.visible && o.userData.target)
-      const hit = ray.intersectObjects(visible, true)[0]
+      const hit = ray.intersectObjects(ordering ? visible.filter(o=>o.userData.target.kind!=='person') : visible,true)[0]
       let obj = hit && targetObject(hit.object)
       // Only expand a touch onto clear ground. Don't reach through a tent to select someone.
-      if (!obj && touch) {
+      if (!obj && touch && !ordering) {
         let nearest = 22
         for (const person of visible.filter(o => o.userData.target.kind === 'person')) {
           const chest = person.position.clone(); chest.y += 1
@@ -799,7 +800,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
           obj = person; nearest = d
         }
       }
-      return { point: world ? { x: world.x, z: world.z } : undefined, target: obj?.userData.target as Target | undefined }
+      return { point: world ? { x: world.x, z: world.z } : undefined, surface:hit?.point, target: obj?.userData.target as Target | undefined }
     }
     const point = world ? { x: Math.round(world.x * 2) / 2, z: Math.round(world.z * 2) / 2 } : undefined
     const hit = ray.intersectObjects(ordering ? structures.children.filter(o => o.userData.target?.kind !== 'person') : structures.children, true)[0]

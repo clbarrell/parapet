@@ -238,6 +238,52 @@ test('a barred meadow gate intercepts a missed watch and the same open passage e
   }
 })
 
+test('a live order to the ungated meadow deck saves a span that splits in the matched control', () => {
+  for (const respond of [false,true]) {
+    const camp = createCamp(true)
+    equal(camp.buyProject('yard',{x:-11,z:-6}),undefined)
+    ok(camp.beginWatch()); finishWatch(camp)
+    ok(camp.nextWatch()); ok(camp.order('Maud','cart')); camp.update(0)
+    ok(camp.beginWatch()); finishWatch(camp)
+    equal(camp.buyPlan('track'),undefined); equal(camp.yard.gate,undefined)
+    ok(camp.nextWatch()); ok(camp.order('Maud','home')); camp.update(0)
+    const clicked = {kind:'wall',id:'meadow',at:{x:9,z:-1.65}} as const
+    equal(camp.markSight('Maud',clicked),true)
+    ok(camp.beginWatch())
+    const maud = camp.group.children.find(part=>part.userData.target?.id==='Maud')!
+    let cued = false, climbed = false
+    for (let i=0; i<1500 && camp.raid.phase!=='finished'; i++) {
+      camp.update(.025)
+      if (!cued && camp.raid.warning) {
+        cued = true
+        equal(camp.raid.warning,'meadow'); equal(camp.raid.contact,undefined); equal(camp.raid.witness,undefined)
+        if (respond) {
+          const origin = maud.position.clone()
+          ok(camp.order('Maud',clicked)); ok(maud.position.equals(origin))
+          ok(camp.state('Maud').seconds>5); equal(camp.state('Maud').goal.z,clicked.at.z)
+        }
+      }
+      if (maud.position.y>0 && maud.position.y<1.85) climbed=true
+    }
+    ok(cued); equal(climbed,respond); equal(camp.raid.sacks,3); equal(camp.raid.phase,'finished')
+    equal(camp.raid.result,respond ? 'Maud' : 'damaged')
+    deepEqual(camp.yard.damage,respond ? [] : ['meadow'])
+    if (respond) {
+      equal(maud.position.y,1.85); equal(camp.state('Maud').moving,false)
+      ok(camp.nextWatch()); equal(camp.state('Maud').span,'meadow'); equal(maud.position.z,clicked.at.z)
+      ok(camp.order('Maud',{...clicked,at:{x:9,z:-4.65}})); ok(camp.state('Maud').seconds<1); camp.update(0)
+      equal(maud.position.z,-4.65)
+      for (const [id,at] of [['back',{x:-3,z:-11.25}],['west',{x:-14,z:2}],['track',{x:3,z:8.6}]] as const) {
+        ok(camp.order('Maud',{kind:'wall',id,at})); camp.update(0)
+        equal(camp.state('Maud').span,id); equal(maud.position.y,1.85)
+      }
+    } else {
+      ok(camp.nextWatch()); ok(camp.order('Maud',clicked)); camp.update(0)
+      equal(maud.position.y,1.85); deepEqual(camp.yard.damage,['meadow'])
+    }
+  }
+})
+
 test('a moving settler can spot the prowler before reaching an off-path destination', () => {
   const camp=createCamp(), bram=camp.group.children.find(o=>o.userData.target?.id==='Bram')!
   camp.beginWatch(); for(let i=0;i<100 && bram.visible;i++) camp.update(.025)
