@@ -1,0 +1,26 @@
+[
+  {
+    "action": "Send Maud to open ground",
+    "selection_visible": true,
+    "status": "Maud, Archer, walking to your chosen spot.",
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud moving \u00b7 3s\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nClick a resident, then right-click a spot to post them. Villagers shelter at dusk unless posted.\n\n2 gold\n3 of 3 beds occupied\n\nMaud will not see the worn trail from the destination.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nBegin watch\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to your chosen spot."
+  },
+  {
+    "action": "Deselect and let the accepted order continue",
+    "selection_visible": false,
+    "status": "",
+    "screen": "Maud moving \u00b7 3s\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nClick a resident, then right-click a spot to post them. Villagers shelter at dusk unless posted.\n\n2 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nBegin watch\nNext residentPost beside cart"
+  },
+  {
+    "action": "Select Maud again, check the original order, then Escape",
+    "selection_visible": false,
+    "status": "",
+    "screen": "Maud moving \u00b7 3s\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nClick a resident, then right-click a spot to post them. Villagers shelter at dusk unless posted.\n\n2 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nBegin watch\nNext residentPost beside cart"
+  },
+  {
+    "action": "Cancel the preview with the full treasury",
+    "selection_visible": false,
+    "status": "",
+    "screen": "Maud moving \u00b7 3s\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nThe first watch\n3 sacks\n\nClick a resident, then right-click a spot to post them. Villagers shelter at dusk unless posted.\n\n2 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nWork yard\n2 gold \u00b7 Unlock the palisade\nBank and palisade\nFrom 3 gold \u00b7 Requires work yard\nBegin watch\nNext residentPost beside cart"
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "event": "dawn-1",
+    "elapsed": 24.73,
+    "visible": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 1\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 3 residents are safe. Camp work earned 2 gold.\n\n2 gold\n3 of 3 beds occupied\n\nMaud can see the worn trail from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nBank and palisade\nFrom 3 gold \u00b7 Enclose the grain\nPrepare for watch 2\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "event": "dawn-2",
+    "elapsed": 46.21,
+    "visible": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nCanvas camp\nFort sandbox\nDawn after watch 2\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 3 residents are safe. Camp work earned 2 gold. You can afford a cottage.\n\n4 gold\n3 of 3 beds occupied\n\nMaud can see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nBank and palisade\nFrom 3 gold \u00b7 Enclose the grain\nPrepare for watch 3\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at the cart."
+  },
+  {
+    "event": "dawn-3",
+    "elapsed": 71.61,
+    "visible": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nDawn after watch 3\n3 sacks\n\nThe meadow span held but split. Repair costs 1 gold. No grain was lost. All 3 residents are safe. Camp work earned 2 gold.\n\n2 gold\n3 of 3 beds occupied\n\nMaud cannot see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nTimber gate\n1 gold \u00b7 Convert a span\nPrepare for watch 4\nDeselect\nRepair meadow span \u00b7 1 gold\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "event": "before-order",
+    "elapsed": 71.89,
+    "visible": "Maud \u00b7 Archer\nBack to fire\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nWatch 4 preparations\n3 sacks\n\nWide meadow yard encloses the grain. The gate is barred. Right-click a span to use its deck as a lookout.\n\n0 gold\n3 of 3 beds occupied\n\nMaud cannot see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\n\nTrack span converted. Spent 1 gold. The new gate is barred.\n\nBegin watch 4\nOpen barred gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at your chosen spot."
+  },
+  {
+    "event": "issued",
+    "elapsed": 74.05,
+    "visible": "Maud \u00b7 Archer\nBack to fire\nMaud moving \u00b7 11s\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nWatch 4 preparations\n3 sacks\n\nWide meadow yard encloses the grain. The gate is barred. Right-click a span to use its deck as a lookout.\n\n0 gold\n3 of 3 beds occupied\n\nMaud will see the boot prints from the destination.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\n\nTrack span converted. Spent 1 gold. The new gate is barred.\n\nBegin watch 4\nOpen barred gate\nPost at gate\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to the meadow span."
+  },
+  {
+    "event": "after-primary-click",
+    "elapsed": 75.37,
+    "visible": "Maud moving \u00b7 9s\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nWatch 4 preparations\n3 sacks\n\nWide meadow yard encloses the grain. The gate is barred. Right-click a span to use its deck as a lookout.\n\n0 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\n\nTrack span converted. Spent 1 gold. The new gate is barred.\n\nBegin watch 4\nOpen barred gate\nNext residentPost beside cart"
+  },
+  {
+    "event": "before-watch",
+    "elapsed": 87.48,
+    "visible": "Maud holding\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nWatch 4 preparations\n3 sacks\n\nWide meadow yard encloses the grain. The gate is barred. Right-click a span to use its deck as a lookout.\n\n0 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\n\nTrack span converted. Spent 1 gold. The new gate is barred.\n\nBegin watch 4\nOpen barred gate\nNext residentPost beside cart"
+  },
+  {
+    "event": "fourth-dawn",
+    "elapsed": 95.8,
+    "visible": "Maud holding\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nDawn after watch 4\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 3 residents are safe. Camp work earned 2 gold.\n\n2 gold\n3 of 3 beds occupied\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nPrepare for watch 5\nOpen barred gate\nNext residentPost beside cart"
+  }
+]

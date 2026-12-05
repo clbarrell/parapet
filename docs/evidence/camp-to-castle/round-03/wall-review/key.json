@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-03/candidate/wall-order.webm",
+    "start": "80.1",
+    "end": "107.5",
+    "sha256": "5e41e0a2b626206c28c919e82cba00d7ab7a5992a13a347fbbb98b3ddbab45b3"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-03/prior/wall-order.webm",
+    "start": "80.1",
+    "end": "121.60",
+    "sha256": "c4a5b57ce05da0791fd5e94bc76c55797bd9598f7f766e0682574d52749e7ade"
+  }
+}

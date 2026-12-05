@@ -1,0 +1,17 @@
+[
+  {
+    "event": "footsteps",
+    "elapsed": 51.38,
+    "screen": "Maud \u00b7 Archer\nFootsteps \u00b7 Meadow span\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nFootsteps by the meadow span\n3 sacks\n\nA lookout on the marked deck can see beyond the wall. Click a resident, then right-click a spot to post them.\n\n1 gold\n3 of 3 beds occupied\n\nMaud cannot see the boot prints from this post.\n\nPost at meadow span\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, at the fire."
+  },
+  {
+    "event": "live-order",
+    "elapsed": 51.47,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud moving \u00b7 8s\nFootsteps \u00b7 Meadow span\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nFootsteps by the meadow span\n3 sacks\n\nA lookout on the marked deck can see beyond the wall. Click a resident, then right-click a spot to post them.\n\n1 gold\n3 of 3 beds occupied\n\nMaud will see the boot prints from the destination.\n\nPost at meadow span\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, walking to the meadow span."
+  },
+  {
+    "event": "dawn",
+    "elapsed": 65.38,
+    "screen": "Maud \u00b7 Archer\nBack to fire\nMaud holding\n\nParapet \u00b7 Alder Bend\n\nTimber yard\nFort sandbox\nDawn after watch 3\n3 sacks\n\nMaud turned the prowler back. No grain was lost. All 3 residents are safe. Camp work earned 2 gold.\n\n3 gold\n3 of 3 beds occupied\n\nMaud can see the boot prints from this post.\n\nCottage\n4 gold \u00b7 +1 bed\nTimber hall\n2 gold \u00b7 Shelter at dusk\nTimber gate\n1 gold \u00b7 Convert a span\nPrepare for watch 4\nDeselect\nNext residentPost beside cart\n\nMaud, Archer, holding the meadow span."
+  }
+]
