@@ -25,6 +25,8 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     })
   }
   dress(visitor,true)
+  const seenMark = new T.Mesh(new T.RingGeometry(.35,.44,28),new T.MeshBasicMaterial({color:0xffb48d,transparent:true,depthWrite:false,toneMapped:false}))
+  seenMark.rotation.x = -Math.PI/2; seenMark.position.y = .07; visitor.add(seenMark)
   const path = new T.CatmullRomCurve3([
     new T.Vector3(10.8,0,24.6), new T.Vector3(6.6,0,18.4),
     ...Array.from({length:20}, (_,i) => track.getPointAt(1 - .49 * i/19)),
@@ -54,22 +56,23 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   let stolen: T.Group | undefined
   let obstacle: (TimberContact & {distance:number}) | undefined, contactFor = 0
   let contact: TimberContact | undefined
+  let fenceCrossed: (TimberContact & {distance:number}) | undefined
 
   function reset() {
     night = 1; route = path; phase = 'ready'; result = undefined
-    visitor.removeFromParent(); prints.removeFromParent(); stolen = undefined; witness = undefined; contact = undefined
+    visitor.removeFromParent(); prints.removeFromParent(); stolen = undefined; witness = undefined; contact = fenceCrossed = undefined
     cart.sacks.forEach((s,i) => { dress(s,false); cart.add(s); s.position.copy(stowed[i]) })
   }
   function nextNight() {
     if (phase !== 'finished') return false
-    night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; contact = undefined; group.add(prints)
+    night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; contact = fenceCrossed = undefined; group.add(prints)
     return true
   }
   function begin(replay = false) {
     if (phase === 'finished' && replay) reset()
     if (phase !== 'ready') return false
     phase = 'approach'; distance = opacity = spottedFor = 0; witness = undefined; stolen = undefined
-    obstacle = undefined; contact = undefined; contactFor = 0
+    obstacle = undefined; contact = fenceCrossed = undefined; contactFor = 0
     const length = route.getLength(), stepCount = Math.ceil(length/.22)
     for (let i=1; i<=stepCount; i++) {
       const hit = timber.barrier(route.getPointAt((i-1)/stepCount),route.getPointAt(i/stepCount))
@@ -85,6 +88,9 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     const advance = phase === 'approach' ? Math.max(0,dt-(stop-distance)/1.65) : 0
     distance = T.MathUtils.clamp(distance + dt * (phase === 'approach' ? 1.65 : -3),0,stop)
     route.getPointAt(distance/length,actual); actual.y = meadowY(actual.x,actual.z)
+    if (fenceCrossed && distance>fenceCrossed.distance && distance<fenceCrossed.distance+1.6) {
+      actual.y += .69*Math.sin(Math.PI*(distance-fenceCrossed.distance)/1.6)
+    }
     const lookout = sees(actual)
     // When sight breaks, fade the last seen pose rather than disclosing the escape route.
     if (lookout) {
@@ -99,7 +105,9 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     if (phase === 'approach') {
       if (witness) spottedFor += dt
       if (obstacle && distance === stop) { contact = obstacle; contactFor += advance }
-      if (spottedFor >= 1.25 || distance === length || contactFor >= 2.5) {
+      if (obstacle?.low && contactFor>=2.5 && spottedFor<1.25) {
+        fenceCrossed = obstacle; obstacle = contact = undefined; contactFor = 0
+      } else if (spottedFor >= 1.25 || distance === length || contactFor >= 2.5) {
         if (contact && spottedFor < 1.25) result = timber.hit(contact) ? 'damaged' : 'blocked'
         else {
           if (!witness) stolen = cart.sacks.filter(s => s.parent === cart).pop()
@@ -113,13 +121,14 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
       if (!distance) { stolen?.removeFromParent(); visitor.removeFromParent(); phase = 'finished' }
     }
     for (const m of fades.values()) m.opacity = opacity
+    seenMark.material.opacity = .84*opacity
     return true
   }
   function crossesApproach(blocked: (from: Point, to: Point) => boolean) {
     return approaches.some(line => line.some((p, i) => i > 0 && blocked(line[i - 1], p)))
   }
   cart.userData.target = {kind:'plot',id:'cart'}
-  return {cart, begin, tick, reset, nextNight, crossesApproach, get marks() { return night === 1 ? trailMarks : bootMarks }, get contact() { return contact },
+  return {cart, begin, tick, reset, nextNight, crossesApproach, get marks() { return night === 1 ? trailMarks : bootMarks }, get contact() { return contact }, get fenceCrossed() { return fenceCrossed?.id },
     get warning() {
       if (night>1 && phase==='approach' && !witness && obstacle && distance >= Math.max(3.5,obstacle.distance-1.65*8)) return obstacle.id
     },

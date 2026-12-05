@@ -1,11 +1,11 @@
 import * as T from 'three'
-import { wall, wallJoint, wallStairs } from './architecture.ts'
+import { lowRails, wall, wallJoint, wallStairs } from './architecture.ts'
 import { footprint } from './camp-ground.ts'
 import { distance, inside, wallHeight, type Point } from './model.ts'
 
 export const timberPlans = {
-  track: {name:'Track yard', cost:3, left:-14, back:-11.25, right:9, front:8.6},
-  meadow: {name:'Wide meadow yard', cost:4, left:-15.5, back:-12.25, right:11, front:14.1},
+  track: {name:'Track yard', cost:1, left:-14, back:-11.25, right:9, front:8.6, entryX:6.65},
+  meadow: {name:'Wide meadow yard', cost:2, left:-15.5, back:-12.25, right:11, front:14.1, entryX:5.6},
 } as const
 export type TimberPlan = keyof typeof timberPlans
 export const spanNames = {west:'River span', track:'Track span', meadow:'Meadow span', back:'Back span'} as const
@@ -13,6 +13,7 @@ export type TimberSpan = keyof typeof spanNames
 export const spanIds = Object.keys(spanNames) as TimberSpan[]
 export const gatePrice = 1
 export const repairPrice = 1
+export const palisadePrice = 2
 
 export function timberCorners(id: TimberPlan): Point[] {
   const {left,back,right,front} = timberPlans[id]
@@ -51,7 +52,7 @@ export function timberDraft(plan: TimberPlan) {
 }
 
 type Span = ReturnType<typeof spanDraft>
-export type TimberContact = {id:TimberSpan; along:number; fraction:number}
+export type TimberContact = {id:TimberSpan; along:number; fraction:number; low:boolean}
 
 export function createCampTimber(group:T.Group) {
   const guides = new T.Group()
@@ -61,7 +62,7 @@ export function createCampTimber(group:T.Group) {
   const chosenMaterial = new T.MeshBasicMaterial({color:0xffdc92,toneMapped:false,depthWrite:false})
   const blockedMaterial = new T.MeshBasicMaterial({color:0xf29a7d,toneMapped:false,depthWrite:false})
   let plan:TimberPlan | undefined, spans:Span[] = []
-  let gate:TimberSpan | undefined, open = false
+  let raised = false, gate:TimberSpan | undefined, open = false
   let obstacles = [] as {id:TimberSpan; footprint:Span['blocked']}[]
   const height = wallHeight('timber'), laneZ = -.24
 
@@ -69,8 +70,15 @@ export function createCampTimber(group:T.Group) {
   const at = (span:Span,x:number,y:number,z:number) => span.pivot.localToWorld(new T.Vector3(x,y,z))
   const along = (span:Span,point:Point) => ((point.x-span.pivot.position.x)*(span.b.x-span.a.x)+(point.z-span.pivot.position.z)*(span.b.z-span.a.z))/span.len
   const lane = (span:Span,x:number) => at(span,T.MathUtils.clamp(x,-span.len/2+.78,span.len/2-.22),height,laneZ)
-  const gaps = (span:Span) => span.id === gate && open
-    ? [[-span.len/2,-opening],[opening,span.len/2]] : [[-span.len/2,span.len/2]]
+  function runs(span:Span) {
+    const end = span.len/2
+    if (!raised && plan && span.id==='track') {
+      // Keep the worn track as the entrance until a full gate can be built.
+      const middle = timberPlans[plan].entryX-span.pivot.position.x
+      return [[-end,middle-1.12],[middle+1.12,end]]
+    }
+    return span.id===gate && open ? [[-end,-opening],[opening,end]] : [[-end,end]]
+  }
 
   function redraw(span:Span) {
     for (const child of [...span.pivot.children]) {
@@ -80,24 +88,34 @@ export function createCampTimber(group:T.Group) {
       })
       child.removeFromParent()
     }
-    span.pivot.add(wall(span.len,false,span.id===gate,!open,span.hit))
-    for (const [a,b] of gaps(span)) {
-      const bank = groundStrip(b-a)
-      bank.position.set((a+b)/2,.09,0); span.pivot.add(bank)
+    if (raised) span.pivot.add(wall(span.len,false,span.id===gate,!open,span.hit))
+    for (const [a,b] of runs(span)) {
+      const piece = raised ? groundStrip(b-a) : lowRails(b-a)
+      piece.position.set((a+b)/2,raised ? .09 : 0,0); span.pivot.add(piece)
     }
+  }
+  function syncObstacles() {
     obstacles = spans.flatMap(segment=>{
-      if (segment.id !== gate || !open) return [{id:segment.id,footprint:segment.blocked}]
-      return gaps(segment).map(([lo,hi])=>({id:segment.id,footprint:footprint(segment.pivot,(hi-lo)/2,wallDepth,true,0,(hi+lo)/2)}))
+      if (raised && (segment.id !== gate || !open)) return [{id:segment.id,footprint:segment.blocked}]
+      return runs(segment).map(([lo,hi])=>({id:segment.id,footprint:footprint(segment.pivot,(hi-lo)/2,raised ? wallDepth : .145,raised,0,(hi+lo)/2)}))
     })
   }
 
-  function build(id:TimberPlan) {
+  function buildFence(id:TimberPlan) {
     plan = id; spans = timberDraft(id)
-    for (const span of spans) { group.add(span.pivot); setupDeck(span); redraw(span) }
-    for (const at of timberCorners(id)) {
-      const joint = wallJoint(false,false)
-      joint.position.set(at.x,0,at.z); group.add(joint)
+    for (const span of spans) { group.add(span.pivot); redraw(span) }
+    syncObstacles()
+  }
+
+  function raise() {
+    if (!plan) return
+    raised = true
+    for (const span of spans) {
+      setupDeck(span); redraw(span)
+      const joint = wallJoint(false,false), corner = span.a
+      joint.position.set(corner.x,0,corner.z); group.add(joint)
     }
+    syncObstacles()
   }
 
   function setupDeck(span:Span) {
@@ -123,12 +141,12 @@ export function createCampTimber(group:T.Group) {
   function convert(id:TimberSpan) {
     const span = section(id)!
     gate = id; open = false
-    setupDeck(span); redraw(span)
+    setupDeck(span); redraw(span); syncObstacles()
   }
 
   function setGateOpen(value:boolean) {
     open = value
-    redraw(section(gate!)!)
+    redraw(section(gate!)!); syncObstacles()
   }
 
   function hit({id,along}:TimberContact) {
@@ -151,7 +169,7 @@ export function createCampTimber(group:T.Group) {
       const fraction = shape.entry(from,to,.09)
       if (fraction === undefined || first && first.fraction <= fraction) continue
       const span = section(id)!, x = from.x+(to.x-from.x)*fraction, z = from.z+(to.z-from.z)*fraction
-      first = {id,along:along(span,{x,z}),fraction}
+      first = {id,along:along(span,{x,z}),fraction,low:!raised}
     }
     return first
   }
@@ -175,10 +193,18 @@ export function createCampTimber(group:T.Group) {
       if (span) markLine(span,2.41,id===selected ? chosenMaterial : guideMaterial)
     }
   }
+  function markRaise(valid:boolean) {
+    guides.clear()
+    for (const span of spans) {
+      markLine(span,.11,valid ? chosenMaterial : blockedMaterial)
+      markLine(span,wallHeight('timber')+.06,valid ? chosenMaterial : blockedMaterial)
+    }
+  }
 
-  return {build,convert,hit,repair,barrier,setGateOpen,markPlans,markSpans,post,clearGuide:()=>guides.clear(),
+  return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,markPlans,markSpans,markRaise,post,clearGuide:()=>guides.clear(),
+    warningPoint(id:TimberSpan) { const span = section(id); return span && (post(id)?.point ?? at(span,0,.67,0)) },
     inside:(at:Point)=>!!plan && inside(timberCorners(plan),at),
-    get plan(){return plan}, get spans(){return spans}, get gate(){return gate},get open(){return open},
+    get plan(){return plan}, get raised(){return raised}, get spans(){return spans}, get gate(){return gate},get open(){return open},
     get gatePost() { const span = gate && section(gate); return span?.deck && {deck:span.deck,point:at(span,0,height,-1.05)} },
     get obstacles(){return obstacles}, get gatePassage(){return gate && footprint(section(gate)!.pivot,opening,wallDepth)}}
 }

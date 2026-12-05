@@ -213,6 +213,20 @@ export function wallStairs(length: number, stone: boolean, gate: boolean) {
   return length >= 5.4 ? { start: Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25)), end: end - .015, z: -.98 } : undefined;
 }
 
+export function lowRails(length:number) {
+  const m = new Model(), bays = Math.max(1,Math.ceil(length/1.55)), first = -length/2
+  for (let i=0; i<=bays; i++) {
+    const x = first+length*i/bays, height = .73+sample(i+length)*.14
+    m.log(pick(wood,i),x,height/2,0,.146,height)
+    m.part(cone,edge,x,height+.025,0,.15,.08,.15,0,.24)
+    if (i===bays) continue
+    const next = first+length*(i+1)/bays
+    for (const y of [.30,.58]) m.beam(pick(wood,i+y),[x,y,.067],[next,y+(sample(i+y)-.5)*.084,.067],.099,.105,round)
+  }
+  m.group.name = 'Low timber rails'
+  return m.finish()
+}
+
 export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number): THREE.Group {
   const m = new Model();
   const end = length / 2, deck = wallHeight(stone ? 'stone' : 'timber');
@@ -709,8 +723,9 @@ function barrel(m: Model, x: number, z: number, diameter: number, h: number) {
 
 // Both tents share a cut of canvas. Bow the ridge and pull out the toes of
 // the fly instead of using a solid triangular prism for the roof.
-export function canvasTent(common: boolean) {
-  const m = new Model(), w = common ? 2.12 : 1.48, d = common ? 2.62 : 1.8, h = common ? 2.95 : 2.05;
+export function canvasTent(common: boolean, roofedHall = false) {
+  const m = new Model(), w = common ? 2.12 : 1.48, d = common ? 2.62 : 1.8, h = roofedHall ? 3.36 : common ? 2.95 : 2.05;
+  const eave = roofedHall ? 1.45 : .12;
   const colors = common ? [0xd8b16f, 0xd0a365, 0xe0ba7c] : [0xa95437, 0xb66442, 0xac5a39];
   const xyz: number[] = [], rgb: number[] = [];
   function panel(a: Point, b: Point, c: Point, tint: number) {
@@ -719,7 +734,7 @@ export function canvasTent(common: boolean) {
   }
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
     const cloth = (u: number, t: number): Point => [s * (w * u - .18 * Math.sin(Math.PI * u) * Math.sin(Math.PI * t)),
-      (h - .19 * Math.sin(t * Math.PI)) * (1 - u) + .12 * u, (2 * t - 1) * d * (1 - .035 * u)];
+      (h - .19 * Math.sin(t * Math.PI)) * (1 - u) + eave * u, (2 * t - 1) * d * (1 - .035 * u)];
     for (const [u, v] of [[0, .55], [.55, 1]]) {
       const a = cloth(u,i/5), b = cloth(v,i/5), c = cloth(u,(i+1)/5), e = cloth(v,(i+1)/5);
       panel(a, s < 0 ? b : c, s < 0 ? c : b, colors[i % 3]);
@@ -728,8 +743,8 @@ export function canvasTent(common: boolean) {
   }
   // Pin the entrance flaps back from the ridge so the doorway isn't a black gable.
   for (const s of [-1,1]) {
-    const peak: Point = [0,h,d], corner: Point = [s*w,.12,d*.965];
-    const tie: Point = [s*w*.48,h*.32,d*1.035], hem: Point = [s*w*.49,.12,d*.97];
+    const peak: Point = [0,h,d], corner: Point = [s*w,eave,d*.965];
+    const tie: Point = [s*w*.48,roofedHall ? eave+(h-eave)*.32 : h*.32,d*(roofedHall ? 1.022 : 1.035)], hem: Point = [s*w*.49,eave,d*.97];
     panel(peak, s < 0 ? corner : tie, s < 0 ? tie : corner, colors[2]);
     panel(tie, s < 0 ? corner : hem, s < 0 ? hem : corner, colors[0]);
   }
@@ -739,6 +754,25 @@ export function canvasTent(common: boolean) {
   fabric.computeVertexNormals();
   const fly = new THREE.Mesh(fabric, new THREE.MeshStandardMaterial({vertexColors: true, side: THREE.DoubleSide, roughness: 1}));
   fly.castShadow = fly.receiveShadow = true; m.group.add(fly);
+  if (roofedHall) {
+    // The original fly becomes a roof on hand-hewn walls, with the old way in still facing the fire.
+    for (const side of [-1,1]) {
+      const x = side*1.86;
+      for (const z of [-2.34,0,2.34]) m.log(bark,x,.74,z,.17,1.48);
+      for (let i=0; i<6; i++) {
+        const y = .16+i*.21, timber = pick(wood,i+side);
+        m.beam(timber,[x,y,-2.42],[x,y+.035,2.42],.212,.22,round);
+        m.beam(timber,[side*.62,y,2.35],[x,y+.022,2.35],.214,.22,round);
+        if (side===1) m.beam(timber,[-1.86,y,-2.35],[1.86,y+.022,-2.35],.214,.22,round);
+      }
+      m.log(edge,side*.64,.84,2.4,.18,1.68);
+      for (const z of [-2.48,2.48]) m.beam(oak,[0,h,z],[side*1.98,1.43,z],.13,.13,round);
+    }
+    m.beam(bark,[-.73,1.58,2.42],[.73,1.63,2.42],.17,.17,round);
+    m.box(0x8e7355,0,.037,2.43,1.28,.075,.42);
+    m.group.name = 'Rough log-and-canvas hall';
+    return m.finish();
+  }
   for (const end of [-1, 1]) {
     const z = end * d;
     m.part(triangle, end === 1 ? 0x48362a : colors[1], 0, .08, z * .86, w * 1.87, h * .88, 1, 0, 0, 0, true, flat);
@@ -983,7 +1017,7 @@ export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
   const hair = pick([0x3e302a, 0x784a34, 0x5a3c31, 0x8c6749], variant + 3);
   const raider = role === 'Raider' || role === 'Prowler';
-  const coat = role === 'Prowler' ? 0xc45e49 : raider ? 0x943d4c : role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
+  const coat = role === 'Prowler' ? 0xe87b61 : raider ? 0x943d4c : role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
     : role === 'Swordsman' ? pick(slate, variant + 5) : pick([0xa6704d, 0x84745e, 0x637a8a], variant + 11);
   const tilt = (sample(variant + 1) - .5) * .11;
   const legs: THREE.Group[] = [];

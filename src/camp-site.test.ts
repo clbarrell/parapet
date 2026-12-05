@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { deepEqual, equal, ok } from 'node:assert/strict'
-import { cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
-import { gatePrice, repairPrice, timberPlans } from './camp-timber.ts'
+import { commonSite, cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
+import { gatePrice, palisadePrice, repairPrice, timberPlans } from './camp-timber.ts'
 
 // The cottage normally checks the browser preference before adding chimney smoke.
 Object.assign(globalThis, { matchMedia: () => ({matches:true}) })
@@ -166,24 +166,34 @@ test('the missed opening still funds a hall and yard, the same settlement repair
     if (camp.raid.phase==='finished') ok(camp.nextWatch())
     ok(camp.order('Maud',post)); camp.update(0); ok(camp.beginWatch()); finishWatch(camp)
   }
-  ok(camp.buyPlan('track')); equal(camp.account.gold,2)
+  ok(camp.buyPalisade()); equal(camp.account.gold,2)
   equal(camp.markSight('Nell',{x:-10,z:-5}),false)
   equal(camp.markSight('Nell',atBend),true)
   watch(westOfFire)
   equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,2); equal(camp.account.gold,4)
   const cottage = camp.markSites('cottage')[0]
   deepEqual(cottage,{x:-6,z:-3}); equal(camp.previewProject('cottage',cottage),undefined)
+  deepEqual(camp.snapSite({x:cottage.x+.46,z:cottage.z}),cottage)
   camp.clearBuildPreview(); equal(camp.account.gold,4)
   equal(camp.buyProject('cottage',cottage),undefined)
   const home = actor('cottage')!
   watch(); equal(camp.account.arrived,'Rowan')
-  equal(camp.buyProject('hall',{x:-6,z:-8}),undefined)
-  ok(camp.nextWatch()); ok(camp.beginWatch())
-  for (let i=0; i<80; i++) camp.update(.05)
-  for (const id of ['Nell','Bram','Rowan'] as const) {
-    equal(camp.state(id).shelter,'hall'); equal(camp.state(id).visible,false)
+  const common = actor('common')!, tent = common.children[0], doorPose = common.position.clone()
+  ok(camp.buyProject('hall',commonSite)); ok(camp.buyProject('rough',{x:-6,z:-8})); equal(camp.account.gold,2)
+  equal(camp.previewProject('rough',commonSite),undefined); equal(tent.visible,false)
+  camp.clearBuildPreview(); equal(tent.visible,true); equal(camp.account.gold,2)
+  let door = camp.state('Nell').goal.clone()
+  for (const stage of ['rough','hall'] as const) {
+    equal(camp.buyProject(stage,commonSite),undefined); ok(common.position.equals(doorPose)); equal(actor('common'),common)
+    equal(camp.shelterStage,stage); ok(common.children[0]!==tent)
+    ok(camp.nextWatch()); ok(camp.beginWatch())
+    for (let i=0; i<80; i++) camp.update(.05)
+    for (const id of ['Nell','Bram','Rowan'] as const) {
+      equal(camp.state(id).shelter,stage); equal(camp.state(id).visible,false)
+    }
+    if (stage==='rough') door = camp.state('Nell').goal.clone(); else ok(camp.state('Nell').goal.equals(door))
+    finishWatch(camp)
   }
-  finishWatch(camp)
   equal(camp.buyProject('yard',{x:-11,z:-6}),undefined)
   watch(); watch()
   equal(camp.planIssue('meadow'),undefined); equal(camp.planIssue('track'),undefined)
@@ -191,6 +201,8 @@ test('the missed opening still funds a hall and yard, the same settlement repair
   equal(camp.buyPlan('track'),undefined); equal(camp.account.gold,balance-timberPlans.track.cost)
   const wall = actor('meadow')!
   ok(wall)
+  equal(camp.buyPalisade(),undefined); equal(camp.account.gold,balance-timberPlans.track.cost-palisadePrice)
+  equal(actor('meadow'),wall)
   watch(westOfFire)
   equal(camp.raid.result,'damaged'); equal(camp.raid.contact?.id,'meadow'); equal(camp.raid.sacks,2)
   deepEqual(camp.yard.damage,['meadow']); ok(camp.nextWatch())
@@ -225,7 +237,7 @@ test('a barred meadow gate intercepts a missed watch and the same open passage e
       ok(camp.order('Maud',i ? 'cart' : atBend)); camp.update(0)
       ok(camp.beginWatch()); finishWatch(camp)
     }
-    equal(camp.buyPlan('track'),undefined); equal(camp.buyGate('meadow'),undefined)
+    equal(camp.buyPlan('track'),undefined); equal(camp.buyPalisade(),undefined); equal(camp.buyGate('meadow'),undefined)
     if (open) equal(camp.toggleGate(),undefined)
     ok(camp.nextWatch()); ok(camp.order('Maud',westOfFire)); camp.update(0)
     ok(camp.beginWatch()); finishWatch(camp)
@@ -245,7 +257,7 @@ test('a live order to the ungated meadow deck saves a span that splits in the ma
     ok(camp.beginWatch()); finishWatch(camp)
     ok(camp.nextWatch()); ok(camp.order('Maud','cart')); camp.update(0)
     ok(camp.beginWatch()); finishWatch(camp)
-    equal(camp.buyPlan('track'),undefined); equal(camp.yard.gate,undefined)
+    equal(camp.buyPlan('track'),undefined); equal(camp.buyPalisade(),undefined); equal(camp.yard.gate,undefined)
     ok(camp.nextWatch()); ok(camp.order('Maud','home')); camp.update(0)
     const clicked = {kind:'wall',id:'meadow',at:{x:9,z:-1.65}} as const
     equal(camp.markSight('Maud',clicked),true)
@@ -282,6 +294,33 @@ test('a live order to the ungated meadow deck saves a span that splits in the ma
       equal(maud.position.y,1.85); deepEqual(camp.yard.damage,['meadow'])
     }
   }
+})
+
+test('the low fence keeps the track opening, slows a missed meadow watch, and raises on the same line', () => {
+  const camp = createCamp(true), meadow = {kind:'wall',id:'meadow'} as const
+  equal(camp.buyPlan('track'),undefined); equal(camp.account.gold,1); equal(camp.yard.raised,false)
+  const span = camp.group.children.find(part=>part.userData.target?.kind==='wall' && part.userData.target?.id==='meadow')!
+  const position = span.position.clone()
+  ok(camp.order('Maud',{x:6.65,z:10.5})); camp.update(0)
+  equal(camp.order('Maud',meadow),false); ok(camp.gateIssue('meadow')); ok(camp.raiseIssue())
+  ok(camp.order('Maud',westOfFire)); camp.update(0)
+  ok(camp.beginWatch()); finishWatch(camp)
+  equal(camp.raid.result,'stolen'); equal(camp.raid.fenceCrossed,undefined); equal(camp.raid.sacks,2)
+  equal(camp.buyProject('yard',{x:-11,z:-6}),undefined)
+  ok(camp.nextWatch()); ok(camp.beginWatch())
+  let stepsAtRails = 0
+  for (let i=0; i<1500 && camp.raid.phase!=='finished'; i++) {
+    camp.update(.05)
+    if (camp.raid.contact?.low) stepsAtRails++
+  }
+  ok(stepsAtRails>=49); equal(camp.raid.fenceCrossed,'meadow'); equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,1)
+  deepEqual(camp.yard.damage,[])
+  ok(camp.order('Maud',{x:6.65,z:10.5})); camp.update(0)
+  ok(camp.buyPalisade()); equal(camp.account.gold,3)
+  ok(camp.order('Maud','home')); camp.update(0)
+  equal(camp.buyPalisade(),undefined); equal(camp.account.gold,1)
+  ok(span.position.equals(position)); equal(span.parent,camp.group); equal(camp.yard.raised,true)
+  ok(camp.order('Maud',meadow)); camp.update(0); equal(camp.state('Maud').goal.y,1.85)
 })
 
 test('a moving settler can spot the prowler before reaching an off-path destination', () => {
