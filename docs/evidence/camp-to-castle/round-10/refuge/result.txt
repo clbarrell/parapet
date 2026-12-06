@@ -1,0 +1,12 @@
+Dawn 1 2 +2 gold · Grain safe
+Dawn 2 2 +2 gold · Grain safe
+Dawn 3 3 +3 gold · Grain safe
+Dawn 4 4 +3 gold · Grain safe
+Dawn 5 5 +3 gold · Grain safe
+Dawn 6 3 +3 gold · Grain safe · Rowan arrived
+Dawn 7 7 +4 gold · Grain safe
+Paid Timber strongpoint at 7 balance 3
+Paid Mason’s yard at 7 balance 0
+Dawn 8 4 +4 gold · Grain safe
+Dawn 9 8 +4 gold · Grain safe
+Ordinary campaign kept a turned shelf stair through purchase, conversion, and shelter.

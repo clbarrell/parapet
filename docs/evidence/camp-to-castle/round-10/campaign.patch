@@ -1,0 +1,11 @@
+--- round-09/campaign.py
++++ round-10/campaign.py
+@@ -71,6 +71,8 @@
+                    "mason":"Mason’s yard","hold":"Timber strongpoint","stores":"Stores"}
+             inspect(names[project])
+             if project not in ('rough','hall'):
++                if pin('change-site').is_visible():
++                    click('change-site')
+                 choice('Raised shelf' if raised else None)
+             confirm(project,price)
+         night=1

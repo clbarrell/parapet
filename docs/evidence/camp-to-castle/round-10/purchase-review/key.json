@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-10/after/placement.webm",
+    "start": 11.84,
+    "duration": 4,
+    "sha256": "b1a4db28903d6cf296ac6c72691ddd964ba6f855e012cfe3225c750dd9600f34"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/reference/placement.mp4",
+    "start": 0,
+    "duration": 4,
+    "sha256": "08f550a2adbcc5a47426610b9d0378a514ab97e53a7eb0188742192f3e1b4add"
+  }
+}

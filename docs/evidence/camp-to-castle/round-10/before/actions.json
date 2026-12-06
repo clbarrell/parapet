@@ -1,0 +1,32 @@
+[
+  {
+    "event": "stake",
+    "seconds": 0.32,
+    "visible": "Work yard\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch"
+  },
+  {
+    "event": "fixed-footprint",
+    "seconds": 0.56,
+    "visible": "Cancel\nWork yard \u00b7 2 gold\n+1 gold with a worker\nConfirm\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "event": "face-left",
+    "seconds": 1.37,
+    "visible": "Cancel\nWork yard \u00b7 2 gold\n+1 gold with a worker\nConfirm\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "event": "face-right",
+    "seconds": 2.06,
+    "visible": "Cancel\nWork yard \u00b7 2 gold\n+1 gold with a worker\nConfirm\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "event": "face-camp",
+    "seconds": 2.74,
+    "visible": "Cancel\nWork yard \u00b7 2 gold\n+1 gold with a worker\nConfirm\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "event": "purchased",
+    "seconds": 3.5,
+    "visible": "Alder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nWork yard \u00b7 2 gold spent\n\nUse the hearth to begin the watch"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "stake",
+    "seconds": 0.33,
+    "visible": "Work yard\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch"
+  },
+  {
+    "event": "fixed-footprint",
+    "seconds": 2.0,
+    "visible": "Work yard \u00b7 2 gold\nAim, then click \u00b7 [ / ] turn \u00b7 Enter builds\nBuild\nChange site\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "event": "face-left",
+    "seconds": 3.42,
+    "visible": "Work yard \u00b7 2 gold\nAim, then click \u00b7 [ / ] turn \u00b7 Enter builds\nBuild\nChange site\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "event": "face-right",
+    "seconds": 4.51,
+    "visible": "Work yard \u00b7 2 gold\nAim, then click \u00b7 [ / ] turn \u00b7 Enter builds\nBuild\nChange site\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "event": "face-camp",
+    "seconds": 6.91,
+    "visible": "Work yard \u00b7 2 gold\nAim, then click \u00b7 [ / ] turn \u00b7 Enter builds\nBuild\nChange site\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "event": "purchased",
+    "seconds": 8.16,
+    "visible": "Work yard built \u00b7 \u22122 gold\nAlder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch"
+  }
+]

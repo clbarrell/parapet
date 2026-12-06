@@ -1,0 +1,50 @@
+[
+  {
+    "device": "mouse",
+    "event": "rejected",
+    "gold": "2",
+    "visible": "Work yard \u00b7 2 gold\nKeep the footprint and entrance on the open bluff.\nChange site\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "device": "mouse",
+    "event": "cancelled",
+    "gold": "2",
+    "visible": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "mouse",
+    "event": "after-orbit",
+    "gold": "2",
+    "visible": "Work yard \u00b7 2 gold\nAim, then click \u00b7 [ / ] turn \u00b7 Enter builds\nBuild\nChange site\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "device": "mouse",
+    "event": "built",
+    "gold": "0",
+    "visible": "Work yard built \u00b7 \u22122 gold\nAlder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "touch",
+    "event": "turned",
+    "gold": "2",
+    "visible": "Work yard \u00b7 2 gold\nTap in the direction to build\nBuild\nChange site\nTurn 15\u00b0\nCancel\nAlder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1"
+  },
+  {
+    "device": "touch",
+    "event": "built",
+    "gold": "0",
+    "visible": "Work yard built \u00b7 \u22122 gold\nAlder Bend\nCanvas camp\n0\n3\n3/3\nWatch 1\n\nUse the hearth to begin the watch"
+  },
+  {
+    "device": "keyboard",
+    "event": "turned",
+    "gold": "2",
+    "visible": "Work yard \u00b7 2 gold\nAim, then click \u00b7 [ / ] turn \u00b7 Enter builds\nBuild\nChange site\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "device": "keyboard",
+    "event": "built",
+    "gold": "0",
+    "visible": "Work yard built \u00b7 \u22122 gold\nAlder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  }
+]

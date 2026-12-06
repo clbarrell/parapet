@@ -1,0 +1,75 @@
+[
+  {
+    "degrees": 0,
+    "site": {
+      "x": -11,
+      "z": -6
+    },
+    "door": {
+      "x": -10.73,
+      "z": -3.5
+    },
+    "goldAtDawn": 3,
+    "worker": "Nell"
+  },
+  {
+    "degrees": 45,
+    "site": {
+      "x": -11,
+      "z": -6
+    },
+    "door": {
+      "x": -9.041314216113264,
+      "z": -4.423151877953999
+    },
+    "goldAtDawn": 3,
+    "worker": "Nell"
+  },
+  {
+    "degrees": 90,
+    "site": {
+      "x": -11,
+      "z": -6
+    },
+    "door": {
+      "x": -8.5,
+      "z": -6.27
+    },
+    "goldAtDawn": 3,
+    "worker": "Nell"
+  },
+  {
+    "degrees": 180,
+    "site": {
+      "x": -11,
+      "z": -6
+    },
+    "door": {
+      "x": -11.27,
+      "z": -8.5
+    },
+    "goldAtDawn": 3,
+    "worker": "Nell"
+  },
+  {
+    "degrees": 270,
+    "site": {
+      "x": -11,
+      "z": -6
+    },
+    "door": {
+      "x": -13.5,
+      "z": -5.730000000000001
+    },
+    "goldAtDawn": 3,
+    "worker": "Nell"
+  },
+  {
+    "site": {
+      "x": -13,
+      "z": -6
+    },
+    "blockedAtZero": "Leave room inside a future fence line and clear of its stairs.",
+    "paidAtDegrees": 90
+  }
+]
