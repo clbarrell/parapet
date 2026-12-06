@@ -785,20 +785,29 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
     const world = ray.ray.intersectPlane(groundPlane, new T.Vector3())
     if (camp) {
       const visible = camp.group.children.filter(o => o.visible && o.userData.target)
-      const hit = ray.intersectObjects(ordering ? visible.filter(o=>o.userData.target.kind!=='person') : visible,true)[0]
+      const hits = (picker:T.Raycaster,objects:T.Object3D[]) => picker.intersectObjects(objects,true).find(({object})=>{
+        for (let part:T.Object3D|null=object; part && part!==camp.group; part=part.parent) if (!part.visible) return false
+        return true
+      })
+      const hit = hits(ray,ordering ? visible.filter(o=>o.userData.target.kind!=='person' && !o.userData.construction) : visible)
       let obj = hit && targetObject(hit.object)
-      // Only expand a touch onto clear ground. Don't reach through a tent to select someone.
+      // A touch can reach a nearby resident or stake from open ground, with the same occlusion as a direct hit.
       if (!obj && touch && !ordering) {
-        let nearest = 22
-        for (const person of visible.filter(o => o.userData.target.kind === 'person')) {
-          const chest = person.position.clone(); chest.y += 1
-          const p = chest.clone().project(camera)
-          const d = Math.hypot(pos.x - (1+p.x)*width/2, pos.y - (1-p.y)*height/2)
-          if (d >= nearest) continue
-          postRay.setFromCamera(new T.Vector2(p.x, p.y), camera)
-          const obstruction = postRay.intersectObjects(visible.filter(o => o !== person), true)[0]
-          if (obstruction && obstruction.distance < chest.distanceTo(postRay.ray.origin)) continue
-          obj = person; nearest = d
+        for (const peopleFirst of [true,false]) {
+          let nearest = peopleFirst ? 22 : 24
+          const candidates=visible.filter(o=>peopleFirst?o.userData.target.kind==='person':o.userData.construction)
+          for (const candidate of candidates) {
+            const center = candidate.position.clone()
+            center.y += peopleFirst ? 1 : .9
+            const p = center.clone().project(camera)
+            const d = Math.hypot(pos.x - (1+p.x)*width/2, pos.y - (1-p.y)*height/2)
+            if (d >= nearest) continue
+            postRay.setFromCamera(new T.Vector2(p.x, p.y), camera)
+            const obstruction = hits(postRay,visible.filter(o => o !== candidate))
+            if (obstruction && obstruction.distance < center.distanceTo(postRay.ray.origin)) continue
+            obj = candidate; nearest = d
+          }
+          if (obj) break
         }
       }
       return { point: world ? { x: world.x, z: world.z } : undefined, surface:hit?.point, target: obj?.userData.target as Target | undefined }
@@ -946,6 +955,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       if (Math.abs(cameraGoal.zoom - camera.zoom) < 0.002 && (!cameraGoal.position || camera.position.distanceTo(cameraGoal.position) < 0.1)) cameraGoal = undefined
     }
     controls.update()
+    if (camp?.hud) camera.updateMatrixWorld()
     if (standard) {
       const t = reducedMotion ? 1 : T.MathUtils.clamp((time - raisedAt) / 850, 0, 1)
       standard.position.y = 2.1 - 2 * (1 - t) ** 2

@@ -257,7 +257,7 @@ export function createCampTimber(group:T.Group) {
     guides.clear()
     for (const id of ids) {
       const span = section(id)
-      if (span && (!selected || id===selected)) markLine(span,height(span)+.56,id===selected ? chosenMaterial : guideMaterial)
+      if (span && !selected) markLine(span,height(span)+.56,guideMaterial)
     }
     const span = selected && section(selected)
     if (!span) return
@@ -301,7 +301,7 @@ export function createCampTimber(group:T.Group) {
   function previewStone(ids:TimberSpan[],project:Masonry,selected?:TimberSpan,valid=true) {
     clearGuide()
     for (const span of spans) {
-      if (selected ? span.id===selected : ids.includes(span.id)) {
+      if (project==='stonewall' && (selected ? span.id===selected : ids.includes(span.id))) {
         markLine(span,stoneHeight+.68,selected ? valid ? chosenMaterial : blockedMaterial : guideMaterial)
       }
     }
@@ -309,10 +309,11 @@ export function createCampTimber(group:T.Group) {
     if (!span) return
     const midpoint = at(span,0,0,0)
     if (valid) {
-      masonryGhost = wall(span.len,project==='stonewall' || span.stone,span.id===gate,!gateOpen(),span.hit,project==='stonegate' || stoneGate)
+      masonryGhost = wall(project==='stonegate' ? 4.2 : span.len,project==='stonewall' || span.stone,span.id===gate,!gateOpen(),span.hit,project==='stonegate' || stoneGate)
       masonryGhost.position.copy(midpoint); masonryGhost.rotation.y = span.pivot.rotation.y
       masonryGhost.traverse(o=>{ if (o instanceof T.Mesh) { o.material = previewMaterial; o.castShadow = o.receiveShadow = false } })
-      span.pivot.visible = false; group.add(masonryGhost)
+      if (project==='stonewall') span.pivot.visible = false
+      group.add(masonryGhost)
     }
     return midpoint
   }

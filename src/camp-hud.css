@@ -135,9 +135,6 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 .alder-pin.pip-only { padding: 5px; min-width: 30px; place-content: center; border-radius: 50% }
 .alder-pin.tone-order { --pin: var(--verdigris) }
 .alder-pin.tone-warning { --pin: var(--ember) }
-.alder-pin.tone-watch { --pin: #ffdda2; color: #28251d; background: #f0d19b; border-color: #fff1cb; border-radius: 3px 10px 3px 10px; }
-.alder-pin.tone-watch:hover, .alder-pin.tone-watch:focus-visible { color: #28251d; background: #ffe5b1 }
-.alder-pin.tone-watch > svg { color: #6a482a }
 .alder-pin[data-pin="quote"] { min-height: 36px; border-top: 2px solid var(--pin); }
 .alder-pin[data-pin="quote"] b { font: 700 15px/1.03 var(--serif) }
 .alder-pin[data-pin="confirm"] { --pin: #c8f1d9; color: #143024; background: #bcdcc5 }
@@ -188,7 +185,6 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 }
 @media (pointer: coarse) {
   button.alder-pin { min-height: 43px; padding: 5px 8px }
-  button.alder-pin.pip-only { min-width: 43px }
   .alder-balance > button { height: 38px }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -196,68 +192,22 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 }
 
 .alder-pin.pip-only { width: 30px; height: 30px; padding: 0; }
-.alder-pin.pip-only > span {
-  display: none;
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 5px);
-  translate: -50% 0;
-  width: max-content;
-  padding: 5px 7px;
-  border-radius: 3px;
-  color: var(--pale);
-  background: var(--slate);
-  pointer-events: none;
-}
-.alder-pin.pip-only:is(:hover,:focus-visible) > span { display: block }
 .alder-pin[data-pin="first-sight"] { width: 24px; min-width: 24px; height: 24px; min-height: 24px; opacity: .9 }
 .alder-pin[data-pin="first-sight"] > svg { width: 13px; height: 13px }
-@media (pointer: coarse) {
-  button.alder-pin.pip-only { width: 43px; height: 43px; }
-}
-@media (pointer: coarse) {
-  button.alder-pin.pip-only {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-  button.alder-pin.pip-only > svg {
-    width: 27px;
-    height: 27px;
-    padding: 5px;
-    border-radius: 50%;
-    background: var(--slate);
-    border: 1px solid var(--hairline);
-  }
-  button.alder-pin.pip-only:is(:hover,:focus-visible) { background: transparent; border-color: transparent }
-}
 .alder-pin::before, .alder-pin > svg { pointer-events: none }
 
-.alder-pin.tone-watch.pip-only {
-  width: 34px;
-  height: 34px;
-  border: 1px solid #fde4ae;
-  border-radius: 50%;
-  background: #eec98a;
-  box-shadow: 0 2px 5px #34261390;
+.alder-map-help {
+  display: none;
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  translate: -50%;
+  padding: 4px 8px;
+  color: var(--pale);
+  background: var(--slate);
+  border-radius: 3px;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
 }
-.alder-pin.tone-watch.pip-only:is(:hover,:focus-visible) { background: #ffe5b1; border-color: #fff0cd }
-.alder-pin.tone-watch.pip-only > svg { width: 18px; height: 18px }
-@media (pointer: coarse) {
-  .alder-pin.tone-watch.pip-only {
-    width: 46px;
-    height: 46px;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-  }
-  .alder-pin.tone-watch.pip-only > svg {
-    width: 32px;
-    height: 32px;
-    padding: 6px;
-    background: #eec98a;
-    border-color: #fde4ae;
-    box-shadow: 0 2px 5px #34261390;
-  }
-  .alder-pin.tone-watch.pip-only:is(:hover,:focus-visible) { background: transparent; border-color: transparent }
-}
+.alder-board:has(#world canvas:focus-visible) .alder-map-help { display: block }

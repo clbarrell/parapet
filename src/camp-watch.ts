@@ -258,6 +258,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight,
     get firstLight() { return isFirstLight(night) }, get nextFirstLight() { return isFirstLight(night+1) },
     get taken() { return stolen.length }, get target() { return target },
+    get approachAt() { return isFirstLight(night) && warning() ? actual : undefined },
     get seconds() { return target ? Math.max(0,Math.ceil((target.distance-distance)/speed)) : 0 },
     get marks() {
       if (target && (phase==='approach' || phase==='withdraw')) {

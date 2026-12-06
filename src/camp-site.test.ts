@@ -1,5 +1,7 @@
 import { test } from 'node:test'
+import { Box3 } from 'three'
 import { deepEqual, equal, ok } from 'node:assert/strict'
+import { innerRefuge } from './architecture.ts'
 import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
 import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, stoneGatePrice, stoneSpanPrice, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
@@ -556,6 +558,29 @@ test('the work yard pays when its worker takes a reachable spot beside an occupi
   camp.update(20); equal(camp.state('Nell').moving,false); equal(camp.account.gold,3)
 })
 
+test('a resident following a work yard order earns their credited gold at the workplace', () => {
+  const camp=createCamp()
+  payFor(camp,'yard')
+  ok(camp.order('Nell','yard'))
+  camp.update(10)
+  equal(camp.state('Nell').moving,false)
+  equal(camp.account.gold,0)
+  settledWatch(camp)
+  equal(camp.account.income?.yard,'Nell')
+  equal(camp.account.gold,3)
+  equal(camp.state('Nell').station,'yard')
+})
+
+test('both paid stone refuges have broad upper masonry and roofs above the timber strongpoint', () => {
+  const timber=new Box3().setFromObject(innerRefuge('hold')).max.y
+  for (const form of ['shell','tower'] as const) {
+    const keep=innerRefuge(form)
+    const upper=new Box3().setFromObject(keep)
+    ok(upper.max.y>timber+2,form)
+    ok(upper.max.x-upper.min.x>2.6,form)
+  }
+})
+
 test('masonry quotes and previews preserve the occupied gate, open leaves and gold until paid', () => {
   const camp=readyYard('track')
   const piece=camp.group.children.find(o=>o.userData.target?.id==='track')!
@@ -576,8 +601,12 @@ test('masonry quotes and previews preserve the occupied gate, open leaves and go
   camp.update(16)
   const post=camp.state('Maud').goal.clone()
   equal(post.y,1.85)
+  const objects = new Set(camp.group.children)
   ok(camp.markStone('stonegate','track'))
-  equal(piece.visible,false)
+  equal(piece.visible,true)
+  const preview=camp.group.children.find(object=>!objects.has(object))!
+  const extent=new Box3().setFromObject(preview)
+  ok(extent.max.x-extent.min.x<6)
   camp.clearBuildPreview()
   equal(piece.visible,true); equal(camp.account.gold,before)
   equal(camp.buyStone('stonegate','track'),undefined); equal(camp.account.gold,before-stoneGatePrice)
@@ -651,7 +680,7 @@ test('a missed stone gatehouse watch gains three seconds, takes damage, and stil
 })
 
 test('the live first-sight forecast distinguishes a moving interception from a late alarm', () => {
-  for (const wait of [0,3,5]) {
+  for (const action of ['immediately','before','after'] as const) {
     const camp=createCamp()
     payFor(camp,'yard'); ok(camp.order('Maud','cart')); settledWatch(camp)
     equal(camp.buyPlan('meadow'),undefined); settledWatch(camp)
@@ -663,17 +692,21 @@ test('the live first-sight forecast distinguishes a moving interception from a l
     ok(camp.beginWatch())
     equal(camp.predictIntercept('Maud',toTrack),undefined)
     for (let i=0;i<600 && !camp.warningOrder;i++) camp.update(.05)
-    for (let i=0;i<wait/.05;i++) camp.update(.05)
     const order = camp.warningOrder!
+    const {latest,now}=camp.interceptWindow(order)
+    ok(latest>=3 && latest<5)
+    ok(now?.canTurn && now.moving)
+    const wait=action==='immediately'?0:latest+(action==='before'?-.22:.28)
+    for (let i=0;i<wait/.05;i++) camp.update(.05)
     const forecast=camp.predictIntercept('Maud',order)
     ok(forecast); ok(forecast.moving)
-    equal(forecast.canTurn,wait<5); equal(forecast.afterContact,wait>0)
+    equal(forecast.canTurn,action!=='after'); equal(forecast.afterContact,wait>0)
     ok(camp.state('Maud').goal.equals(previous))
     ok(camp.order('Maud',order))
     finishWatch(camp)
     equal(camp.firstSight?.id,'Maud'); ok(camp.firstSight.moving)
     ok(camp.firstSight.at.distanceTo(forecast.at)<.23)
-    equal(camp.raid.result,wait<5 ? 'Maud' : 'damaged')
+    equal(camp.raid.result,action!=='after' ? 'Maud' : 'damaged')
   }
 })
 

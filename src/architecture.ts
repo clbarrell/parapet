@@ -927,31 +927,60 @@ export function innerRefuge(stage:'hold'|'tower'|'shell') {
     pennant(m,0,4.41,0)
   } else if (stage==='tower') {
     facade(m,2.9,4.43,2.8,true,true)
+    const upperZ=-.27
+    masonry(m,-1.05,1.05,4.16,7.48,upperZ,2.15,167)
+    m.box(sand[3],0,4.43,upperZ,2.56,.22,2.56)
+    m.box(pale,0,7.38,upperZ,2.35,.19,2.46)
     for (const side of [-1,1]) {
-      circularMasonry(m,side*1.12,-.84,4.91,.49)
-      turretRoof(m,side*1.12,4.87,-.84,.52)
-      arrowSlit(m,side*.84,3.39,1.45,.68)
+      const x=side*1.15
+      circularMasonry(m,x,-.85,6.75,.51)
+      m.log(sand[3],x,6.57,-.85,1.17,.17)
+      turretRoof(m,x,6.67,-.85,.59)
+      arrowSlit(m,side*.68,6.58,upperZ+1.10,.69)
+      arrowSlit(m,side*.84,3.35,1.45,.68)
     }
-    roof(m,0,4.46,.02,3.28,3.1,1.22,slate,sand[1])
+    m.box(sand[3],0,5.62,upperZ+1.105,1.73,.09,.15)
+    roof(m,0,7.45,upperZ,2.73,2.77,1.94,slate,sand[1])
     door(m,0,1.45,1.81,1.05,true)
-    banner(m,0,3.57,1.5,.66,1.0)
-    pennant(m,0,5.68,0)
+    banner(m,0,5.21,upperZ+1.11,.75,1.24)
+    pennant(m,0,9.41,upperZ)
   } else {
     const n=16, radius=2.19
     for (let i=1;i<n-1;i++) {
       const a = (i+.5)*Math.PI*2/n, x = Math.sin(a)*radius, z = Math.cos(a)*radius
-      for (let row=0;row<5;row++) {
-        m.box(pick(sand,i*9+row),x,(row+.5)*.31,z,.925,.303,.40,0,a)
-      }
-      m.box(sand[3],x,1.59,z,.92,.10,.49,0,a)
-      m.box(pale,x,1.77,z,.47,.30,.38,0,a)
+      const rows=z<-.55?10:z<.65?8:6
+      for (let row=0;row<rows;row++) m.box(pick(sand,i*9+row),x,(row+.5)*.31,z,.925,.303,.40,0,a)
+      const top=rows*.31
+      m.box(sand[3],x,top+.04,z,.92,.10,.49,0,a)
+      m.box(pale,x,top+.22,z,.47,.30,.38,0,a)
     }
-    for (const side of [-1,1]) circularMasonry(m,side*.86,1.92,1.77,.32)
+    for (const side of [-1,1]) {
+      circularMasonry(m,side*.86,1.92,2.62,.37)
+      m.log(pale,side*.86,2.59,1.92,.82,.13)
+      for (let i=0;i<4;i++) {
+        const a=i*Math.PI/2
+        m.box(pale,side*.86+.29*Math.sin(a),2.76,1.92+.29*Math.cos(a),.27,.27,.18,0,a)
+      }
+    }
     m.box(oak,0,1.65,1.96,1.65,.18,.16)
-    m.box(sand[1],0,.45,-.91,1.81,.9,.83)
-    roof(m,0,.94,-.91,1.99,1.02,.77,slate,sand[0])
-    pennant(m,-.88,1.79,1.93)
-    banner(m,.86,1.63,2.24,.3,.66)
+    const crownZ=-.96
+    masonry(m,-1.18,1.18,0,3.60,crownZ,1.54,194)
+    masonry(m,-1.63,1.63,3.44,6.16,crownZ,2.04,196)
+    for (const side of [-1,1]) {
+      m.box(sand[2],side*1.29,3.19,crownZ,.36,.84,1.59)
+      m.box(sand[3],side*1.49,3.46,crownZ,.38,.27,1.98)
+      arrowSlit(m,side*.96,5.19,crownZ+1.045,.81)
+    }
+    m.box(sand[3],0,3.78,crownZ,3.42,.17,2.19)
+    m.box(pale,0,6.02,crownZ,3.55,.22,2.30)
+    roof(m,0,6.14,crownZ,3.98,2.65,2.02,slate,sand[1])
+    circularMasonry(m,-1.53,-1.50,6.89,.56)
+    m.log(sand[3],-1.53,6.71,-1.50,1.22,.16)
+    turretRoof(m,-1.53,6.81,-1.50,.58)
+    pennant(m,0,8.17,crownZ)
+    banner(m,0,4.59,crownZ+1.055,.91,1.28)
+    banner(m,.86,1.89,2.29,.34,.74)
+
   }
   m.group.name = stage==='hold' ? 'Timber strongpoint' : stage==='tower' ? 'Great tower' : 'Shell keep'
   return m.finish()
@@ -1310,7 +1339,7 @@ export function campBench() {
 const carvedHead = new THREE.IcosahedronGeometry(.5, 1);
 carvedHead.userData.architectureShared = true;
 
-export function carvedDefender(role: 'Archer' | 'Swordsman', variant: number) {
+export function carvedDefender(role: 'Archer' | 'Swordsman', variant: number, scarf = false) {
   const m = new Model(), archer = role === 'Archer';
   const blue = 0x174f86, steel = 0xe4f0e7, gold = 0xe8b955;
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
@@ -1328,6 +1357,10 @@ export function carvedDefender(role: 'Archer' | 'Swordsman', variant: number) {
   if (archer) {
     m.part(carvedHead, blue, 0, 1.48, -.035, .55, .45, .54);
     m.beam(blue, [0, 1.47, -.19], [0, 1.76, -.29], .30, .28);
+    if (scarf) {
+      m.part(tapered, 0xf6d792, 0, 1.17, 0, .55, .12, .46);
+      m.box(0xdcb767,.18,.98,-.21,.14,.42,.075,0,.12,-.16);
+    }
     const hand: Point = [-.86, 1.51, .32];
     m.beam(blue, [-.23, 1.08, 0], hand, .17);
     m.beam(blue, [.21, 1.04, 0], [.26, .8, .21], .15);
