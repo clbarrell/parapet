@@ -1,10 +1,10 @@
 # Parapet · Alder Bend
 
-The ordinary game opens on Alder Bend with two tents, the grain cart, Maud, Nell and Bram. Gold, grain and occupied beds are shown across the top. Inspect the main tent to improve it in place, the timber stack to start a work yard, or a marked plot to preview a building. Confirm the price at the site to spend. The hearth starts the next watch.
+The ordinary game opens on Alder Bend with two tents, the grain cart, Maud, Nell and Bram. Gold, grain and occupied beds are shown across the top. Inspect the main tent to improve it in place, the timber stack to start a work yard, or a gold-edged construction stake to choose a new building site. Stakes appear when the project is unlocked and the treasury can pay for it. Confirm the price at the site to spend. Click the hearth to start the next watch.
 
-Select a resident and right-click a walkable spot or wall post to send them there. A primary click on clear ground deselects. On touch, tap a resident and then a destination. With the map focused, Q/E cycle through residents, WASD adjust the destination and H sends the selected person home.
+Select a resident and right-click a walkable spot or wall post to send them there. A primary click on clear ground deselects. On touch, tap a resident and then a destination. With the map focused, the bracket keys cycle through structures and available sites. Enter inspects or chooses one. Q/E cycle through residents, WASD adjust the destination and H sends the selected person home.
 
-The same settlement carries through dawn. Housing makes room for Rowan, working villagers bring in gold and damaged spans can be repaired for a price. Lone prowlers arrive after dark. A larger band appears at first light. A changed gate can draw the next approach to a different side of the yard.
+The same settlement carries through dawn. Housing makes room for Rowan, working villagers bring in gold and damaged spans can be repaired for a price. Lone prowlers arrive after dark. A larger band appears at first light. A changed gate can draw the next approach to a different side of the yard. On a raised wall, the threatened span shows how long you can wait before sending Maud to intercept. Select the warning to dispatch her. She can spot raiders while still crossing the yard.
 
 The optional `?camp=study` compares a cottage and a watch post in a separate session.
 

@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/reference/placement.mp4",
+    "start": "0",
+    "end": "4",
+    "sha256": "749e9a90d36389275b3b50c646c47631d90a133d2558ebe562b384c45f556da7"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-09/ordinary/campaign.webm",
+    "start": "264.75",
+    "end": "268.75",
+    "sha256": "1c6c16f313214887e6f01553b405adf1c07c5974482bd1d1a8875e0a9826d7e0"
+  }
+}

@@ -1,0 +1,13 @@
+# Independent art review
+
+A fresh Sol high reviewer inspected the ordinary camp, timber yard, gatehouse and first-light order plus both earned refuge branches, a dawn view, an oblique view and the opening night. The reviewer then watched a fifteen-second excerpt from the ninth watch at ordinary zoom and inspected the fifth and ninth watches at night. They had the original concept and section 8 of the design brief.
+
+| Check | Result | Observed detail |
+| --- | --- | --- |
+| Handcrafted miniature | Pass | The tents have folds and guy lines, the cart and fire have recognizable fittings, and the timber buildings have exposed framing and terracotta shingles. The varied sandstone fits the palette. Repeated wall bays and the broad lawn have less sculpted character. [Camp](ordinary/camp.jpg) · [Timber yard](ordinary/timber-yard.jpg) |
+| Landmark continuity | Pass | The river bend, red tent, fire and supply cart remain recognizable as the palisade becomes a stone enclosure. The blue-roofed timber hall stays prominent. The keep’s visual relationship to the gate and approach is weaker. [Gatehouse](ordinary/gatehouse-built.jpg) · [Keep at dawn](art/keep-dawn.jpg) |
+| Occupants and structures | Pass in daylight and in the opening camp. Fail in the defended-wall night encounter | Maud's bow, blue clothing and selection ring are readable against the gate. The red first-light group stands out. Firelight outlines her in the camp. On the ninth watch Maud was visible on the far stone wall, and the amber ring marked River. The reviewer could not distinguish incoming raiders before the deadline expired. [First light](ordinary/watch-8-order.jpg) · [Opening night](art/active-night.png) · [Watch nine at night, 369–384s of the ordinary run](art/night-wall.mp4) |
+| Action visible | Pass at first light. Fail for the approach at night | At ordinary zoom, Maud on the near parapet, the destination on the far span and the red group outside are in frame together. The destination label partially covers its marker. [Watch-eight order](ordinary/watch-8-order.jpg) · [Watch-nine river warning](art/wall-night-372.jpg) |
+| Mature composition against the concept | Fail | The taller roof and turret are recognizable above the wall. The long, even curtain and modest gate read separately from the keep. The concept uses stepped upper roofs, projecting perimeter towers, a stronger gate and the rocky base to bring the silhouette together. [Shell keep](art/keep-dawn.jpg) · [Oblique](art/keep-oblique.jpg) · [Great tower](art/great-tower.jpg) · [Original concept](../../../references/crestfall-castle-concept.png) |
+
+The reviewer named the uniform perimeter and its relationship to the keep as the largest remaining visual gap.

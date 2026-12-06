@@ -1,0 +1,86 @@
+[
+  {
+    "delay": 0,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 4.59375,
+    "observed": "Maud",
+    "damage": [],
+    "firstSightInMotion": true,
+    "immediateOrderCouldTurn": true
+  },
+  {
+    "delay": 1,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 3.5625,
+    "observed": "Maud",
+    "damage": [],
+    "firstSightInMotion": true,
+    "immediateOrderCouldTurn": true
+  },
+  {
+    "delay": 2,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 2.625,
+    "observed": "Maud",
+    "damage": [],
+    "firstSightInMotion": true,
+    "immediateOrderCouldTurn": true
+  },
+  {
+    "delay": 3,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 1.59375,
+    "observed": "Maud",
+    "damage": [],
+    "firstSightInMotion": true,
+    "immediateOrderCouldTurn": true
+  },
+  {
+    "delay": 4,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 0.5625,
+    "observed": "Maud",
+    "damage": [],
+    "firstSightInMotion": true,
+    "immediateOrderCouldTurn": true
+  },
+  {
+    "delay": 5,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 0,
+    "observed": "damaged",
+    "damage": [
+      "track"
+    ],
+    "firstSightInMotion": true,
+    "immediateOrderCouldTurn": false
+  },
+  {
+    "delay": 6,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 0,
+    "observed": "damaged",
+    "damage": [
+      "track"
+    ],
+    "immediateOrderCouldTurn": false
+  },
+  {
+    "delay": null,
+    "startingGold": 4,
+    "initialWindow": 4.59375,
+    "remaining": 4.59375,
+    "observed": "damaged",
+    "damage": [
+      "track"
+    ],
+    "immediateOrderCouldTurn": true
+  }
+]

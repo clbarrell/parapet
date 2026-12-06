@@ -1,0 +1,22 @@
+[
+  {
+    "event": "two-gold",
+    "seconds": 1.23,
+    "visible": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch"
+  },
+  {
+    "event": "inspect-roof",
+    "seconds": 2.5,
+    "visible": "Rough hall \u00b7 2 gold\nSame doorway and beds\nConfirm\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "event": "zero-gold",
+    "seconds": 3.79,
+    "visible": "Alder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nRough hall \u00b7 2 gold spent\n\nUse the hearth to begin the watch"
+  },
+  {
+    "event": "after-orbit",
+    "seconds": 4.93,
+    "visible": "Alder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nRough hall \u00b7 2 gold spent\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  }
+]

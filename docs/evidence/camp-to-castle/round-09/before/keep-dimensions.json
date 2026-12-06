@@ -1,0 +1,20 @@
+{
+  "hold": {
+    "height": 5.21,
+    "width": 3.29,
+    "depth": 3.12,
+    "base": 0
+  },
+  "shell": {
+    "height": 2.59,
+    "width": 4.96,
+    "depth": 4.76,
+    "base": 0
+  },
+  "tower": {
+    "height": 6.48,
+    "width": 3.64,
+    "depth": 3.39,
+    "base": 0
+  }
+}

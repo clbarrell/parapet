@@ -1,0 +1,17 @@
+[
+  {
+    "event": "two-gold",
+    "seconds": 1.21,
+    "visible": "Alder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nUse the hearth to begin the watch"
+  },
+  {
+    "event": "inspect-roof",
+    "seconds": 2.14,
+    "visible": "Rough hall \u00b7 2 gold\nSame doorway and beds\nConfirm\nCancel\nAlder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "event": "zero-gold",
+    "seconds": 4.01,
+    "visible": "Alder Bend\nCanvas camp\n0\n3\n3/3\nWatch 1\n\nRough hall \u00b7 2 gold spent\n\nUse the hearth to begin the watch"
+  }
+]

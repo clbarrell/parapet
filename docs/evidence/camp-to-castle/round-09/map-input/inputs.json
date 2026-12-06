@@ -1,0 +1,95 @@
+[
+  {
+    "device": "mouse",
+    "event": "opening",
+    "visible": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect",
+    "availableMapTargets": [
+      "Main tent",
+      "Red tent",
+      "Hearth",
+      "Timber stack",
+      "Grain cart",
+      "Raised refuge shelf",
+      "Work yard",
+      "Lay low fence"
+    ]
+  },
+  {
+    "device": "mouse",
+    "event": "physical-sign",
+    "visible": "Choose an illuminated fence line\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nChoose marked ground \u00b7 [ / ] cycles targets \u00b7 Esc cancels\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "mouse",
+    "event": "camera-turned",
+    "visible": "Lay low fence\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "mouse",
+    "event": "sign-after-orbit",
+    "visible": "Choose an illuminated fence line\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nChoose marked ground \u00b7 [ / ] cycles targets \u00b7 Esc cancels\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "touch",
+    "event": "opening",
+    "visible": "Alder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect",
+    "availableMapTargets": [
+      "Main tent",
+      "Red tent",
+      "Hearth",
+      "Timber stack",
+      "Grain cart",
+      "Raised refuge shelf",
+      "Work yard",
+      "Lay low fence"
+    ]
+  },
+  {
+    "device": "touch",
+    "event": "physical-sign",
+    "visible": "Choose an illuminated fence line\nCancel\nAlder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nChoose marked ground \u00b7 [ / ] cycles targets \u00b7 Esc cancels\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "touch",
+    "event": "near-sign",
+    "visible": "Choose an illuminated fence line\nCancel\nAlder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nChoose marked ground \u00b7 [ / ] cycles targets \u00b7 Esc cancels"
+  },
+  {
+    "device": "touch",
+    "event": "camera-turned",
+    "visible": "Alder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nUse the hearth to begin the watch\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "touch",
+    "event": "sign-after-orbit",
+    "visible": "Choose an illuminated fence line\nCancel\nAlder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nChoose marked ground \u00b7 [ / ] cycles targets \u00b7 Esc cancels\n\n[ / ] Choose a map target \u00b7 Enter inspect"
+  },
+  {
+    "device": "keyboard",
+    "event": "purchased-at-roof",
+    "gold": 0,
+    "mapTargets": [
+      "Rough hall",
+      "Red tent",
+      "Hearth",
+      "Timber stack",
+      "Grain cart",
+      "Raised refuge shelf"
+    ]
+  },
+  {
+    "device": "keyboard",
+    "event": "earned-at-dawn",
+    "gold": "2",
+    "mapTargets": [
+      "Rough hall",
+      "Red tent",
+      "Hearth",
+      "Timber stack",
+      "Grain cart",
+      "Raised refuge shelf",
+      "Work yard",
+      "Lay low fence"
+    ]
+  }
+]

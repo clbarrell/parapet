@@ -1,0 +1,22 @@
+[
+  {
+    "action": "invalid-footprint",
+    "gold": "2",
+    "visible": "Cancel\nWork yard \u00b7 2 gold\nKeep the footprint and door on the open bluff.\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "action": "cancelled-at-roof",
+    "gold": "2",
+    "visible": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch"
+  },
+  {
+    "action": "right-click-order",
+    "gold": "2",
+    "visible": "Maud\nMoving\nGuard grain\nMaud\u2019s destination\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nRight-click to post \u00b7 Esc clears selection"
+  },
+  {
+    "action": "left-click-deselect",
+    "gold": "2",
+    "visible": "Maud\u2019s destination\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nUse the hearth to begin the watch"
+  }
+]

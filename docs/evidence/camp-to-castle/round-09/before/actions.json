@@ -1,0 +1,22 @@
+[
+  {
+    "event": "two-gold",
+    "seconds": 1.2,
+    "visible": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nSelect a resident to post a lookout"
+  },
+  {
+    "event": "inspect-roof",
+    "seconds": 2.18,
+    "visible": "Rough hall \u00b7 2 gold\nSame doorway and beds\nConfirm\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend \u00b7 Esc cancels"
+  },
+  {
+    "event": "zero-gold",
+    "seconds": 3.43,
+    "visible": "Alder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nRough hall \u00b7 2 gold spent\n\nSelect a resident to post a lookout"
+  },
+  {
+    "event": "after-orbit",
+    "seconds": 4.44,
+    "visible": "Alder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nRough hall \u00b7 2 gold spent\n\nSelect a resident to post a lookout"
+  }
+]

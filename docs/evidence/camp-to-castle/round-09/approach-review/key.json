@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-09/ordinary/campaign.webm",
+    "start": "329.75",
+    "end": "343.25",
+    "sha256": "60232f59fed22e5843916156578997ad8165ae42fa1b67381acd07ff9127b1eb"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/reference/threat.mp4",
+    "start": "0",
+    "end": "13.5",
+    "sha256": "602ff0269448f58ec0699270471377c307bbd368428769023de3e32fb80f41fd"
+  }
+}
