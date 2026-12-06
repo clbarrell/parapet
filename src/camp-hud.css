@@ -211,3 +211,26 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   pointer-events: none;
 }
 .alder-board:has(#world canvas:focus-visible) .alder-map-help { display: block }
+
+.alder-facing {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.alder-facing .alder-pin { position: relative; inset: auto; box-shadow: none }
+.alder-facing .alder-pin::before { display: none }
+.alder-facing [data-pin="quote"] { max-width: none; padding-inline: 10px }
+.alder-board:has(.alder-facing:not(:empty)) :is(.alder-keys, .alder-map-help) { visibility: hidden }
+@media (pointer: coarse) {
+  .alder-facing [data-pin="quote"] { flex-basis: 100%; justify-content: center }
+}

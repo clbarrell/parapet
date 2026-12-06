@@ -1,5 +1,5 @@
 import { test } from 'node:test'
-import { Box3 } from 'three'
+import { Box3, Vector3 } from 'three'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { innerRefuge } from './architecture.ts'
 import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
@@ -558,6 +558,50 @@ test('the work yard pays when its worker takes a reachable spot beside an occupi
   camp.update(20); equal(camp.state('Nell').moving,false); equal(camp.account.gold,3)
 })
 
+test('a locked site keeps its center through legal and illegal facings, and the worker reaches the rotated door', () => {
+  const camp=createCamp()
+  const site=camp.lockProjectSite('yard',{x:-9.5,z:3.5,yaw:0})
+  ok(camp.previewProject('yard',site))
+  ok(camp.buyProject('yard',site))
+  equal(camp.account.gold,2)
+  const legal={...site,yaw:-Math.PI/4}
+  equal(camp.previewProject('yard',legal),undefined)
+  const preview=camp.group.children.find(object=>object.visible && object.rotation.y===legal.yaw)!
+  deepEqual([preview.position.x,preview.position.z],[site.x,site.z])
+  equal(camp.account.gold,2)
+  camp.clearBuildPreview()
+  equal(camp.account.gold,2)
+  equal(camp.buyProject('yard',legal),undefined)
+  const yard=camp.group.children.find(object=>object.userData.target?.id==='yard')!
+  deepEqual(yard.position.toArray(),preview.position.toArray())
+  equal(yard.rotation.y,preview.rotation.y)
+  const door=yard.localToWorld(new Vector3(campProjects.yard.doorX,0,campProjects.yard.doorZ))
+  ok(camp.order('Nell','yard'))
+  ok(camp.state('Nell').goal.distanceTo(door)<1e-6)
+  camp.update(12)
+  ok(!camp.state('Nell').moving)
+  ok(camp.buyProject('yard',legal))
+  equal(camp.account.gold,0)
+})
+
+test('a rotated cottage dawn arrival uses its new entrance and the main tent keeps its original facing', () => {
+  const camp=createCamp(true)
+  settledWatch(camp)
+  const pos={x:-6,z:-3,yaw:Math.PI/2}
+  equal(camp.buyProject('cottage',pos),undefined)
+  const cottage=camp.group.children.find(object=>object.userData.target?.id==='cottage')!
+  const {doorX,doorZ}=campProjects.cottage
+  const entrance=cottage.localToWorld(new Vector3(doorX,0,doorZ))
+  settledWatch(camp)
+  equal(camp.account.arrived,'Rowan')
+  ok(camp.state('Rowan').goal.distanceTo(entrance)<1e-6)
+  const common=camp.group.children.find(object=>object.userData.target?.id==='common')!
+  const original=common.rotation.y
+  equal(camp.previewProject('rough',{...commonSite,yaw:-1}),undefined)
+  equal(camp.buyProject('rough',{...commonSite,yaw:-1}),undefined)
+  equal(common.rotation.y,original)
+})
+
 test('a resident following a work yard order earns their credited gold at the workplace', () => {
   const camp=createCamp()
   payFor(camp,'yard')
@@ -817,6 +861,40 @@ test('the visible raised shelf leaves both fence lines viable and the earned ref
     ok(camp.group.getObjectByName('Covered cistern and protected reserve'))
     equal(camp.raid.sacks,3)
   }
+})
+
+test('the raised stair follows a legal new facing and survives the stone conversion on the fixed shelf', () => {
+  const camp=campWithGate('meadow')
+  while (camp.account.gold<12) defendedNext(camp)
+  const rock=camp.group.children.find(object=>object.userData.target?.id==='refuge-shelf')!
+  const original=rock.children[0].matrix.clone()
+  const site={...raisedRefuge,yaw:5*Math.PI/12}
+  const blocked={...site,yaw:0}
+  const before=camp.account.gold
+  ok(camp.previewProject('hold',blocked))
+  ok(camp.buyProject('hold',blocked))
+  equal(camp.account.gold,before)
+  equal(camp.previewProject('hold',site),undefined)
+  equal(camp.buyProject('hold',site),undefined)
+  const hold=camp.group.children.find(object=>object.userData.target?.id==='hold')!
+  const steps=hold.children.find(child=>child.position.y===-raisedRefuge.height)!
+  ok(steps)
+  equal(hold.rotation.y,site.yaw)
+  ok(rock.children[0].matrix.equals(original))
+  const tread=steps.localToWorld(new Vector3(0,0,2.2))
+  ok(tread.z>site.z && tread.x>site.x)
+  ok(camp.order('Maud','refuge'))
+  camp.update(20)
+  deepEqual(camp.refuge.indoors,['Maud'])
+  equal(camp.buyProject('mason',camp.markSites('mason')[0]),undefined)
+  equal(camp.buyRefuge('shell'),undefined)
+  equal(hold.rotation.y,site.yaw)
+  equal(steps.parent,hold)
+  ok(steps.localToWorld(new Vector3(0,0,2.2)).distanceTo(tread)<1e-8)
+  ok(camp.order('Maud','home'));camp.update(20)
+  equal(camp.state('Maud').station,'home')
+  ok(camp.order('Maud','refuge'));camp.update(20)
+  deepEqual(camp.refuge.indoors,['Maud'])
 })
 
 test('a late open gate exposes the yard and actual refuge arrivals protect named workers and a sack', () => {

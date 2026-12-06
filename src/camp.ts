@@ -1,16 +1,16 @@
 import './style.css'
 import './camp-hud.css'
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
-import { campProjects, commonSite, createCamp, shelterUpgrade, type Camper, type CampProject, type Destination, type WallOrder } from './camp-site.ts'
+import { campProjects, commonSite, createCamp, frontOffset, shelterUpgrade, type Camper, type CampProject, type Destination, type ProjectSite, type WallOrder } from './camp-site.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, spanNames, stoneGatePrice, stoneSpanPrice, timberCorners, timberPlans, type Masonry, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { createScene, type Target } from './scene.ts'
 import type { Point } from './model.ts'
 import { glyph, type HudIcon } from './camp-hud-icons.ts'
 
-type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'}
+type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'; dock?:boolean}
 type Quote = {name:string; at:Vector3; icon:HudIcon; text:string; price?:number; issue?:string; buy?:()=>string|undefined}
-type Building = {id:CampProject; sites:Point[]; at?:Point}
+type Building = {id:Exclude<CampProject,'rough'|'hall'>; sites:ProjectSite[]; cursor?:ProjectSite; locked?:ProjectSite; lockClick?:{x:number;y:number;time:number}}
 type Inspection = {kind:'plot'|'wall';id:string;at?:Point}
 const plotIds = ['cottage','yard','stores','lookout','mason','hold'] as const
 const plotSigns = {cottage:'house',yard:'hammer',stores:'stores',lookout:'eye',mason:'stone',hold:'tower'} as const
@@ -25,6 +25,7 @@ const app = document.querySelector<HTMLElement>('#app')!
 app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
   <div id="world"></div>
   <div class="alder-pins" aria-label="Settlement"></div>
+  <div class="alder-facing" aria-label="Construction controls"></div>
   <header class="alder-hud">
     <div class="alder-identity">${glyph('crest')}<div><h1>Alder Bend</h1><span data-stage>Canvas camp</span></div></div>
     <div class="alder-balance" aria-label="Settlement resources">
@@ -67,13 +68,14 @@ function play() {
     stake.userData.target={kind:'plot',id:`peg-${id}`}
     stake.userData.construction=true
     site.group.add(stake)
-    return {id,stake}
+    return {id,stake,site:undefined as ProjectSite|undefined}
   })
   const focusRing = new Mesh(new RingGeometry(.94,1,48),new MeshBasicMaterial({color:0xffda89,transparent:true,opacity:.84,depthWrite:false,toneMapped:false}))
   focusRing.geometry.rotateX(-Math.PI/2)
   focusRing.visible=false
   site.group.add(focusRing)
   const pinLayer = app.querySelector<HTMLElement>('.alder-pins')!
+  const facingLayer = app.querySelector<HTMLElement>('.alder-facing')!
   const notice = app.querySelector<HTMLElement>('.alder-notice')!
   const keys = app.querySelector<HTMLElement>('.alder-keys')!
   const receipt = app.querySelector<HTMLElement>('[data-receipt]')!
@@ -82,6 +84,9 @@ function play() {
   let pins:Pin[] = []
   let quote:Quote|undefined, building:Building|undefined, choosingFence = false, choosingSpan:('gate'|Masonry)|undefined
   let inspected:Inspection|undefined, keyboardTarget:Inspection|undefined, hovered:Inspection|undefined
+  const coarse = matchMedia('(pointer: coarse)').matches
+  let constructionReceipt:{at:Vector3;text:string}|undefined
+  let constructionTimer:number|undefined
   let noticeTimer:number|undefined, actionKey:string|undefined, focusKey:string|undefined, sightText = ''
   let refugeOrder = false
   let lastDawn = ''
@@ -179,7 +184,8 @@ function play() {
   }
   function commit() {
     if (!quote?.buy || quote.issue) return
-    const {buy,name,price} = quote
+    const {buy,name,price,at:builtAt} = quote
+    const newBuilding=!!building?.locked
     const wasCastle = site.castle, wasEnclosed = !!site.yard.plan
     const issue = buy()
     if (issue) { quote.issue=lock(issue,price); refreshHud(); return }
@@ -187,30 +193,72 @@ function play() {
     inspected=undefined
     if (!wasEnclosed && site.yard.plan==='meadow' && world.clientWidth>=650) view.focus({x:-2.1,z:1},1.24)
     actionKey=undefined
-    announce(!wasCastle && site.castle ? 'Developed Castle earned' : `${name} · ${money(price!)} spent`)
+    if (newBuilding) {
+      constructionReceipt={at:builtAt,text:`${name} built · −${money(price!)}`}
+      clearTimeout(constructionTimer)
+      constructionTimer=window.setTimeout(()=>{constructionReceipt=undefined; refreshHud()},2400)
+    } else announce(!wasCastle && site.castle ? 'Developed Castle earned' : `${name} · ${money(price!)} spent`)
     refreshHud()
     view.canvas.focus({preventScroll:true})
   }
-  function chooseBuilding(id:CampProject,point:Point) {
-    const spec=campProjects[id], issue=site.previewProject(id,point)
-    if (building) building.at=point
-    const isShelf=id==='hold' && site.onShelf(point)
-    openQuote({name:spec.name,at:at(point,isShelf ? raisedRefuge.height : 0),icon:shelterUpgrade(id)?'house':plotSigns[id],price:spec.price,
-      issue:lock(issue,spec.price),
-      text:shelterUpgrade(id)?'Same doorway and beds':id==='hold'?isShelf?'Raised site · Great tower or Shell keep':'Low site · Great tower only':spec.effect,
-      buy:()=>site.buyProject(id,point)})
+  function showFacing() {
+    const locked=building?.locked
+    if (!building || !locked) return
+    const {id}=building, spec=campProjects[id]
+    const issue=lock(site.previewProject(id,locked),spec.price)
+    if (quote && quote.issue===issue) return
+    const shelf=id==='hold' && site.onShelf(locked)
+    quote={name:spec.name,at:at(locked,shelf?raisedRefuge.height:0),icon:plotSigns[id],price:spec.price,issue,
+      text:coarse ? shelf?'Tap to aim the stair and build':'Tap in the direction to build'
+        : shelf?'Aim the stair, then click · [ / ] turn'
+          : id==='hold'?'Great tower site · Aim, then click · [ / ] turn'
+            :'Aim, then click · [ / ] turn · Enter builds',
+      buy:()=>building?.locked ? site.buyProject(id,building.locked) : undefined}
+    refreshHud()
   }
-  function beginBuilding(id:CampProject) {
+  function lockSite(point:ProjectSite) {
+    if (!building) return
+    building.locked=site.lockProjectSite(building.id,point)
+    quote=undefined
+    showFacing()
+    if (focusKey) view.canvas.focus({preventScroll:true})
+  }
+  function changeSite() {
+    if (!building) return
+    const {id}=building
+    beginBuilding(id)
+    view.canvas.focus({preventScroll:true})
+  }
+  function rotateFacing(radians:number) {
+    if (!building?.locked) return
+    building.locked.yaw=(building.locked.yaw??0)+radians
+    showFacing()
+  }
+  function pointFacing(point:Point) {
+    if (!building?.locked) return
+    const {id,locked}=building
+    const dx=point.x-locked.x, dz=point.z-locked.z
+    if (Math.hypot(dx,dz)<.38) return
+    locked.yaw=Math.atan2(dx,dz)-frontOffset(id)
+    showFacing()
+  }
+  function beginBuilding(id:CampProject,point?:ProjectSite) {
     clearPreview(); inspected=undefined
     const spec=campProjects[id], issue=site.buildingLock(id)
-    if (issue) {
-      openQuote({name:spec.name,at:id==='rough'||id==='hall'?anchor('common',.2):at(spec.preferred),icon:shelterUpgrade(id)?'house':plotSigns[id],price:spec.price,text:spec.effect,issue:lock(issue,spec.price)})
-    } else if (shelterUpgrade(id)) chooseBuilding(id,commonSite)
-    else {
+    const upgrade=shelterUpgrade(id)
+    if (issue || upgrade) {
+      const atSite=upgrade?anchor('common',.2):at(spec.preferred)
+      openQuote({name:spec.name,at:atSite,icon:upgrade?'house':plotSigns[id],price:spec.price,
+        text:upgrade?'Same doorway and beds':spec.effect,issue:lock(issue??(upgrade?site.previewProject(id,commonSite):undefined),spec.price),
+        buy:issue?undefined:()=>site.buyProject(id,commonSite)})
+    } else {
       building={id,sites:site.markSites(id)}
       view.canvas.classList.add('aim')
-      if (focusKey) view.canvas.focus({preventScroll:true})
-      refreshHud()
+      if (point) lockSite(point)
+      else {
+        if (focusKey) view.canvas.focus({preventScroll:true})
+        refreshHud()
+      }
     }
   }
   function beginFence() {
@@ -323,9 +371,11 @@ function play() {
     if (key===markerKey) return
     markerKey=key
     const reserved:Point[]=[]
-    for (const {id,stake} of pegs) {
+    for (const peg of pegs) {
+      const {id,stake}=peg
       const point = !enabled?undefined:id==='fence' ? (['track','meadow'] as const).some(plan=>!site.planIssue(plan))?fencePeg:undefined
         : !site.buildingLock(id) ? site.projectSites(id,1,reserved)[0] : undefined
+      peg.site=point
       stake.visible=!!point
       if (point) {
         reserved.push(point)
@@ -366,7 +416,7 @@ function play() {
     if (building) return building.sites.map((point,index)=>({
       at:at(point,site.onShelf(point)?raisedRefuge.height:0),
       name:site.onShelf(point)?'Raised shelf':`Plot ${index+1}`,
-      choose:()=>building && chooseBuilding(building.id,point),
+      choose:()=>lockSite(point),
     }))
     if (choosingFence) return (['track','meadow'] as const).filter(id=>!site.planIssue(id)).map(id=>({
       at:at(spanPoint(id,'track')),name:`${timberPlans[id].name} · ${money(timberPlans[id].cost)}`,choose:()=>chooseLine(id),
@@ -407,7 +457,7 @@ function play() {
     const next:Pin[] = []
     const push = (pin:Pin) => next.push(pin)
     const work = (key:string,point:Vector3,icon:HudIcon,label:string,action:()=>void,detail?:string,near?:Pin['near']) =>
-      push({key,at:point,icon,text:label,action,detail,tone:'work',near})
+      push({key,at:point,icon,text:label,action,detail,tone:'work',near,dock:!!building?.locked})
     const {phase:watchPhase,night,warning,firstLight,yardRisk,yardExposed,witness,result} = site.raid
     const {plan,raised,gate,open,stoneGate,stone,damage} = site.yard
     const refuge=site.refuge, selected=site.selected
@@ -423,7 +473,9 @@ function play() {
     }
     if (warning && !alert && watchPhase==='approach') startAlert()
     updateResources()
-    const tip = editing() ? !quote ? 'Choose marked ground · [ / ] cycles targets · Esc cancels' : 'Confirm to spend · Esc cancels'
+    const tip = editing() ? building?.locked
+      ? coarse ? 'Tap to aim and build · Turn previews the entrance' : 'Aim the entrance · Click to build · [ / ] turn · Enter builds'
+      : !quote ? 'Choose marked ground or open ground · [ / ] cycles targets' : 'Confirm to spend · Esc cancels'
       : selected ? matchMedia('(pointer: coarse)').matches ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection'
         : !active() && night===1 ? finished?'Use the hearth to prepare the next watch':'Use the hearth to begin the watch' : ''
     if (keys.textContent!==tip) keys.textContent=tip
@@ -433,7 +485,7 @@ function play() {
       if (!quote) {
         const choice=choiceIndex===undefined?undefined:buildChoices()[choiceIndex]
         const spec=building && campProjects[building.id]
-        const title=choice?.name ?? (building ? building.sites.length?'Choose marked ground':'Clear ground or move a resident’s order'
+        const title=choice?.name ?? (building ? building.sites.length?'Choose a footprint':'Clear ground or move a resident’s order'
           : choosingFence?'Choose an illuminated fence line':'Choose an illuminated span')
         if (choice) {
           focusRing.visible=true
@@ -444,8 +496,13 @@ function play() {
       }
       if (quote) {
         push({key:'quote',at:center,icon:quote.icon,text:`${quote.name}${quote.price===undefined?'':` · ${money(quote.price)}`}`,tone:quote.issue?'warning':'work',
-          detail:quote.issue ?? quote.text})
-        if (quote.buy && !quote.issue) work('confirm',center,'check','Confirm',commit,undefined,'below')
+          detail:quote.issue ?? quote.text,dock:!!building?.locked})
+        if (quote.buy && !quote.issue) work('confirm',center,'check',building?.locked?'Build':'Confirm',commit,undefined,'below')
+        if (building?.locked) {
+          work('change-site',center,'peg','Change site',changeSite,undefined,'below')
+          if (coarse)
+            work('turn-building',center,'post','Turn 15°',()=>rotateFacing(Math.PI/12),undefined,'below')
+        }
       }
       work('cancel',center,'close','Cancel',back,undefined,'below')
     }
@@ -455,6 +512,8 @@ function play() {
       push({key:'object-hint',at:anchor(id,1.2),icon:id==='hearth'?'fire':'hammer',
         text:id==='hearth' ? finished?`Prepare watch ${night+1}` : firstLight?'Begin at first light':'Begin watch' : plotName(id),tone:'work'})
     }
+    if (!editing() && constructionReceipt)
+      push({key:'construction-receipt',at:constructionReceipt.at,icon:'check',text:constructionReceipt.text,tone:'order',near:'below'})
     if (!editing() && keyboardTarget && !inspected) {
       const {id,kind}=keyboardTarget
       const name=kind==='wall' ? id===gate ? (stoneGate?'Stone gatehouse':'Timber gate') : spanNames[id as TimberSpan] : plotName(id)
@@ -569,10 +628,12 @@ function play() {
             focusKey=undefined
           })
         }
-        pinLayer.append(node)
         pip={node,spec:pin,markup:'',width:44,height:34}
         pips.set(pin.key,pip)
       }
+      const layer=pin.dock?facingLayer:pinLayer
+      if (pip.node.parentElement!==layer) layer.append(pip.node)
+      if (pin.dock) { pip.node.hidden=false; pip.node.style.transform='' }
       pip.spec=pin
       const markup=`${glyph(pin.icon)}${pin.text||pin.detail?`<span><b>${pin.text}</b>${pin.detail?`<small>${pin.detail}</small>`:''}</span>`:''}`
       if (pip.markup!==markup) {
@@ -600,6 +661,7 @@ function play() {
     }
     // Labels seek a nearby shoulder, leaving their anchor and the miniature visible.
     for (const pin of pins) {
+      if (pin.dock) continue
       const item=pips.get(pin.key)!
       const p=project(pin.at)
       const visible=p.visible && (pin.key==='threat' || p.x>-30 && p.x<width+30 && p.y>-18 && p.y<height+20)
@@ -665,7 +727,7 @@ function play() {
     if (target?.kind==='plot') {
       if (target.id==='peg-fence' && !site.yard.plan && !active()) { beginFence(); return }
       const peg=pegs.find(({id,stake})=>id!=='fence' && stake.visible && target.id===`peg-${id}`)
-      if (peg && peg.id!=='fence') { beginBuilding(peg.id); return }
+      if (peg && peg.id!=='fence') { beginBuilding(peg.id,peg.site); return }
       if (target.id==='hearth' && !active()) { watch(); return }
       if (target.id==='logs' && !site.completed.includes('yard') && !active()) { beginBuilding('yard'); return }
       if (target.id==='common' && !active() && site.shelterStage!=='hall') {
@@ -697,9 +759,12 @@ function play() {
     const nextHover=!editing() && (target?.kind==='plot'||target?.kind==='wall') ? {kind:target.kind,id:target.id} as Inspection : undefined
     view.canvas.classList.toggle('pick',!!nextHover || target?.kind==='person')
     if (hovered?.id!==nextHover?.id) { hovered=nextHover; refreshHud() }
-    if (building && !quote && picked.point) {
-      const sitePoint=building.id==='hold' && picked.target?.kind==='plot' && picked.target.id==='refuge-shelf' ? raisedRefuge : site.snapSite(picked.point)
-      site.previewProject(building.id,sitePoint,false)
+    if (building && picked.point) {
+      if (building.locked) pointFacing(picked.point)
+      else {
+        const sitePoint=building.id==='hold' && picked.target?.kind==='plot' && picked.target.id==='refuge-shelf' ? raisedRefuge : site.snapSite(picked.point)
+        site.previewProject(building.id,sitePoint,false)
+      }
     } else if (!editing() && site.selected) {
       const destination=orderDestination(picked.target,picked.point,picked.surface)
       const point=destination==='lookout'?destination:typeof destination==='string'?undefined:destination
@@ -712,7 +777,8 @@ function play() {
     if (!editing()) { hovered=undefined; sightText=''; site.markSight(site.selected); refreshHud() }
   })
   view.canvas.addEventListener('pointerup',event=>{
-    const click=pointer?.pointerId===event.pointerId && event.button===pointer.button
+    const click=pointer?.pointerId===event.pointerId && event.button===pointer.button &&
+      Math.hypot(event.clientX-pointer.clientX,event.clientY-pointer.clientY)<=6
     pointer=undefined
     if (!click || (event.button!==0 && event.button!==2)) return
     const touch=event.pointerType==='touch', secondary=event.button===2
@@ -720,9 +786,19 @@ function play() {
     if (editing()) {
       if (secondary) return
       if (building && point) {
+        if (building.locked) {
+          const first=building.lockClick
+          if (first && event.timeStamp-first.time<280 && Math.hypot(first.x-event.clientX,first.y-event.clientY)<7) return
+          pointFacing(point)
+          commit()
+          return
+        }
         const chosen=target?.kind==='plot' && target.id.startsWith('site-') ? building.sites[Number(target.id.slice(5))]
           : building.id==='hold' && target?.kind==='plot' && target.id==='refuge-shelf' ? raisedRefuge : site.snapSite(point)
-        if (chosen) chooseBuilding(building.id,chosen)
+        if (chosen) {
+          lockSite(chosen)
+          building.lockClick={x:event.clientX,y:event.clientY,time:event.timeStamp}
+        }
       }
       else if (choosingFence && point) {
         const line=site.pickPlan(point)
@@ -733,7 +809,12 @@ function play() {
     if (!secondary && target?.kind==='person' && site.residents.includes(target.id as Camper)) {
       const id=target.id as Camper
       select(id===site.selected?undefined:id)
-    } else if (site.selected && (secondary || touch)) {
+    } else if (!secondary && target?.kind==='plot' && target.id.startsWith('peg-')) {
+      inspect(target)
+      const newBuilding=building as Building|undefined
+      if (newBuilding?.locked) newBuilding.lockClick={x:event.clientX,y:event.clientY,time:event.timeStamp}
+    }
+    else if (site.selected && (secondary || touch)) {
       const where=orderDestination(target,point,surface)
       if (where) send(where)
       else announce('Choose open ground or a reachable post.')
@@ -760,11 +841,19 @@ function play() {
     else if (editing()) {
       if (key==='enter' && !event.repeat) {
         if (quote) commit()
+        else if (building?.cursor) lockSite(building.cursor)
         else buildChoices()[choiceIndex??0]?.choose()
-      } else if (!quote && (key==='['||key===']')) focusChoice(key==='['?-1:1)
-      else if (building && ['w','a','s','d'].includes(key)) {
-        const {x,z}=building.at??building.sites[0]??campProjects[building.id].preferred
-        chooseBuilding(building.id,{x:x+Number(key==='d')-Number(key==='a'),z:z+Number(key==='s')-Number(key==='w')})
+      } else if (building?.locked && key==='backspace') changeSite()
+      else if (building?.locked && (key==='['||key===']'||key==='a'||key==='d'))
+        rotateFacing((key==='['||key==='a'?-1:1)*Math.PI/12)
+      else if (!quote && (key==='['||key===']')) {
+        if (building) building.cursor=undefined
+        focusChoice(key==='['?-1:1)
+      } else if (building && !quote && ['w','a','s','d'].includes(key)) {
+        const {x,z}=building.cursor??building.sites[choiceIndex??0]??campProjects[building.id].preferred
+        building.cursor={x:x+Number(key==='d')-Number(key==='a'),z:z+Number(key==='s')-Number(key==='w')}
+        site.previewProject(building.id,building.cursor,false)
+        revealFocus(at(building.cursor))
       } else return
     } else if (key==='[' || key===']') cycleObject(key==='['?-1:1)
     else if (key==='enter' && keyboardTarget && !event.repeat) {
