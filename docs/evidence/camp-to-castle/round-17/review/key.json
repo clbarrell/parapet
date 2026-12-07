@@ -1,0 +1,34 @@
+{
+  "settlement": {
+    "A": {
+      "source": "86bbc5c",
+      "sha256": {
+        "yard.mp4": "be7762325c15ba4ba52e55f041b38a7eb6e8e97bd5f472672eb649230ee7250b",
+        "hall.mp4": "d05f4c82c10bf60df29ceaf6a4a9239936d09cd77fdfc96bec0d30917c0fd6b9",
+        "fence.mp4": "bac098ef685a153ea5ff0c7d9ad970aba97983da7e437a807f2e62bee2ddc69a"
+      }
+    },
+    "B": {
+      "source": "4cf3321",
+      "sha256": {
+        "yard.mp4": "79df37220bf11b0f316d04d0b92514cbdcfaa273ff708a6c9de4cd9aaf063080",
+        "hall.mp4": "30ab0be7b4a4d9fc3cf79591cb868de85bbd6986cb9996f80979adfeab6ad07e",
+        "fence.mp4": "7d9712a2905eacfb0a39348154aad710dc55bfd98468669fbacad73b330f797c"
+      }
+    }
+  },
+  "placement": {
+    "A": {
+      "source": "Nordfels",
+      "sha256": {
+        "placement.mp4": "ce6698d669fe7121bd9ac43e8e3586f74adf4465304253f7b615addc5fa623df"
+      }
+    },
+    "B": {
+      "source": "86bbc5c",
+      "sha256": {
+        "placement.mp4": "0be22b2aa6db18eb6c4974a25f65aeab7fe956d5b040beef3953a0ccdb0bfdeb"
+      }
+    }
+  }
+}

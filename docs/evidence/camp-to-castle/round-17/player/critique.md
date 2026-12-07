@@ -1,0 +1,9 @@
+# Fresh played critique
+
+The independent player used the frozen build at 1280 × 720. Sol high chat `01a250c8-1da9-7693-a196-bebf174152e2`.
+
+> I built Alder Bend’s new cottage near the raised shelf, upgraded the canvas shelter into its first rough hall, and welcomed Rowan at dawn. I left the recording tab open at Dawn 3, with all four beds occupied and “Grain safe” on the watch report. The most satisfying moment was seeing Rowan outside the cottage and the dawn income rise from +2 to +3. I also liked that the hall preview showed exactly what I was buying and that it kept the same doorway and beds. I clicked the campfire expecting to inspect it and started the first watch. Maud turned the raiders back at the track, which earned the two gold I needed to afford both buildings. On the second watch, I saw the meadow warning with seven seconds left and expected I still had time to give the order. I clicked too late and lost one sack. I’d take another watch. On the third, I sent Maud as soon as the warning appeared and watched her cross the camp, reach her post, and gain sight of the raider following the meadow footprints. Dawn confirmed both remaining sacks were safe. Seeing her get into position made the defense feel like something I’d done.
+
+[Full session](session.webm) · [Inputs and HUD changes](events.jsonl) · [Opening](opening.png) · [Cottage](cottagebuilt.jpg) · [Hall](hallbuilt.jpg) · [Watch two warning](watch2threat.jpg) · [Rowan](rowan.jpg) · [Watch three hold](watch3res.jpg) · [Final dawn](dawn3.jpg)
+
+The input log uses elapsed browser time. The full video runs 21:44 and includes pauses in play. Buy the cottage at about 15:37 and the rough hall at 15:56. Rowan arrives at 16:38, Maud turns back the third-watch raider at 17:22, and the last dawn is at 17:30. The session ends with five gold, two grain and four people. The player described the hall preview and Rowan’s work. They gave no separate judgment on the assembly motion.

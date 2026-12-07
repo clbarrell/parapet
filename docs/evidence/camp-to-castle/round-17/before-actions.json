@@ -1,0 +1,20 @@
+[
+  {
+    "project": "yard",
+    "paid_at": 1.25,
+    "gold_after": "2",
+    "hud": "Alder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nBegin night watch 1"
+  },
+  {
+    "project": "hall",
+    "paid_at": 1.25,
+    "gold_after": "2",
+    "hud": "Alder Bend\nCanvas camp\n2\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nRough hall \u00b7 2 gold spent\n\nBegin night watch 1"
+  },
+  {
+    "project": "fence",
+    "paid_at": 1.25,
+    "gold_after": "3",
+    "hud": "Alder Bend\nFenced camp\n3\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nTrack yard \u00b7 1 gold spent\n\nBegin night watch 1"
+  }
+]
