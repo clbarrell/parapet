@@ -905,9 +905,9 @@ function play() {
               : state.house ? cottageJob(selected) : sightText || site.role(selected)})
       if (!alert && (active() || site.raid.phase==='ready')) work('cart-post',cart,'post','Guard grain',()=>send('cart'),undefined,'below')
     }
-    if (!editing() && site.command) {
-      const id=site.command, state=site.state(id)
-      push({key:'destination',at:site.destinationAt,icon:'post',text:state.moving?`${id}’s destination`:`${id} holding`,tone:'order',near:'below',action:()=>select(id)})
+    const orderedResident=site.command
+    if (!editing() && orderedResident && !site.state(orderedResident).moving) {
+      push({key:'destination',at:site.destinationAt,icon:'post',text:`${orderedResident} holding`,tone:'order',near:'below',action:()=>select(orderedResident)})
     }
     if (active()) {
       if (alert) {
