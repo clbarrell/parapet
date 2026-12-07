@@ -1215,6 +1215,36 @@ test('a civilian can stay at a first-light post while Maud supplies the actual d
   equal(camp.army.battle?.result,'held')
 })
 
+test('a redirected siege finds Maud a free post on the wall Bram already occupies', () => {
+  const camp=fixedFirstLight('track',false,2)
+  payFor(camp,'mason')
+  equal(camp.buyStone('stonewall','meadow'),undefined)
+  const first=camp.army.forecast.fronts[0]
+  equal(first.id,'track')
+  ok(camp.order('Maud',{kind:'wall',id:first.id,at:first.at}))
+  camp.update(20)
+  settledWatch(camp)
+  equal(camp.army.battle?.result,'held')
+  equal(camp.buyStone('stonegate','track'),undefined)
+  equal(camp.buyStone('stonewall','west'),undefined)
+  const [back]=camp.army.forecast.fronts
+  equal(back.id,'back')
+  equal(camp.army.soldiers,0)
+  ok(camp.nextWatch())
+  const post={kind:'wall',id:back.id,at:back.at} as const
+  ok(camp.order('Bram',post))
+  const booked=camp.state('Bram').goal.clone()
+  ok(camp.state('Bram').moving)
+  ok(camp.order('Maud',post))
+  ok(camp.state('Maud').moving)
+  camp.update(30)
+  equal(camp.state('Maud').span,'back')
+  equal(camp.state('Maud').moving,false)
+  ok(camp.state('Bram').goal.equals(booked))
+  const separation=camp.state('Maud').goal.distanceTo(booked)
+  ok(separation>=.7 && separation<=1.1)
+})
+
 test('a paid project cannot occupy the only masonry stair on a chosen run', () => {
   const camp=readyYard()
   settledWatch(camp); settledWatch(camp)

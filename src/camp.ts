@@ -487,10 +487,10 @@ function play() {
     const army=site.army
     if (!army.selected) army.selectAll()
     const number=army.order(id,point)
-    const resident=site.selected ?? (!army.soldiers ? 'Maud' : undefined)
+    const resident=site.selected
     const joined=resident && site.yard.raised && site.order(resident,{kind:'wall',id,at:point})
     if (number || joined) announce(`${number?number+' soldiers':''}${joined?(number?' and ':'')+resident:''} ordered to ${spanNames[id]}`)
-    else announce(army.soldiers?'No reachable posts on this span.':'Recruit soldiers to post the garrison.')
+    else announce('No reachable posts on this span.')
     refreshHud()
   }
   function postWarning(id?:TimberSpan) {
@@ -498,7 +498,11 @@ function play() {
       if (site.army.battle?.result) return
       const fronts=site.army.battle?.fronts ?? site.army.forecast.fronts
       const front=id ? fronts.find(front=>front.id===id) : fronts[0]
-      if (front) postArmy(front.id,front.at)
+      if (!front) return
+      if (site.army.soldiers) postArmy(front.id,front.at)
+      else if (!site.yard.raised) announce('Raise the palisade to post Maud.')
+      else if ('breached' in front && front.breached) announce('Select Maud and right-click open ground in the yard.')
+      else send({kind:'wall',id:front.id,at:front.at},'Maud')
     } else if (alert && site.raid.phase==='approach' && !site.raid.yardExposed) send(alert.destination,'Maud')
   }
   function recruitArmy(hall:MusterHall) {
@@ -759,14 +763,17 @@ function play() {
     const battle=site.army.battle
     if (!editing() && site.raid.siege && !finished && !battle?.result) {
       const fronts=battle?.fronts ?? site.army.forecast.fronts
+      const maud=site.state('Maud')
       for (const front of fronts) {
         const anchored=raised ? at(front.at,spanAnchor(front.id).y+.4) : at(front.at,1.5)
         const remaining='units' in front ? front.units.filter(e=>e.hp>0&&!e.engine).length : front.initial
         const engines='units' in front ? front.units.filter(e=>e.hp>0&&e.engine).length : front.engines
         const title=`${spanNames[front.id]} · ${remaining} attackers${engines?` + ${engines} ${engines===1?'engine':'engines'}`:''}`
         const seconds='units' in front ? site.army.secondsToContact(front) : 0
-        const post=site.army.soldiers ? 'Post soldiers' : raised ? 'Post Maud' : 'Raise the palisade to post Maud'
-        const detail='breached' in front && front.breached ? 'Breached · Rally in the yard'
+        const post=site.army.soldiers ? 'Post soldiers' : maud.span===front.id ? maud.moving ? 'Maud en route' : 'Maud posted'
+          : raised ? 'Post Maud' : 'Raise the palisade to post Maud'
+        const detail='breached' in front && front.breached ? site.army.soldiers ? 'Breached · Rally in the yard'
+          : raised ? 'Breached · Right-click open ground with Maud' : 'Yard exposed · Raise the palisade after battle'
           : seconds ? `Contact in ${seconds}s · ${post}`
             : 'hp' in front ? `Wall ${Math.ceil(100*front.hp/front.maxHP)}% · ${post}` : `First light forecast · ${post}`
         push({key:`siege-${front.id}`,at:anchored,icon:'danger',text:title,detail,

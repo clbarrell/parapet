@@ -715,16 +715,18 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     }
     gold -= refugeWorks[work].price; dirty = true
   }
+  const occupiedGoal = (id:Camper,spot:T.Vector3) =>
+    presentPeople().some(p=>p.id!==id && p.goal.distanceToSquared(spot)<.48)
+
   function planWalk(id: Camper, goal: T.Vector3, station: string, toDeck?:WalkDeck, start?:Step) {
     const p = people[id], from = start?.at ?? p.model.position, deck = start ? start.deck : p.deck
     const fromDeck = from.y > .001 || deck===refugeDeck ? deck : undefined
     if (!p.model.parent) return false
-    const occupied = (spot: T.Vector3) => presentPeople().some(other => other !== p && other.goal.distanceToSquared(spot) < .48)
-    if (station !== 'shelter' && occupied(goal)) {
+    if (station !== 'shelter' && occupiedGoal(id,goal)) {
       if (station !== 'home' && station !== 'yard') return false
       // A posted lookout can occupy a home or workshop door while the resident is away.
       const nearby = Array.from({length:8}, (_,i) => v(goal.x + Math.cos(i*Math.PI/4), 0, goal.z + Math.sin(i*Math.PI/4)))
-        .find(spot => !occupied(spot) && groundRoute(fromDeck?.entry ?? from,spot,present()))
+        .find(spot => !occupiedGoal(id,spot) && groundRoute(fromDeck?.entry ?? from,spot,present()))
       if (!nearby) return false
       goal = nearby
     }
@@ -772,14 +774,22 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (where==='watch' && built!=='watch' || where==='yard' && (!hasProject('yard') || role(id)!=='Villager')) return
     const p = people[id], isHome = where === 'home', shelter = isHome && role(id) === 'Villager' && activeWatch()
     const wall = typeof where==='object' && 'kind' in where ? where : undefined
+    if (wall) {
+      for (const offset of [0,-1,1,-2,2,-3,3,-4,4]) {
+        const post=timber.post(wall.id,wall.at,offset)
+        if (!post) return
+        if (!occupiedGoal(id,post.point)) return planWalk(id,post.point,'wall',post.deck,start)
+      }
+      return
+    }
     const refugeSlot = Object.keys(people).indexOf(id)
-    const raised = wall ? timber.post(wall.id,wall.at) : where==='gate' ? timber.gatePost : where==='lookout' ? lookoutPost
+    const raised = where==='gate' ? timber.gatePost : where==='lookout' ? lookoutPost
       : where==='watch' ? {deck:studyDeck,point:atWatch} : where==='refuge' && refugeDeck
         ? {deck:refugeDeck,point:hold.localToWorld(v(refugeSlot%2 ? .46 : -.46,0,refugeSlot<2 ? .68 : refugeSlot<4 ? -.28 : -1.17))}
         : undefined
-    if ((wall || where==='gate' || where==='watch' || where==='lookout' || where==='refuge') && !raised) return
+    if ((where==='gate' || where==='watch' || where==='lookout' || where==='refuge') && !raised) return
     const goal = raised?.point ?? (typeof where==='object' && 'x' in where ? v(where.x,0,where.z) : where==='cart' ? cartPost : where==='yard' ? projectDoor('yard',projects.yard) : shelter ? shelterDoor(id) : p.home)
-    const station = shelter ? 'shelter' : typeof where==='string' ? where : wall ? 'wall' : 'ground'
+    const station = shelter ? 'shelter' : typeof where==='string' ? where : 'ground'
     return planWalk(id,goal,station,raised?.deck,start)
   }
   const yardCapacity = () => shelterStage==='hall' ? 2 : 1

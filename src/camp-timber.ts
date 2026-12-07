@@ -152,10 +152,12 @@ export function createCampTimber(group:T.Group) {
     if (span.deck) Object.assign(span.deck,points); else span.deck = points
   }
 
-  function post(id:TimberSpan, point?:Point) {
+  function post(id:TimberSpan, point?:Point, offset=0) {
     const span = section(id)
     if (!span?.deck) return
-    const x = T.MathUtils.clamp(point ? along(span,point) : 0,-span.len/2+.78,span.len/2-.76)
+    const first=-span.len/2+.78, last=span.len/2-.76
+    const center=T.MathUtils.clamp(point ? along(span,point) : 0,first,last)
+    const x=T.MathUtils.clamp(center+offset,first,last)
     return {deck:span.deck, point:lane(span,x)}
   }
 
