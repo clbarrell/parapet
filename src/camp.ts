@@ -25,7 +25,6 @@ const app = document.querySelector<HTMLElement>('#app')!
 app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
   <div id="world"></div>
   <div class="alder-pins" aria-label="Settlement"></div>
-  <div class="alder-facing" aria-label="Construction controls"></div>
   <header class="alder-hud">
     <div class="alder-identity">${glyph('crest')}<div><h1>Alder Bend</h1><span data-stage>Canvas camp</span></div></div>
     <div class="alder-balance" aria-label="Settlement resources">
@@ -38,9 +37,13 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
     <div class="alder-receipt" data-receipt hidden></div>
     <p class="alder-dawn" data-dawn hidden></p>
   </header>
-  <p class="alder-notice" role="status" aria-live="polite"></p>
-  <p class="alder-keys"></p>
-  <p class="alder-map-help">[ / ] Choose a map target · Enter inspect</p>
+  <div class="alder-bottom">
+    <p class="alder-notice" role="status" aria-live="polite"></p>
+    <p class="alder-map-help">[ / ] Choose a map target · Enter inspect</p>
+    <p class="alder-keys"></p>
+    <div class="alder-facing" aria-label="Construction controls"></div>
+    <button class="alder-watch" type="button" data-watch hidden>${glyph('fire')}<span></span></button>
+  </div>
 </main>`
 
 function play() {
@@ -78,6 +81,7 @@ function play() {
   const facingLayer = app.querySelector<HTMLElement>('.alder-facing')!
   const notice = app.querySelector<HTMLElement>('.alder-notice')!
   const keys = app.querySelector<HTMLElement>('.alder-keys')!
+  const watchButton = app.querySelector<HTMLButtonElement>('[data-watch]')!
   const receipt = app.querySelector<HTMLElement>('[data-receipt]')!
   const goldButton = app.querySelector<HTMLButtonElement>('[data-gold]')!
   const pips = new Map<string,{node:HTMLElement; spec:Pin; markup:string; width:number; height:number}>()
@@ -338,13 +342,15 @@ function play() {
     refreshHud()
   }
   function watch() {
+    if (active() || editing()) return
+    const keepFocus = document.activeElement===watchButton
     announce('')
     inspected=undefined; keyboardTarget=undefined; shelterAllFocus=false; refugeOrder=false; alert=undefined; watchElapsed=0
     site.markSight()
     if (site.raid.phase==='finished') site.nextWatch()
     else site.beginWatch()
     refreshHud()
-    view.canvas.focus({preventScroll:true})
+    if (!keepFocus || watchButton.hidden) view.canvas.focus({preventScroll:true})
   }
   function openGate() {
     const issue=site.toggleGate()
@@ -462,6 +468,9 @@ function play() {
     const {plan,raised,gate,open,stoneGate,stone,damage} = site.yard
     const refuge=site.refuge, selected=site.selected
     const finished=watchPhase==='finished'
+    const watchLabel=finished?`Prepare watch ${night+1}`:firstLight?'Begin at first light':'Begin watch'
+    watchButton.hidden=active() || editing()
+    text('[data-watch] span',watchLabel)
     placeMarkers()
     markObject(editing()?undefined:inspected??keyboardTarget)
     keepClear=site.residents.map(id=>personAnchor(id)).filter((_,i)=>site.state(site.residents[i]).visible)
@@ -476,8 +485,7 @@ function play() {
     const tip = editing() ? building?.locked
       ? coarse ? 'Tap to aim and build · Turn previews the entrance' : 'Aim the entrance · Click to build · [ / ] turn · Enter builds'
       : !quote ? 'Choose marked ground or open ground · [ / ] cycles targets' : 'Confirm to spend · Esc cancels'
-      : selected ? matchMedia('(pointer: coarse)').matches ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection'
-        : !active() && night===1 ? finished?'Use the hearth to prepare the next watch':'Use the hearth to begin the watch' : ''
+      : selected ? coarse ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection' : ''
     if (keys.textContent!==tip) keys.textContent=tip
 
     if (editing()) {
@@ -510,7 +518,7 @@ function play() {
       (hovered.id==='hearth' || hovered.id.startsWith('peg-'))) {
       const {id}=hovered
       push({key:'object-hint',at:anchor(id,1.2),icon:id==='hearth'?'fire':'hammer',
-        text:id==='hearth' ? finished?`Prepare watch ${night+1}` : firstLight?'Begin at first light':'Begin watch' : plotName(id),tone:'work'})
+        text:id==='hearth' ? watchLabel : plotName(id),tone:'work'})
     }
     if (!editing() && constructionReceipt)
       push({key:'construction-receipt',at:constructionReceipt.at,icon:'check',text:constructionReceipt.text,tone:'order',near:'below'})
@@ -518,7 +526,7 @@ function play() {
       const {id,kind}=keyboardTarget
       const name=kind==='wall' ? id===gate ? (stoneGate?'Stone gatehouse':'Timber gate') : spanNames[id as TimberSpan] : plotName(id)
       push({key:'map-focus',at:kind==='wall'?spanAnchor(id as TimberSpan):anchor(id,1.1),icon:'post',
-        text:name,detail:id==='hearth'?(finished?'Enter prepare watch':'Enter begin watch'):'Enter inspect',tone:'order'})
+        text:name,detail:id==='hearth'?`Enter · ${watchLabel}`:'Enter inspect',tone:'order'})
     }
     if (!editing() && inspected?.kind==='wall' && plan && !active()) {
       const id=inspected.id as TimberSpan, center=spanAnchor(id)
@@ -650,7 +658,7 @@ function play() {
   function hud(project:Projection,width:number,height:number) {
     layout={project,width,height}
     const bounds:{left:number;right:number;top:number;bottom:number}[]=[]
-    const floor=height-36, ceiling=width<570?104:72
+    const floor=height-(watchButton.hidden?36:68), ceiling=width<570?104:72
     for (const point of keepClear) {
       const p=project(point)
       bounds.push({left:p.x-12,right:p.x+12,top:p.y-10,bottom:p.y+13})
@@ -702,6 +710,7 @@ function play() {
   if (world.clientWidth<650) view.focus({x:-2.6,z:3.8},1.31)
   view.canvas.tabIndex=0
   view.canvas.setAttribute('aria-label','Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit.')
+  watchButton.addEventListener('click',watch)
   goldButton.addEventListener('click',()=>{
     if (!receipt.childElementCount) {
       const line=document.createElement('p')

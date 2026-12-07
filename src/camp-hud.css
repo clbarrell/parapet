@@ -140,35 +140,51 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 .alder-pin[data-pin="confirm"] { --pin: #c8f1d9; color: #143024; background: #bcdcc5 }
 .alder-pin[data-pin="confirm"] > svg { color: #244c35 }
 .alder-pin[data-pin="confirm"]:hover, .alder-pin[data-pin="confirm"]:focus-visible { background: #d8f2de; color: #143024 }
-.alder-notice, .alder-keys {
+.alder-bottom {
   position: absolute;
   z-index: 2;
-  left: 50%;
-  translate: -50% 0;
+  inset: auto 0 max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   color: #fff1d7;
   text-align: center;
   pointer-events: none;
 }
 .alder-notice {
-  bottom: 44px;
-  opacity: 0;
   padding: 5px 9px;
   border-radius: 3px;
   background: #263532e8;
-  transition: opacity .2s;
   font-size: 12px;
   max-width: 88vw;
   width: max-content;
 }
-.alder-notice.shown { opacity: 1 }
+.alder-notice:not(.shown) { position: absolute; opacity: 0 }
+.alder-keys:empty, .alder-facing:empty { display: none }
 .alder-keys {
-  bottom: 12px;
   width: max-content;
   max-width: 94vw;
   color: #fff4db;
   font-size: 11px;
   text-shadow: 0 1px 3px #121f17, 0 0 8px #121f17;
 }
+.alder-watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--pale);
+  background: #293e4c;
+  border: 1px solid #edc78a;
+  border-radius: 6px;
+  box-shadow: 0 3px 8px #22241c75;
+  font: 700 15px/1.1 var(--serif);
+  pointer-events: auto;
+}
+.alder-watch svg { width: 17px; height: 17px; color: var(--gilt) }
+.alder-watch:hover { background: #385163 }
 @media (max-width: 570px) {
   .alder-hud { padding-inline: 8px; column-gap: 5px; flex-wrap: wrap }
   .alder-identity { height: 36px; padding: 0 7px 0 4px; gap: 3px }
@@ -187,9 +203,6 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   button.alder-pin { min-height: 43px; padding: 5px 8px }
   .alder-balance > button { height: 38px }
 }
-@media (prefers-reduced-motion: reduce) {
-  .alder-notice { transition: none }
-}
 
 .alder-pin.pip-only { width: 30px; height: 30px; padding: 0; }
 .alder-pin[data-pin="first-sight"] { width: 24px; min-width: 24px; height: 24px; min-height: 24px; opacity: .9 }
@@ -198,10 +211,6 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 
 .alder-map-help {
   display: none;
-  position: absolute;
-  bottom: 32px;
-  left: 50%;
-  translate: -50%;
   padding: 4px 8px;
   color: var(--pale);
   background: var(--slate);
@@ -210,14 +219,9 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   white-space: nowrap;
   pointer-events: none;
 }
-.alder-board:has(#world canvas:focus-visible) .alder-map-help { display: block }
+.alder-board:has(#world canvas:focus-visible) .alder-bottom:not(:has(.alder-facing:not(:empty))) .alder-map-help { display: block }
 
 .alder-facing {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
-  translate: -50% 0;
   width: max-content;
   max-width: calc(100% - 20px);
   display: flex;
@@ -225,12 +229,11 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   justify-content: center;
   align-items: center;
   gap: 5px;
-  pointer-events: none;
 }
 .alder-facing .alder-pin { position: relative; inset: auto; box-shadow: none }
 .alder-facing .alder-pin::before { display: none }
 .alder-facing [data-pin="quote"] { max-width: none; padding-inline: 10px }
-.alder-board:has(.alder-facing:not(:empty)) :is(.alder-keys, .alder-map-help) { visibility: hidden }
+.alder-bottom:has(.alder-facing:not(:empty)) .alder-keys { display: none }
 @media (pointer: coarse) {
   .alder-facing [data-pin="quote"] { flex-basis: 100%; justify-content: center }
 }
