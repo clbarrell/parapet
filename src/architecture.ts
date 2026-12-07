@@ -756,10 +756,16 @@ export function canvasTent(common: boolean, roofedHall = false) {
       panel(c, s < 0 ? b : e, s < 0 ? e : b, colors[i % 3]);
     }
   }
-  // Pin the entrance flaps back from the ridge so the doorway isn't a black gable.
-  for (const s of [-1,1]) {
+  if (roofedHall) for (const end of [-1, 1]) {
+    // Close both gables behind the rafters with two seams of the old canvas.
+    const z = end * (d - .22);
+    const peak: Point = [0, h - .01, z], sill: Point = [0, eave, z];
+    panel([-end * w, eave, z], sill, peak, 0xb28c57);
+    panel(sill, [end * w, eave, z], peak, 0xbe9a62);
+  } else for (const s of [-1,1]) {
+    // Pin the tent flaps back from the ridge to frame the entrance.
     const peak: Point = [0,h,d], corner: Point = [s*w,eave,d*.965];
-    const tie: Point = [s*w*.48,roofedHall ? eave+(h-eave)*.32 : h*.32,d*(roofedHall ? 1.022 : 1.035)], hem: Point = [s*w*.49,eave,d*.97];
+    const tie: Point = [s*w*.48,h*.32,d*1.035], hem: Point = [s*w*.49,eave,d*.97];
     panel(peak, s < 0 ? corner : tie, s < 0 ? tie : corner, colors[2]);
     panel(tie, s < 0 ? corner : hem, s < 0 ? hem : corner, colors[0]);
   }
@@ -783,8 +789,8 @@ export function canvasTent(common: boolean, roofedHall = false) {
       m.log(edge,side*.64,.84,2.4,.18,1.68);
       for (const z of [-2.48,2.48]) m.beam(oak,[0,h,z],[side*1.98,1.43,z],.13,.13,round);
     }
-    m.beam(bark,[-.73,1.58,2.42],[.73,1.63,2.42],.17,.17,round);
-    m.box(0x8e7355,0,.037,2.43,1.28,.075,.42);
+    for (const z of [-2.38, 2.38]) m.box(oak,0,1.39,z,3.91,.17,.17);
+    door(m,0,2.30,1.33,1.17,false);
     m.group.name = 'Rough log-and-canvas hall';
     return m.finish();
   }
