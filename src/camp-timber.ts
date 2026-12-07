@@ -284,6 +284,16 @@ export function createCampTimber(group:T.Group) {
     }
     return at(span,0,0,0)
   }
+  function lowFenceAt(point:Point) {
+    if (!raised) return obstacles.find(section=>section.footprint.crosses(point,point,.44))?.id
+  }
+  function markLowFence(id?:TimberSpan) {
+    guides.clear()
+    const span=id && section(id)
+    if (!raised && plan && span) for (const [a,b] of fenceRuns(span,plan))
+      markLine({...span,a:at(span,a,0,0),b:at(span,b,0,0)},.77,chosenMaterial)
+  }
+
   function markRaise(valid:boolean) {
     guides.clear()
     for (const span of spans) {
@@ -321,7 +331,7 @@ export function createCampTimber(group:T.Group) {
   const gateJambGeometry = new T.BoxGeometry(.13,2.8,.13)
   const gateLintelGeometry = new T.BoxGeometry(2*opening+.13,.13,.13)
   const gatePrintGeometry = new T.BoxGeometry(.23,.045,.37)
-  return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,vulnerableGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,
+  return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,vulnerableGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,markLowFence,
     buildStone,previewStone,stoneEntry,
     warningPoint(id:TimberSpan,point?:Point) {
       const span = section(id)

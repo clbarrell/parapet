@@ -1,7 +1,7 @@
 import './style.css'
 import './camp-hud.css'
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
-import { campProjects, commonSite, createCamp, frontOffset, shelterUpgrade, type Camper, type CampProject, type Destination, type ProjectSite, type WallOrder } from './camp-site.ts'
+import { campProjects, commonSite, createCamp, frontOffset, shelterUpgrade, type Camper, type CampProject, type Destination, type Income, type ProjectSite, type WallOrder } from './camp-site.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, spanNames, stoneGatePrice, stoneSpanPrice, timberCorners, timberPlans, type Masonry, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { createScene, type Target } from './scene.ts'
@@ -20,6 +20,8 @@ const fencePeg = new Vector3(7.5,0,7.65)
 const cart = new Vector3(2.95,1.32,-2.6)
 const stakes = [...plotIds,'fence'] as const
 const money = (n:number) => `${n} gold`
+const earnings = (payment:Income) => payment.camp+payment.yard.length+payment.cottages.length
+const railName = (id:TimberSpan) => spanNames[id].replace(' span',' rails')
 const app = document.querySelector<HTMLElement>('#app')!
 
 app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
@@ -104,7 +106,7 @@ function play() {
   let layout: {project:Projection;width:number;height:number}|undefined
   let keepClear:Vector3[]=[], gateClear:Vector3|undefined
   let refresh=0, markerKey='', phase='', watchElapsed=0
-  let choiceIndex:number|undefined
+  let choiceIndex:number|undefined, highlightedFence:TimberSpan|undefined
   let alert: {order:WallOrder;at:Vector3;deadline:number;dispatch?:{inTime:boolean;moving?:boolean}}|undefined
   let restoreApproachView:(()=>void)|undefined
   const active = () => site.raid.phase==='approach' || site.raid.phase==='withdraw'
@@ -137,8 +139,7 @@ function play() {
   function updateResources() {
     const {gold,capacity,reserve,stores,arrivals,income,restored,banked} = site.account
     const expected=site.expectedIncome()
-    const made=(payment:typeof expected)=>payment.camp+Number(!!payment.yard)+payment.cottages.length
-    const expectedGold=made(expected)
+    const expectedGold=earnings(expected)
     const {phase:watchPhase,night,firstLight,sacks,taken,result,contact} = site.raid
     const {plan,raised,damage,stone,stoneGate} = site.yard
     const refuge = site.refuge
@@ -159,13 +160,13 @@ function play() {
       : firstLight ? `First light · ${night}` : `Watch ${night}`)
     if (watchPhase==='finished' && income && lastDawn!==String(night)) {
       lastDawn=String(night)
-      const total = made(income)
+      const total = earnings(income)
       const after = result==='damaged' && contact ? `${spanNames[contact.id]} damaged`
         : taken ? `${taken} ${taken===1?'sack':'sacks'} lost${restored?' · 1 recovered':''}`
           : result==='blocked' ? 'The yard held' : result==='empty' ? 'Cart empty' : 'Grain safe'
       const dawn = app.querySelector<HTMLElement>('[data-dawn]')!
       dawn.textContent = `+${money(total)} · ${after}${arrivals.length?` · ${arrivals.join(' and ')} arrived`:''}`
-      settledReceipt=[`Dawn ${night} · +${money(total)} paid`,`Camp work +${income.camp}`,income.yard && `Work yard · ${income.yard} +1`,
+      settledReceipt=[`Dawn ${night} · +${money(total)} paid`,`Camp work +${income.camp}`,...income.yard.map(id=>`Work yard · ${id} +1`),
         ...income.cottages.map(id=>`Cottage work · ${id} +1`),
         taken && `${taken} ${taken===1?'sack':'sacks'} taken`,restored && (refuge.used?'Protected reserve restored 1 sack':'Stores restored 1 sack'),
         banked && '1 sack put in reserve',refuge.outerLost && '1 outer reserve sack lost',
@@ -175,7 +176,7 @@ function play() {
         refuge.rattled.length && `Resting next watch · ${refuge.rattled.join(', ')}`].filter(Boolean).map(String)
     }
     if (!receipt.hidden) {
-      const jobs=[expected.yard && `${expected.yard} at work yard +1`,...expected.cottages.map(id=>`${id} at cottage +1`)].filter(Boolean)
+      const jobs=[...expected.yard.map(id=>`${id} at work yard +1`),...expected.cottages.map(id=>`${id} at cottage +1`)]
       const resting=site.residents.filter(id=>site.state(id).resting)
       const guards=site.residents.filter(id=>site.role(id)==='Villager' && site.state(id).assigned && ['cart','ground','wall','gate','lookout'].includes(site.state(id).station))
       const prices=[
@@ -205,6 +206,7 @@ function play() {
   function clearPreview() {
     quote=undefined; building=undefined; choosingFence=false; choosingSpan=undefined; choiceIndex=undefined
     site.clearBuildPreview()
+    highlightedFence=undefined
     site.markSight()
     view.canvas.classList.remove('aim')
   }
@@ -229,14 +231,16 @@ function play() {
     const issue = buy()
     if (issue) { quote.issue=lock(issue,price); refreshHud(); return }
     clearPreview()
-    inspected=undefined
+    inspected=hovered=undefined
     if (!wasEnclosed && site.yard.plan==='meadow' && world.clientWidth>=650) view.focus({x:-2.1,z:1},1.24)
     actionKey=undefined
     if (newBuilding) {
       constructionReceipt={at:builtAt,text:`${name} built · −${money(price!)}`}
       clearTimeout(constructionTimer)
       constructionTimer=window.setTimeout(()=>{constructionReceipt=undefined; refreshHud()},2400)
-    } else announce(!wasCastle && site.castle ? 'Developed Castle earned' : `${name} · ${money(price!)} spent`)
+    } else announce(!wasCastle && site.castle ? 'Developed Castle earned'
+      : name===campProjects.hall.name ? `Timber hall · ${money(price!)} spent · Second yard job open`
+        : `${name} · ${money(price!)} spent`)
     refreshHud()
     view.canvas.focus({preventScroll:true})
   }
@@ -293,7 +297,7 @@ function play() {
     if (issue || upgrade) {
       const atSite=upgrade?anchor('common',.2):at(spec.preferred)
       openQuote({name:projectName(id),at:atSite,icon:upgrade?'house':plotSigns[id],price:spec.price,
-        text:upgrade?'Same doorway and beds':spec.effect,issue:lock(issue??(upgrade?site.previewProject(id,commonSite):undefined),spec.price),
+        text:id==='hall'?'Second work yard job · +1 gold when staffed':upgrade?'Same doorway and beds':spec.effect,issue:lock(issue??(upgrade?site.previewProject(id,commonSite):undefined),spec.price),
         buy:issue?undefined:()=>site.buyProject(id,commonSite)})
     } else {
       building={id,sites:site.markSites(id)}
@@ -320,7 +324,7 @@ function play() {
   function raise(id:TimberSpan) {
     clearPreview(); site.markRaise()
     openQuote({name:'Bank and palisade',at:spanAnchor(id),icon:'fence',price:palisadePrice,
-      text:'Keep this line · Add stairs and a walk',issue:lock(site.raiseIssue(),palisadePrice),buy:site.buyPalisade})
+      text:`${railName(id)} · Raise the whole line with stairs and a walk`,issue:lock(site.raiseIssue(),palisadePrice),buy:site.buyPalisade})
   }
   function chooseSpan(kind:'gate'|Masonry,id:TimberSpan) {
     const price=kind==='gate'?gatePrice:kind==='stonegate'?stoneGatePrice:stoneSpanPrice
@@ -362,18 +366,24 @@ function play() {
     const sentToThreat = id==='Maud' && alert &&
       (typeof where==='object' && 'kind' in where && where.id===alert.order.id || where==='gate' && alert.order.id===site.yard.gate)
     const reading=sentToThreat ? site.predictIntercept(id,where) : undefined
+    const previous=site.expectedIncome()
     if (!site.order(id,where)) {
-      announce(where==='yard' && site.yardWorker && site.yardWorker!==id ? `${site.yardWorker} already has the yard job` : 'No walkable route from here.')
+      const crew=site.assignedYard
+      announce(where==='yard' && crew.length>=site.yardJobs && !crew.includes(id)
+        ? site.yardJobs===1 ? `${crew[0]} has the yard job · Timber hall opens a second` : 'Both yard jobs are assigned'
+        : 'No walkable route from here.')
       return
     }
     if (id!==site.selected) site.select(id)
     site.markSight(id)
     sightText=''
     const state=site.state(id)
-    if (where==='yard') announce(`${id} assigned to the work yard · +1 gold if ready by dawn`)
-    else if (where==='home') announce(state.shelter||state.station==='shelter'?`${id} ordered to shelter`:`${id} released from their post`)
-    else if (where==='refuge') announce(`${id} ordered to the refuge`)
-    else announce(`${id} ordered to guard ${where==='cart'?'the grain':state.span?spanNames[state.span].toLowerCase():'this spot'}`)
+    const change=earnings(site.expectedIncome())-earnings(previous)
+    const wages=change ? ` · ${change>0?'+':'−'}${money(Math.abs(change))} expected at dawn` : ''
+    if (where==='yard') announce(`${id} assigned to the work yard${wages || ' · +1 from yard work if ready by dawn'}`)
+    else if (where==='home') announce(`${state.shelter||state.station==='shelter'?`${id} ordered to shelter`:`${id} released from their post`}${wages}`)
+    else if (where==='refuge') announce(`${id} ordered to the refuge${wages}`)
+    else announce(`${id} ordered to guard ${where==='cart'?'the grain':state.span?spanNames[state.span].toLowerCase():'this spot'}${wages}`)
     if (id==='Maud' && alert && site.raid.phase==='approach' && !site.firstSight) {
       if (sentToThreat) alert.dispatch={inTime:!!reading?.canTurn,moving:reading?.moving}
       else {
@@ -419,6 +429,12 @@ function play() {
     inspected=inspected?.kind==='wall' && inspected.id===id ? undefined : {kind:'wall',id,at:here}
     refreshHud()
   }
+  function inspectRails(id:TimberSpan) {
+    keyboardTarget=undefined
+    revealFocus(spanAnchor(id))
+    prepareSpan(id)
+    pips.get('raise')?.node.focus({preventScroll:true})
+  }
   function placeMarkers() {
     const enabled = !active() && !editing()
     const key=JSON.stringify([enabled,site.account.gold,site.completed,site.yard.plan,site.residents.map(id=>[site.state(id).station,site.state(id).moving,site.state(id).goal])])
@@ -429,6 +445,10 @@ function play() {
       const {id,stake}=peg
       const point = !enabled?undefined:id==='fence' ? (['track','meadow'] as const).some(plan=>!site.planIssue(plan))?fencePeg:undefined
         : !site.buildingLock(id) ? site.projectSites(id,1,reserved)[0] : undefined
+      if (!point || peg.site?.x!==point.x || peg.site.z!==point.z) {
+        if (hovered?.id===`peg-${id}`) hovered=undefined
+        if (keyboardTarget?.id===`peg-${id}`) keyboardTarget=undefined
+      }
       peg.site=point
       stake.visible=!!point
       if (point) {
@@ -524,12 +544,21 @@ function play() {
     const {phase:watchPhase,night,warning,firstLight,yardRisk,yardExposed,witness,result} = site.raid
     const {plan,raised,gate,open,stoneGate,stone,damage} = site.yard
     const refuge=site.refuge, selected=site.selected
+    const lowFence=plan && !raised && !active() ? site.yard.lastFenceCrossing??'meadow' : undefined
     const finished=watchPhase==='finished'
     const watchLabel=finished?`Prepare watch ${night+1}`:firstLight?'Begin at first light':'Begin watch'
     watchButton.hidden=active() || editing()
     text('[data-watch] span',watchLabel)
     placeMarkers()
     markObject(editing()?undefined:inspected??keyboardTarget)
+    if (!editing()) {
+      const target=inspected??keyboardTarget??hovered
+      const rail=lowFence && target?.kind==='wall' ? target.id as TimberSpan : undefined
+      if (rail!==highlightedFence) {
+        site.markLowFence(rail)
+        highlightedFence=rail
+      }
+    }
     keepClear=site.residents.map(id=>personAnchor(id)).filter((_,i)=>site.state(site.residents[i]).visible)
     gateClear=gate ? at(spanPoint(plan!,gate),stoneGate?2.25:1.7) : undefined
     if (refuge.built) keepClear.push(anchor('hold',2.35))
@@ -572,11 +601,15 @@ function play() {
       work('cancel',center,'close','Cancel',back,undefined,'below')
     }
     if (!editing() && !inspected && !keyboardTarget && hovered?.kind==='plot' && !active() &&
-      (hovered.id==='hearth' || hovered.id.startsWith('peg-'))) {
+      (hovered.id==='hearth' || pegs.some(({id,site})=>site && hovered?.id===`peg-${id}`))) {
       const {id}=hovered
       push({key:'object-hint',at:anchor(id,1.2),icon:id==='hearth'?'fire':'hammer',
         text:id==='hearth' ? watchLabel : plotName(id),tone:'work',
         detail:id==='peg-fence'?`From ${money(timberPlans.track.cost)}`:id.startsWith('peg-')?money(campProjects[id.slice(4) as CampProject].price):undefined})
+    }
+    if (!editing() && lowFence && !inspected && !keyboardTarget && hovered?.kind==='wall') {
+      const id=hovered.id as TimberSpan
+      push({key:'object-hint',at:spanAnchor(id),icon:'fence',text:railName(id),detail:'Inspect to raise the fence',tone:'work'})
     }
     if (!editing()) for (const name of site.account.arrivals) {
       const home=site.state(name).house
@@ -593,11 +626,11 @@ function play() {
     }
     if (!editing() && inspected?.kind==='wall' && plan && !active()) {
       const id=inspected.id as TimberSpan, center=spanAnchor(id)
-      const name=id===gate?(stoneGate?'Stone gatehouse':'Timber gate'):spanNames[id]
+      const name=!raised?railName(id):id===gate?(stoneGate?'Stone gatehouse':'Timber gate'):spanNames[id]
       push({key:'span-name',at:center,icon:id===gate?'gate':'fence',text:name,
-        detail:damage.includes(id)?'Damaged':id===gate?open?'Open':'Barred':undefined,tone:'work'})
+        detail:damage.includes(id)?'Damaged':id===gate?open?'Open':'Barred':!raised && site.yard.lastFenceCrossing===id?'Last crossing':undefined,tone:'work'})
       if (damage.includes(id)) work('repair-span',center,'hammer','Repair',()=>repair(id))
-      if (!raised) work('raise',center,'fence','Raise fence',()=>raise(id),undefined,'below')
+      if (!raised) work('raise',center,'fence',`Raise fence · ${money(palisadePrice)}`,()=>raise(id),undefined,'below')
       else {
         if (id===gate) {
           if (!site.yard.forcedOpen) work('toggle-gate',center,'gate',open?'Bar gate':'Open gate',openGate,undefined,'below')
@@ -609,11 +642,15 @@ function play() {
     if (!editing() && inspected?.kind==='plot') {
       const {id}=inspected
       const center=anchor(id,id==='hold'?3.4:id==='common'?3.6:2.4)
-      const income=site.account.income
       const owner=isCottage(id)?homeowner(id):undefined
-      const worker=site.expectedIncome().yard
-      const detail=id==='yard' ? income?.yard ? `${income.yard} earned +1 gold`
-        : worker ? `${worker} · ${site.state(worker).station==='yard' ? site.state(worker).moving?'On the way to work':'Working' : 'Scheduled'} · +1 at dawn` : 'One worker can earn +1 at dawn'
+      const assigned=id==='yard' ? site.assignedYard : []
+      const crew=id==='yard' ? Array.from(new Set([...site.expectedIncome().yard,...assigned])) : []
+      const jobs=site.yardJobs
+      const detail=id==='yard' ? crew.length ? crew.map(worker=>{
+        const state=site.state(worker)
+        return state.resting ? `${worker} resting` : `${worker} +1${state.station!=='yard'?' scheduled':state.moving?' on the way':''}`
+      }).join(' · ')+ (crew.length<jobs?' · 1 job open':'') : `${jobs===1?'One job':'Two jobs'} · +1 gold each at dawn`
+        : id==='common' && site.shelterStage==='hall' ? 'Two work yard jobs · +1 gold each at dawn'
         : isCottage(id) ? owner ? cottageJob(owner) : 'Paid bed · Arrival at dawn'
         : id==='lookout' ? site.staffed ? `${site.staffed} on lookout`:'Post a resident here for earlier warning'
         : id==='cart' ? `${site.raid.sacks} grain sacks`
@@ -628,8 +665,12 @@ function play() {
       }
       if (id==='mason' && raised && !active() && stone.length<spanIds.length)
         work('masonry',center,'stone','Choose curtain span',()=>beginSpanChoice('stonewall'))
-      if (id==='yard' && selected && site.role(selected)==='Villager')
+      if (id==='yard' && selected && site.role(selected)==='Villager' && !assigned.includes(selected) && assigned.length<jobs)
         work('work-yard',center,'hammer',`Send ${selected} to work`,()=>send('yard'),undefined,'below')
+      if (id==='common' && site.shelterStage==='hall' && site.completed.includes('yard') && !active())
+        work('inspect-yard',center,'hammer','Inspect work yard',()=>{ revealFocus(anchor('yard',1.1)); inspect({kind:'plot',id:'yard'}) },undefined,'below')
+      if (lowFence && (id==='yard' || id==='common' && site.shelterStage==='hall'))
+        work('inspect-fence',center,'fence',`Inspect ${railName(lowFence)}`,()=>inspectRails(lowFence))
       if (owner && site.state(owner).assigned) work('cottage-work',center,'hammer',`Return ${owner} to cottage work`,()=>send('home',owner),undefined,'below')
       if (id==='lookout' && selected) work('staff-lookout',center,'post',site.staffed===selected?'Lookout staffed':'Post at lookout',()=>send('lookout'),undefined,'below')
     }
@@ -829,7 +870,8 @@ function play() {
     if (pointer && Math.hypot(event.clientX-pointer.clientX,event.clientY-pointer.clientY)>6) pointer=undefined
     if (event.buttons || event.pointerType==='touch') return
     const picked=view.pointer(event.clientX,event.clientY,false,!!site.selected && !editing())
-    const target=picked.target
+    const rail=!editing() && !active() && !picked.target && picked.point ? site.lowFenceAt(picked.point) : undefined
+    const target=picked.target ?? (rail ? {kind:'wall',id:rail} : undefined)
     const nextHover=!editing() && (target?.kind==='plot'||target?.kind==='wall') ? {kind:target.kind,id:target.id} as Inspection : undefined
     view.canvas.classList.toggle('pick',!!nextHover || target?.kind==='person')
     if (hovered?.id!==nextHover?.id) { hovered=nextHover; refreshHud() }
@@ -856,7 +898,9 @@ function play() {
     pointer=undefined
     if (!click || (event.button!==0 && event.button!==2)) return
     const touch=event.pointerType==='touch', secondary=event.button===2
-    const {target,point,surface}=view.pointer(event.clientX,event.clientY,touch,!editing() && secondary)
+    const {target:picked,point,surface}=view.pointer(event.clientX,event.clientY,touch,!editing() && secondary)
+    const rail=!picked && !editing() && !active() && !secondary && (!touch || !site.selected) && point ? site.lowFenceAt(point) : undefined
+    const target:Target|undefined=picked ?? (rail ? {kind:'wall',id:rail} : undefined)
     if (editing()) {
       if (secondary) return
       if (building && point) {
@@ -937,7 +981,7 @@ function play() {
       focusKey='map-focus'
       inspect(keyboardTarget)
       if (!editing()) {
-        const options=['repair-span','raise','span-gate','toggle-gate','stonegate','stonewall','refuge-tower','refuge-fit','masonry','work-yard','cottage-work','staff-lookout']
+        const options=['repair-span','raise','span-gate','toggle-gate','stonegate','stonewall','refuge-tower','refuge-fit','masonry','work-yard','inspect-yard','inspect-fence','cottage-work','staff-lookout']
         options.map(key=>pips.get(key)?.node).find(Boolean)?.focus({preventScroll:true})
       }
       focusKey=undefined
