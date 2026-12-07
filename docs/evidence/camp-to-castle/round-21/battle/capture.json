@@ -1,0 +1,14 @@
+{
+  "watch": 33,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "initial": "Siege · 100/100 attackers + 3 engines",
+  "final": "Maud holding\nAlder Bend\nDeveloped Castle\n94\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n50\nGarrison\n5/5\nBeds\nDawn · 33\n\n+25 gold · Siege held · 100 attackers stopped\n\nBegin night watch 34",
+  "seconds": 32.68,
+  "compositorFrames": 1953,
+  "capturedFramesPerSecond": 59.73,
+  "medianFrameIntervalMs": 16.67,
+  "method": "Chrome DevTools screencast of the full window, with actual capture timestamps. Includes capture overhead and the pause at dawn."
+}

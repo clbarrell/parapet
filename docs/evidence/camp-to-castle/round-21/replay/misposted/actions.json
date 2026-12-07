@@ -1,0 +1,398 @@
+[
+  {
+    "time": 479650,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 14",
+      "gold": "4\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "1\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "",
+      "watch": "Begin night watch 15",
+      "dawn": "+5 gold · Track span damaged"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n4\nGold\n+5\nDawn\n3\nGrain\n1\nReserve\nGarrison\n5/5\nBeds\nDawn · 14\nNight\nDawn\n\n+5 gold · Track span damaged\n\nDeveloped Castle earned\n\n[ / ] Choose a map target · Enter inspect\n\nBegin night watch 15",
+    "event": "earned-castle"
+  },
+  {
+    "time": 479650,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 14",
+      "gold": "4\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "1\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "",
+      "watch": null,
+      "dawn": "+5 gold · Track span damaged"
+    },
+    "pins": {
+      "quote": "Guardroom · 4 gold\nAim, then click · [ / ] turn · Enter builds",
+      "confirm": "Build",
+      "change-site": "Change site",
+      "cancel": "Cancel"
+    },
+    "visible": "Alder Bend\nDeveloped Castle\n4\nGold\n+5\nDawn\n3\nGrain\n1\nReserve\nGarrison\n5/5\nBeds\nDawn · 14\nNight\nDawn\n\n+5 gold · Track span damaged\n\nDeveloped Castle earned\n\nGuardroom · 4 gold\nAim, then click · [ / ] turn · Enter builds\nBuild\nChange site\nCancel",
+    "event": "guardroom-quote"
+  },
+  {
+    "time": 482450,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 14",
+      "gold": "0\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "1\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "",
+      "watch": "Begin night watch 15",
+      "dawn": "+5 gold · Track span damaged"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n0\nGold\n+5\nDawn\n3\nGrain\n1\nReserve\nGarrison\n5/5\nBeds\nDawn · 14\nNight\nDawn\nGarrison\n\n0/50 soldiers\n\nGuardroom\nEarn 1 more gold at dawn.\nRecruit guard\n1 gold\nBarracks\nEarn 6 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 6 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n+5 gold · Track span damaged\n\nDeveloped Castle earned\n\nBegin night watch 15",
+    "event": "guardroom"
+  },
+  {
+    "time": 535950,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 15",
+      "gold": "5\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "2\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "",
+      "watch": "Begin night watch 16",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n5\nGold\n+5\nDawn\n3\nGrain\n2\nReserve\nGarrison\n5/5\nBeds\nDawn · 15\nNight\nDawn\n\n+5 gold · Grain safe\n\nBegin night watch 16",
+    "event": "dawn-15"
+  },
+  {
+    "time": 536750,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 15",
+      "gold": "4\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "2\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "1",
+      "watch": "Begin night watch 16",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n4\nGold\n+5\nDawn\n3\nGrain\n2\nReserve\n1\nGarrison\n5/5\nBeds\nDawn · 15\nNight\nDawn\nGarrison\n\n1/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuardroom\n1/4 trained\nRecruit guard\n1 gold\nBarracks\nEarn 2 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 2 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n+5 gold · Grain safe\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 16",
+    "event": "guard-1"
+  },
+  {
+    "time": 537550,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 15",
+      "gold": "3\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "2\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "2",
+      "watch": "Begin night watch 16",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n3\nGold\n+5\nDawn\n3\nGrain\n2\nReserve\n2\nGarrison\n5/5\nBeds\nDawn · 15\nNight\nDawn\nGarrison\n\n2/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuardroom\n2/4 trained\nRecruit guard\n1 gold\nBarracks\nEarn 3 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 3 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n+5 gold · Grain safe\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 16",
+    "event": "guard-2"
+  },
+  {
+    "time": 538350,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 15",
+      "gold": "2\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "2\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "3",
+      "watch": "Begin night watch 16",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n2\nGold\n+5\nDawn\n3\nGrain\n2\nReserve\n3\nGarrison\n5/5\nBeds\nDawn · 15\nNight\nDawn\nGarrison\n\n3/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuardroom\n3/4 trained\nRecruit guard\n1 gold\nBarracks\nEarn 4 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 4 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n+5 gold · Grain safe\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 16",
+    "event": "guard-3"
+  },
+  {
+    "time": 541150,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 15",
+      "gold": "1\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "2\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Begin night watch 16",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n1\nGold\n+5\nDawn\n3\nGrain\n2\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 15\nNight\nDawn\nGarrison\n\n4/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuardroom\nThis roster is full.\nRecruit guard\nBarracks\nEarn 5 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 5 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n+5 gold · Grain safe\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 16",
+    "event": "guard-4"
+  },
+  {
+    "time": 586650,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 16",
+      "gold": "6\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Begin night watch 17",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n6\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 16\nNight\nDawn\n\n+5 gold · Grain safe\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 17",
+    "event": "dawn-16"
+  },
+  {
+    "time": 632150,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 17",
+      "gold": "11\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Prepare first light · Watch 18",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n11\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 17\nNight\nDawn\n\n+5 gold · Grain safe\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nPrepare first light · Watch 18",
+    "event": "dawn-17"
+  },
+  {
+    "time": 632150,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 17",
+      "gold": "11\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "quote": "Repair · Track span · 1 gold\nRestore this damaged section",
+      "confirm": "Confirm",
+      "cancel": "Cancel"
+    },
+    "visible": "Repair · Track span · 1 gold\nRestore this damaged section\nConfirm\nCancel\nAlder Bend\nDeveloped Castle\n11\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 17\nNight\nDawn\n\n+5 gold · Grain safe\n\nConfirm to spend · Esc cancels",
+    "event": "repair-17-stone-gatehouse-quote"
+  },
+  {
+    "time": 632950,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 17",
+      "gold": "10\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Prepare first light · Watch 18",
+      "dawn": "+5 gold · Grain safe"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 17\nNight\nDawn\n\n+5 gold · Grain safe\n\nRepair · Track span · 1 gold spent\n\nPrepare first light · Watch 18",
+    "event": "repair-17-stone-gatehouse"
+  },
+  {
+    "time": 634550,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "First light · 18",
+      "gold": "10\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "destination": "Maud holding",
+      "siege-meadow": "Meadow span · 8 attackers\nFirst light forecast · Click to post soldiers"
+    },
+    "visible": "Maud holding\nMeadow span · 8 attackers\nFirst light forecast · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nFirst light · 18\n\n4 soldiers ordered to River span\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "watch-18-order-away",
+    "pointer": {
+      "button": "right",
+      "x": 329.8125,
+      "y": 181.328125
+    }
+  },
+  {
+    "time": 642050,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "First light · 18",
+      "gold": "10\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "destination": "Maud holding",
+      "siege-meadow": "Meadow span · 8 attackers\nFirst light forecast · Click to post soldiers"
+    },
+    "visible": "Maud holding\nMeadow span · 8 attackers\nFirst light forecast · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nFirst light · 18\nGarrison\n\n4/50 soldiers · 4 selected\n\nMuster all\nAdd Maud\nGuards · 1\nRiver span\nGuards · 1\nRiver span\nGuards · 1\nRiver span\nGuards · 1\nRiver span\nGuardroom\nThis roster is full.\nRecruit guard\nBarracks\nTrain up to 16 infantry\nBuild Barracks\n6 gold\nArchery range\nTrain up to 18 archers\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n4 soldiers ordered to River span\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "watch-18-away-roster"
+  },
+  {
+    "time": 642050,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "First light · 18",
+      "gold": "10\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "destination": "Maud holding",
+      "siege-meadow": "Meadow span · 8 attackers\nFirst light forecast · Click to post soldiers"
+    },
+    "visible": "Maud holding\nMeadow span · 8 attackers\nFirst light forecast · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nFirst light · 18\n\n4 soldiers ordered to River span\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "watch-18-plan"
+  },
+  {
+    "time": 645050,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Siege · 8/8 attackers",
+      "gold": "10\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "destination": "Maud holding",
+      "siege-meadow": "Meadow span · 8 attackers\nContact in 8s · Click to post soldiers"
+    },
+    "visible": "Maud holding\nMeadow span · 8 attackers\nContact in 8s · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nSiege · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+    "event": "watch-18-field-6"
+  },
+  {
+    "time": 650050,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Siege · 8/8 attackers",
+      "gold": "10\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "destination": "Maud holding",
+      "siege-meadow": "Meadow span · 8 attackers\nContact in 3s · Click to post soldiers"
+    },
+    "visible": "Maud holding\nMeadow span · 8 attackers\nContact in 3s · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nSiege · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+    "event": "watch-18-field-16"
+  },
+  {
+    "time": 655050,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Siege · 8/8 attackers",
+      "gold": "10\nGold\n+5\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "3\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "destination": "Maud holding",
+      "siege-meadow": "Meadow span · 8 attackers\nWall 71% · Click to post soldiers"
+    },
+    "visible": "Maud holding\nMeadow span · 8 attackers\nWall 71% · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nSiege · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+    "event": "watch-18-field-26"
+  },
+  {
+    "time": 669050,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 18",
+      "gold": "15\nGold\n+2\nDawn",
+      "grain": "1\nGrain",
+      "reserve": "2\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Begin night watch 19",
+      "dawn": "+5 gold · Yard breached · 2 sacks lost"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n15\nGold\n+2\nDawn\n1\nGrain\n2\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 18\n\n+5 gold · Yard breached · 2 sacks lost\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 19",
+    "event": "watch-18-result"
+  },
+  {
+    "time": 669050,
+    "resources": {
+      "stage": "Developed Castle",
+      "phase": "Dawn · 18",
+      "gold": "15\nGold\n+2\nDawn",
+      "grain": "1\nGrain",
+      "reserve": "2\nReserve",
+      "folk": "5/5\nBeds",
+      "army-count": "4",
+      "watch": "Begin night watch 19",
+      "dawn": "+5 gold · Yard breached · 2 sacks lost"
+    },
+    "pins": {
+      "destination": "Maud holding"
+    },
+    "visible": "Maud holding\nAlder Bend\nDeveloped Castle\n15\nGold\n+2\nDawn\n1\nGrain\n2\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 18\nGarrison\n\n4/50 soldiers · 4 selected\n\nMuster all\nAdd Maud\nGuards · 1\nRiver span\nGuards · 1\nRiver span\nGuards · 1\nRiver span\nGuards · 1\nRiver span\nGuardroom\nThis roster is full.\nRecruit guard\nBarracks\nTrain up to 16 infantry\nBuild Barracks\n6 gold\nArchery range\nTrain up to 18 archers\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n+5 gold · Yard breached · 2 sacks lost\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 19",
+    "event": "watch-18-survivors"
+  }
+]

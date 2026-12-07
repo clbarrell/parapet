@@ -1,0 +1,25 @@
+[
+  {
+    "prep": 8,
+    "button": "Begin at first light"
+  },
+  {
+    "prep": 13,
+    "button": "Begin at first light"
+  },
+  {
+    "prep": 18,
+    "button": "Begin at first light"
+  },
+  {
+    "prep": 23,
+    "button": "Begin siege · 8 attackers"
+  },
+  {
+    "army": 23,
+    "hud": "Track span · 8 attackers\nBreached · Rally in the yard\nAlder Bend\nCanvas camp\n48\nGold\n+2\nDawn\n0\nGrain\nGarrison\n3/3\nBeds\nSiege · 8/8 attackers"
+  },
+  {
+    "outcome": "Alder Bend\nCanvas camp\n50\nGold\n+2\nDawn\n0\nGrain\nGarrison\n3/3\nBeds\nDawn · 23\n\n+2 gold · Yard breached\n\nBegin night watch 24"
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "before": 15,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n4\nGold\n+5\nDawn\n3\nGrain\n1\nReserve\nGarrison\n5/5\nBeds\nDawn · 14\nNight\nDawn\n\n+5 gold · Track span damaged\n\nDeveloped Castle earned\n\n[ / ] Choose a map target · Enter inspect\n\nBegin night watch 15"
+  },
+  {
+    "before": 16,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n9\nGold\n+5\nDawn\n3\nGrain\n2\nReserve\nGarrison\n5/5\nBeds\nDawn · 15\nNight\nDawn\n\n+5 gold · Grain safe\n\nBegin night watch 16"
+  },
+  {
+    "before": 17,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n14\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\nGarrison\n5/5\nBeds\nDawn · 16\nNight\nDawn\n\n+5 gold · Grain safe\n\nBegin night watch 17"
+  },
+  {
+    "before": 18,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n19\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\nGarrison\n5/5\nBeds\nDawn · 17\nNight\nDawn\n\n+5 gold · Grain safe\n\nPrepare first light · Watch 18"
+  },
+  {
+    "prep": 18,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n19\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\nGarrison\n5/5\nBeds\nFirst light · 18\n\nBegin at first light"
+  },
+  {
+    "before": 19,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n24\nGold\n+2\nDawn\n1\nGrain\n2\nReserve\nGarrison\n5/5\nBeds\nDawn · 18\n\n+5 gold · 2 sacks lost\n\nBegin night watch 19"
+  },
+  {
+    "before": 20,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n26\nGold\n+5\nDawn\n1\nGrain\n2\nReserve\nGarrison\n5/5\nBeds\nDawn · 19\nNight\nDawn\n\n+2 gold · Grain safe\n\nPrepare first light · Watch 20"
+  },
+  {
+    "prep": 20,
+    "hud": "Maud holding\nTrack span · 8 attackers\nFirst light forecast · Click to post soldiers\nAlder Bend\nDeveloped Castle\n26\nGold\n+5\nDawn\n1\nGrain\n2\nReserve\nGarrison\n5/5\nBeds\nFirst light · 20\n\nBegin siege · 8 attackers"
+  },
+  {
+    "army": 20,
+    "hud": "Maud holding\nTrack span · 8 attackers\nBreached · Rally in the yard\nAlder Bend\nDeveloped Castle\n26\nGold\n+5\nDawn\n1\nGrain\n2\nReserve\nGarrison\n5/5\nBeds\nSiege · 8/8 attackers"
+  }
+]

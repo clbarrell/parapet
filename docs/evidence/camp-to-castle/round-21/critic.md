@@ -1,0 +1,15 @@
+# Blind first-light comparison
+
+The fresh critic chose **A** for reading the approaching army, choosing a response and understanding the result. The key identified A as `950a437` and B as the previous campaign, `91b487b`. The critic saw only the anonymous films and six matched frames for each game. [A](review/A/watch.mp4) · [B](review/B/watch.mp4) · [Image and film hashes](key.json)
+
+In A, the critic found the Meadow forecast and the four green defenders on the highlighted wall before the attack began. At three seconds the warning gave eight seconds until contact. At eight seconds it gave three, with the red formation directly below the span. The critic saw the shot trails and the count fall from eight to six before contact. At thirteen seconds the HUD reported a hold. At dawn it accounted for eight attackers stopped and eight gold earned. [Approach](review/A/03-08s.jpg) · [Dawn](review/A/06-after.jpg)
+
+The critic preferred B’s view of the route. The camera followed the marked track toward the gate and showed the attackers withdrawing down the same path. The late instruction to send Maud, then the missed intercept, explained why Track took a hit. The critic struggled to find that damage on the wall after the battle. [Track approach](review/B/03-08s.jpg) · [After the hit](review/B/06-after.jpg)
+
+The biggest gap in A was seeing the decision take effect. The guards were in position before this film began. Individual hits were subtle, and the recap omitted the wall’s last visible condition of 93%. The critic could see a defense succeed, but the two versions targeted different spans and could not isolate the effect of a new command. The separate same-build control used the same eight attackers and resources on both runs and changed which wall the four guards occupied. [Same-build loss](replay/misposted/watch-18-battle.mp4) · [Same-build hold](replay/full/watch-18-battle.mp4)
+
+## Live order against Nordfels
+
+The same critic then judged a separately shuffled pair of continuous 13.5-second, normal-speed excerpts. They chose **B**, the Alder Bend live-order recording. The wall was named before the attackers arrived. At about 1.75 seconds the game acknowledged four guards ordered to Meadow. The critic followed the squad across the yard to the right parapet by eight seconds. By thirteen seconds they could read five of eight attackers remaining and a wall at 82%. They preferred the brighter contact flashes in A, the Nordfels recording, and saw how its countdown built anticipation. In B the label briefly covered the moving guards. [A](feedback/A.mp4) · [B](feedback/B.mp4) · [Sources and hashes](response-key.json)
+
+The critic recognized the Alder Bend castle and HUD from the first comparison. The games show different controls and combat setups. The critic could judge whether the actions and their feedback were readable, but could not establish what a newcomer would try, which input triggered the order, or whether the defense would hold beyond the excerpt. The independent play session addresses those questions separately.

@@ -1,0 +1,32 @@
+[
+  {
+    "frame": "01-before",
+    "seconds": 0,
+    "hud": "Maud holding\nMeadow span · 8 attackers\nFirst light forecast · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nFirst light · 18\n\n4 soldiers ordered to Meadow span\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers"
+  },
+  {
+    "frame": "02-03s",
+    "seconds": 3,
+    "hud": "Maud holding\nMeadow span · 8 attackers\nContact in 8s · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nSiege · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning"
+  },
+  {
+    "frame": "03-08s",
+    "seconds": 8,
+    "hud": "Maud holding\nMeadow span · 8 attackers\nContact in 3s · Click to post soldiers\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nSiege · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning"
+  },
+  {
+    "frame": "04-13s",
+    "seconds": 13,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n10\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nSiege held\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning"
+  },
+  {
+    "frame": "05-18s",
+    "seconds": 18,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n18\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 18\n\n+8 gold · Siege held · 8 attackers stopped\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 19"
+  },
+  {
+    "frame": "06-after",
+    "seconds": 18.0,
+    "hud": "Maud holding\nAlder Bend\nDeveloped Castle\n18\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 18\n\n+8 gold · Siege held · 8 attackers stopped\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 19"
+  }
+]

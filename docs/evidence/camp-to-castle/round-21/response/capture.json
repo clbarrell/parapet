@@ -1,0 +1,14 @@
+{
+  "watch": 18,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "initial": "Siege · 8/8 attackers",
+  "final": "Maud holding\nAlder Bend\nDeveloped Castle\n18\nGold\n+5\nDawn\n3\nGrain\n3\nReserve\n4\nGarrison\n5/5\nBeds\nDawn · 18\n\n+8 gold · Siege held · 8 attackers stopped\n\n4 soldiers ordered to Meadow span\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin night watch 19",
+  "seconds": 18.05,
+  "compositorFrames": 1073,
+  "capturedFramesPerSecond": 59.39,
+  "medianFrameIntervalMs": 16.67,
+  "method": "Chrome DevTools screencast of the full window, with actual capture timestamps. Includes capture overhead and the pause at dawn."
+}

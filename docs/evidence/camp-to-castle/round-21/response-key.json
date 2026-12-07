@@ -1,0 +1,10 @@
+{
+  "A": {
+    "source": "Nordfels, source 00:21.250\u201300:34.750",
+    "sha256": "06b3946520c92b5a543442f7e746b6d5037b55c22a7eff5d042c04128768b561"
+  },
+  "B": {
+    "source": "Alder Bend, live four-guard order",
+    "sha256": "d252742d8a44cdddad74fde76335750721b060a4125ffba9d09ce84057abfd93"
+  }
+}

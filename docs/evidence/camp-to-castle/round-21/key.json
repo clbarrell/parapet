@@ -1,0 +1,28 @@
+{
+  "A": {
+    "revision": "950a437",
+    "sha256": {
+      "01-before.jpg": "b8eaa3eb386eb2019ded827c8d20e4025722103be0d5ab3041635d8f51e5182e",
+      "02-03s.jpg": "3e10a390af2922e9321c27ac0e67c4f6be3fd2ced44978659fef395e1892be7e",
+      "03-08s.jpg": "e348e250d129da8bd1aa8efd2587f34cc5a805363bdf6c25b282ac231708c498",
+      "04-13s.jpg": "6264eba324b0099e8be1bdecf8f6adf42923c5d928af210e8d8810f3d51019d8",
+      "05-18s.jpg": "85d47364ef22cebc15f9c7f963412510d305b158a387059b81455cd2ac255b83",
+      "06-after.jpg": "85d47364ef22cebc15f9c7f963412510d305b158a387059b81455cd2ac255b83",
+      "watch.mp4": "84edfc0ade4286742abb868f6ac0d81249518733d4ed6d9755dfb7705cc3d62a"
+    },
+    "dawnSeconds": 18.0
+  },
+  "B": {
+    "revision": "91b487b",
+    "sha256": {
+      "01-before.jpg": "0ce68c81bbbd97513d72456a2d0e17a94cf449b3cc2a7e5f0b1b9ee8d5fc3a9c",
+      "02-03s.jpg": "d63abfd5de1bc35cea46bec1cf7c7d10846d97a661352fed3c66cdf81a1aee0a",
+      "03-08s.jpg": "9c8e2cd94d587d350092530d96e1e9951703109928e57db81a126449e3cdd821",
+      "04-13s.jpg": "bd9e61f5d140c4840b254b61edbc9b0eca35b5072397f76fb44c18f873153151",
+      "05-18s.jpg": "1f7f808119b39f2ae0f662e0382c89bdeaad2679e52e71f318132eb937d37462",
+      "06-after.jpg": "aa40a05a7368a0a6b0e606ceb2202a64912bbec23ed424f8c0bf51a47f14d3aa",
+      "watch.mp4": "6f18ac545c6a035771e2150f330c204a7d0af9a32c1a58ca8ce48d6ecd49cddf"
+    },
+    "dawnSeconds": 35.0
+  }
+}
