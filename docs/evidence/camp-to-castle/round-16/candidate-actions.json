@@ -1,0 +1,16 @@
+{
+  "paid_upgrades": [
+    "Rough hall",
+    "Timber hall"
+  ],
+  "gold_after_upgrades": [
+    2,
+    0
+  ],
+  "viewport": [
+    1280,
+    720
+  ],
+  "device_scale_factor": 2,
+  "final_hud": "Alder Bend\nCanvas camp\n0\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nTimber hall \u00b7 2 gold spent \u00b7 Second yard job open\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nBegin night watch 1"
+}

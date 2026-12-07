@@ -1,0 +1,20 @@
+{
+  "A": {
+    "sha": "4cf3321db1e2f5be42883e2637bb3c6c37d6f9bb",
+    "images": {
+      "camp.jpg": "51a7855dadffb41de135b8ffe5dbf623b334604efce04a6fcf4e6b645eb64e5c",
+      "front.jpg": "6f6b781ad890b4814761673e7bdf34252d61e0fc59a51ced4790b7e19a33ab37",
+      "quarter.jpg": "4b022a9e72c86d6048381b3bec6a2dc51c87a59d9e2eda547ebcb850c52c3d79",
+      "rear.jpg": "bf09a688ecdf273f0228b1c32bdd8e559f30d1a5c856dc6b215a3fa4198ae9f7"
+    }
+  },
+  "B": {
+    "sha": "67e709f6027baaeb13b0804b9fa6d1a373687a82",
+    "images": {
+      "camp.jpg": "bf5cf8663e2a0585614f3bb1190e38698d4536fec1d2fbed6f63775725fb36fa",
+      "front.jpg": "1f445407c48735b2657626e9c1dfed8b26c6e707ff12cede8dc239786865cbbb",
+      "quarter.jpg": "0785dd8a718f9b275fc7120b3efcd87a96bab30594599e743db6c8656809c609",
+      "rear.jpg": "242ec1031390a9f0affa5657302723b79a931da973a8123c2d7e3ce2ddee9963"
+    }
+  }
+}
