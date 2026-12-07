@@ -368,7 +368,7 @@ function play() {
     incomeLine.hidden = !income || !!placement
     if (income) {
       const sources = [`+${income.camp} gold from camp work`,income.yard ? `+1 from ${income.yard} at the yard`
-        : site.completed.includes('yard') ? 'Work yard idle' : '',income.cottage && '+1 from Rowan'].filter(Boolean)
+        : site.completed.includes('yard') ? 'Work yard idle' : '',...income.cottages.map(id=>`+1 from ${id}`)].filter(Boolean)
       incomeLine.textContent = `${sources.join(' · ')}${banked ? ' · +1 sack to Stores' : ''}`
     }
     const buildTime = !study && !active && !placement

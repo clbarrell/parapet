@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { Box3, Vector3 } from 'three'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { innerRefuge } from './architecture.ts'
-import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome } from './camp-site.ts'
+import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome, startingGold } from './camp-site.ts'
 import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, stoneGatePrice, stoneSpanPrice, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 
@@ -107,6 +107,7 @@ test('a missed watch funds a cottage, a later dawn brings one villager, and the 
     equal(camp.raid.phase,'finished')
   }
 
+  equal(camp.buyProject('rough',commonSite),undefined)
   const startGold = camp.account.gold
   ok(camp.buyProject('cottage',site)); camp.update(90)
   equal(camp.account.gold,startGold)
@@ -170,22 +171,22 @@ test('the missed opening still funds a hall and yard, the same settlement repair
     if (camp.raid.phase==='finished') ok(camp.nextWatch())
     ok(camp.order('Maud',post)); camp.update(0); ok(camp.beginWatch()); finishWatch(camp)
   }
-  ok(camp.buyPalisade()); equal(camp.account.gold,2)
+  ok(camp.buyPalisade()); equal(camp.account.gold,4)
   equal(camp.markSight('Nell',{x:-10,z:-5}),false)
   equal(camp.markSight('Nell',atBend),true)
   watch(westOfFire)
-  equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,2); equal(camp.account.gold,4)
+  equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,2); equal(camp.account.gold,6)
   const cottage = camp.markSites('cottage')[0]
   deepEqual(cottage,{x:-6,z:-3}); equal(camp.previewProject('cottage',cottage),undefined)
   deepEqual(camp.snapSite({x:cottage.x+.46,z:cottage.z}),cottage)
-  camp.clearBuildPreview(); equal(camp.account.gold,4)
+  camp.clearBuildPreview(); equal(camp.account.gold,6)
   equal(camp.buyProject('cottage',cottage),undefined)
   const home = actor('cottage')!
   watch(); equal(camp.account.arrived,'Rowan')
   const common = actor('common')!, tent = common.children[0], doorPose = common.position.clone()
-  ok(camp.buyProject('hall',commonSite)); ok(camp.buyProject('rough',{x:-6,z:-8})); equal(camp.account.gold,2)
+  ok(camp.buyProject('hall',commonSite)); ok(camp.buyProject('rough',{x:-6,z:-8})); equal(camp.account.gold,4)
   equal(camp.previewProject('rough',commonSite),undefined); equal(tent.visible,false)
-  camp.clearBuildPreview(); equal(tent.visible,true); equal(camp.account.gold,2)
+  camp.clearBuildPreview(); equal(tent.visible,true); equal(camp.account.gold,4)
   let door = camp.state('Nell').goal.clone()
   for (const stage of ['rough','hall'] as const) {
     equal(camp.buyProject(stage,commonSite),undefined); ok(common.position.equals(doorPose)); equal(actor('common'),common)
@@ -193,7 +194,7 @@ test('the missed opening still funds a hall and yard, the same settlement repair
     ok(camp.nextWatch()); ok(camp.beginWatch())
     for (let i=0; i<80; i++) camp.update(.05)
     for (const id of ['Nell','Bram','Rowan'] as const) {
-      equal(camp.state(id).shelter,stage); equal(camp.state(id).visible,false)
+      equal(camp.state(id).shelter,id==='Rowan'?'cottage':stage); equal(camp.state(id).visible,false)
     }
     if (stage==='rough') door = camp.state('Nell').goal.clone(); else ok(camp.state('Nell').goal.equals(door))
     finishWatch(camp)
@@ -302,7 +303,7 @@ test('a live order to the ungated meadow deck saves a span that splits in the ma
 
 test('the low fence keeps the track opening, slows a missed meadow watch, and raises on the same line', () => {
   const camp = createCamp(true), meadow = {kind:'wall',id:'meadow'} as const
-  equal(camp.buyPlan('track'),undefined); equal(camp.account.gold,1); equal(camp.yard.raised,false)
+  equal(camp.buyPlan('track'),undefined); equal(camp.account.gold,3); equal(camp.yard.raised,false)
   const span = camp.group.children.find(part=>part.userData.target?.kind==='wall' && part.userData.target?.id==='meadow')!
   const position = span.position.clone()
   ok(camp.order('Maud',{x:6.65,z:10.5})); camp.update(0)
@@ -320,9 +321,9 @@ test('the low fence keeps the track opening, slows a missed meadow watch, and ra
   ok(stepsAtRails>=49); equal(camp.raid.fenceCrossed,'meadow'); equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,1)
   deepEqual(camp.yard.damage,[])
   ok(camp.order('Maud',{x:6.65,z:10.5})); camp.update(0)
-  ok(camp.buyPalisade()); equal(camp.account.gold,4)
+  ok(camp.buyPalisade()); equal(camp.account.gold,6)
   ok(camp.order('Maud','home')); camp.update(0)
-  equal(camp.buyPalisade(),undefined); equal(camp.account.gold,2)
+  equal(camp.buyPalisade(),undefined); equal(camp.account.gold,4)
   ok(span.position.equals(position)); equal(span.parent,camp.group); equal(camp.yard.raised,true)
   ok(camp.order('Maud',meadow)); camp.update(0); equal(camp.state('Maud').goal.y,1.85)
 })
@@ -459,7 +460,7 @@ test('the same dawn band damages a different actual span, and a live order stops
 
 test('a working settlement earns only on settlement, banks reserve grain and can afford a staffed lookout by day nine', () => {
   const camp=readyYard()
-  equal(camp.buildingLock('stores'),'Earn 3 more gold at dawn.')
+  equal(camp.buildingLock('stores'),'Earn 1 more gold at dawn.')
   settledWatch(camp)
   const balance=camp.account.gold
   payFor(camp,'stores')
@@ -476,11 +477,11 @@ test('a working settlement earns only on settlement, banks reserve grain and can
   equal(camp.raid.night,8); equal(camp.raid.firstLight,true); equal(camp.raid.taken,2)
   equal(camp.account.restored,1); equal(camp.account.reserve,2); equal(camp.raid.sacks,2)
   equal(camp.account.gold,previous+3); equal(camp.account.arrived,'Rowan')
-  equal(camp.account.income?.cottage,undefined)
+  deepEqual(camp.account.income?.cottages,[])
   camp.update(20); equal(camp.raid.sacks,2); equal(camp.account.gold,previous+3)
   settledWatch(camp)
   equal(camp.raid.night,9); equal(camp.account.reserve,2); equal(camp.account.restored,0)
-  deepEqual(camp.account.income,{camp:2,yard:'Nell',cottage:'Rowan'})
+  deepEqual(camp.account.income,{camp:2,yard:'Nell',cottages:['Rowan']})
   const atNine=camp.account.gold
   payFor(camp,'lookout')
   equal(camp.account.gold,atNine-campProjects.lookout.price)
@@ -527,7 +528,7 @@ test('the first unstaffed cue gives a wide-yard meadow post time to protect a ne
     settledWatch(camp)
     ok(camp.nextWatch()); equal(camp.raid.night,4)
     equal(camp.buyGate(gate),undefined)
-    equal(camp.account.gold,4); equal(camp.raid.sacks,3)
+    equal(camp.account.gold,6); equal(camp.raid.sacks,3)
     ok(camp.beginWatch())
     for (let i=0;i<600 && !camp.warningOrder;i++) camp.update(.05)
     equal(camp.warningOrder?.id,gate); equal(camp.staffed,undefined)
@@ -541,7 +542,7 @@ test('the first unstaffed cue gives a wide-yard meadow post time to protect a ne
     finishWatch(camp)
     equal(camp.raid.result,respond ? 'Maud' : 'damaged')
     deepEqual(camp.yard.damage,respond ? [] : [gate])
-    equal(camp.raid.sacks,3); equal(camp.account.gold,7)
+    equal(camp.raid.sacks,3); equal(camp.account.gold,9)
   }
 })
 
@@ -551,11 +552,11 @@ test('the work yard pays when its worker takes a reachable spot beside an occupi
   const door={x:-10.73,z:-3.5}
   ok(camp.order('Maud',door)); camp.update(20)
   settledWatch(camp)
-  equal(camp.account.gold,3); equal(camp.account.income?.yard,'Nell')
+  equal(camp.account.gold,5); equal(camp.account.income?.yard,'Nell')
   equal(camp.state('Nell').station,'yard')
   const work=camp.state('Nell').goal
   ok(Math.hypot(work.x-door.x,work.z-door.z)>.7)
-  camp.update(20); equal(camp.state('Nell').moving,false); equal(camp.account.gold,3)
+  camp.update(20); equal(camp.state('Nell').moving,false); equal(camp.account.gold,5)
 })
 
 test('a locked site keeps its center through legal and illegal facings, and the worker reaches the rotated door', () => {
@@ -563,14 +564,14 @@ test('a locked site keeps its center through legal and illegal facings, and the 
   const site=camp.lockProjectSite('yard',{x:-9.5,z:3.5,yaw:0})
   ok(camp.previewProject('yard',site))
   ok(camp.buyProject('yard',site))
-  equal(camp.account.gold,2)
+  equal(camp.account.gold,startingGold)
   const legal={...site,yaw:-Math.PI/4}
   equal(camp.previewProject('yard',legal),undefined)
   const preview=camp.group.children.find(object=>object.visible && object.rotation.y===legal.yaw)!
   deepEqual([preview.position.x,preview.position.z],[site.x,site.z])
-  equal(camp.account.gold,2)
+  equal(camp.account.gold,startingGold)
   camp.clearBuildPreview()
-  equal(camp.account.gold,2)
+  equal(camp.account.gold,startingGold)
   equal(camp.buyProject('yard',legal),undefined)
   const yard=camp.group.children.find(object=>object.userData.target?.id==='yard')!
   deepEqual(yard.position.toArray(),preview.position.toArray())
@@ -581,7 +582,7 @@ test('a locked site keeps its center through legal and illegal facings, and the 
   camp.update(12)
   ok(!camp.state('Nell').moving)
   ok(camp.buyProject('yard',legal))
-  equal(camp.account.gold,0)
+  equal(camp.account.gold,2)
 })
 
 test('a rotated cottage dawn arrival uses its new entrance and the main tent keeps its original facing', () => {
@@ -594,7 +595,8 @@ test('a rotated cottage dawn arrival uses its new entrance and the main tent kee
   const entrance=cottage.localToWorld(new Vector3(doorX,0,doorZ))
   settledWatch(camp)
   equal(camp.account.arrived,'Rowan')
-  ok(camp.state('Rowan').goal.distanceTo(entrance)<1e-6)
+  ok(camp.group.children.find(object=>object.userData.target?.id==='Rowan')!.position.distanceTo(entrance)<1e-6)
+  equal(camp.state('Rowan').station,'cottage-work')
   const common=camp.group.children.find(object=>object.userData.target?.id==='common')!
   const original=common.rotation.y
   equal(camp.previewProject('rough',{...commonSite,yaw:-1}),undefined)
@@ -608,11 +610,91 @@ test('a resident following a work yard order earns their credited gold at the wo
   ok(camp.order('Nell','yard'))
   camp.update(10)
   equal(camp.state('Nell').moving,false)
-  equal(camp.account.gold,0)
+  equal(camp.account.gold,2)
   settledWatch(camp)
   equal(camp.account.income?.yard,'Nell')
-  equal(camp.account.gold,3)
+  equal(camp.account.gold,5)
   equal(camp.state('Nell').station,'yard')
+})
+
+test('four gold funds a cottage first, with a separate rotated household working after dawn three', () => {
+  const camp=createCamp(true)
+  equal(camp.account.gold,startingGold)
+  payFor(camp,'cottage')
+  equal(camp.account.gold,0)
+  equal(camp.account.capacity,4)
+  deepEqual(camp.residents,['Maud','Nell','Bram'])
+  ok(camp.order('Maud','cart'))
+  settledWatch(camp)
+  deepEqual(camp.account.arrivals,['Rowan'])
+  deepEqual(camp.account.income?.cottages,[])
+  deepEqual(camp.expectedIncome().cottages,['Rowan'])
+  ok(camp.order('Rowan',atBend))
+  deepEqual(camp.expectedIncome().cottages,[])
+  ok(camp.order('Rowan','home'))
+  deepEqual(camp.expectedIncome().cottages,['Rowan'])
+  settledWatch(camp)
+  deepEqual(camp.account.income?.cottages,['Rowan'])
+  equal(camp.account.gold,5)
+
+  const second={x:-6,z:-8,yaw:Math.PI/2}
+  equal(camp.previewProject('cottage',second),undefined)
+  camp.clearBuildPreview()
+  equal(camp.account.gold,5)
+  equal(camp.buyProject('cottage',second),undefined)
+  equal(camp.account.gold,1)
+  equal(camp.account.capacity,5)
+  equal(camp.residents.length,4)
+  settledWatch(camp)
+  deepEqual(camp.account.arrivals,['Tess'])
+  deepEqual(camp.account.income?.cottages,['Rowan'])
+  deepEqual(camp.expectedIncome().cottages,['Rowan','Tess'])
+  equal(camp.account.gold,4)
+  equal(camp.state('Tess').station,'cottage-work')
+  const model=camp.group.children.find(o=>o.userData.target?.id==='cottage-2')!
+  equal(model.rotation.y,second.yaw)
+  equal(camp.state('Tess').house,'cottage-2')
+  equal(camp.state('Rowan').house,'cottage')
+  equal(camp.buildingLock('cottage'),'Both cottages are built.')
+  ok(camp.nextWatch()); ok(camp.beginWatch())
+  equal(camp.state('Tess').shelter,'cottage')
+  const {doorX,doorZ}=campProjects.cottage
+  ok(camp.state('Tess').goal.distanceTo(model.localToWorld(new Vector3(doorX,0,doorZ)))<1e-6)
+  finishWatch(camp)
+  deepEqual(camp.account.income?.cottages,['Rowan','Tess'])
+  deepEqual(camp.account.arrivals,[])
+  ok(camp.order('Tess',atBend))
+  deepEqual(camp.expectedIncome().cottages,['Rowan'])
+  settledWatch(camp)
+  deepEqual(camp.account.income?.cottages,['Rowan'])
+  equal(camp.residents.length,5)
+  ok(camp.order('Tess','home'))
+  deepEqual(camp.expectedIncome().cottages,['Rowan','Tess'])
+})
+
+test('the work yard and low fence opening funds a first cottage and named jobs through dawn three', () => {
+  const camp=createCamp(true)
+  payFor(camp,'yard')
+  equal(camp.buyPlan('track'),undefined)
+  equal(camp.account.gold,1)
+  ok(camp.order('Nell','yard')); camp.update(0)
+  equal(camp.state('Nell').station,'yard')
+  equal(camp.expectedIncome().yard,'Nell')
+  ok(camp.order('Maud','cart'))
+  settledWatch(camp)
+  equal(camp.account.gold,4)
+  equal(camp.account.income?.yard,'Nell')
+  payFor(camp,'cottage')
+  settledWatch(camp)
+  deepEqual(camp.account.arrivals,['Rowan'])
+  equal(camp.account.gold,3)
+  settledWatch(camp)
+  deepEqual(camp.account.income,{camp:2,yard:'Nell',cottages:['Rowan']})
+  equal(camp.account.gold,7)
+  ok(camp.order('Nell','home'))
+  ok(camp.order('Rowan','yard'))
+  equal(camp.expectedIncome().yard,'Rowan')
+  deepEqual(camp.expectedIncome().cottages,[])
 })
 
 test('both paid stone refuges have broad upper masonry and roofs above the timber strongpoint', () => {
@@ -917,8 +999,12 @@ test('a late open gate exposes the yard and actual refuge arrivals protect named
     equal(camp.refuge.reserve,evacuate ? 0 : 1); equal(camp.refuge.outerLost,1)
     ok(camp.castle); equal(camp.residents.length,4)
     const funds=camp.account.gold
+    equal(camp.expectedIncome().yard,evacuate?'Nell':undefined)
+    deepEqual(camp.expectedIncome().cottages,evacuate?['Rowan']:[])
+    equal(camp.state('Rowan').resting,!evacuate)
     defendedNext(camp)
     equal(camp.account.gold,funds+(evacuate ? 4 : 2))
+    equal(camp.state('Rowan').resting,false)
   }
 })
 
