@@ -1,0 +1,26 @@
+{
+  "A": {
+    "revision": "86bbc5c69cc6277c2a1c8bec8a662c4efaddf2a9",
+    "sha256": {
+      "01-daylight.jpg": "acf36c55da8ff15c92479418741c768f3412b24f38ff019c5b1f375e503dab2e",
+      "02-night.jpg": "e1c1e88ee11c9a8cc589ccba422f5fa0a5bc1fa13a394354e655071f334d963a",
+      "03-rough-hall.jpg": "bb77dbd7868982ecf6894abae858a2d957915c998b8e9c4b08d19710444c3c3e",
+      "04-timber.jpg": "233e90ebea55d8a177bb02eeab44aec23f72ba451f58e648f009a6737fbce4af",
+      "05-masonry.jpg": "32fe75337a198bdc9c6c2f19d8c61d5c643af75a2327d7f8e496b2ce4b7753d7",
+      "06-threat.jpg": "7eaa444628718f1f51569286ac590c2bc4295bd5a6f01a6cd382eb603b6d0cd6",
+      "07-castle.jpg": "2baa3cb00d0be1aeefa61447ba6d54a00ea4f8a6579b985adf7ebb30cfb805b5"
+    }
+  },
+  "B": {
+    "revision": "417abb813e7a0e16b6513e1343d6271882bb0e52",
+    "sha256": {
+      "01-daylight.jpg": "082611c309565888757bf4acc941a91949951d028e7e54d9a81393896d94e250",
+      "02-night.jpg": "591e010eec2ed7d6ac53c32b86dd72025cc35b7f665a6bb9d18ec496429fd28d",
+      "03-rough-hall.jpg": "54d4b85a9b3990ded22194906ddc3f793a735f16ecb048c53698332725ce3456",
+      "04-timber.jpg": "0b7c948efb28cc7ef7d065af301c2b7b729b8c058afdefe8e8747e3337aefafb",
+      "05-masonry.jpg": "9f4ed008b63f505503e25b28b70dd62f74ffa233092bfe79b7e0450fa25ffcc3",
+      "06-threat.jpg": "5386a17a08ff7752427d83aa0523b21ce597f9efd9ad8e0e899a982741c78d0a",
+      "07-castle.jpg": "dd39fac8a91c6ac227c4392c563aaa4199ec16bcb9e7119c65058268d80a5be5"
+    }
+  }
+}

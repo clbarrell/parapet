@@ -1,0 +1,65 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "captured_hud": {
+    "camp": {
+      "event": "camp",
+      "gold": 4,
+      "stage": "Canvas camp",
+      "phase": "Watch 1",
+      "grain": "3",
+      "beds": "3/3"
+    },
+    "track-gate-preview": {
+      "event": "track-gate-preview",
+      "gold": 5,
+      "stage": "Timber yard",
+      "phase": "Dawn \u00b7 5",
+      "grain": "3",
+      "beds": "4/4"
+    },
+    "track-gate-settled": {
+      "event": "track-gate-settled",
+      "gold": 4,
+      "stage": "Timber yard",
+      "phase": "Dawn \u00b7 5",
+      "grain": "3",
+      "beds": "4/4"
+    },
+    "watch-6-approach": {
+      "event": "watch-6-approach",
+      "gold": 4,
+      "stage": "Timber yard",
+      "phase": "On watch 6",
+      "grain": "3",
+      "beds": "4/4"
+    },
+    "watch-8-cue": {
+      "event": "watch-8-cue",
+      "gold": 0,
+      "stage": "Mixed masonry",
+      "phase": "Day watch 8",
+      "grain": "3",
+      "beds": "5/5"
+    },
+    "developed-castle-wide": {
+      "event": "developed-castle-wide",
+      "gold": 4,
+      "stage": "Developed Castle",
+      "phase": "Dawn \u00b7 14",
+      "grain": "3",
+      "beds": "5/5"
+    },
+    "watch-15-cue": {
+      "event": "watch-15-cue",
+      "gold": 4,
+      "stage": "Developed Castle",
+      "phase": "On watch 15",
+      "grain": "3",
+      "beds": "5/5"
+    }
+  },
+  "matching_actions_and_gold": 92
+}

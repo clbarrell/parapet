@@ -1,0 +1,26 @@
+{
+  "A": {
+    "revision": "417abb813e7a0e16b6513e1343d6271882bb0e52",
+    "sha256": {
+      "01-daylight.jpg": "082611c309565888757bf4acc941a91949951d028e7e54d9a81393896d94e250",
+      "02-track-planned.jpg": "4d8abeadc4e883da20937c8a173cd8996fb132af7fd9fedf37175c8609c66efe",
+      "03-track-built.jpg": "d4c83ff97b81e58edbf1fa6b3e839b5fcc9da169f90f92c714716c54958df593",
+      "04-timber-night.jpg": "9e3942dfe3ad532bec3f226c9adcc3fff40942d5d3a6b8cb82c65ca416597be5",
+      "05-first-light.jpg": "5386a17a08ff7752427d83aa0523b21ce597f9efd9ad8e0e899a982741c78d0a",
+      "06-castle.jpg": "91f89145ca1c69b7df1d13640a63fffccde3e7cf39056c24fe6dbf9828066ca7",
+      "07-castle-night.jpg": "02d2b1e42c3663056164a63cc2c72abe7f744802817be6cc17b1f40a445053b0"
+    }
+  },
+  "B": {
+    "revision": "11a7708739bbd1b95cca68070c3da1de0375b0a1",
+    "sha256": {
+      "01-daylight.jpg": "e70675d11628303e3ab3bad1ac4a6e178bb81aaa92893b4eb32caaef8f753232",
+      "02-track-planned.jpg": "800e11fcbbb9b81a75b5edf324c22685ad59a649df3554cbf33937adffb73a0a",
+      "03-track-built.jpg": "8d36adaa9b3c89bdf716c2044b47cb9c64c7201686f1f5b9e925fbc49b42cf61",
+      "04-timber-night.jpg": "8f1f8afa4b673d21e113904d2096dbaec31841913978c7d9380e662657f1935c",
+      "05-first-light.jpg": "7791f134b72afab93a4f939506361695e24708be8d499685afb6a1443bef13a0",
+      "06-castle.jpg": "eeeee924f0d178703a2fc694a717e4e36a375474f3835a4269d6085706933f16",
+      "07-castle-night.jpg": "8b600fa76814726b211f6d5dee8ae3933054b4cde085d26e4f328ac24470959b"
+    }
+  }
+}

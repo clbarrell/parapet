@@ -1,0 +1,21 @@
+{
+  "checks": [
+    {
+      "action": "Cancel the rough hall quote",
+      "gold": 4
+    },
+    {
+      "action": "Buy Rough hall on the original tent footprint",
+      "gold": 2
+    },
+    {
+      "action": "Buy Timber hall at the same pointer position",
+      "gold": 0
+    },
+    {
+      "action": "Begin night watch 1 during construction",
+      "gold": 0
+    }
+  ],
+  "errors": []
+}
