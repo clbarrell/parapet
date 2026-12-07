@@ -366,3 +366,47 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 .alder-receipt .treasury-spent { background: #44392e }
 .alder-receipt .treasury-spent .treasury-row > span + span { color: var(--ember) }
 .alder-receipt .treasury-purchases .treasury-row > span + span { color: var(--gilt) }
+.alder-garrison {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 16px;
+  width: min(342px, calc(100vw - 32px));
+  max-height: min(61vh, 520px);
+  overflow: auto;
+  color: var(--pale);
+  background: var(--slate);
+  border: 1px solid var(--hairline);
+  border-radius: 2px 2px 12px 2px;
+  box-shadow: 0 6px 18px #18292264;
+  pointer-events: auto;
+  scrollbar-color: #bda078 #233334;
+}
+.alder-garrison header, .garrison-facility, .garrison-orders {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+}
+.alder-garrison header { background: #37382d; color: var(--gilt) }
+.alder-garrison h2 { font: 700 19px/1.1 var(--serif); margin: 0 }
+.alder-garrison p, .alder-garrison small { display: block; font-size: 10px; margin: 0; color: #e7d3b0; line-height: 1.24 }
+.alder-garrison button {
+  border: 1px solid #bca77975;
+  border-radius: 3px;
+  padding: 4px 7px;
+  color: var(--pale);
+  background: #334742;
+  font-size: 11px;
+  text-align: left;
+}
+.alder-garrison button:hover:not(:disabled),
+.alder-garrison button:focus-visible { border-color: var(--gilt); background: #436157 }
+.alder-garrison button:disabled { opacity: .54 }
+.alder-garrison button[aria-pressed="true"] { color: var(--verdigris); border-color: var(--verdigris) }
+.alder-garrison button svg { display: block; width: 13px; height: 13px }
+.garrison-facility { border-top: 1px solid #bca77940 }
+.garrison-facility button { min-width: 105px }
+.garrison-orders { justify-content: flex-start; padding-bottom: 3px }
+.garrison-squads { display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px 11px 8px; gap: 4px }
+@media (max-width: 570px) { .alder-garrison { left: 8px } }

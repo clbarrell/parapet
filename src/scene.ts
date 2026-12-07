@@ -800,7 +800,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       if (!obj && touch && !ordering) {
         for (const peopleFirst of [true,false]) {
           let nearest = peopleFirst ? 22 : 24
-          const candidates=visible.filter(o=>peopleFirst?o.userData.target.kind==='person':o.userData.construction)
+          const candidates=visible.filter(o=>peopleFirst?o.userData.target.kind==='person'&&!o.userData.instanceTargets:o.userData.construction)
           for (const candidate of candidates) {
             const center = candidate.position.clone()
             center.y += peopleFirst ? 1 : .9
@@ -815,7 +815,8 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
           if (obj) break
         }
       }
-      return { point: world ? { x: world.x, z: world.z } : undefined, surface:hit?.point, target: obj?.userData.target as Target | undefined }
+      const target=hit?.instanceId!==undefined && obj?.userData.instanceTargets ? obj.userData.instanceTargets[hit.instanceId] : obj?.userData.target
+      return { point: world ? { x: world.x, z: world.z } : undefined, surface:hit?.point, target: target as Target | undefined }
     }
     const point = world ? { x: Math.round(world.x * 2) / 2, z: Math.round(world.z * 2) / 2 } : undefined
     const hit = ray.intersectObjects(ordering ? structures.children.filter(o => o.userData.target?.kind !== 'person') : structures.children, true)[0]

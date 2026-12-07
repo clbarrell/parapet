@@ -7,6 +7,7 @@ import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { createScene, type Target } from './scene.ts'
 import type { Point } from './model.ts'
 import { glyph, type HudIcon } from './camp-hud-icons.ts'
+import { musterHalls, type MusterHall } from './camp-army.ts'
 import { loadCampArt } from './camp-art.ts'
 
 type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'; dock?:boolean; cost?:number}
@@ -15,18 +16,19 @@ type Quote = {name:string; at:Vector3; icon:HudIcon; text:string; price?:number;
 type Building = {id:Exclude<CampProject,'rough'|'hall'>; sites:ProjectSite[]; cursor?:ProjectSite; locked?:ProjectSite; lockClick?:{x:number;y:number;time:number}}
 type Inspection = {kind:'plot'|'wall';id:string;at?:Point}
 const plotIds = ['cottage','yard','stores','lookout','mason','hold'] as const
-const plotSigns = {cottage:'house',yard:'hammer',stores:'stores',lookout:'eye',mason:'stone',hold:'tower'} as const
+const plotSigns = {cottage:'house',yard:'hammer',stores:'stores',lookout:'eye',mason:'stone',hold:'tower',garrison:'gate',barracks:'people',range:'post',stable:'people'} as const
 const at = (point:Point,y=0) => new Vector3(point.x,y,point.z)
 const midpoint = (a:Point,b:Point) => ({x:(a.x+b.x)/2,z:(a.z+b.z)/2})
 const fencePeg = new Vector3(7.5,0,7.65)
 const cart = new Vector3(2.95,1.32,-2.6)
 const stakes = [...plotIds,'fence'] as const
 const money = (n:number) => `${n} gold`
-const earnings = (payment:Income) => payment.camp+payment.yard.length+payment.cottages.length
+const earnings = (payment:Income) => payment.camp+payment.yard.length+payment.cottages.length+(payment.defence??0)
 const wages = (payment:Income):AccountRow[] => [
   {label:'Camp work',amount:`+${payment.camp}`},
   ...payment.yard.map(id=>({label:`${id} · Work yard`,amount:'+1'})),
   ...payment.cottages.map(id=>({label:`${id} · Cottage work`,amount:'+1'})),
+  ...(payment.defence?[{label:'Siege won',amount:`+${payment.defence}`}]:[]),
 ]
 const railName = (id:TimberSpan) => spanNames[id].replace(' span',' rails')
 const app = document.querySelector<HTMLElement>('#app')!
@@ -40,6 +42,7 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
       <button type="button" data-gold aria-label="Gold and dawn earnings" aria-expanded="false">${glyph('gold')}<b></b><span>Gold</span><span class="alder-forecast"><strong></strong> Dawn</span></button>
       <div data-grain title="Sacks on the cart">${glyph('grain')}<b></b><span>Grain</span></div>
       <div data-reserve title="Reserve sacks" hidden>${glyph('stores')}<b></b><span>Reserve</span></div>
+      <button type="button" data-garrison aria-controls="garrison-roster" aria-expanded="false">${glyph('people')}<b data-army-count></b><span>Garrison</span></button>
       <div data-folk aria-label="Residents and beds" title="Residents and beds">${glyph('people')}<b></b><span>Beds</span></div>
     </div>
     <div class="alder-clock">
@@ -59,6 +62,7 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
         <span class="alder-watch-dawn">${glyph('sunrise')}Dawn</span>
       </div>
     </div>
+    <section id="garrison-roster" class="alder-garrison" aria-label="Garrison" hidden></section>
     <section class="alder-receipt" data-receipt aria-label="Treasury" hidden></section>
     <p class="alder-dawn" data-dawn hidden></p>
   </header>
@@ -114,6 +118,9 @@ function play() {
   const keys = app.querySelector<HTMLElement>('.alder-keys')!
   const watchButton = app.querySelector<HTMLButtonElement>('[data-watch]')!
   const receipt = app.querySelector<HTMLElement>('[data-receipt]')!
+  const garrisonButton=app.querySelector<HTMLButtonElement>('[data-garrison]')!
+  const roster=app.querySelector<HTMLElement>('.alder-garrison')!
+  let rosterOpen=false, rosterKey=''
   const goldButton = app.querySelector<HTMLButtonElement>('[data-gold]')!
   const pips = new Map<string,{node:HTMLElement; spec:Pin; markup:string; width:number; height:number}>()
   let pins:Pin[] = []
@@ -207,7 +214,11 @@ function play() {
       : firstLight ? `First light · ${night}` : `Watch ${night}`)
     if (watchPhase==='finished' && income && settledReceipt?.night!==night) {
       const total = earnings(income)
-      const after = result==='damaged' && contact ? `${spanNames[contact.id]} damaged`
+      const battle=site.army.battle
+      const after = battle ? (battle.result==='held'?`Siege held · ${battle.count-site.army.enemyRemaining} attackers stopped`
+        : `Yard breached${taken?` · ${taken} sacks lost${restored?' · 1 recovered':''}`:''}`)+
+        (battle.lost?` · ${battle.lost} defenders lost`:'')
+        : result==='damaged' && contact ? `${spanNames[contact.id]} damaged`
         : taken ? `${taken} ${taken===1?'sack':'sacks'} lost${restored?' · 1 recovered':''}`
           : result==='blocked' ? 'The yard held' : result==='empty' ? 'Cart empty' : 'Grain safe'
       const dawn = app.querySelector<HTMLElement>('[data-dawn]')!
@@ -443,12 +454,85 @@ function play() {
       issue:lock(site.previewRefuge(work),price),buy:()=>site.buyRefuge(work)})
   }
 
-  function select(id?:Camper) {
+  function select(id?:Camper,add=false) {
+    if (!add) site.army.choose()
     site.select(id)
     sightText=''
     site.markSight(id)
     inspected=undefined
     refreshHud()
+  }
+  function selectSquad(id:string,add=false) {
+    if (!add) site.select()
+    site.markSight()
+    site.army.choose(id,add)
+    inspected=undefined
+    refreshHud()
+  }
+  function musterAll() {
+    if (!site.army.soldiers) return
+    site.select()
+    site.markSight()
+    site.army.selectAll()
+    inspected=undefined
+    rosterOpen=true
+    refreshHud()
+  }
+  function postArmy(id:TimberSpan,point?:Point) {
+    const army=site.army
+    if (!army.selected) army.selectAll()
+    const number=army.order(id,point)
+    const resident=site.selected
+    const joined=resident && site.yard.raised && site.order(resident,{kind:'wall',id,at:point})
+    if (number || joined) announce(`${number?number+' soldiers':''}${joined?(number?' and ':'')+resident:''} ordered to ${spanNames[id]}`)
+    else announce(army.soldiers?'No reachable posts on this span.':'Recruit soldiers to post the garrison.')
+    refreshHud()
+  }
+  function postWarning(id?:TimberSpan) {
+    if (site.raid.siege) {
+      if (site.army.battle?.result) return
+      const fronts=site.army.battle?.fronts ?? site.army.forecast.fronts
+      const front=id ? fronts.find(front=>front.id===id) : fronts[0]
+      if (front) postArmy(front.id,front.at)
+    } else if (alert && site.raid.phase==='approach' && !site.raid.yardExposed) send(alert.destination,'Maud')
+  }
+  function recruitArmy(hall:MusterHall) {
+    const {price,role,count,plural}=site.army.quote(hall)
+    const issue=site.recruit(hall)
+    if (issue) { announce(issue); return }
+    site.select()
+    site.markSight()
+    purchase={name:`${count} ${count===1?role:plural}`,price}
+    announce(`${count===1?role:`${count} ${plural.toLowerCase()}`} recruited · ${money(price)} spent`)
+    refreshHud()
+  }
+  function updateRoster() {
+    const count=site.army.soldiers, selected=site.army.selected
+    garrisonButton.hidden=!site.yard.raised && !site.raid.siege && !site.raid.nextSiege
+    garrisonButton.setAttribute('aria-expanded',String(rosterOpen))
+    text('[data-army-count]',count?String(count):'')
+    roster.hidden=!rosterOpen || editing()
+    if (roster.hidden) return
+    const squads=site.army.squads, recruitRows=musterHalls.map(hall=>{
+      const ready=site.completed.includes(hall)
+      return {hall,ready,issue:ready?site.recruitIssue(hall):site.buildingLock(hall),...site.army.quote(hall)}
+    })
+    const key=JSON.stringify([count,selected,squads,recruitRows,site.selected])
+    if (key===rosterKey) return
+    rosterKey=key
+    const current=document.activeElement instanceof HTMLElement ? document.activeElement : undefined
+    const focused=roster.contains(current ?? null) && current ? Array.from(current.attributes).find(a=>a.name.startsWith('data-')) : undefined
+    const roleName={garrison:'Recruit guard',barracks:'Recruit infantry',range:'Recruit archers',stable:'Recruit knights'}
+    roster.innerHTML=`<header><div><h2>Garrison</h2><p>${count}/50 soldiers${selected?` · ${selected} selected`:''}</p></div><button data-close-garrison aria-label="Close garrison">${glyph('close')}</button></header>
+      ${count?`<div class="garrison-orders"><button data-muster-all>Muster all</button><button data-escort aria-pressed="${site.selected==='Maud'}">Add Maud</button></div>
+      <div class="garrison-squads">${squads.map(({id,name,count,selected,post,moving})=>`<button data-squad="${id}" aria-label="${name} company ${id}, ${count} soldiers" aria-pressed="${selected}"><b>${name} · ${count}</b><small>${moving?'Marching':post?spanNames[post]:'In the yard'}</small></button>`).join('')}</div>` : ''}
+      ${recruitRows.map(({hall,ready,issue,count,price,capacity})=>`<div class="garrison-facility">
+        <div><b>${campProjects[hall].name}</b><small>${issue ?? (ready?`${site.army.count(hall)}/${capacity} trained`:campProjects[hall].effect)}</small></div>
+        <button ${ready?'data-recruit':'data-muster-build'}="${hall}" ${issue?'disabled':''}>
+          <b>${ready?roleName[hall]:`Build ${campProjects[hall].name}`}</b>${ready && count>1?`<small>${count} soldiers</small>`:''}
+          ${!ready || count?`<small>${money(ready?price:campProjects[hall].price)}</small>`:''}</button>
+      </div>`).join('')}`
+    if (focused) roster.querySelector<HTMLElement>(`[${focused.name}="${focused.value}"]`)?.focus({preventScroll:true})
   }
   function cycle(step:number,list=site.residents) {
     if (!list.length) return
@@ -504,6 +588,7 @@ function play() {
     if (active() || editing()) return
     const keepFocus = document.activeElement===watchButton
     receipt.hidden=true
+    rosterOpen=false
     goldButton.setAttribute('aria-expanded','false')
     announce('')
     inspected=undefined; keyboardTarget=undefined; shelterAllFocus=false; refugeOrder=false; alert=undefined; watchElapsed=0
@@ -575,7 +660,7 @@ function play() {
   function cycleObject(step:number) {
     const targets=site.group.children.flatMap<Inspection>(object=>{
       const target=object.userData.target as Target|undefined
-      return object.visible && (target?.kind==='plot' && target.id!=='build-guides'||target?.kind==='wall') ? [{kind:target.kind,id:target.id}] : []
+      return object.visible && (target?.kind==='plot' && target.id!=='build-guides' && target.id!=='watch-warning' && !target.id.startsWith('siege-')||target?.kind==='wall') ? [{kind:target.kind,id:target.id}] : []
     })
     if (!targets.length) return
     const index=targets.findIndex(t=>keyboardTarget?.id===t.id && keyboardTarget.kind===t.kind)
@@ -652,6 +737,7 @@ function play() {
     const lowFence=plan && !raised && !active() ? site.yard.lastFenceApproach??'meadow' : undefined
     const finished=watchPhase==='finished'
     const watchLabel=finished && site.raid.nextFirstLight ? `Prepare first light · Watch ${night+1}`
+      : !finished && site.raid.siege ? `Begin siege · ${site.army.forecast.count} attackers`
       : !finished && firstLight ? 'Begin at first light' : `Begin night watch ${night+Number(finished)}`
     watchButton.hidden=active() || editing()
     text('[data-watch] span',watchLabel)
@@ -672,11 +758,31 @@ function play() {
       phase=watchPhase
       if (watchPhase==='finished') { restoreApproachView?.(); restoreApproachView=undefined }
     }
+    const battle=site.army.battle
+    if (!editing() && site.raid.siege && !finished && !battle?.result) {
+      const fronts=battle?.fronts ?? site.army.forecast.fronts
+      for (const front of fronts) {
+        const anchored=raised ? at(front.at,spanAnchor(front.id).y+.4) : at(front.at,1.5)
+        const remaining='units' in front ? front.units.filter(e=>e.hp>0&&!e.engine).length : front.initial
+        const engines='units' in front ? front.units.filter(e=>e.hp>0&&e.engine).length : front.engines
+        const title=`${spanNames[front.id]} · ${remaining} attackers${engines?` + ${engines} ${engines===1?'engine':'engines'}`:''}`
+        const seconds='units' in front ? site.army.secondsToContact(front) : 0
+        const detail='breached' in front && front.breached ? 'Breached · Rally in the yard'
+          : seconds ? `Contact in ${seconds}s · Click to post soldiers`
+            : 'hp' in front ? `Wall ${Math.ceil(100*front.hp/front.maxHP)}% · Click to post soldiers` : 'First light forecast · Click to post soldiers'
+        push({key:`siege-${front.id}`,at:anchored,icon:'danger',text:title,detail,
+          action:()=>postWarning(front.id),tone:'warning'})
+      }
+      if (battle && site.army.selected) keepClear.push(...fronts.map(f=>at(f.at,1.6)))
+    }
     if (warning && !alert && watchPhase==='approach') startAlert()
     updateResources()
+    if (battle && !finished) text('[data-phase]',battle.result==='held'?'Siege held':battle.result==='breached'?'Yard breached':`Siege · ${site.army.enemyRemaining}/${battle.count} attackers${battle.engines?` + ${battle.engines} engines`:''}`)
+    updateRoster()
     const tip = editing() ? building?.locked
       ? coarse ? 'Tap to aim and build · Turn previews the entrance' : 'Aim the entrance · Click to build · [ / ] turn · Enter builds'
       : !quote ? 'Choose marked ground or open ground · [ / ] cycles targets' : 'Confirm to spend · Esc cancels'
+      : site.army.selected ? 'Right-click a wall or ground · Shift adds a squad or resident · F posts to warning'
       : selected ? coarse ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection' : ''
     if (keys.textContent!==tip) keys.textContent=tip
 
@@ -837,7 +943,7 @@ function play() {
           text:`Protected ${refuge.reserve}/1 sack`,detail:`Outer Stores ${site.account.reserve}/2`})
       }
     }
-    pins=next.sort((a,b)=>Number(b.key==='threat')-Number(a.key==='threat'))
+    pins=next.sort((a,b)=>Number(b.key==='threat'||b.key.startsWith('siege-'))-Number(a.key==='threat'||a.key.startsWith('siege-')))
     syncPins()
     if (layout) hud(layout.project,layout.width,layout.height)
   }
@@ -887,6 +993,10 @@ function play() {
     layout={project,width,height}
     const bounds:{left:number;right:number;top:number;bottom:number}[]=[]
     const floor=height-(watchButton.hidden?36:68), ceiling=width<570?104:72
+    if (!roster.hidden) {
+      const panel=roster.getBoundingClientRect(), field=world.getBoundingClientRect()
+      bounds.push({left:panel.left-field.left,right:panel.right-field.left,top:panel.top-field.top,bottom:panel.bottom-field.top})
+    }
     for (const point of keepClear) {
       const p=project(point)
       bounds.push({left:p.x-12,right:p.x+12,top:p.y-10,bottom:p.y+13})
@@ -900,7 +1010,7 @@ function play() {
       if (pin.dock) continue
       const item=pips.get(pin.key)!
       const p=project(pin.at)
-      const visible=p.visible && (pin.key==='threat' || p.x>-30 && p.x<width+30 && p.y>-18 && p.y<height+20)
+      const visible=p.visible && (pin.key==='threat' || pin.key.startsWith('siege-') || p.x>-30 && p.x<width+30 && p.y>-18 && p.y<height+20)
       item.node.hidden=!visible
       if (!visible) continue
       const w=item.width,h=item.height
@@ -943,9 +1053,30 @@ function play() {
   void loadCampArt(art=>{ site.useArt(art); view.useArt(art) }).catch(error=>console.warn('Alder Bend is using fallback art.',error))
   if (world.clientWidth<650) view.focus({x:-2.6,z:3.8},1.31)
   view.canvas.tabIndex=0
-  view.canvas.setAttribute('aria-label','Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit.')
+  view.canvas.setAttribute('aria-label','Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. M selects all soldiers and F posts to the warning. Arrow keys orbit.')
   watchButton.addEventListener('click',watch)
+  garrisonButton.addEventListener('click',()=>{
+    rosterOpen=!rosterOpen
+    receipt.hidden=true
+    goldButton.setAttribute('aria-expanded','false')
+    updateRoster()
+  })
+  roster.addEventListener('click',event=>{
+    const button=(event.target as HTMLElement).closest('button')
+    if (!button) return
+    const {squad,recruit,musterBuild}=button.dataset
+    if (button.hasAttribute('data-close-garrison')) { rosterOpen=false; updateRoster(); garrisonButton.focus() }
+    else if (button.hasAttribute('data-muster-all')) musterAll()
+    else if (button.hasAttribute('data-escort')) select(site.selected==='Maud'?undefined:'Maud',true)
+    else if (squad) selectSquad(squad,event.shiftKey)
+    else if (recruit) recruitArmy(recruit as MusterHall)
+    else if (musterBuild) {
+      beginBuilding(musterBuild as MusterHall)
+      view.canvas.focus({preventScroll:true})
+    }
+  })
   goldButton.addEventListener('click',()=>{
+    rosterOpen=false; updateRoster()
     receipt.hidden=!receipt.hidden
     goldButton.setAttribute('aria-expanded',String(!receipt.hidden))
     updateResources()
@@ -963,6 +1094,7 @@ function play() {
     keyboardTarget=undefined
     if (target?.kind==='wall' && site.yard.plan && !active()) { prepareSpan(target.id as TimberSpan,point); return }
     if (target?.kind==='plot') {
+      if (musterHalls.includes(target.id as MusterHall)) { rosterOpen=true; updateRoster(); return }
       if (target.id==='peg-fence' && !site.yard.plan && !active()) { beginFence(); return }
       const peg=pegs.find(({id,stake})=>id!=='fence' && stake.visible && target.id===`peg-${id}`)
       if (peg && peg.id!=='fence') { beginBuilding(peg.id,peg.site); return }
@@ -1047,20 +1179,33 @@ function play() {
       } else if (choosingSpan && target?.kind==='wall') chooseSpan(choosingSpan,target.id as TimberSpan)
       return
     }
-    if (!secondary && target?.kind==='person' && site.residents.includes(target.id as Camper)) {
+    if (target?.kind==='plot' && (target.id==='watch-warning' || target.id.startsWith('siege-'))) {
+      postWarning(target.id.startsWith('siege-')?target.id.slice(6) as TimberSpan:undefined)
+    } else if (!secondary && target?.kind==='person' && target.id.startsWith('soldier-')) {
+      selectSquad(target.id,event.shiftKey)
+    } else if (!secondary && target?.kind==='person' && site.residents.includes(target.id as Camper)) {
       const id=target.id as Camper
-      select(id===site.selected?undefined:id)
+      select(id===site.selected?undefined:id,event.shiftKey)
     } else if (!secondary && target?.kind==='plot' && target.id.startsWith('peg-')) {
       inspect(target)
       const newBuilding=building as Building|undefined
       if (newBuilding?.locked) newBuilding.lockClick={x:event.clientX,y:event.clientY,time:event.timeStamp}
+    }
+    else if (site.army.selected && (secondary || touch)) {
+      if (target?.kind==='wall') postArmy(target.id as TimberSpan,surface)
+      else if (point) {
+        const moved=site.army.moveGround(point)
+        const resident=site.selected, joined=resident && site.order(resident,point)
+        announce(moved?`${moved} soldiers${joined?' and '+resident:''} ordered to ground`:'Choose reachable open ground.')
+        refreshHud()
+      }
     }
     else if (site.selected && (secondary || touch)) {
       const where=orderDestination(target,point,surface)
       if (where) send(where)
       else announce('Choose open ground or a reachable post.')
     } else if (!secondary) {
-      if (!target && site.selected) {
+      if (!target && (site.selected || site.army.selected)) {
         if (active()) announce('Selection cleared · Right-click to post a resident')
         select()
       }
@@ -1075,10 +1220,13 @@ function play() {
       if (editing()) back()
       else if (!receipt.hidden) { receipt.hidden=true; goldButton.setAttribute('aria-expanded','false'); updateResources(); goldButton.focus() }
       else if (inspected || keyboardTarget) { inspected=undefined; keyboardTarget=undefined; refreshHud() }
-      else if (site.selected) select()
+      else if (site.selected || site.army.selected) select()
+      else if (rosterOpen) { rosterOpen=false; updateRoster(); garrisonButton.focus() }
       event.preventDefault()
       return
     }
+    if (!editing() && key==='m' && !event.repeat && site.army.soldiers) { musterAll(); event.preventDefault(); return }
+    if (!editing() && key==='f' && site.raid.siege && !event.repeat) { postWarning(); event.preventDefault(); return }
     if (event.target!==view.canvas) return
     if (key==='arrowleft' || key==='arrowright') view.turn(key==='arrowleft'?-.25:.25)
     else if (key==='+' || key==='=' || key==='-') view.zoom(key==='-'?1/1.15:1.15)

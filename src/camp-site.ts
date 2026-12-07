@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { building, campDeck, campHearth, campStores, campWatch, canvasTent, carvedDefender, innerRefuge, masonsYard, protectedSupplies, refugeShelf, resident, timberLoad, workProps } from './architecture.ts'
+import { building, campDeck, campHearth, campStores, campWatch, canvasTent, carvedDefender, innerRefuge, masonsYard, musterBuilding, protectedSupplies, refugeShelf, resident, timberLoad, workProps } from './architecture.ts'
 import { createConstruction, type ConstructionWork } from './camp-construction.ts'
 import { createCampWatch } from './camp-watch.ts'
 import { footprint, groundRoute, onTerrace, overlaps, type Footprint } from './camp-ground.ts'
@@ -9,13 +9,14 @@ import { meadowY } from './landscape.ts'
 import { raisedRefuge, refugeWorks, unmetProjects, type RefugeStage, type RefugeWork } from './camp-refuge.ts'
 import { replaceCampArt, type CampArt } from './camp-art.ts'
 import { createYardSurfaces } from './camp-yard-surfaces.ts'
+import { createCampArmy, musterHalls, type MusterHall } from './camp-army.ts'
 import { createCampApproaches } from './camp-approaches.ts'
 
 export type CampBuild = 'cottage' | 'watch'
 const campRoles = {Maud:'Archer', Nell:'Villager', Bram:'Villager', Rowan:'Villager', Tess:'Villager'} as const
 const householdNames = ['Rowan','Tess'] as const
 type Household = typeof householdNames[number]
-export type Income = {camp:number; yard:Camper[]; cottages:Household[]}
+export type Income = {camp:number; yard:Camper[]; cottages:Household[]; defence?:number}
 export type Camper = keyof typeof campRoles
 export type WallOrder = {kind:'wall'; id:TimberSpan; at?:Point}
 export type Destination = Point | WallOrder | 'cart' | 'watch' | 'lookout' | 'gate' | 'home' | 'refuge' | 'yard'
@@ -46,6 +47,10 @@ export const campProjects = {
   stores:{name:'Stores',price:5,effect:'Keep up to 2 sacks in reserve',width:1.31,depth:1.12,shiftZ:0,shiftX:0,doorX:0,doorZ:1.46,preferred:{x:-5.7,z:-7.7}},
   lookout:{name:'Lookout platform',price:8,effect:'Staff it for earlier warning',width:1.71,depth:2.22,shiftZ:-1.22,shiftX:0,doorX:campDeck.stairX*.46,doorZ:campDeck.footZ-.46,preferred:{x:3.55,z:5.9}},
   mason:{name:'Mason’s yard',price:3,effect:'Commission the gatehouse and stone curtain',width:1.37,depth:1.09,shiftZ:-.06,shiftX:0,doorX:0,doorZ:1.43,preferred:{x:-8.8,z:-1.9}},
+  garrison:{name:'Guardroom',price:4,effect:'Recruit up to 4 guards',width:1.23,depth:1.01,shiftZ:0,shiftX:0,doorX:0,doorZ:1.47,preferred:{x:2.65,z:5.9}},
+  barracks:{name:'Barracks',price:6,effect:'Train up to 16 infantry',width:1.95,depth:1.34,shiftZ:0,shiftX:0,doorX:0,doorZ:1.82,preferred:{x:-9.85,z:-8.15}},
+  range:{name:'Archery range',price:6,effect:'Train up to 18 archers',width:1.75,depth:1.37,shiftZ:0,shiftX:0,doorX:0,doorZ:1.83,preferred:{x:-6.35,z:-8}},
+  stable:{name:'Stable',price:7,effect:'Train up to 12 mounted knights',width:1.50,depth:1.18,shiftZ:0,shiftX:0,doorX:0,doorZ:1.61,preferred:{x:5.6,z:-8.15}},
   hold:{name:'Timber strongpoint',price:4,effect:'Separate fallback for the residents',width:1.62,depth:1.88,shiftZ:.26,shiftX:0,doorX:0,doorZ:2.65,preferred:{x:4.5,z:-8}},
 } as const
 export type CampProject = keyof typeof campProjects
@@ -97,7 +102,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   const yardTools=[workProps('split').station,workProps('stack').station]
   for (const tool of yardTools) { tool.visible=false; tool.scale.setScalar(.75); group.add(tool) }
   const wornWorkSpots = new Map<number,Point>()
-  const projects = {cottage, rough:shelters.rough, hall:shelters.hall, yard:building('workshop',false), stores, lookout, mason:masonsYard(),hold}
+  const projects = {cottage, rough:shelters.rough, hall:shelters.hall, yard:building('workshop',false), stores, lookout, mason:masonsYard(),hold,
+    garrison:musterBuilding('garrison'),barracks:musterBuilding('barracks'),range:musterBuilding('range'),stable:musterBuilding('stable')}
   let lookoutPost:{deck:WalkDeck;point:T.Vector3} | undefined
   let refugeDeck:WalkDeck|undefined, refugeStage:RefugeStage='hold', supplies:ReturnType<typeof protectedSupplies>|undefined
   let protectedReserve = 0, shelteredLast:Camper[] = [], rattled:Camper[] = [], protectedUsed = 0, outerLost = 0
@@ -131,7 +137,10 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   const trail = new T.Mesh(dirt, new T.MeshStandardMaterial({color:0xc5a37c, vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide}))
   trail.receiveShadow = true
   if (!approaches) group.add(trail)
-  const raid = createCampWatch(group, track, reducedMotion, timber, from=>groundRoute(from,cartPost,present()))
+  const army=createCampArmy(group,timber,reducedMotion,()=>present(),()=>presentPeople().flatMap(p=>[p.model.position,p.goal]),
+    ()=>!people.Maud.route.length && people.Maud.model.visible ? {at:people.Maud.model.position,span:people.Maud.post?.span} : undefined)
+  const raid = createCampWatch(group, track, reducedMotion, timber, from=>groundRoute(from,cartPost,present()),
+    army,(night,daylight)=>!study && army.potential(night,daylight,hasProject('garrison'),hasProject('stores')))
   const tentDoor = common.localToWorld(v(0,0,2.95)), landing = stair(campDeck.landingZ,campDeck.height)
   const studyDeck:WalkDeck = {entry:foot,foot,landing,walkway:[]}
   const props = [footprint(common,2.12,2.62,true), footprint(redTent,1.48,1.8,true), footprint(hearth,.79,.73),
@@ -164,6 +173,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   const selectedRing = ring(.58,.70,0xffda89), destinationRing = ring(.55,.71,0xc7f5e8), labelAt = new T.Vector3()
   const warningRing = ring(.69,.88,0xf2b377)
+  const warningTarget={kind:'plot',id:'watch-warning'}
+  warningRing.raycast=T.Mesh.prototype.raycast
+  warningRing.material.side=T.DoubleSide
+  const warningSpan=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),warningRing.material)
+  warningSpan.renderOrder=3; group.add(warningSpan)
   const destinationAt = new T.Vector3(), warningAt = new T.Vector3()
   const interceptAt = new T.Vector3()
   let firstSight:{id:Camper; at:T.Vector3; moving:boolean} | undefined
@@ -318,8 +332,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (id==='stores' && shelterStage!=='hall') return 'Needs the timber hall.'
     if (id==='lookout' && !timber.raised) return 'Needs the bank and palisade.'
     if (id==='mason' && !hasProject('yard')) return 'Needs the work yard.'
-    if (id==='hold') {
-      const issue = graphIssue('hold')
+    if (id==='garrison'||id==='barracks'||id==='range'||id==='stable'||id==='hold') {
+      const issue = graphIssue(id)
       if (issue) return issue
     }
     if (gold < price) return `Earn ${price-gold} more gold at dawn.`
@@ -356,6 +370,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (drafts.some(draft=>[tentDoor,cartPost].some(p=>draft.crosses(p,p,.44)))) return 'Keep the shared doorway and grain post clear.'
     if (raid.crossesApproach((a,b)=>drafts.some(draft=>draft.crosses(a,b,.55)))) return 'Keep the track and meadow crossing clear.'
     if (drafts.some(crossesOrders)) return 'Leave room for residents and their orders.'
+    if (drafts.some(army.intersectsOrder)) return 'Move the soldiers and their orders clear of this site.'
     if (timber.plan && (![door,...corners].every(timber.inside) || timber.spans.some(span=>touches(span.blocked)))) return 'Keep the project and its door inside and clear of the future wall.'
     if (timber.spans.some(span=>touches(span.stairAccess))) return 'Leave this wall’s stair and landing clear.'
     if (!timber.plan && !planIds.some(plan=>fitsPlan(plan,[...propsHere,...drafts]) && inside(timberCorners(plan),door))) return 'Leave room inside a future fence line and clear of its stairs.'
@@ -399,7 +414,17 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   function projectSites(id:CampProject, limit=7, reserved:Point[]=[]):ProjectSite[] {
     const preferred=id==='cottage' && hasProject('cottage') ? {x:-6,z:-8} : campProjects[id].preferred
-    const options = [preferred,
+    const gate=timber.gate && timber.approach(timber.gate)
+    const gateSites:ProjectSite[]=[]
+    if (id==='garrison' && gate) {
+      const inside=gate.at(-1)!, outward=gate.at(-2)!.clone().sub(inside).normalize()
+      const inwardYaw=Math.atan2(-outward.x,-outward.z)
+      for (const depth of [1.28,2.55,3.36]) for (const side of [-2.8,2.8,-4.05,4.05]) {
+        gateSites.push({x:inside.x-outward.x*depth+outward.z*side,
+          z:inside.z-outward.z*depth-outward.x*side,yaw:inwardYaw})
+      }
+    }
+    const options = [...gateSites,preferred,
       ...(id==='hold' ? [...(shelf.parent===group ? [raisedRefuge] : []),{x:-10,z:4.5}] : []),
       ...(id==='lookout' ? [{x:5.2,z:-6.55},{x:3.3,z:6.6},{x:-6.5,z:7.2}] : []),
       {x:-6,z:-3},{x:-6,z:-8},{x:3,z:-8},{x:-10,z:-5},{x:-9.5,z:3.5},{x:-6,z:7.25},{x:2.5,z:6.5},{x:6.5,z:-6.75},{x:7,z:3.5},
@@ -408,7 +433,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (buildingLock(id)) return []
     const marked:ProjectSite[] = []
     const facings=[0,Math.PI/2,-Math.PI/2,Math.PI,Math.PI/4,-Math.PI/4,3*Math.PI/4,-3*Math.PI/4]
-    for (const at of options) {
+    const extra = musterHalls.includes(id as MusterHall) && timber.plan
+      ? Array.from({length:26},(_,x)=>Array.from({length:25},(_,z)=>({x:x-14.5,z:z-11.5}))).flat()
+        .sort((a,b)=>Math.hypot(a.x-preferred.x,a.z-preferred.z)-Math.hypot(b.x-preferred.x,b.z-preferred.z))
+      : []
+    for (const at of [...options,...extra]) {
       if ([...reserved,...marked].some(p=>Math.hypot(p.x-at.x,p.z-at.z)<2.3)) continue
       const initial=projectFacing(id,at)
       const yaw=[initial,...facings.filter(heading=>heading!==initial)].find(yaw=>!projectIssue(id,{...at,yaw}))
@@ -608,9 +637,10 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     replace('Watch',watch); replace('Watch',platform)
     replace('Cart',raid.cart,raid.cart.sacks.filter(sack=>sack.parent===raid.cart))
 
-    const ghostKeys = {cottage:'Cottage',rough:'Rough',hall:'Hall',yard:'Yard',stores:'Stores',lookout:'Watch',mason:'Mason',hold:'Hold'}
+    const ghostKeys:Partial<Record<CampProject,string>> = {cottage:'Cottage',rough:'Rough',hall:'Hall',yard:'Yard',stores:'Stores',lookout:'Watch',mason:'Mason',hold:'Hold'}
     for (const [id,ghost] of ghosts) {
-      if (!art.has(ghostKeys[id])) continue
+      const key=ghostKeys[id]
+      if (!key || !art.has(key)) continue
       const [old,...guides] = ghost.children
       const model = projectGhostModel(id)
       model.visible = old.visible
@@ -876,6 +906,20 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       assigned:p.assigned, resting:restUntil.get(id)===upcomingDawn(), house:house(id)?.userData.target?.id,
       shelter:p.station==='shelter' ? shelter(id) : p.station==='refuge' && !p.model.visible ? refugeStage : undefined}
   }
+  function recruitIssue(hall:MusterHall) {
+    if (!hasProject(hall)) return `Build the ${campProjects[hall].name} first.`
+    if (study || activeWatch()) return 'Recruit between watches.'
+    const order=army.quote(hall)
+    if (!order.count) return 'This roster is full.'
+    if (gold<order.price) return `Earn ${order.price-gold} more gold at dawn.`
+  }
+  function recruit(hall:MusterHall) {
+    const issue=recruitIssue(hall)
+    if (issue) return issue
+    const {price}=army.quote(hall), result=army.recruit(hall,projectDoor(hall,projects[hall]))
+    if (result) return result
+    gold-=price; dirty=true
+  }
   function nextWatch() {
     if (study || !raid.nextNight()) return false
     arrivals = []; income = undefined; restored = banked = 0; firstSight = undefined
@@ -1002,6 +1046,12 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       const [left,right] = p.model.userData.legs
       left.rotation.x = swing; right.rotation.x = -swing; changed = true
     }
+    const armyChanged=army.update(delta)
+    if (activeWatch() && army.battle) {
+      for (const p of presentPeople()) if (p.post?.span && army.damaged.includes(p.post.span)) {
+        if (walk(p.id,p.home,'home')) p.assigned=false
+      }
+    }
     const before = raid.phase, active = raid.tick(delta,observer,!!staffed())
     if (approaches) {
       if (!warned) {
@@ -1029,7 +1079,10 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       if (timber.plan && !timber.raised && raid.target) lastFenceApproach=raid.target.id
       if (!raid.yardExposed || raid.result!=='stolen' && raid.result!=='empty') shelteredLast = refugeArrivals()
       // Settle before releasing shelter orders so the receipt matches the watch's work.
-      if (!study) income=workIncome(raid.night,true)
+      if (!study) {
+        income=workIncome(raid.night,true)
+        if (army.reward) income.defence=army.reward
+      }
       for (const p of presentPeople()) if (p.station==='refuge' || !study && p.station==='shelter' && p.assigned) {
         p.assigned = false; walk(p.id,p.home,'home')
       }
@@ -1040,7 +1093,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
         const [auto]=payment.yard
         if (auto && !people[auto].assigned && startWalk(auto,yardWalk(auto,0))) people[auto].yardSlot=0
         for (const id of payment.cottages) workAtCottage(id)
-        gold += payment.camp+payment.yard.length+payment.cottages.length
+        gold += payment.camp+payment.yard.length+payment.cottages.length+(payment.defence??0)
         if (hasProject('stores')) {
           const swept = raid.yardExposed && (raid.result==='stolen'||raid.result==='empty')
           if (swept) {
@@ -1078,7 +1131,16 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     }
     const warning = warningOrder()
     const warningPost = warning && (timber.warningPoint(warning.id,warning.at) ?? raid.target?.at.clone().setY(meadowY(raid.target.at.x,raid.target.at.z)))
+    const warningWall=warning && timber.spans.find(s=>s.id===warning.id && s.deck)
     warningRing.visible = !!warningPost
+    warningSpan.visible=!!warningWall && !!warningPost
+    warningRing.userData.target=warningRing.visible ? warningTarget : undefined
+    warningSpan.userData.target=warningSpan.visible ? warningTarget : undefined
+    if (warningWall && warningPost) {
+      warningSpan.position.set(warningWall.pivot.position.x,warningPost.y+.16,warningWall.pivot.position.z)
+      warningSpan.rotation.y=warningWall.pivot.rotation.y
+      warningSpan.scale.set(warningWall.len-.7,1,.16)
+    }
     if (warningPost) {
       warningRing.position.copy(warningPost).y += .09
       warningAt.copy(warningPost).y += 2.55
@@ -1089,9 +1151,10 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       labelAt.copy(p.model.visible ? p.model.position : hiddenHome).y += p.model.visible ? (selected==='Maud' ? 2.55 : 2)
         : p.station==='refuge' ? refugeStage==='tower' ? 5.1 : 3.5 : home==='hall' ? 5.4 : 4.15
     }
-    return changed || active
+    return changed || active || armyChanged
   }
   return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow,
+    army,recruit,recruitIssue,
     useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,
@@ -1154,5 +1217,5 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     get yard() { return {lastFenceApproach,plan:timber.plan,raised:timber.raised,gate:timber.gate,open:timber.open,forcedOpen:timber.forcedOpen,stoneGate:timber.stoneGate,
       stone:timber.spans.filter(span=>span.stone).map(span=>span.id), damage:timber.spans.filter(span=>span.hit!==undefined).map(span=>span.id)} },
     get raid() { return raid as Pick<typeof raid, 'night' | 'phase' | 'result' | 'witness' | 'sacks' | 'taken' | 'contact' | 'warning' |
-      'target' | 'seconds' | 'approachAt' | 'fenceCrossed' | 'firstLight' | 'nextFirstLight' | 'yardExposed' | 'yardSeconds' | 'yardRisk' | 'forced' | 'progress'> }, get built() { return built }}
+      'siege' | 'nextSiege' | 'target' | 'seconds' | 'approachAt' | 'fenceCrossed' | 'firstLight' | 'nextFirstLight' | 'yardExposed' | 'yardSeconds' | 'yardRisk' | 'forced' | 'progress'> }, get built() { return built }}
 }

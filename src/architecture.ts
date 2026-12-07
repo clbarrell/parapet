@@ -232,14 +232,16 @@ export function lowRails(length:number, jamb?:'left'|'right') {
   return m.finish()
 }
 
-export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number, stoneGate = stone, gateFront?: THREE.Group): THREE.Group {
+export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number, stoneGate = stone, gateFront?: THREE.Group, breach?:number): THREE.Group {
   const m = new Model();
   const highDeck = stone || gate && stoneGate
   const end = length / 2, deck = wallHeight(highDeck ? 'stone' : 'timber');
   const rise = deck-wallHeight('timber')
   const opening = gate ? (stoneGate ? 1.03 : .99) : 0;
   const stoneHit = gate && hit!==undefined && Math.abs(hit)<1.1 ? stoneGate : stone
-  const runs: [number, number][] = gate ? [[-end, -opening], [opening, end]] : [[-end, end]];
+  const segments: [number,number][] = gate ? [[-end,-opening],[opening,end]] : [[-end,end]];
+  const runs = breach===undefined || gate && Math.abs(breach)<1.1 ? segments :
+    segments.flatMap(([a,b])=>[[a,Math.min(b,breach-1.04)],[Math.max(a,breach+1.04),b]].filter(([from,to])=>to-from>.15));
   for (const [a, b] of runs) {
     if (stone) {
       masonry(m, a, b, 0, deck - .12, 0, 1.12, 100 + a * 8);
@@ -878,6 +880,66 @@ export function campStores() {
   })
   m.group.name = 'Covered timber stores'
   return Object.assign(m.finish(),{sacks})
+}
+
+export function musterBuilding(hall:'garrison'|'barracks'|'range'|'stable') {
+  const m = new Model()
+  const width=hall==='garrison'?1.08:hall==='barracks'?1.78:hall==='stable'?1.32:1.55
+  const depth=hall==='garrison'?.80:hall==='stable'?.94:1.13
+  const eave=hall==='barracks'?1.85:hall==='garrison'?1.74:1.43
+  const rise=hall==='stable'?.69:hall==='barracks'?.98:.49
+  const hue=hall==='range'?0x879174:hall==='stable'?0x755746:hall==='garrison'?0x4e7468:0x627581
+  const roof=hall==='stable'?wood[3]:hue
+  const half=width+.14
+  m.box(mortar,0,.14,0,width*2,.27,depth*2)
+  for (const x of [-width,width]) for (const z of [-depth,depth])
+    m.box(bark,x,eave/2,z,.17,eave,.17)
+  for (let x=-width+.1;x<width;x+=.20) {
+    m.box(pick(wood,x*12),x,eave*.52,-depth+.07,.192,eave*.83,.13)
+    if (hall==='garrison'||hall==='barracks') {
+      if (Math.abs(x)>.38) m.box(pick(wood,x*16),x,eave*.49,depth-.08,.192,eave*.8,.13)
+    }
+  }
+  for (const side of [-1,1]) {
+    if (hall!=='range') m.box(side<0?oak:wood[2],side*(width-.09),eave*.48,0,.16,eave*.75,depth*2-.08)
+    m.part(triangle,pick(wood,side+9),0,eave,side*(depth-.06),2*width,rise,1,0,side>0?0:Math.PI,0,true,flat)
+    const slope=Math.atan2(rise,half), near=half/2
+    m.box(roof,side*near,eave+rise/2,0,Math.hypot(half,rise),.12,depth*2+.35,0,0,-side*slope)
+    for (let z=-depth-.1;z<depth+.11;z+=.25)
+      m.beam(pick([roof,hue,edge,hue],z*12+side),[0,eave+rise+.08,z],[side*half,eave+.08,z],.072)
+    m.beam(edge,[0,eave+rise,side*(depth+.17)],[side*half,eave,side*(depth+.17)],.10)
+  }
+  if (hall==='garrison' || hall==='barracks') {
+    for (const sign of [-1,1]) {
+      m.box(oak,sign*.40,.87,depth+.02,.13,1.50,.16)
+      m.box(dark,sign*(width-.33),1.26,depth+.01,.27,.27,.11)
+      m.box(pale,sign*(width-.33),1.28,depth+.078,.04,.28,.03)
+    }
+    m.box(oak,0,1.60,depth+.04,.92,.15,.19)
+    m.part(swallowtail,hue,0,eave+rise-.10,depth+.19,hall==='garrison'?.41:.62,.68,1,0,0,0,true,flat)
+    m.box(brass,0,eave+rise-.32,depth+.21,.17,.14,.03,0,0,Math.PI/4)
+    if (hall==='barracks') {
+      for (const x of [-1.48,-1.08,1.08,1.48]) {
+        m.beam(iron,[x,.48,depth+.18],[x+.06,1.20,depth+.18],.044)
+        m.part(round,hue,x,.66,depth+.23,.28,.065,.34,Math.PI/2)
+      }
+      m.box(bark,0,.35,depth+.19,2.94,.16,.16)
+    }
+  } else if (hall==='range') {
+    for (const x of [-.92,.92]) {
+      m.beam(edge,[x,.14,depth-.33],[x,1.22,depth-.15],.12)
+      for (const [size,tint,z] of [[.80,0xcaac71,0],[.60,bark,.035],[.39,linen,.061],[.17,clay[1],.085]])
+        m.part(round,tint,x,.97,depth-.08+z,size,.06,size,Math.PI/2)
+    }
+  } else {
+    for (const x of [-.90,0,.90]) m.box(edge,x,.72,depth-.28,.12,1.12,.18)
+    m.box(clay[2],0,.68,depth-.28,2.23,.12,.12)
+    m.box(oak,-1.08,.39,depth+.14,.56,.34,.42)
+    for (const x of [.59,.84,1.08]) m.log(0xc0a167,x,.28,depth+.09,.23,.28)
+  }
+  m.group.name={garrison:'Guardroom with shield pennant',barracks:'Infantry barracks and arms rack',
+    range:'Archery range and straw targets',stable:'Stable with stalls and grain trough'}[hall]
+  return m.finish()
 }
 
 export function masonsYard() {

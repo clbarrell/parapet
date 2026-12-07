@@ -6,6 +6,21 @@ Select a resident and right-click a walkable spot or wall post to send them ther
 
 The same settlement carries through dawn. Housing makes room for Rowan, working villagers bring in gold and damaged spans can be repaired for a price. Lone prowlers arrive after dark. A larger band appears at first light. A changed gate can draw the next approach to a different side of the yard. On the first watch, select the warning to send Maud to guard the grain. On a raised wall, the threatened span shows whether her current post covers it or how long you have to send her. She can spot raiders while still crossing the yard.
 
+### Raise a garrison
+
+Fit a timber gate in the palisade and build Stores after the timber hall. Open **Garrison** in the top HUD to place a Guardroom for four gold. Each guard costs one gold. Recruits appear at their building and stay with the settlement between watches.
+
+| Building | Opens after | Building cost | Recruitment |
+| --- | --- | --- | --- |
+| Guardroom | Timber gate and Stores | 4 gold | 1 guard for 1 gold, up to 4 |
+| Barracks | Guardroom | 6 gold | 4 infantry for 3 gold, up to 16 |
+| Archery range | Guardroom | 6 gold | 6 archers for 4 gold, up to 18 |
+| Stable | Barracks and archery range | 7 gold | 6 knights for 5 gold, up to 12 |
+
+Select a soldier on the map or a company in the roster. Right-click a wall to send them up, or click a threatened span's warning to post them there. Shift-click to add another company or a resident. **Muster all** gathers the selection, and **Add Maud** lets her take the same order. Different companies can hold different spans.
+
+When an army is due, **Prepare first light** shows where it will approach. You can post companies and finish construction before choosing **Begin siege**. The six army sizes are 8, 14, 24, 40, 64 and 100. Later armies press several spans and bring siege engines. A damaged wall or a moved gate can change the next forecast.
+
 The optional `?camp=study` compares a cottage and a watch post in a separate session.
 
 ## Play First defence

@@ -223,7 +223,7 @@
         ],
         "any": []
       },
-      "effect": "Add a room beside the gate and open optional recruitment slots. The draft does not prescribe individual soldiers versus small groups.",
+      "effect": "Open paid recruitment for up to four individual guards.",
       "historicalNote": "Castle Acre had a guardroom; the roster model is invention."
     },
     {
@@ -239,6 +239,30 @@
       },
       "effect": "Recruit to fill a new post. Recruiting is optional and never gates masonry or the end state.",
       "historicalNote": "Garrisons varied by site and time."
+    },
+    {
+      "id": "barracks",
+      "stage": 2,
+      "title": "Barracks",
+      "action": "Build new",
+      "requires": {"all": ["garrison"], "any": []},
+      "effect": "Train paid squads of infantry up to sixteen soldiers."
+    },
+    {
+      "id": "range",
+      "stage": 2,
+      "title": "Archery range",
+      "action": "Build new",
+      "requires": {"all": ["garrison"], "any": []},
+      "effect": "Train paid companies of archers up to eighteen soldiers."
+    },
+    {
+      "id": "stable",
+      "stage": 2,
+      "title": "Stable",
+      "action": "Build new",
+      "requires": {"all": ["barracks", "range"], "any": []},
+      "effect": "Train up to twelve knights. Knights dismount to defend the walls."
     },
     {
       "id": "ready",

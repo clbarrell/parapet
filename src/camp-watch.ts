@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { provisionCart, resident } from './architecture.ts'
+import type { createCampArmy } from './camp-army.ts'
 import type { Camper } from './camp-site.ts'
 import { spanIds, type TimberContact, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import { meadowY } from './landscape.ts'
@@ -14,7 +15,8 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   approach(id:TimberSpan,fromMeadow?:boolean):T.Vector3[] | undefined
   pressure(id:TimberSpan):{damaged:boolean;stone:boolean}|undefined
   vulnerableGate():boolean; forceGate(contact:TimberContact):boolean
-}, toCart:(from:T.Vector3)=>T.Vector3[] | undefined) {
+}, toCart:(from:T.Vector3)=>T.Vector3[] | undefined, army:ReturnType<typeof createCampArmy>,
+siegeDue:(night:number,regularDaylight:boolean)=>boolean) {
   const cart = provisionCart(), stowed = cart.sacks.map(s => s.position.clone())
   cart.position.set(2.95, 0, -2.6); cart.rotation.y = -.36; group.add(cart)
   const visitor = resident('Prowler', 3, true)
@@ -62,7 +64,9 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   }
   const actual = new T.Vector3()
   let night = 1, route:T.Curve<T.Vector3> = path
-  const isFirstLight = (watch:number) => watch>=8 && (watch-8)%5===0
+  const regularDaylight = (watch:number) => watch>=8 && (watch-8)%5===0
+  const isSiege = (watch:number) => siegeDue(watch,regularDaylight(watch))
+  const isFirstLight = (watch:number) => regularDaylight(watch) && !army.campaignStarted || isSiege(watch)
   let gateWatch = 0, speed = 1.65, lookoutStaffed = false
   let target: {id:TimberSpan; at:T.Vector3; distance:number} | undefined
   let phase: 'ready' | 'approach' | 'withdraw' | 'finished' = 'ready'
@@ -85,7 +89,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   }
 
   function reset() {
-    night = 1; route = path; phase = 'ready'; result = undefined
+    army.reset(); night = 1; route = path; phase = 'ready'; result = undefined
     visitor.removeFromParent(); band.removeFromParent(); prints.removeFromParent(); stolen = []; witness = undefined
     contact = fenceCrossed = target = response = undefined
     cart.sacks.forEach((s,i) => { dress(s,false); cart.add(s); s.position.copy(stowed[i]) })
@@ -93,7 +97,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   const hasTrackOpening = () => !timber.raised && !!timber.plan
   function nextNight() {
     if (phase !== 'finished') return false
-    night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; stolen = []
+    army.clearBattle(); night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; stolen = []
     contact = fenceCrossed = target = response = undefined
     entryDistance = undefined; yardExposed = forced = false
     if (!timber.gate && !isFirstLight(night) && !hasTrackOpening() && !timber.pressure('meadow')?.stone) group.add(prints)
@@ -162,6 +166,13 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     phase = 'approach'; retreatFrom = distance = opacity = spottedFor = 0; witness = undefined; stolen = []
     obstacle = undefined; contact = fenceCrossed = target = response = entryDistance = undefined
     contactFor = 0; lookoutStaffed = false; yardExposed = forced = false
+    if (isSiege(night)) {
+      army.begin(night)
+      const front=army.battle!.fronts[0]
+      target={id:front.id,at:front.at,distance:0}
+      prints.removeFromParent()
+      return true
+    }
     selectRoute()
     const daylight = isFirstLight(night)
     speed = daylight ? 1.18 : target ? 1.35 : 1.65
@@ -215,6 +226,22 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   }
   function tick(dt: number, sees: (p: T.Vector3, archerOnly?:boolean) => Camper | undefined, staffed:boolean) {
     if (phase !== 'approach' && phase !== 'withdraw') return false
+    const battle=army.battle
+    if (battle) {
+      yardExposed=battle.exposed
+      if (battle.result && phase==='approach') {
+        if (battle.result==='breached') {
+          stolen=exposed().slice(-2)
+          result=stolen.length?'stolen':'empty'
+        } else result='blocked'
+        phase='withdraw'
+      }
+      if (army.finished) {
+        stolen.forEach(sack=>sack.removeFromParent())
+        phase='finished'
+      }
+      return true
+    }
     const length = route.getLength(), stop = obstacle?.distance ?? length
     const daylight = isFirstLight(night), advancing = phase==='approach'
     const pace = yardExposed ? yardPace(length) : speed
@@ -290,6 +317,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     return approaches.some(line => line.some((p, i) => i > 0 && blocked(line[i - 1], p)))
   }
   function warning() {
+    if (army.battle) return
     const daylight = isFirstLight(night)
     const leadTime = daylight || timber.gate ? lookoutStaffed ? 22 : 17 : lookoutStaffed ? 13 : 8
     const signsAt = lookoutStaffed ? .8 : daylight || timber.gate ? 3.9 : 3.5
@@ -316,7 +344,8 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
       if (phase==='withdraw') return .66+.34*(1-distance/Math.max(.001,retreatFrom))
       return .66*distance/route.getLength()
     },
-    get firstLight() { return isFirstLight(night) }, get nextFirstLight() { return isFirstLight(night+1) },
+    get firstLight() { return !!army.battle || isFirstLight(night) }, get nextFirstLight() { return isFirstLight(night+1) },
+    get siege() { return !!army.battle || phase==='ready' && isSiege(night) }, get nextSiege() { return isSiege(night+1) },
     get taken() { return stolen.length }, get target() { return target },
     get approachAt() { return isFirstLight(night) && warning() ? actual : undefined },
     get seconds() { return target ? Math.max(0,Math.ceil((target.distance-distance)/speed)) : 0 },
