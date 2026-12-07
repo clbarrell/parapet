@@ -1,0 +1,10 @@
+{
+  "A": {
+    "revision": "5910406",
+    "sha256": "76e8be4180076f078523f5e4a241896c1f1e4ee70df3bf789f3e5d8ae1739d4d"
+  },
+  "B": {
+    "revision": "950a437",
+    "sha256": "f98acfaebd38d2dd51a2930aee76d96de624a18770705e056e36360a855b81ca"
+  }
+}

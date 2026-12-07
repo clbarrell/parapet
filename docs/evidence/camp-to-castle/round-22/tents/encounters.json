@@ -1,0 +1,83 @@
+[
+  {
+    "encounter": 1,
+    "active": "On watch 1",
+    "goldBefore": 4,
+    "paid": 2,
+    "stage": "Canvas camp",
+    "result": "+2 gold · Grain safe",
+    "next": "Begin night watch 2"
+  },
+  {
+    "encounter": 2,
+    "active": "On watch 2",
+    "goldBefore": 6,
+    "paid": 2,
+    "stage": "Canvas camp",
+    "result": "+2 gold · 1 sack lost",
+    "next": "Begin night watch 3"
+  },
+  {
+    "encounter": 3,
+    "active": "On watch 3",
+    "goldBefore": 8,
+    "paid": 2,
+    "stage": "Canvas camp",
+    "result": "+2 gold · 1 sack lost",
+    "next": "Begin night watch 4"
+  },
+  {
+    "encounter": 4,
+    "active": "On watch 4",
+    "goldBefore": 10,
+    "paid": 2,
+    "stage": "Canvas camp",
+    "result": "+2 gold · 1 sack lost",
+    "next": "Begin night watch 5"
+  },
+  {
+    "encounter": 5,
+    "active": "On watch 5",
+    "goldBefore": 12,
+    "paid": 2,
+    "stage": "Canvas camp",
+    "result": "+2 gold · Cart empty",
+    "next": "Begin night watch 6"
+  },
+  {
+    "encounter": 6,
+    "active": "On watch 6",
+    "goldBefore": 14,
+    "paid": 2,
+    "stage": "Canvas camp",
+    "result": "+2 gold · Cart empty",
+    "next": "Prepare Day 7"
+  },
+  {
+    "encounter": 7,
+    "active": "Day 7 · 8/8 attackers",
+    "goldBefore": 16,
+    "paid": 4,
+    "stage": "Canvas camp",
+    "result": "+4 gold · Yard breached",
+    "next": "Prepare Day 8"
+  },
+  {
+    "encounter": 8,
+    "active": "Day 8 · 8/8 attackers",
+    "goldBefore": 20,
+    "paid": 4,
+    "stage": "Canvas camp",
+    "result": "+4 gold · Yard breached",
+    "next": "Prepare Day 9"
+  },
+  {
+    "encounter": 9,
+    "active": "Day 9 · 8/8 attackers",
+    "goldBefore": 24,
+    "paid": 4,
+    "stage": "Canvas camp",
+    "result": "+4 gold · Yard breached",
+    "next": "Prepare Day 10"
+  }
+]

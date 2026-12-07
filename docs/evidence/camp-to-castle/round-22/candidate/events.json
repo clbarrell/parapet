@@ -1,0 +1,27 @@
+[
+  {
+    "event": "fortified",
+    "seconds": 0.0,
+    "hud": "Rowan arrived\nCottage work · +1 gold after battle\nMaud\nOn guard\nAlder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDawn · 5\nNight\nDawn\n\n+3 gold · Meadow span damaged · Rowan arrived\n\nTimber gate · 1 gold spent\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nArmy at first light · 8 attackers\n\nPrepare Day 6"
+  },
+  {
+    "event": "next encounter",
+    "seconds": 2.38,
+    "hud": "Maud\nOn guard\nMeadow span · 8 attackers\nFirst light forecast · Post Maud\nGuard grain\nAlder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDay 6 · First light\n\nRight-click to post · Esc clears selection\n\nBegin siege · 8 attackers"
+  },
+  {
+    "event": "order",
+    "seconds": 2.43,
+    "hud": "Maud\nMoving to post\nMeadow span · 8 attackers\nFirst light forecast · Post Maud\nGuard grain\nMaud’s destination\nAlder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDay 6 · First light\n\nMaud ordered to Meadow span\n\nRight-click to post · Esc clears selection\n\nBegin siege · 8 attackers"
+  },
+  {
+    "event": "begin",
+    "seconds": 3.99,
+    "hud": "Maud\nMoving to post\nMeadow span · 8 attackers\nContact in 11s · Post Maud\nGuard grain\nMaud’s destination\nAlder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDay 6 · 8/8 attackers\n\nRight-click to post · Esc clears selection"
+  },
+  {
+    "event": "settled",
+    "seconds": 20.75,
+    "hud": "Maud\nHolding meadow span\nMaud holding\nAlder Bend\nTimber yard\n13\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDay 6 · Held\n\n+9 gold · Siege held · 8 attackers stopped\n\nRight-click to post · Esc clears selection\n\nPrepare Day 7"
+  }
+]

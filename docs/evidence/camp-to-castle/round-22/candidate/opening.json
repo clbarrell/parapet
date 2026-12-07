@@ -1,0 +1,158 @@
+[
+  {
+    "event": "camp",
+    "seconds": 3.1,
+    "visible": "Alder Bend\nCanvas camp\n4\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nBegin night watch 1",
+    "gold": 4
+  },
+  {
+    "event": "yard-preview",
+    "seconds": 3.25,
+    "visible": "Alder Bend\nCanvas camp\n4\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWork yard \u00b7 2 gold\nOne worker can earn +1 at dawn \u00b7 Aim, then click\nBuild\nChange site\nCancel",
+    "gold": 4
+  },
+  {
+    "event": "yard-built",
+    "seconds": 3.34,
+    "visible": "Work yard built \u00b7 \u22122 gold\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nBegin night watch 1",
+    "gold": 2
+  },
+  {
+    "event": "camp-night",
+    "seconds": 3.75,
+    "visible": "Maud\nOn guard\nTrack approach \u00b7 Maud guarding grain\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1\nNightfall\nNight\nDawn\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection",
+    "gold": 2
+  },
+  {
+    "event": "dawn-1",
+    "seconds": 4.24,
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n5\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 1\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 2",
+    "gold": 5
+  },
+  {
+    "event": "rough-preview",
+    "seconds": 4.26,
+    "visible": "Rough hall \u00b7 2 gold\nSame doorway and beds\nConfirm\nCancel\nAlder Bend\nCanvas camp\n5\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 1\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nConfirm to spend \u00b7 Esc cancels",
+    "gold": 5
+  },
+  {
+    "event": "rough-built",
+    "seconds": 4.34,
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 1\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nRough hall \u00b7 2 gold spent\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 2",
+    "gold": 3
+  },
+  {
+    "event": "rough-hall",
+    "seconds": 4.44,
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 1\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nRough hall \u00b7 2 gold spent\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 2",
+    "gold": 3
+  },
+  {
+    "event": "dawn-2",
+    "seconds": 4.84,
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n6\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 2\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 3",
+    "gold": 6
+  },
+  {
+    "event": "hall-preview",
+    "seconds": 4.86,
+    "visible": "Timber hall \u00b7 2 gold\nSecond work yard job \u00b7 +1 gold when staffed\nConfirm\nCancel\nAlder Bend\nCanvas camp\n6\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 2\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nConfirm to spend \u00b7 Esc cancels",
+    "gold": 6
+  },
+  {
+    "event": "hall-built",
+    "seconds": 4.95,
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 2\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nTimber hall \u00b7 2 gold spent \u00b7 Second yard job open\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 3",
+    "gold": 4
+  },
+  {
+    "event": "hall-in-progress",
+    "seconds": 4.96,
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 2\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nTimber hall \u00b7 2 gold spent \u00b7 Second yard job open\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 3",
+    "gold": 4
+  },
+  {
+    "event": "dawn-3",
+    "seconds": 5.39,
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n7\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 3\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 4",
+    "gold": 7
+  },
+  {
+    "event": "low-fence-preview",
+    "seconds": 5.49,
+    "visible": "Cancel\nWide meadow yard \u00b7 2 gold\nLow rails slow a prowler \u00b7 Track opening stays\nConfirm\nAlder Bend\nCanvas camp\n7\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 3\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nConfirm to spend \u00b7 Esc cancels",
+    "gold": 7
+  },
+  {
+    "event": "low-fence-built",
+    "seconds": 5.58,
+    "visible": "Maud\nOn guard\nAlder Bend\nFenced camp\n5\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 3\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nWide meadow yard \u00b7 2 gold spent\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 4",
+    "gold": 5
+  },
+  {
+    "event": "dawn-4",
+    "seconds": 6.32,
+    "visible": "Maud\nOn guard\nAlder Bend\nFenced camp\n8\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 4\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 5",
+    "gold": 8
+  },
+  {
+    "event": "palisade-preview",
+    "seconds": 6.42,
+    "visible": "Bank and palisade \u00b7 2 gold\nTrack rails \u00b7 Raise the whole line with stairs and a walk\nConfirm\nCancel\nAlder Bend\nFenced camp\n8\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn \u00b7 4\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nConfirm to spend \u00b7 Esc cancels",
+    "gold": 8
+  },
+  {
+    "event": "palisade-built",
+    "seconds": 6.51,
+    "visible": "Maud\nOn guard\nAlder Bend\nTimber yard\n6\nGold\n+3\nDawn\n3\nGrain\nGarrison\n3/3\nBeds\nDawn \u00b7 4\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nBank and palisade \u00b7 2 gold spent\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 5",
+    "gold": 6
+  },
+  {
+    "event": "palisade-in-progress",
+    "seconds": 6.53,
+    "visible": "Maud\nOn guard\nAlder Bend\nTimber yard\n6\nGold\n+3\nDawn\n3\nGrain\nGarrison\n3/3\nBeds\nDawn \u00b7 4\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nBank and palisade \u00b7 2 gold spent\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 5",
+    "gold": 6
+  },
+  {
+    "event": "cottage-preview",
+    "seconds": 6.71,
+    "visible": "Alder Bend\nTimber yard\n6\nGold\n+3\nDawn\n3\nGrain\nGarrison\n3/3\nBeds\nDawn \u00b7 4\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nBank and palisade \u00b7 2 gold spent\n\nCottage \u00b7 4 gold\nPaid bed \u00b7 New worker +1 at dawn \u00b7 Aim, then click\nBuild\nChange site\nCancel",
+    "gold": 6
+  },
+  {
+    "event": "cottage-built",
+    "seconds": 6.8,
+    "visible": "Cottage built \u00b7 \u22124 gold\nMaud\nOn guard\nAlder Bend\nTimber yard\n2\nGold\n+3\nDawn\n3\nGrain\nGarrison\n3/4\nBeds\nDawn \u00b7 4\nNight\nDawn\n\n+3 gold \u00b7 Grain safe\n\nBank and palisade \u00b7 2 gold spent\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 5",
+    "gold": 2
+  },
+  {
+    "event": "dawn-5",
+    "seconds": 7.36,
+    "visible": "Maud\nOn guard\nRowan arrived\nCottage work \u00b7 +1 gold at dawn\nAlder Bend\nTimber yard\n5\nGold\n+4\nDawn\n3\nGrain\nGarrison\n4/4\nBeds\nDawn \u00b7 5\nNight\nDawn\n\n+3 gold \u00b7 Meadow span damaged \u00b7 Rowan arrived\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nRight-click to post \u00b7 Esc clears selection\n\nBegin night watch 6",
+    "gold": 5
+  },
+  {
+    "event": "track-gate-preview",
+    "seconds": 7.49,
+    "visible": "Cancel\nTimber gate \u00b7 1 gold\nTrack span \u00b7 New opening and post \u00b7 Expect footsteps here\nConfirm\nAlder Bend\nTimber yard\n5\nGold\n+4\nDawn\n3\nGrain\nGarrison\n4/4\nBeds\nDawn \u00b7 5\nNight\nDawn\n\n+3 gold \u00b7 Meadow span damaged \u00b7 Rowan arrived\n\n[ / ] Choose a map target \u00b7 Enter inspect\n\nConfirm to spend \u00b7 Esc cancels",
+    "gold": 5
+  },
+  {
+    "event": "track-gate-built",
+    "seconds": 7.59,
+    "visible": "Rowan arrived\nCottage work \u00b7 +1 gold after battle\nMaud\nOn guard\nAlder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDawn \u00b7 5\nNight\nDawn\n\n+3 gold \u00b7 Meadow span damaged \u00b7 Rowan arrived\n\nTimber gate \u00b7 1 gold spent\n\nRight-click to post \u00b7 Esc clears selection\n\nArmy at first light \u00b7 8 attackers\n\nPrepare Day 6",
+    "gold": 4
+  },
+  {
+    "event": "track-gate-in-progress",
+    "seconds": 7.62,
+    "visible": "Rowan arrived\nCottage work \u00b7 +1 gold after battle\nMaud\nOn guard\nAlder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDawn \u00b7 5\nNight\nDawn\n\n+3 gold \u00b7 Meadow span damaged \u00b7 Rowan arrived\n\nTimber gate \u00b7 1 gold spent\n\nRight-click to post \u00b7 Esc clears selection\n\nArmy at first light \u00b7 8 attackers\n\nPrepare Day 6",
+    "gold": 4
+  },
+  {
+    "event": "track-gate-settled",
+    "seconds": 7.72,
+    "visible": "Rowan arrived\nCottage work \u00b7 +1 gold after battle\nMaud\nOn guard\nAlder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\nGarrison\n4/4\nBeds\nDawn \u00b7 5\nNight\nDawn\n\n+3 gold \u00b7 Meadow span damaged \u00b7 Rowan arrived\n\nTimber gate \u00b7 1 gold spent\n\nRight-click to post \u00b7 Esc clears selection\n\nArmy at first light \u00b7 8 attackers\n\nPrepare Day 6",
+    "gold": 4
+  }
+]

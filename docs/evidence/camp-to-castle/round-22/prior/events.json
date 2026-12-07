@@ -1,0 +1,22 @@
+[
+  {
+    "event": "fortified",
+    "seconds": 0.0,
+    "hud": "Rowan arrived\nCottage work · +1 gold at dawn\nMaud\nOn guard\nAlder Bend\nTimber yard\n4\nGold\n+4\nDawn\n3\nGrain\nGarrison\n4/4\nBeds\nDawn · 5\nNight\nDawn\n\n+3 gold · Meadow span damaged · Rowan arrived\n\nTimber gate · 1 gold spent\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin night watch 6"
+  },
+  {
+    "event": "next encounter",
+    "seconds": 2.34,
+    "hud": "Maud\nOn guard\nGuard grain\nAlder Bend\nTimber yard\n4\nGold\n+4\nDawn\n3\nGrain\nGarrison\n4/4\nBeds\nOn watch 6\nNightfall\nNight\nDawn\n\nRight-click to post · Esc clears selection"
+  },
+  {
+    "event": "order",
+    "seconds": 4.62,
+    "hud": "Maud\nMoving to post\nTrack span · Maud en route\nSight expected en route\nMaud’s destination\nAlder Bend\nTimber yard\n4\nGold\n+4\nDawn\n3\nGrain\nGarrison\n4/4\nBeds\nOn watch 6\nNightfall\nNight\nDawn\n\nMaud ordered to guard track span\n\nRight-click to post · Esc clears selection"
+  },
+  {
+    "event": "settled",
+    "seconds": 15.64,
+    "hud": "Maud\nHolding track span\nMaud holding\nAlder Bend\nTimber yard\n8\nGold\n+4\nDawn\n3\nGrain\nGarrison\n4/4\nBeds\nDawn · 6\nNight\nDawn\n\n+4 gold · Grain safe\n\nMaud ordered to guard track span\n\nRight-click to post · Esc clears selection\n\nBegin night watch 7"
+  }
+]
