@@ -42,14 +42,21 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
       <div data-folk aria-label="Residents and beds" title="Residents and beds">${glyph('people')}<b></b><span>Beds</span></div>
     </div>
     <div class="alder-clock">
-      <span data-phase-icon></span>
-      <svg class="alder-night-dial" viewBox="0 0 28 28" hidden aria-label="Night watch progress" role="meter" aria-valuemin="0" aria-valuemax="100">
-        <circle cx="14" cy="14" r="12"/>
-        <path d="m5 17 2-1m.8-7.3 1.5 1.5M14 4v3m6.2 1.7-1.5 1.5M23 17l-2-1"/>
-        <path class="alder-dial-hand" d="M14 7v7"/>
-        <circle class="alder-dial-pivot" cx="14" cy="14" r="1.65"/>
-      </svg>
-      <b data-phase></b>
+      <div class="alder-clock-heading">
+        <span data-phase-icon hidden>${glyph('sunrise')}</span>
+        <b data-phase></b>
+        <span data-night-stage hidden></span>
+      </div>
+      <div class="alder-watch-path" role="meter" aria-label="Night to dawn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span>${glyph('moon')}Night</span>
+        <svg viewBox="0 0 112 18" aria-hidden="true">
+          <path class="alder-watch-track" d="M5 13 Q56 -4 107 13"/>
+          <path class="alder-watch-travel" d="M5 13 Q56 -4 107 13" pathLength="1"/>
+          <path class="alder-watch-ticks" d="M5 10v6m25-12v4m26-7v4m26-1v4m25 2v6"/>
+          <path class="alder-watch-bead" d="m0-4 4 4-4 4-4-4z" transform="translate(5 13)"/>
+        </svg>
+        <span class="alder-watch-dawn">${glyph('sunrise')}Dawn</span>
+      </div>
     </div>
     <section class="alder-receipt" data-receipt aria-label="Treasury" hidden></section>
     <p class="alder-dawn" data-dawn hidden></p>
@@ -118,7 +125,11 @@ function play() {
   let refugeOrder = false
   let settledReceipt:{night:number;payment:Income;notes:string[]}|undefined, receiptKey=''
   let purchase:{name:string;price:number}|undefined
-  const dial=app.querySelector<SVGElement>('.alder-night-dial')!
+  const nightWatch=app.querySelector<HTMLElement>('.alder-watch-path')!
+  const nightStage=app.querySelector<HTMLElement>('[data-night-stage]')!
+  const watchTrack=nightWatch.querySelector<SVGPathElement>('.alder-watch-track')!
+  const watchBead=nightWatch.querySelector<SVGPathElement>('.alder-watch-bead')!
+  const watchTrackLength=watchTrack.getTotalLength()
   const phaseIcon=app.querySelector<HTMLElement>('[data-phase-icon]')!
   type Projection = (point:Vector3)=>{x:number;y:number;visible:boolean}
   let layout: {project:Projection;width:number;height:number}|undefined
@@ -171,15 +182,25 @@ function play() {
     text('[data-folk] b',`${site.residents.length}/${capacity}`)
     text('[data-reserve] b',String(reserve+refuge.reserve))
     app.querySelector<HTMLElement>('[data-reserve]')!.hidden = !stores
-    const icon = watchPhase==='finished' || firstLight ? 'sun' : watchPhase==='ready' ? 'fire' : 'moon'
-    if (phaseIcon.dataset.icon!==icon) { phaseIcon.innerHTML=glyph(icon); phaseIcon.dataset.icon=icon }
-    const showDial=active() && !firstLight
-    phaseIcon.hidden=showDial
-    dial.toggleAttribute('hidden',!showDial)
-    if (showDial) {
-      const progress=Math.round(site.raid.progress*100)
-      dial.setAttribute('aria-valuenow',String(progress))
-      dial.style.setProperty('--hand',`${-128+2.56*progress}deg`)
+    phaseIcon.hidden=!firstLight
+    nightWatch.hidden=firstLight
+    nightStage.hidden=firstLight || !active()
+    if (!firstLight) {
+      const progress=site.raid.progress
+      const status=watchPhase==='finished' ? 'Dawn reached' : watchPhase==='ready' ? 'Before nightfall'
+        : progress>=.76 ? 'Near dawn' : progress>=.24 ? 'Midwatch' : 'Nightfall'
+      const reading=String(Math.floor(progress*100))
+      if (nightWatch.getAttribute('aria-valuenow')!==reading) {
+        const point=watchTrack.getPointAtLength(watchTrackLength*progress)
+        watchBead.setAttribute('transform',`translate(${point.x} ${point.y})`)
+        nightWatch.style.setProperty('--watch-remaining',String(1-progress))
+        nightWatch.setAttribute('aria-valuenow',reading)
+      }
+      if (nightWatch.getAttribute('aria-valuetext')!==status) {
+        nightWatch.setAttribute('aria-valuetext',status)
+        nightWatch.classList.toggle('near-dawn',progress>=.76)
+        nightStage.textContent=status
+      }
     }
     text('[data-phase]',watchPhase==='finished' ? `Dawn · ${night}` : active() ? firstLight ? `Day watch ${night}` : `On watch ${night}`
       : firstLight ? `First light · ${night}` : `Watch ${night}`)
