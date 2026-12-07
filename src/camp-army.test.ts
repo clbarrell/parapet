@@ -1,12 +1,16 @@
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { test } from 'node:test'
 import { musterHalls } from './camp-army.ts'
-import { campProjects, commonSite, createCamp, type CampProject } from './camp-site.ts'
+import { campProjects, commonSite, createCamp, earnings, type CampProject } from './camp-site.ts'
 import type { TimberSpan } from './camp-timber.ts'
 
 Object.defineProperty(globalThis,'matchMedia',{value:()=>({matches:true}),configurable:true})
 
 function watch(camp:ReturnType<typeof createCamp>) {
+  if (!camp.raid.siege && camp.yard.raised) {
+    ok(camp.order('Maud',{kind:'wall',id:'meadow',at:{x:11,z:-1.65}}))
+    camp.update(0)
+  }
   equal(camp.beginWatch(),true)
   for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.1)
   equal(camp.raid.phase,'finished')
@@ -33,7 +37,6 @@ function village(gate:TimberSpan='track') {
   camp.update(0)
   ready(camp,3)
   equal(camp.buyPalisade(),undefined)
-  equal(camp.buyGate(gate),undefined)
   build(camp,'rough')
   ready(camp,4)
   build(camp,'hall')
@@ -42,7 +45,11 @@ function village(gate:TimberSpan='track') {
   camp.update(0)
   ready(camp,6)
   build(camp,'stores')
-  ready(camp,8)
+  watch(camp)
+  equal(camp.raid.nextDay,7)
+  equal(camp.buyGate(gate),undefined)
+  ok(camp.order('Maud','cart'))
+  equal(camp.nextWatch(),true)
   return camp
 }
 
@@ -86,7 +93,8 @@ test('four earned guards must actually reach the first-light wall to hold it',()
     equal(battle.count,8)
     equal(battle.fronts[0].units.length,8)
     const income=camp.account.income!
-    equal(camp.account.gold,gold+income.camp+income.yard.length+income.cottages.length+(income.defence??0))
+    equal(income.supplies,2)
+    equal(camp.account.gold,gold+earnings(income))
     const endGold=camp.account.gold
     camp.update(5)
     equal(camp.account.gold,endGold)
@@ -109,10 +117,8 @@ test('moving the paid gate changes the forecast, and recruitment remains optiona
   const track=village('track'), river=village('west')
   const gateRoom=build(river,'garrison')
   ok(gateRoom.x<-9)
-  equal(track.raid.siege,false)
-  equal(river.army.forecast.fronts[0].id,'west')
-  ready(track,20)
   equal(track.raid.siege,true)
+  equal(river.army.forecast.fronts[0].id,'west')
   equal(track.army.soldiers,0)
   const [front]=track.army.forecast.fronts
   watch(track)
@@ -123,6 +129,10 @@ test('moving the paid gate changes the forecast, and recruitment remains optiona
   equal(track.buyRepair(front.id),undefined)
   equal(wall.parent,track.group)
   ok(!track.yard.damage.includes(front.id))
+  equal(track.raid.nextDay,8)
+  equal(track.startNightWatch(),false)
+  equal(track.nextWatch(),true)
+  equal(track.army.forecast.count,8)
 })
 
 test('the ordinary campaign funds 50 varied defenders against 100 attackers and three real engines',()=>{
@@ -130,11 +140,12 @@ test('the ordinary campaign funds 50 varied defenders against 100 attackers and 
   build(camp,'garrison')
   const siegeSizes:number[]=[]
   const distinctFronts=new Set<TimberSpan>()
-  for (let night=8;night<=23;night++) {
-    if (night>8) equal(camp.nextWatch(),true)
+  for (let day=7;day<=12;day++) {
+    if (day>7) equal(camp.nextWatch(),true)
+    equal(camp.raid.day,day)
     for (const id of camp.yard.damage) equal(camp.buyRepair(id),undefined)
     for (const id of musterHalls) {
-      if (night===8 && id!=='garrison') continue
+      if (day===7 && id!=='garrison') continue
       if (!camp.completed.includes(id) && !camp.buildingLock(id)) build(camp,id)
       while (!camp.recruitIssue(id)) equal(camp.recruit(id),undefined)
     }
@@ -165,7 +176,10 @@ test('the ordinary campaign funds 50 varied defenders against 100 attackers and 
         equal(camp.account.income?.defence,20)
         ok(battle.fronts.some(front=>front.units.some(unit=>unit.engine==='ram' && unit.stride>0)))
         ok(battle.fronts.some(front=>front.units.some(unit=>unit.engine==='thrower' && unit.stride>0)))
-      } else watch(camp)
+      } else {
+        watch(camp)
+        equal(camp.army.battle?.result,'held',`Day ${day}, ${forecast.count} attackers, ${camp.army.soldiers} soldiers, ${camp.account.gold} gold`)
+      }
     } else {
       camp.order('Maud','cart'); camp.update(0)
       watch(camp)
