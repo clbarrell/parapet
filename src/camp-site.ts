@@ -7,6 +7,8 @@ import { createCampTimber, gatePrice, palisadePrice, repairPrice, spanIds, stone
 import { inside, type Point } from './model.ts'
 import { meadowY } from './landscape.ts'
 import { raisedRefuge, refugeWorks, unmetProjects, type RefugeStage, type RefugeWork } from './camp-refuge.ts'
+import { replaceCampArt, type CampArt } from './camp-art.ts'
+import { createYardSurfaces } from './camp-yard-surfaces.ts'
 
 export type CampBuild = 'cottage' | 'watch'
 const campRoles = {Maud:'Archer', Nell:'Villager', Bram:'Villager', Rowan:'Villager', Tess:'Villager'} as const
@@ -53,12 +55,15 @@ const projectIds = Object.keys(campProjects) as CampProject[]
 const planIds = Object.keys(timberPlans) as TimberPlan[]
 const raisedBody={width:1.92,depth:2.44,shoulder:1.25,shoulderStart:1.57}
 
-export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = 'campaign') {
+export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = 'campaign', authored = false) {
   const study = mode === 'study'
   const group = new T.Group()
+  const surfaces = authored ? createYardSurfaces() : undefined
+  if (surfaces) group.add(surfaces.group)
   const timber = createCampTimber(group)
   const construction=createConstruction(group,reducedMotion || study)
   let finishedWork:ConstructionWork[]=[]
+  const pendingArt = new Map<string,T.Group>()
   function place(model: T.Group, x: number, z: number, yaw: number, id: string) {
     model.position.set(x, 0, z); model.rotation.y = yaw
     model.userData.target = { kind: 'plot', id }
@@ -217,6 +222,23 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const door=model.localToWorld(v(doorX,0,reach))
     return door.setY(0)
   }
+  function dressYard() {
+    if (!surfaces) return
+    const doors = [tentDoor,redTent.localToWorld(v(0,0,2.16)),cartPost]
+    for (const id of projectIds) {
+      if (!shelterUpgrade(id) && hasProject(id)) doors.push(projectDoor(id,projects[id]))
+    }
+    if (secondCottage.parent===group) doors.push(projectDoor('cottage',secondCottage))
+    const approach = timber.gate && timber.approach(timber.gate)
+    const entry = approach ? {at:approach.at(-2)!,inside:approach.at(-1)!,stone:timber.stoneGate} : undefined
+    const center = v(.46,0,2.28)
+    const paths = [...doors,...entry ? [entry.inside] : []].flatMap(door=>{
+      const route = groundRoute(center,door,present())
+      return route ? [[center,...route].map(({x,z})=>({x,z}))] : []
+    })
+    surfaces.update({paths,doors,corners:timber.plan ? timberCorners(timber.plan) : [],raised:timber.raised,
+      stone:timber.spans.filter(span=>span.stone).length,entry})
+  }
   function projectFootprints(id:CampProject,model:T.Object3D) {
     if (onRaisedSite(id,model.position)) {
       const {width,depth,shoulder,shoulderStart}=raisedBody
@@ -245,16 +267,21 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     entryGuide.material.color.setHex(color)
     entryGuide.visible=true
   }
-  function projectGhost(id:CampProject) {
-    const existing = ghosts.get(id)
-    if (existing) return existing
-    const ghost = new T.Group(), model = id==='cottage' ? building('cottage',false) : projects[id].clone()
+  function projectGhostModel(id:CampProject) {
+    const model = (id==='hold' ? holdForms.hold : projects[id]).clone()
+    model.position.set(0,0,0); model.rotation.set(0,0,0); model.visible=true
     delete model.userData.target
     model.traverse(mesh => {
       if (!(mesh instanceof T.Mesh)) return
       if (mesh.material instanceof T.ShaderMaterial) { mesh.visible = false; return }
       mesh.material = ghostMaterial; mesh.castShadow = mesh.receiveShadow = false
     })
+    return model
+  }
+  function projectGhost(id:CampProject) {
+    const existing = ghosts.get(id)
+    if (existing) return existing
+    const ghost = new T.Group(), model = projectGhostModel(id)
     const outline = new T.LineLoop(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(36),3)),
       new T.LineBasicMaterial({toneMapped:false,transparent:true,opacity:.85,depthTest:false}))
     outline.frustumCulled=false
@@ -517,7 +544,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const deck = timber.post(id)!.deck
     timber.buildStone(project,id)
     const root=timber.spans.find(span=>span.id===id)!.pivot.children[0]
-    finishedWork=[{root,courses:[.26,1.27,2.35],area:project==='stonegate'?{x:0,radius:2.4}:undefined}]
+    finishedWork=[{root,courses:[.26,1.27,2.35],area:project==='stonegate'?{x:0,radius:2.65}:undefined}]
     for (const p of presentPeople()) {
       if (p.deck===deck) p.model.position.y = deck.landing.y
       if (p.post===deck) p.goal.y = deck.landing.y
@@ -555,6 +582,54 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (gold<price) return `Earn ${price-gold} more gold at dawn.`
   }
   const refugePreviews = new Map<RefugeWork,T.Group>()
+  function applyArt(art:CampArt) {
+    const replace = (key:string, model:T.Group, keep?:T.Object3D[])=>{
+      const asset = art.get(key)
+      if (asset) replaceCampArt(model,asset,keep)
+    }
+    replace('MainTent',shelters.tent); replace('RedTent',redTent)
+    replace('Rough',shelters.rough); replace('Hall',shelters.hall)
+    replace('Cottage',cottage); replace('Cottage',secondCottage)
+    replace('Yard',projects.yard); replace('Stores',stores,stores.sacks); replace('Mason',projects.mason)
+    replace('Hold',holdForms.hold); replace('Tower',holdForms.tower); replace('Shell',holdForms.shell)
+    replace('Hearth',hearth); replace('TimberLoad',logs); replace('Shelf',rock)
+    replace('Watch',watch); replace('Watch',platform)
+    replace('Cart',raid.cart,raid.cart.sacks.filter(sack=>sack.parent===raid.cart))
+
+    const ghostKeys = {cottage:'Cottage',rough:'Rough',hall:'Hall',yard:'Yard',stores:'Stores',lookout:'Watch',mason:'Mason',hold:'Hold'}
+    for (const [id,ghost] of ghosts) {
+      if (!art.has(ghostKeys[id])) continue
+      const [old,...guides] = ghost.children
+      const model = projectGhostModel(id)
+      model.visible = old.visible
+      ghost.clear().add(model,...guides)
+    }
+    for (const [id,ghost] of refugePreviews) {
+      const key = id==='tower' ? 'Tower' : id==='shell' ? 'Shell' : undefined
+      const asset = key && art.get(key)
+      if (!asset) continue
+      replaceCampArt(ghost,asset)
+      ghost.traverse(mesh=>{
+        if (mesh instanceof T.Mesh) { mesh.material=ghostMaterial; mesh.castShadow=mesh.receiveShadow=false }
+      })
+    }
+    for (const {id,model} of Object.values(people)) {
+      const figure = art.get(id)
+      if (!figure) continue
+      const [body,left,right] = ['Body','LegL','LegR'].map(part=>figure.children.find(child=>child.name===`${id}__${part}`))
+      if (!body || !left || !right) continue
+      const legs = [left,right].map((part,i)=>{
+        const joint = new T.Group(), leg = part.clone()
+        joint.position.y = .64; leg.position.y -= joint.position.y
+        joint.rotation.x = model.userData.legs[i].rotation.x
+        joint.add(leg)
+        return joint
+      })
+      model.clear().add(body.clone(),...legs)
+      model.userData.legs = legs
+    }
+    timber.useArt(art)
+  }
   function previewRefuge(work:RefugeWork) {
     clearBuildPreview()
     const issue = refugeIssue(work)
@@ -886,7 +961,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     return {latest:safe,now}
   }
   function update(delta: number, onArrival?: () => void) {
+    if (dirty) dressYard()
     let changed = construction.update(delta) || dirty; dirty = false
+    if (pendingArt.size && !finishedWork.length && !construction.busy) {
+      applyArt(pendingArt); pendingArt.clear(); changed = true
+    }
     for (const p of Object.values(people)) {
       if (!p.route.length) continue
       const budget = reducedMotion && (raid.phase === 'ready' || raid.phase === 'finished') ? Infinity : delta*pace
@@ -984,6 +1063,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     return changed || active
   }
   return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow,
+    useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,
     playConstruction() {

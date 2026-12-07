@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { provisionCart } from './architecture.ts';
 import { cartSite, gateRoad } from './model.ts';
+import type { CampArt } from './camp-art.ts';
 
 type Point = readonly [number, number];
 type Transform = readonly [number, number, number, number, number, number, number, number, number, THREE.Color];
@@ -80,7 +81,7 @@ function farY(x: number, z: number) {
   return farLipY + smooth((farEdge(z) - x) / 12) * (1.5 + 2.8 * noise(x * .07, z * .06));
 }
 
-export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group {
+export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = false) {
   const camp = site === 'camp';
   const landscape = new THREE.Group();
   landscape.name = 'Crestfall river bluff';
@@ -111,14 +112,18 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
   pigment.wrapS = pigment.wrapT = THREE.RepeatWrapping;
   pigment.colorSpace = THREE.SRGBColorSpace;
   const meadow = ground.clone(); meadow.map = pigment;
-  const green = colors(camp ? [0x99a57c, 0xc3b879, 0x648a75, 0xa8ae83] : [0x869758, 0xb2a75e, 0x648853, 0xa3a263]);
+  const green = colors(campaign ? [0x8e9b69, 0xb3aa70, 0x63866c, 0xa9a477]
+    : camp ? [0x99a57c, 0xc3b879, 0x648a75, 0xa8ae83] : [0x869758, 0xb2a75e, 0x648853, 0xa3a263]);
+  const terraceTint = new THREE.Color(0xb9aa7d);
 
   function grassColor(x: number, z: number) {
     const fields = noise(x * .105 + 12, z * .093);
-    return (fields > .46 ? green[0].clone().lerp(green[1], smooth((fields - .46) / .54))
+    const color = (fields > .46 ? green[0].clone().lerp(green[1], smooth((fields - .46) / .54))
       : green[0].clone().lerp(green[2], smooth((.46 - fields) / .46)))
       .lerp(green[3], .24 * noise(x * 1.6, z * 1.6))
       .multiplyScalar(.92 + .14 * noise(x * .48, z * .54));
+    if (campaign) color.lerp(terraceTint, .33 * (1 - smooth((Math.hypot(x + 2,z + 1) - 6) / 13)));
+    return color;
   }
 
   function surface(name: string, material: THREE.Material, columns: number,
@@ -268,7 +273,9 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
   const ripples = new THREE.BufferGeometry();
   ripples.setAttribute('position', new THREE.Float32BufferAttribute(strokes, 3));
   ripples.setAttribute('color', new THREE.Float32BufferAttribute(strokeColors, 3));
-  const highlights = new THREE.Mesh(ripples, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const rippleMaterial = campaign ? new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})
+    : new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+  const highlights = new THREE.Mesh(ripples, rippleMaterial);
   highlights.name = 'Broken foam and current marks';
   landscape.add(highlights);
 
@@ -277,8 +284,8 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
   const plantMaterial = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true });
   const bladeMaterial = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide });
 
-  function batch(name: string, geometry: THREE.BufferGeometry, material: THREE.Material,
-    items: Transform[], castShadow: boolean) {
+  function batch(name: string, geometry: THREE.BufferGeometry, material: THREE.Material|THREE.Material[],
+    items: Transform[], castShadow: boolean, local?:THREE.Matrix4) {
     if (!items.length) return;
     const mesh = new THREE.InstancedMesh(geometry, material, items.length);
     items.forEach(([x, y, z, sx, sy, sz, yaw, pitch, roll, color], i) => {
@@ -286,7 +293,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
       dummy.rotation.set(pitch, yaw, roll, 'YXZ');
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setMatrixAt(i, local ? dummy.matrix.multiply(local) : dummy.matrix);
       mesh.setColorAt(i, color);
     });
     mesh.name = name;
@@ -294,6 +301,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
     mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
     landscape.add(mesh);
+    return mesh;
   }
 
   const boulders: Transform[] = [];
@@ -349,7 +357,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
       size * 1.6, size * .24, size, range(0, tau), 0, 0, choose(rocks)]);
   }
   const rock = new THREE.IcosahedronGeometry(1, 0);
-  batch('Shore talus and field boulders', rock, rockMaterial, boulders, true);
+  const stoneFallback = batch('Shore talus and field boulders', rock, rockMaterial, boulders, true);
   // Worn carriage setts reach the same gate as the old road; leave the ruts broken.
   for (let row = 0; row < 150; row++) {
     const t = (row + .65) / 186, center = path.getPointAt(t), tangent = path.getTangentAt(t);
@@ -370,6 +378,10 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
   const leaves = colors(camp ? [0x315e55, 0x64826b, 0x54785b, 0x84975e, 0xabb177, 0xbd9a54, 0x54766a] : [0x375e49, 0x52764b, 0x64834a, 0x78904a, 0x91a05a, 0xab9e4c, 0x4f7962]);
   const reeds = colors([0x627b44, 0x7f914c, 0xa4a865, 0xb8ac71, 0x8c9a59]);
   const trees: Point[] = [];
+  const woodland = {
+    Alder:{poses:[] as Transform[],trunks:[] as Transform[],crowns:[] as Transform[]},
+    Pine:{poses:[] as Transform[],trunks:[] as Transform[],crowns:[] as Transform[]},
+  };
 
   function tree(x: number, z: number, height: number, far = false) {
     if (far ? x > farEdge(z) - .6 : x < nearEdge(z) + .4) return;
@@ -381,18 +393,26 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
     const radius = height * (poplar ? range(.13, .19) : range(.25, .34));
     const tilt = range(-.095, .095);
     const crownColor = choose(leaves);
-    trunks.push([x, y + height * .29, z, height * .047, height * .61, height * .047,
-      range(0, tau), 0, tilt, barkColor]);
+    const group = campaign && Math.hypot(x + 3,z + 1)<43
+      ? woodland[poplar && !far && x > nearEdge(z) + 4 ? 'Pine' : 'Alder'] : undefined;
+    const yaw = range(0, tau);
+    if (group) {
+      const size = (group===woodland.Pine ? 1.08 : .95)*height;
+      const tint = new THREE.Color().lerp(crownColor,.15);
+      group.poses.push([x,y-.055,z,size,size,size,yaw,0,tilt,tint]);
+    }
+    const wood = group?.trunks ?? trunks, foliage = group?.crowns ?? crowns;
+    wood.push([x, y + height * .29, z, height * .047, height * .61, height * .047, yaw, 0, tilt, barkColor]);
     for (let n = 0; n < 6; n++) {
       const center = n === 0;
       const angle = range(0, tau) + n * 2.39996;
       const spread = center ? 0 : radius * range(.58, .95);
       const rx = Math.cos(angle) * spread - height * .27 * tilt;
       const rz = Math.sin(angle) * spread;
-      if (n > 0 && n <= 3) trunks.push([x + rx * .46, y + height * .49, z + rz * .46,
+      if (n > 0 && n <= 3) wood.push([x + rx * .46, y + height * .49, z + rz * .46,
         height * .022, height * .33, height * .022, Math.PI - angle, 0, .53, barkColor]);
       const scale = radius * (center ? 1.06 : range(.53, .83));
-      crowns.push([x + rx, y + height * (center ? .81 : range(.46, .73)), z + rz,
+      foliage.push([x + rx, y + height * (center ? .81 : range(.46, .73)), z + rz,
         scale * range(.84, 1.18), scale * (poplar ? 1.95 : range(.88, 1.28)), scale * range(.82, 1.24),
         range(0, tau), range(-.25, .25), range(-.22, .22), crownColor.clone()
           .lerp(center ? leaves[4] : leaves[0], range(.14, .4)).multiplyScalar(center ? 1.12 : range(.76, 1.05))]);
@@ -425,6 +445,12 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
       const x = cx + Math.cos(angle) * spread;
       const z = cz + Math.sin(angle) * spread;
       if (far ? x < farEdge(z) - 1.5 : x > nearEdge(z) + 1.4) tree(x, z, range(2.65, 5.1), far);
+    }
+  }
+  if (campaign) {
+    for (const [x,z,height] of [[-18.85,5.2,3.9],[-18.75,-2.8,3.4],[-17.25,-18.8,4.4],[-12.25,-16.65,4.6],
+      [1.15,-18.5,3.9],[8.35,-16.85,4.1],[12.8,-19.1,4.9],[19.8,-13.9,4.3],[22.9,-9.1,3.9],[-38.6,5,4.3]]) {
+      tree(x,z,height,x<-30);
     }
   }
 
@@ -499,9 +525,34 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
   const trunk = new THREE.CylinderGeometry(.6, 1, 1, 6);
   batch('Oak and poplar wood', trunk, plantMaterial, trunks, true);
   batch('Layered woodland canopies', canopy, foliage, crowns, true);
+  const woodlandFallback = Object.entries(woodland).map(([key,group])=>({key,poses:group.poses,meshes:[
+    batch(`${key} trunks`,trunk,plantMaterial,group.trunks,true), batch(`${key} crowns`,canopy,foliage,group.crowns,true),
+  ]}));
   batch('Low hedges', canopy, foliage, shrubs, true);
   batch('Meadow grass tufts', blades, bladeMaterial, grass, false);
-  batch('Waterline sedges', blades, bladeMaterial, riverside, false);
+  const reedsFallback = batch('Waterline sedges', blades, bladeMaterial, riverside, false);
+
+  const scenery = new Set<string>();
+  function plant(art:CampArt,key:string,poses:Transform[],shadow:boolean,stone=false) {
+    const model = art.get(key);
+    if (!model || scenery.has(key) || !poses.length) return false;
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model), size = bounds.getSize(new THREE.Vector3());
+    if (Math.min(size.x,size.y,size.z)<.001) return false;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const normalization = stone ? new THREE.Matrix4().makeScale(2/size.x,2/size.y,2/size.z)
+      : new THREE.Matrix4().makeScale(1/size.y,1/size.y,1/size.y);
+    normalization.multiply(new THREE.Matrix4().makeTranslation(-center.x,stone ? -center.y : -bounds.min.y,-center.z));
+    model.traverse(part=>{
+      if (part instanceof THREE.Mesh) batch(`Alder Bend ${key}`,part.geometry,part.material,poses,shadow,
+        normalization.clone().multiply(part.matrixWorld));
+    });
+    scenery.add(key);
+    return true;
+  }
+  const dryFlowers = campaign ? grass.filter(([x,,z],i)=>i%5===0 && z > -23 && z < 18 && x < 25) : [];
+  const pale = new THREE.Color(0xefead5);
+  const recolor = (items:Transform[],tint:THREE.Color):Transform[] => items.map(([x,y,z,sx,sy,sz,a,b,c])=>[x,y,z,sx,sy,sz,a,b,c,tint]);
 
   if (!camp) {
     const cart = provisionCart();
@@ -510,5 +561,13 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox'): THREE.Group 
     cart.position.set(cartX, meadowY(cartX, cartZ), cartZ);
     landscape.add(cart);
   }
-  return landscape;
+  return Object.assign(landscape,{useArt(art:CampArt) {
+    if (!campaign) return;
+    for (const {key,poses,meshes} of woodlandFallback) {
+      if (plant(art,key,poses,true)) for (const mesh of meshes) mesh?.removeFromParent();
+    }
+    if (art.has('Stone') && plant(art,'Stone',recolor(boulders,pale),true,true)) stoneFallback?.removeFromParent();
+    if (art.has('Reeds') && plant(art,'Reeds',recolor(riverside.filter((_,i)=>i%2===0),pale),false)) reedsFallback?.removeFromParent();
+    if (art.has('Flowers')) plant(art,'Flowers',recolor(dryFlowers,new THREE.Color(0xffffff)),false);
+  }});
 }

@@ -6,6 +6,7 @@ import { createFortLife, poseDefender } from './fort-life.ts'
 import { clearOfWalls, distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, samePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
 import { campSite, courtyardObstacles, defenderHealth, defenderRange, gateMarketCost, gateMarketIncome, gateMarketPlot, keepPosts, routePosition, wallIntegrity, type DefenderShot, type Raider, type startDefence } from './defence.ts'
 import { gapEdges, postInGap, walkingRoute } from './travel.ts'
+import type { CampArt } from './camp-art.ts'
 
 export type Target = { kind: 'corner' | 'wall' | 'plot' | 'person'; id: string } | { kind: 'post'; post: Post }
 export type Mode = 'plan' | 'build' | 'people'
@@ -31,13 +32,15 @@ const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
 type CampBadge = {at:T.Vector3; element:HTMLElement}
 type CampProjection = (at: T.Vector3) => {x:number; y:number; visible:boolean}
-type CampScene = { group: T.Group; label?: CampBadge; markers?:CampBadge[]; readonly dusk: boolean; readonly firstLight: boolean; update(delta: number): boolean; hud?(project:CampProjection,width:number,height:number):void }
+type CampScene = { group: T.Group; label?: CampBadge; markers?:CampBadge[]; authored?:boolean; readonly dusk: boolean; readonly firstLight: boolean; update(delta: number): boolean; hud?(project:CampProjection,width:number,height:number):void }
 
 export function createScene(host: HTMLElement, mode: boolean | CampScene = false, commandInput = false) {
   const study = mode === true, camp = typeof mode === 'object' ? mode : undefined
+  const authored = !!camp?.authored
   const scene = new T.Scene()
-  scene.background = new T.Color('#a9b8a3')
-  scene.fog = new T.Fog('#b4c8bb', 84, 152)
+  const background = new T.Color(authored ? 0xaab6a5 : 0xa9b8a3)
+  scene.background = background
+  scene.fog = new T.Fog(authored ? 0xaebdb0 : 0xb4c8bb, authored ? 70 : 84, 152)
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
@@ -49,12 +52,14 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the fort at Alder Bend')
   host.append(renderer.domElement)
 
-  const sky = new T.HemisphereLight(0xd8e9ff, 0xbfa58d, 1.58)
+  const dayFill = authored ? 1.38 : 1.58
+  const sky = new T.HemisphereLight(authored ? 0xdfebfb : 0xd8e9ff, authored ? 0xc4a67d : 0xbfa58d, dayFill)
   scene.add(sky)
   const firelight = camp && new T.PointLight(0xffa34d, 0, 12, 1.4)
   if (firelight) { firelight.position.set(-.5, 1.15, .65); scene.add(firelight) }
-  const sun = new T.DirectionalLight(0xffe1b5, 3.05)
-  sun.position.set(-27, 28, 17)
+  const dayKey = authored ? 3.1 : 3.05
+  const sun = new T.DirectionalLight(authored ? 0xffdfad : 0xffe1b5, dayKey)
+  sun.position.set(-27, 28, authored ? 23 : 17)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
   sun.shadow.blurSamples = 4
@@ -62,7 +67,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   sun.shadow.bias = -0.00027
   sun.shadow.normalBias = 0.065
   scene.add(sun)
-  const landscape = createLandscape(camp ? 'camp' : commandInput || study ? 'fort' : 'sandbox')
+  const landscape = createLandscape(camp ? 'camp' : commandInput || study ? 'fort' : 'sandbox',authored)
   scene.add(landscape)
   const meadow = landscape.getObjectByName('Bluff-top meadows')!
 
@@ -872,7 +877,10 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   let last = 0, shadowTime = 0, campShadowDirty = false
   const moon = new T.Color(0x9db8eb), day = sun.color.clone(), nightSky = new T.Color(0x9eb3da), daySky = sky.color.clone()
   const sunriseSky = new T.Color(0xf4dfc6), sunriseSun = new T.Color(0xffbe7a)
-  const usualSun = sun.position.clone(), lowSun = new T.Vector3(32,15,21)
+  const groundSky = sky.groundColor.clone(), nightGround = new T.Color(0x8994af)
+  const usualSun = sun.position.clone(), lowSun = new T.Vector3(32,15,21), highMoon = new T.Vector3(16,35,-24)
+  const daylight = background.clone(), dayMist = scene.fog.color.clone()
+  const darkSky = new T.Color(0x23314d), darkMist = new T.Color(0x344965)
   function drawRaider(state: Raider, view: RaiderView, elapsed: number, delta: number) {
     const { group, impact, entry } = view
     const age = elapsed - (state.struckAt ?? -Infinity)
@@ -936,11 +944,16 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
         if (camp.update(Math.min(remaining, .05))) campShadowDirty = true
       }
       const mix = reducedMotion ? 1 : 1 - Math.exp(-delta * 2)
-      const dawn = camp.firstLight, lightAt = dawn ? lowSun : usualSun
+      const dawn = camp.firstLight, lightAt = authored && camp.dusk ? highMoon : dawn ? lowSun : usualSun
       sky.color.lerp(camp.dusk ? nightSky : dawn ? sunriseSky : daySky, mix)
       sun.color.lerp(camp.dusk ? moon : dawn ? sunriseSun : day, mix)
-      sky.intensity = T.MathUtils.lerp(sky.intensity, camp.dusk ? .61 : dawn ? 1.77 : 1.58, mix)
-      sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .65 : dawn ? 3.85 : 3.05, mix)
+      sky.intensity = T.MathUtils.lerp(sky.intensity, camp.dusk ? authored ? .7 : .61 : dawn ? 1.77 : dayFill, mix)
+      sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .65 : dawn ? 3.85 : dayKey, mix)
+      if (authored) {
+        sky.groundColor.lerp(camp.dusk ? nightGround : groundSky,mix)
+        background.lerp(camp.dusk ? darkSky : daylight,mix)
+        scene.fog!.color.lerp(camp.dusk ? darkMist : dayMist,mix)
+      }
       if (sun.position.distanceToSquared(lightAt)>.0025) {
         sun.position.lerp(lightAt,mix); campShadowDirty = true
       }
@@ -1079,6 +1092,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
 
   return {
     canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, peopleInBox, turn, zoom,
+    useArt(art:CampArt) { landscape.useArt(art); campShadowDirty = true },
     screenPoint: (at:T.Vector3) => {
       const point = at.clone().project(camera), bounds = renderer.domElement.getBoundingClientRect()
       return {x:bounds.left+(1+point.x)*bounds.width/2,y:bounds.top+(1-point.y)*bounds.height/2}

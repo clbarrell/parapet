@@ -7,6 +7,7 @@ import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { createScene, type Target } from './scene.ts'
 import type { Point } from './model.ts'
 import { glyph, type HudIcon } from './camp-hud-icons.ts'
+import { loadCampArt } from './camp-art.ts'
 
 type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'; dock?:boolean; cost?:number}
 type AccountRow = {label:string; amount?:string; short?:number}
@@ -71,7 +72,7 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
 </main>`
 
 function play() {
-  const site = createCamp(matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const site = createCamp(matchMedia('(prefers-reduced-motion: reduce)').matches,'campaign',true)
   const world = app.querySelector<HTMLElement>('#world')!
   const stakeWood = new MeshStandardMaterial({color:0x64472f,roughness:1})
   const stakeFace = new MeshStandardMaterial({color:0x2e5b55,roughness:.63})
@@ -914,7 +915,7 @@ function play() {
     }
   }
 
-  const view=createScene(world,{group:site.group,hud,
+  const view=createScene(world,{group:site.group,hud,authored:true,
     get dusk(){return active() && !site.raid.firstLight},
     get firstLight(){return site.raid.firstLight},
     update(delta) {
@@ -930,6 +931,7 @@ function play() {
       return changed
     },
   })
+  void loadCampArt(art=>{ site.useArt(art); view.useArt(art) }).catch(error=>console.warn('Alder Bend is using fallback art.',error))
   if (world.clientWidth<650) view.focus({x:-2.6,z:3.8},1.31)
   view.canvas.tabIndex=0
   view.canvas.setAttribute('aria-label','Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit.')

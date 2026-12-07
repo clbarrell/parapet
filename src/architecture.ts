@@ -232,7 +232,7 @@ export function lowRails(length:number, jamb?:'left'|'right') {
   return m.finish()
 }
 
-export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number, stoneGate = stone): THREE.Group {
+export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number, stoneGate = stone, gateFront?: THREE.Group): THREE.Group {
   const m = new Model();
   const highDeck = stone || gate && stoneGate
   const end = length / 2, deck = wallHeight(highDeck ? 'stone' : 'timber');
@@ -284,7 +284,8 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
     }
   }
   if (gate) {
-    if (stoneGate) {
+    if (gateFront) m.group.add(gateFront);
+    else if (stoneGate) {
       const spring = 1.38, inner = .86, outer = 1.09;
       for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
         m.box(pick(sand, i + s), s * .946, spring * (i + .5) / 4, .16, .2, spring / 4 - .012, 1.6);

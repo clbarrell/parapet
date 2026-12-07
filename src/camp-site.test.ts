@@ -1,10 +1,11 @@
 import { test } from 'node:test'
-import { Box3, Mesh, Raycaster, Vector3 } from 'three'
+import { Box3, BoxGeometry, Group, Mesh, Raycaster, Vector3 } from 'three'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { innerRefuge } from './architecture.ts'
 import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome, startingGold } from './camp-site.ts'
 import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, stoneGatePrice, stoneSpanPrice, timberPlans, type TimberPlan, type TimberSpan } from './camp-timber.ts'
+import { readCampArt } from './camp-art.ts'
 
 // The cottage normally checks the browser preference before adding chimney smoke.
 Object.assign(globalThis, { matchMedia: () => ({matches:true}) })
@@ -727,6 +728,48 @@ test('the paid construction presentation settles its real building on the chosen
   for (const [mesh,material] of materials) equal(mesh.material,material)
   ok(plot.position.equals(before))
   equal(camp.account.gold,startingGold-cottagePrice)
+})
+
+test('late authored art preserves construction, placed plots, cart sacks and walking joints', () => {
+  const camp=createCamp()
+  const marked=(id:string)=>camp.group.children.find(o=>o.userData.target?.id===id)!
+  const lot=marked('common'), cart=marked('cart'), maud=marked('Maud')
+  const model = new Group(), geometry = new BoxGeometry(.3,.7,.3)
+  for (const name of ['Rough__Roof','Cottage__Body','Cart__Frame','Maud__Body','Maud__LegL','Maud__LegR']) {
+    const part = new Mesh(geometry)
+    part.name = name
+    model.add(part)
+  }
+  const art=readCampArt(model)
+  equal(camp.buyProject('rough',commonSite),undefined)
+  camp.playConstruction()
+  camp.useArt(art)
+  camp.update(.1)
+  ok(!lot.getObjectByName('Rough__Roof'))
+  ok(camp.group.getObjectByName('Construction assembly'))
+  camp.update(1)
+  equal(marked('common'),lot)
+  equal(marked('cart'),cart)
+  equal(marked('Maud'),maud)
+  ok(lot.getObjectByName('Rough__Roof'))
+  ok(cart.getObjectByName('Cart__Frame'))
+  equal(camp.raid.sacks,3)
+  ok(camp.order('Maud','cart')); camp.update(.1)
+  const [left,right] = maud.userData.legs
+  ok(left.rotation.x!==0 && right.rotation.x===-left.rotation.x)
+  equal(left.position.y,.64)
+  equal(left.children[0].position.y,-.64)
+
+  const cottage=createCamp(true)
+  const facing = {x:-6,z:-3,yaw:Math.PI/2}
+  equal(cottage.previewProject('cottage',facing),undefined)
+  cottage.useArt(art); cottage.update(.1)
+  const preview = cottage.group.children.find(o=>o.getObjectByName('Cottage__Body'))!
+  equal(preview.rotation.y,facing.yaw)
+  equal(cottage.buyProject('cottage',facing),undefined)
+  const built = cottage.group.children.find(o=>o.userData.target?.id==='cottage')!
+  ok(built.getObjectByName('Cottage__Body'))
+  equal(built.rotation.y,facing.yaw)
 })
 
 test('rapid upgrades replace earlier render copies without disturbing other sites or reduced motion', () => {
