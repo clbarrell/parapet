@@ -1,0 +1,18 @@
+[
+  {
+    "event": "opening",
+    "text": "Alder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1\n\nBegin watch"
+  },
+  {
+    "event": "active",
+    "text": "Alder Bend\nCanvas camp\n2\n3\n3/3\nWatch 1"
+  },
+  {
+    "event": "dawn",
+    "text": "Alder Bend\nCanvas camp\n4\n3\n3/3\nDawn \u00b7 1\n\n+2 gold \u00b7 Grain safe\n\nPrepare watch 2"
+  },
+  {
+    "event": "ready-again",
+    "text": "Alder Bend\nCanvas camp\n4\n3\n3/3\nWatch 2\n\nBegin watch"
+  }
+]

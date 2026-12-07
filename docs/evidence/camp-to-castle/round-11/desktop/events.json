@@ -1,0 +1,22 @@
+[
+  {
+    "event": "opening",
+    "text": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nBegin watch"
+  },
+  {
+    "event": "active",
+    "text": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1"
+  },
+  {
+    "event": "dawn",
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n3\nGrain\n3/3\nBeds\nDawn \u00b7 1\n\n+2 gold \u00b7 Grain safe\n\nPrepare watch 2"
+  },
+  {
+    "event": "ready-again",
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n3\nGrain\n3/3\nBeds\nWatch 2\n\nBegin watch"
+  },
+  {
+    "event": "placing",
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n3\nGrain\n3/3\nBeds\nWatch 2\n\nWork yard \u00b7 2 gold\nAim, then click \u00b7 [ / ] turn \u00b7 Enter builds\nBuild\nChange site\nCancel"
+  }
+]

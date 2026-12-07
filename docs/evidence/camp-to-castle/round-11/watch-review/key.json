@@ -1,0 +1,14 @@
+{
+  "A": {
+    "source": "docs/evidence/camp-to-castle/round-11/before/watch.webm",
+    "start": 0.64,
+    "duration": 2.8,
+    "sha256": "cbe04fb4074ec627b6cb32f57e5dade0d7ef3d8139bc48da90656cce3196f554"
+  },
+  "B": {
+    "source": "docs/evidence/camp-to-castle/round-11/desktop/watch.webm",
+    "start": 0.44,
+    "duration": 2.8,
+    "sha256": "b3e981ae168b552df90989f609b5e01875d9ebaa7ce0d886ef6585220e1e7e4c"
+  }
+}
