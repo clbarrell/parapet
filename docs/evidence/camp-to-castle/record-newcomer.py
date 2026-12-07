@@ -3,8 +3,8 @@
 Usage: python record-newcomer.py LOCAL_GAME_URL CANDIDATE_SHA EMPTY_OUTPUT_DIRECTORY
 Requires Google Chrome and Python Playwright with its video encoder.
 """
+import argparse
 import json
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error, sync_playwright
 
 
-def record(url, revision, folder):
+def record(url, revision, folder, agent_port=None):
     address = urlsplit(url)
     if address.scheme != "http" or address.hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise ValueError("Use the local playtest build")
@@ -20,9 +20,11 @@ def record(url, revision, folder):
     if any(folder.iterdir()):
         raise ValueError("Choose an empty output directory for this participant")
     with sync_playwright() as pw, (folder / "actions.jsonl").open("x") as events:
-        browser = pw.chromium.launch(channel="chrome", headless=False)
-        context = browser.new_context(no_viewport=True, record_video_dir=folder,
-                                      record_video_size={"width": 1440, "height": 900})
+        size = {"width": 1280, "height": 720} if agent_port else {"width": 1440, "height": 900}
+        flags = ["--remote-debugging-address=127.0.0.1", f"--remote-debugging-port={agent_port}"] if agent_port else []
+        browser = pw.chromium.launch(channel="chrome", headless=bool(agent_port), args=flags)
+        context = browser.new_context(no_viewport=not agent_port, viewport=size if agent_port else None,
+                                      record_video_dir=folder, record_video_size=size)
 
         def observe(source, entry):
             frame = source["frame"]
@@ -59,6 +61,10 @@ def record(url, revision, folder):
         video = Path(page.video.path())
         page.goto(url)
         page.locator("canvas").wait_for(timeout=30000)
+        if agent_port:
+            page.wait_for_load_state("networkidle")
+            page.wait_for_timeout(1800)
+            page.screenshot(path=folder / "start.png")
         (folder / "session.json").write_text(json.dumps({
             "revision": revision, "entry": url, "started": datetime.now(timezone.utc).isoformat(),
             "recording": "Clean Chrome context. Game window only. Audio and observer quotes are separate."
@@ -78,4 +84,10 @@ def record(url, revision, folder):
 
 
 if __name__ == "__main__":
-    record(sys.argv[1], sys.argv[2], Path(sys.argv[3]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("url")
+    parser.add_argument("revision")
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--agent-port", type=int, help="Record a fresh headless player session on this local CDP port")
+    args = parser.parse_args()
+    record(args.url, args.revision, args.folder, args.agent_port)

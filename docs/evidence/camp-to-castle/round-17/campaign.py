@@ -9,8 +9,8 @@ from playwright.sync_api import sync_playwright, expect
 
 
 def run(url, folder, opening_only=False, art_views=False, castle_portrait=False, approach_views=False,
-        after_castle=None, player_port=None):
-    art_views = art_views or castle_portrait or approach_views or after_castle is not None or player_port is not None
+        after_castle=None, player_port=None, river_yard=False, great_tower=False):
+    art_views = art_views or castle_portrait or approach_views or after_castle is not None or player_port is not None or river_yard
     captures = {
         'camp','camp-night','rough-hall','timber-yard','mixed-masonry','watch-8-cue',
         'developed-castle','evacuation','income-18','settlement-after-breach',
@@ -20,6 +20,8 @@ def run(url, folder, opening_only=False, art_views=False, castle_portrait=False,
             'track-gate-preview','track-gate-settled','watch-6-approach',
             'watch-15-cue','developed-castle-wide',
         })
+    if river_yard:
+        captures.update({'yard-plot-two', 'worked-yard', 'river-gate-settled', 'river-watch'})
     folder.mkdir(parents=True, exist_ok=False)
     with sync_playwright() as pw:
         size={"width":1280,"height":720}
@@ -147,14 +149,14 @@ def run(url, folder, opening_only=False, art_views=False, castle_portrait=False,
             if project in ("hall","palisade","track-gate","gatehouse","stone-back","shell-keep","fit-out"):
                 record(project+"-in-progress")
             page.clock.run_for(1900)
-        def build(project,price,raised=False):
+        def build(project,price,raised=False,plot=None):
             names={"rough":"Main tent","hall":"Rough hall","yard":"Timber stack","cottage":"Cottage","second":"Second cottage",
                    "mason":"Mason’s yard","hold":"Timber strongpoint","stores":"Stores"}
             inspect(names[project])
             if project not in ('rough','hall'):
                 if pin('change-site').is_visible():
                     click('change-site')
-                choice('Raised shelf' if raised else None)
+                choice('Raised shelf' if raised else plot)
             confirm(project,price)
         night=1
         def until_visible(locator):
@@ -228,12 +230,34 @@ def run(url, folder, opening_only=False, art_views=False, castle_portrait=False,
                 canvas.press('Space');record('watch-start')
                 page.clock.run_for(2500);record('watch')
                 return
-            build('yard',2)
+            build('yard',2,plot='Plot 2' if river_yard else None)
+            if river_yard:
+                record('yard-plot-two')
             canvas=page.locator('canvas')
             canvas.press('e');canvas.press('c')
             watch();build('rough',2)
             if art_views: record('rough-hall')
             watch();build('hall',2)
+            if river_yard:
+                inspect('Work yard')
+                click('work-yard')
+                page.clock.run_for(6000)
+                watch()
+                page.clock.run_for(2600)
+                inspect('Work yard')
+                record('worked-yard')
+                canvas.press('Escape')
+                inspect('Lay low fence');choice('Track yard');confirm('low-fence',1)
+                watch();inspect_span('track');click('raise');confirm('palisade',2)
+                inspect('River span');click('span-gate');choice('River span');confirm('river-gate',1)
+                canvas.press('Escape');canvas.press('-');canvas.press('-')
+                page.clock.run_for(1800)
+                record('river-gate-settled')
+                canvas.press('Space');until_visible(pin('threat'))
+                assert 'River span' in pin('threat').inner_text()
+                record('river-watch')
+                assert not errors and not asset_errors, (errors, asset_errors)
+                return
             watch();inspect('Lay low fence');choice('Wide meadow yard');confirm('low-fence',2)
             watch();inspect_span('track');click('raise');confirm('palisade',2);build('cottage',4)
             watch();inspect_span('track');click('span-gate');choice('Track span');confirm('track-gate',1)
@@ -282,10 +306,12 @@ def run(url, folder, opening_only=False, art_views=False, castle_portrait=False,
                 click('masonry');choice({'west':'River span','meadow':'Meadow span','back':'Back span','track':'Track span'}[span]);confirm('stone-'+span,3)
             expect(page.locator('[data-stage]')).to_have_text('Stone curtain')
             record('closed-circuit')
-            afford(4);build('hold',4,raised=True)
-            afford(5);inspect('Timber strongpoint');click('refuge-shell');confirm('shell-keep',5)
+            afford(4);build('hold',4,raised=not great_tower)
+            afford(5);inspect('Timber strongpoint')
+            click('refuge-tower' if great_tower else 'refuge-shell')
+            confirm('great-tower' if great_tower else 'shell-keep',5)
             afford(5);build('stores',5)
-            afford(3);inspect('Shell keep');click('refuge-fit');confirm('fit-out',3)
+            afford(3);inspect('Great tower' if great_tower else 'Shell keep');click('refuge-fit');confirm('fit-out',3)
             expect(page.locator('[data-stage]')).to_have_text('Developed Castle')
             expect(page.locator('[data-folk] b')).to_have_text('5/5')
             record('developed-castle')
@@ -334,11 +360,14 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url')
     parser.add_argument('output',type=Path)
+    parser.add_argument('--great-tower',action='store_true',help='Earn the low-site tower branch of the castle')
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--opening',action='store_true')
     mode.add_argument('--art-views',action='store_true',help='Capture matched daylight, night and settlement stage views')
     mode.add_argument('--castle-portrait',action='store_true',help='Frame a wider portrait after earning Developed Castle')
     mode.add_argument('--approach-views',action='store_true',help='Capture the Track gate, active night and wider castle')
     mode.add_argument('--player-port',type=int,help='Hand off a recorded dawn-five session on this localhost CDP port')
+    mode.add_argument('--river-yard',action='store_true',help='Staff a second-site work yard and fit a River gate')
     args=parser.parse_args()
-    run(args.url,args.output,args.opening,args.art_views,args.castle_portrait,args.approach_views,player_port=args.player_port)
+    run(args.url,args.output,args.opening,args.art_views,args.castle_portrait,args.approach_views,
+        player_port=args.player_port,river_yard=args.river_yard,great_tower=args.great_tower)

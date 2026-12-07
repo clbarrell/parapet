@@ -48,7 +48,7 @@ def capture(page, canvas, folder):
 
 def export(source, destination, ffmpeg):
     subprocess.run([
-        ffmpeg, '-nostdin', '-v', 'error', '-ss', '.8', '-i', str(source), '-t', '8', '-an', '-vf', 'fps=30',
+        ffmpeg, '-nostdin', '-v', 'error', '-ss', '0.8', '-i', str(source), '-t', '8', '-an', '-vf', 'fps=30',
         '-c:v', 'libx264', '-threads', '2', '-crf', '19', '-pix_fmt', 'yuv420p',
         '-movflags', '+faststart', str(destination),
     ], check=True)

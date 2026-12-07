@@ -1,0 +1,30 @@
+{
+  "A": {
+    "revision": "11a7708739bbd1b95cca68070c3da1de0375b0a1",
+    "sha256": {
+      "01-camp.jpg": "e70675d11628303e3ab3bad1ac4a6e178bb81aaa92893b4eb32caaef8f753232",
+      "02-day-bend.jpg": "1286cfff854a87894458e82b7322144d01b26aca39113f0262dd1c96e063574c",
+      "03-turned-bend.jpg": "f26a02f2dfe8ce52480c970469ac1b30d261fe4b5d86300bee002cd37e1d9667",
+      "04-night-bend.jpg": "2a8428c83d8a225d6db87227d8148dfcf7f93be609492ddf22066ec4671c99ad",
+      "05-timber-yard.jpg": "2c8936e41fcb85064b58ce5382b3ca5400bb1c2f1f1232a34aac821d9e902a9f",
+      "06-river-gate-settled.jpg": "e69c8d176979265881d5e9c01ca686ba15980a76459da8b1efbe1be87e40763c",
+      "07-mixed-masonry.jpg": "e6c9b169a91db823d14316604a9ed6f66c8f792f1437182a92cd291c8e89499c",
+      "08-developed-castle-wide.jpg": "eeeee924f0d178703a2fc694a717e4e36a375474f3835a4269d6085706933f16",
+      "09-watch-15-cue.jpg": "8b600fa76814726b211f6d5dee8ae3933054b4cde085d26e4f328ac24470959b"
+    }
+  },
+  "B": {
+    "revision": "91b487b861d8bee9e080dafe6254a63543742239",
+    "sha256": {
+      "01-camp.jpg": "8ae0887d0488755396d6d66896130a3f5a514100560a7aeb7af6c8910538fdf2",
+      "02-day-bend.jpg": "e1eb449e5702b7bb537e926fccab5fdb8d82f866b7106ac531082d140741712a",
+      "03-turned-bend.jpg": "daf97991bad096181b6591f4e3f04f203215662d3e01b84f14e18cd001937a94",
+      "04-night-bend.jpg": "939d5959238850fb60ac1b403b0ad9dc83c7859484ee2fa29a404656ad667daf",
+      "05-timber-yard.jpg": "a30800c43f63e7907deef23588645fbc1b081fe3138ebb990347d2078f0ab617",
+      "06-river-gate-settled.jpg": "c1d5c0a21407e9721b6114d57b6d0079dae1f41c7e93a98e94ff178156830a9f",
+      "07-mixed-masonry.jpg": "76934d497f951ebc3edfa087c1ed778bf18db6fc9a1243ba0b375771a988effb",
+      "08-developed-castle-wide.jpg": "702e8269ab28fec4cac54b773fca2c317838b4d308363e1a006c6e52e16dfe96",
+      "09-watch-15-cue.jpg": "797ef0cd9e55f94cbab5439414aef71b0a696231432df0fc95c53a3a688e525b"
+    }
+  }
+}

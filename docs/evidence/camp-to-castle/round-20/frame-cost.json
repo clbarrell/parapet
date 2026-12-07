@@ -1,0 +1,35 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "environment": "Local headless Chrome, device pixel ratio 1, median of 75 rendered frames in the opening camp",
+  "before": {
+    "opening": {
+      "sample": 75,
+      "intervalMs": 16.699999999999818,
+      "calls": 93,
+      "triangles": 413393
+    },
+    "openingWide": {
+      "sample": 75,
+      "intervalMs": 16.699999999999818,
+      "calls": 93,
+      "triangles": 413393
+    }
+  },
+  "after": {
+    "opening": {
+      "sample": 75,
+      "intervalMs": 16.699999999999818,
+      "calls": 100,
+      "triangles": 575686
+    },
+    "openingWide": {
+      "sample": 75,
+      "intervalMs": 16.699999999999818,
+      "calls": 100,
+      "triangles": 575686
+    }
+  }
+}
