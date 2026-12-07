@@ -1,0 +1,306 @@
+{
+  "skills": {
+    "animation-quality-gate": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "bd827c4e8d34c5ef23f74bc25109e684b533383a504350f9273ab118f690ce5a",
+      "skillPath": "plugin/skills/animation-quality-gate/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "atlas-uv-fitting": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "6a445cac54bc43ca61ab2f9c326380682b1f0103f7a7ab41fa7d516ff6fc4781",
+      "skillPath": "plugin/skills/atlas-uv-fitting/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-animation": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "968f0de2677e4ce9911b1bdc65abe474250ac9a17d1cf1109a6e6e2e12d22b54",
+      "skillPath": "plugin/skills/blender-animation/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-cameras": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "2ab59deed827579d045e16a42b0b49bf49712f0f0aa442bcc3366277a5dc868a",
+      "skillPath": "plugin/skills/blender-cameras/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-export": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "70681ceed0e40faf55bb3c603ad1c41972e3deed35aa1c3285aa4dc307fd9bec",
+      "skillPath": "plugin/skills/blender-export/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-lighting": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "5b0f7d2eba9696fd62456f2c9502d487865790215567e10165acc8abf76044ac",
+      "skillPath": "plugin/skills/blender-lighting/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-materials": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "0e2b8347d3b30222a90646c19930846ec1ae40082830c06da4c8924812ebe444",
+      "skillPath": "plugin/skills/blender-materials/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-modeling": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "f3586d7918fc2f3795aaec3b7e4bc2704df0a6a755dd0659104626dc7dd75cbd",
+      "skillPath": "plugin/skills/blender-modeling/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-pro-workflow": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "78865d15d4e94ba5e018f473374a916c8b51e84673a9afbe7669487cebb4b8fd",
+      "skillPath": "plugin/skills/blender-pro-workflow/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-rendering": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "9290a6537a268ab8c3f6e54800dd3075e928867974e6a1a21584418acc28f28d",
+      "skillPath": "plugin/skills/blender-rendering/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-skill-harmonizer": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "01952a240aadd631327bb2e3bef39369ae5ea401ac9490144811be98fb080b04",
+      "skillPath": "plugin/skills/blender-skill-harmonizer/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "blender-uv-texturing": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "9aa72eb0872157cb210d11acd70ab09aea39cfee454e9b145a7357dffb84fc18",
+      "skillPath": "plugin/skills/blender-uv-texturing/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "closed-surface-uv-coverage": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "5f9a55ae1ff0aa0b2e400f47dbbaa713a7de8dd465d7bef5dc48e4efe958ba41",
+      "skillPath": "plugin/skills/closed-surface-uv-coverage/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "contour-to-mesh": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "8ff6509b824efbc87e9bc3a2944a584fd39c85b9597f5ac862978f6071f115a8",
+      "skillPath": "plugin/skills/contour-to-mesh/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "fit-repair-optimizer": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "a3ce54cd0e64c0cf802d635d8bf4fb80fbaf6e48e2d8bf9399e7a21a9184535f",
+      "skillPath": "plugin/skills/fit-repair-optimizer/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "landmark-fit-repair": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "d71f9b67bcc63709b666f0d3553c75548dae31968a72cea40f5b1b93e42859d5",
+      "skillPath": "plugin/skills/landmark-fit-repair/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "mascot-logo-reconstruction": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "a80640f20f12498ae584da5daa561de44f9292966eae73d6e60bf5e093336e1d",
+      "skillPath": "plugin/skills/mascot-logo-reconstruction/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "multiview-constraint-solver": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "32f38fb17e8d6c024c350e27236ad384dceed5c1e0b95a7dcca29ffc3940ab78",
+      "skillPath": "plugin/skills/multiview-constraint-solver/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "multiview-fit-loop": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "f1fdb6291a8bdc4e9aa6108c104ec5ce6c586a1076553ecad0bdbd9d5a58c9cc",
+      "skillPath": "plugin/skills/multiview-fit-loop/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "orbital-hud-motion": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "acf5487a836b62be6bfcb1dd4c0bfb89068b9787f5e99546505343e27f398635",
+      "skillPath": "plugin/skills/orbital-hud-motion/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "orthographic-registration": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "346ef954c6db54f0b1fef1a8175818624eccabdc1cad414ef05d9b39dceb8ca8",
+      "skillPath": "plugin/skills/orthographic-registration/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "quality-refinement-autoloop": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "79cb5658cfea31dd4367b97114105cffeafe0e2021d6bdd2f5cbde934913378e",
+      "skillPath": "plugin/skills/quality-refinement-autoloop/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "reference-analysis-validator": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "6c74388891694d0d253cde5336eb85cf47e440813d93175993d8acfd28e6a9a8",
+      "skillPath": "plugin/skills/reference-analysis-validator/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "reference-look-calibration": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "11a40005075cce2c9b20da8d5e2872cd839fffbc006029c0821bd24ab983e87e",
+      "skillPath": "plugin/skills/reference-look-calibration/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "reference-to-3d": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "551dd35c4565982ad3044bb48ed244f5c5a30aaf9cdbc9daa1d984d9bbbef410",
+      "skillPath": "plugin/skills/reference-to-3d/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "source-part-segmentation": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "12b5e9eeaa7304b9fd642a63cee8595c3fe49c57ef6552f7d0bfbacb146c64bf",
+      "skillPath": "plugin/skills/source-part-segmentation/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "text-to-blender": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "711ddcb1f3b804f321e022712b1b2962e3b68f701f986046901c5a8deb5ddf31",
+      "skillPath": "plugin/skills/text-to-blender/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "texture-driven-mesh-fitting": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "4c7ed888c080cf6baa63eeff4946131b92e32d9013d7ab979f299e1fee401eb4",
+      "skillPath": "plugin/skills/texture-driven-mesh-fitting/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "texture-state-animation": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "5937bf1d5ec920c820a7da1a79e131e9007387acfe7f0029c8a69bd57e4e8341",
+      "skillPath": "plugin/skills/texture-state-animation/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    },
+    "threejs-animation": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "2686d953e17a59121254760b34b3af59c861a29fac28cd5f40f9b054e916ccfb",
+      "skillPath": "skills/threejs-animation/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-asset-pipeline": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "9187f3f4ccb4961ed13a903a351e8acc84fd3a8fb270d303b38d88f951f4797e",
+      "skillPath": "skills/threejs-asset-pipeline/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-fundamentals": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "268a79c9d3f35bd7deffc65293f4bd1bcc141b496c69b0f67e9886fc28def4b2",
+      "skillPath": "skills/threejs-fundamentals/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-geometry": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "4762a54ba7a32357b80135b0c33cca56cccfb708c1e23d2f8aabd3bd8acc8a95",
+      "skillPath": "skills/threejs-geometry/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-interaction": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "160f06e61488f74734eaf75ef51e8a55624777e3ffa3d6a0fd4f325813ceff87",
+      "skillPath": "skills/threejs-interaction/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-lighting": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "025264a0e58480fe4a573391d8e7cba119f45ea1a35643a8d938fa44cc8df42e",
+      "skillPath": "skills/threejs-lighting/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-loaders": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "9947526431eff5a4e0b3f813ad1c701daf50cbdfeb3c50d116af697e87e8bdbd",
+      "skillPath": "skills/threejs-loaders/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-materials": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "138b23dd0b365bc6ee2f20eebcf1fcfb426b6acaeeda18c57c88039f8628d9aa",
+      "skillPath": "skills/threejs-materials/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-performance": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "edc078cf2cb729eb4a808ee3c202f4bdbda40a0beb6e34f2cf7b1f5003f11783",
+      "skillPath": "skills/threejs-performance/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-postprocessing": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "d64cfe3bd54fe32a7267aa833bdfb320504747576ddc96500e44767792720e86",
+      "skillPath": "skills/threejs-postprocessing/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-react-three-fiber": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "68a27f2c540653a732e8339b35a51d135fc26acbd9a4258e02cc301e2290f594",
+      "skillPath": "skills/threejs-react-three-fiber/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-shaders": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "4ba49c86b4233fb1fb4321509fd7baefaf05fa139c6ce6090a8ef5096616f38d",
+      "skillPath": "skills/threejs-shaders/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-textures": {
+      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "computedHash": "c9d53239206d8d152de16bfa630760f289616c86c43b47e94599be3b19c32d05",
+      "skillPath": "skills/threejs-textures/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "wireframe-to-3d": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "040c461695097700543e7383688e0797b81a85682c3ad1698cd97a9b97a300ee",
+      "skillPath": "plugin/skills/wireframe-to-3d/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
