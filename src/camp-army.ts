@@ -162,14 +162,12 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   const shots:{from:T.Vector3;to:T.Vector3;remaining:number}[]=[]
   const troops:Troop[]=[]
   const chosen=new Set<string>()
-  let current:Battle|undefined, completed=0, lastNight=0, serial=0, serialTroop=0, fraction=0, dirty=true, maudArrow=0
+  let current:Battle|undefined, victories=0, serial=0, serialTroop=0, fraction=0, dirty=true, maudArrow=0
   const previousSiege = new Set<TimberSpan>()
   const alive = () => troops.filter(p=>p.hp>0)
   const selected = () => alive().filter(p=>chosen.has(p.squad))
   const count = (hall:MusterHall) => alive().filter(p=>p.hall===hall).length
-  const stage = () => Math.min(completed,reinforcing.length-1)
-  const potential=(night:number,daylight:boolean,built:boolean,stores:boolean)=> !!lastNight
-    ? night>=lastNight+3 : night>=23 || night>=20 && !!timber.gate && stores || daylight && built
+  const stage = () => Math.min(victories,reinforcing.length-1)
 
   function quote(hall:MusterHall) {
     const spec=muster[hall], free=spec.capacity-count(hall)
@@ -341,8 +339,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     for (const child of [...scene.children]) if (child.userData.target?.id?.startsWith('siege-')) child.removeFromParent()
   }
 
-  function begin(night:number) {
-    lastNight=night
+  function begin() {
     fraction=0
     const rank=stage(), forecast=frontPlans()
     previousSiege.clear()
@@ -403,7 +400,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       const aim=targets.find(({enemy,front})=>enemy.hp>0 && front.id===archer.span && flatDistance(archer.at,enemy.at)<11)
       if (aim) {
         maudArrow=1.25
-        aim.enemy.hp-=1.5
+        aim.enemy.hp-=battle.stage===0 ? 4.6 : 1.5
         shots.push({from:archer.at.clone().add(v(0,1.3,0)),to:aim.enemy.at.clone().add(v(0,.8,0)),remaining:.22})
       }
     }
@@ -461,7 +458,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     if (holding || battle.fronts.some(front=>front.captured) || battle.elapsed>76) {
       battle.result=holding ? 'held':'breached'
       battle.end=battle.elapsed+2.6
-      completed++
+      if (holding) victories++
       for (const troop of alive()) troop.hp=stats[troop.role].health
       for (const front of battle.fronts) for (const enemy of front.units) if (enemy.hp>0) {
         enemy.path=[...front.trace].reverse().slice(2).map(p=>p.clone())
@@ -530,9 +527,9 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   function reset() {
     clearBattle()
     troops.length=0; chosen.clear(); previousSiege.clear()
-    completed=lastNight=serial=serialTroop=0
+    victories=serial=serialTroop=0
   }
-  return {count,quote,recruit,choose,selectAll,order,moveGround,begin,update,reset,clearBattle,potential,
+  return {count,quote,recruit,choose,selectAll,order,moveGround,begin,update,reset,clearBattle,
     intersectsOrder(draft:Footprint) {
       return alive().some(p=>draft.crosses(p.home,p.home,.36) ||
         [p.at,...p.path].some((at,i,route)=>{
@@ -545,7 +542,6 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       if (!approaching.length || approaching.some(e=>e.contact)) return 0
       return Math.ceil(Math.min(...approaching.map(e=>e.path.reduce((d,p,i)=>d+p.distanceTo(e.path[i-1]??e.at),0)))/1.75)
     },
-    get campaignStarted() { return completed>0 || lastNight>0 },
     get forecast() { return {count:reinforcing[stage()],fronts:frontPlans()} },
 
     get battle() { return current },

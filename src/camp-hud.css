@@ -199,6 +199,15 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   width: max-content;
 }
 .alder-notice:not(.shown) { position: absolute; opacity: 0 }
+.alder-first-light {
+  margin: 0;
+  padding: 5px 10px;
+  color: var(--gilt);
+  background: var(--slate);
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  font-size: 12px;
+}
 .alder-keys:empty, .alder-facing:empty { display: none }
 .alder-keys {
   width: max-content;

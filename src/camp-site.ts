@@ -16,7 +16,9 @@ export type CampBuild = 'cottage' | 'watch'
 const campRoles = {Maud:'Archer', Nell:'Villager', Bram:'Villager', Rowan:'Villager', Tess:'Villager'} as const
 const householdNames = ['Rowan','Tess'] as const
 type Household = typeof householdNames[number]
-export type Income = {camp:number; yard:Camper[]; cottages:Household[]; defence?:number}
+export type Income = {camp:number; yard:Camper[]; cottages:Household[]; supplies?:number; defence?:number}
+export const earnings = (payment:Income) =>
+  payment.camp+payment.yard.length+payment.cottages.length+(payment.supplies??0)+(payment.defence??0)
 export type Camper = keyof typeof campRoles
 export type WallOrder = {kind:'wall'; id:TimberSpan; at?:Point}
 export type Destination = Point | WallOrder | 'cart' | 'watch' | 'lookout' | 'gate' | 'home' | 'refuge' | 'yard'
@@ -36,6 +38,8 @@ const pace = 3.9
 export const startingGold = 4
 export const cottagePrice = 4
 export const dawnIncome = 2
+const daySupplies = 2
+const maxNightProbes = 6
 export const reserveCapacity = 2
 export const commonSite = {x:-.5,z:-4.5} as const
 const shelterPlot = {width:2.12,depth:2.62,shiftZ:0,shiftX:0,doorX:0,doorZ:2.95,preferred:commonSite}
@@ -140,7 +144,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   const army=createCampArmy(group,timber,reducedMotion,()=>present(),()=>presentPeople().flatMap(p=>[p.model.position,p.goal]),
     ()=>!people.Maud.route.length && people.Maud.model.visible ? {at:people.Maud.model.position,span:people.Maud.post?.span} : undefined)
   const raid = createCampWatch(group, track, reducedMotion, timber, from=>groundRoute(from,cartPost,present()),
-    army,(night,daylight)=>!study && army.potential(night,daylight,hasProject('garrison'),hasProject('stores')))
+    army,next=>!study && (next>maxNightProbes || !!timber.stoneGate || hasProject('garrison') ||
+      timber.raised && !!timber.gate && shelterStage==='hall'))
   const tentDoor = common.localToWorld(v(0,0,2.95)), landing = stair(campDeck.landingZ,campDeck.height)
   const studyDeck:WalkDeck = {entry:foot,foot,landing,walkway:[]}
   const props = [footprint(common,2.12,2.62,true), footprint(redTent,1.48,1.8,true), footprint(hearth,.79,.73),
@@ -837,7 +842,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       if (auto) yard.push(auto.id)
     }
     const cottages=occupiedHouses().filter(id=>people[id].model.parent===group && !people[id].assigned && available(id) && !yard.includes(id))
-    return {camp:dawnIncome,yard,cottages}
+    const day=settling || raid.phase!=='finished' ? raid.day : raid.nextDay
+    return {camp:dawnIncome,yard,cottages,...(day ? {supplies:daySupplies} : {})}
   }
   function setYardTools() {
     if (!hasProject('yard')) return
@@ -911,7 +917,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (study || activeWatch()) return 'Recruit between watches.'
     const order=army.quote(hall)
     if (!order.count) return 'This roster is full.'
-    if (gold<order.price) return `Earn ${order.price-gold} more gold at dawn.`
+    if (gold<order.price) return `Earn ${order.price-gold} more gold ${raid.day || raid.nextDay ? 'after battle' : 'at dawn'}.`
   }
   function recruit(hall:MusterHall) {
     const issue=recruitIssue(hall)
@@ -936,7 +942,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   function startNightWatch() {
     if (raid.phase==='finished') {
-      if (raid.nextFirstLight || !nextWatch()) return false
+      if (raid.nextDay || !nextWatch()) return false
     }
     return !raid.firstLight && beginWatch()
   }
@@ -1093,7 +1099,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
         const [auto]=payment.yard
         if (auto && !people[auto].assigned && startWalk(auto,yardWalk(auto,0))) people[auto].yardSlot=0
         for (const id of payment.cottages) workAtCottage(id)
-        gold += payment.camp+payment.yard.length+payment.cottages.length+(payment.defence??0)
+        gold += earnings(payment)
         if (hasProject('stores')) {
           const swept = raid.yardExposed && (raid.result==='stolen'||raid.result==='empty')
           if (swept) {
@@ -1216,6 +1222,6 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     get shelterStage() { return shelterStage },
     get yard() { return {lastFenceApproach,plan:timber.plan,raised:timber.raised,gate:timber.gate,open:timber.open,forcedOpen:timber.forcedOpen,stoneGate:timber.stoneGate,
       stone:timber.spans.filter(span=>span.stone).map(span=>span.id), damage:timber.spans.filter(span=>span.hit!==undefined).map(span=>span.id)} },
-    get raid() { return raid as Pick<typeof raid, 'night' | 'phase' | 'result' | 'witness' | 'sacks' | 'taken' | 'contact' | 'warning' |
-      'siege' | 'nextSiege' | 'target' | 'seconds' | 'approachAt' | 'fenceCrossed' | 'firstLight' | 'nextFirstLight' | 'yardExposed' | 'yardSeconds' | 'yardRisk' | 'forced' | 'progress'> }, get built() { return built }}
+    get raid() { return raid as Pick<typeof raid, 'night' | 'day' | 'nextDay' | 'phase' | 'result' | 'witness' | 'sacks' | 'taken' | 'contact' | 'warning' |
+      'siege' | 'target' | 'seconds' | 'fenceCrossed' | 'firstLight' | 'yardExposed' | 'yardSeconds' | 'yardRisk' | 'forced' | 'progress'> }, get built() { return built }}
 }

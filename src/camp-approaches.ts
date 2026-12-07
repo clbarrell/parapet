@@ -116,18 +116,18 @@ export function createCampApproaches(track:T.CatmullRomCurve3) {
       waystone=stone
       if (stonePose) stonePose.clear().add(stone.clone())
     },
-    showWarning(trace:{points:T.Vector3[];daylight:boolean}|undefined) {
-      if (!trace) {
+    showWarning(points:T.Vector3[]|undefined) {
+      if (!points) {
         dustMarks.visible=footprints.visible=false
         return
       }
-      print.color.setHex(trace.daylight ? 0x674234 : 0xceaa80)
-      print.opacity=trace.daylight ? .83 : .45
-      dust.color.setHex(trace.daylight ? 0xce9872 : 0xbb865b)
-      dust.opacity=trace.daylight ? .6 : .45
+      print.color.setHex(0xceaa80)
+      print.opacity=.45
+      dust.color.setHex(0xbb865b)
+      dust.opacity=.45
       const right = new T.Vector3(), dir = new T.Vector3()
-      for (const [i,at] of trace.points.entries()) {
-        dir.subVectors(trace.points[Math.min(i+1,trace.points.length-1)],trace.points[Math.max(i-1,0)]).normalize()
+      for (const [i,at] of points.entries()) {
+        dir.subVectors(points[Math.min(i+1,points.length-1)],points[Math.max(i-1,0)]).normalize()
         right.set(dir.z,0,-dir.x)
         const yaw = Math.atan2(dir.x,dir.z)
         const jitter = Math.sin(i*31.3)
@@ -142,7 +142,7 @@ export function createCampApproaches(track:T.CatmullRomCurve3) {
           footprints.setMatrixAt(i*2+Number(s>0),pose.matrix)
         }
       }
-      dustMarks.count=trace.points.length; footprints.count=trace.points.length*2
+      dustMarks.count=points.length; footprints.count=points.length*2
       for (const marks of [dustMarks,footprints]) {
         marks.visible=true; marks.instanceMatrix.needsUpdate=true; marks.computeBoundingSphere()
       }

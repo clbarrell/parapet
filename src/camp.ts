@@ -1,7 +1,7 @@
 import './style.css'
 import './camp-hud.css'
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
-import { campProjects, commonSite, createCamp, frontOffset, shelterUpgrade, type Camper, type CampProject, type Destination, type Income, type ProjectSite, type WallOrder } from './camp-site.ts'
+import { campProjects, commonSite, createCamp, earnings, frontOffset, shelterUpgrade, type Camper, type CampProject, type Destination, type Income, type ProjectSite, type WallOrder } from './camp-site.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, spanNames, stoneGatePrice, stoneSpanPrice, timberCorners, timberPlans, type Masonry, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { createScene, type Target } from './scene.ts'
@@ -23,11 +23,11 @@ const fencePeg = new Vector3(7.5,0,7.65)
 const cart = new Vector3(2.95,1.32,-2.6)
 const stakes = [...plotIds,'fence'] as const
 const money = (n:number) => `${n} gold`
-const earnings = (payment:Income) => payment.camp+payment.yard.length+payment.cottages.length+(payment.defence??0)
 const wages = (payment:Income):AccountRow[] => [
   {label:'Camp work',amount:`+${payment.camp}`},
   ...payment.yard.map(id=>({label:`${id} · Work yard`,amount:'+1'})),
   ...payment.cottages.map(id=>({label:`${id} · Cottage work`,amount:'+1'})),
+  ...(payment.supplies?[{label:'Daytime supply work',amount:`+${payment.supplies}`}]:[]),
   ...(payment.defence?[{label:'Siege won',amount:`+${payment.defence}`}]:[]),
 ]
 const railName = (id:TimberSpan) => spanNames[id].replace(' span',' rails')
@@ -39,7 +39,7 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
   <header class="alder-hud">
     <div class="alder-identity">${glyph('crest')}<div><h1>Alder Bend</h1><span data-stage>Canvas camp</span></div></div>
     <div class="alder-balance" aria-label="Settlement resources">
-      <button type="button" data-gold aria-label="Gold and dawn earnings" aria-expanded="false">${glyph('gold')}<b></b><span>Gold</span><span class="alder-forecast"><strong></strong> Dawn</span></button>
+      <button type="button" data-gold aria-label="Gold and earnings" aria-expanded="false">${glyph('gold')}<b></b><span>Gold</span><span class="alder-forecast"><strong></strong> <span data-pay-period>Dawn</span></span></button>
       <div data-grain title="Sacks on the cart">${glyph('grain')}<b></b><span>Grain</span></div>
       <div data-reserve title="Reserve sacks" hidden>${glyph('stores')}<b></b><span>Reserve</span></div>
       <button type="button" data-garrison aria-controls="garrison-roster" aria-expanded="false">${glyph('people')}<b data-army-count></b><span>Garrison</span></button>
@@ -71,7 +71,8 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
     <p class="alder-map-help">[ / ] Choose a map target · Enter inspect</p>
     <p class="alder-keys"></p>
     <div class="alder-facing" aria-label="Construction controls"></div>
-    <button class="alder-watch" type="button" data-watch hidden>${glyph('fire')}<span></span></button>
+    <p class="alder-first-light" data-first-light role="status" hidden></p>
+    <button class="alder-watch" type="button" data-watch hidden>${glyph('fire')}${glyph('sunrise')}<span></span></button>
   </div>
 </main>`
 
@@ -131,7 +132,7 @@ function play() {
   let constructionTimer:number|undefined
   let noticeTimer:number|undefined, actionKey:string|undefined, focusKey:string|undefined, sightText = ''
   let refugeOrder = false
-  let settledReceipt:{night:number;payment:Income;notes:string[]}|undefined, receiptKey=''
+  let settledReceipt:{night:number;day:number;payment:Income;notes:string[]}|undefined, receiptKey=''
   let purchase:{name:string;price:number}|undefined
   const nightWatch=app.querySelector<HTMLElement>('.alder-watch-path')!
   const nightStage=app.querySelector<HTMLElement>('[data-night-stage]')!
@@ -145,7 +146,6 @@ function play() {
   let refresh=0, hudDirty=false, markerKey='', phase='', watchElapsed=0
   let choiceIndex:number|undefined, highlightedFence:TimberSpan|undefined
   let alert: {order:WallOrder;destination:Destination;at:Vector3;deadline:number;covered:boolean;dispatch?:{inTime:boolean;moving?:boolean}}|undefined
-  let restoreApproachView:(()=>void)|undefined
   const active = () => site.raid.phase==='approach' || site.raid.phase==='withdraw'
   const editing = () => !!quote || !!building || choosingFence || !!choosingSpan
   const anchor = (id:string,y:number) => {
@@ -172,19 +172,22 @@ function play() {
     clearTimeout(noticeTimer)
     if (value) noticeTimer=window.setTimeout(()=>notice.classList.remove('shown'),4600)
   }
+  const payAfterBattle = () => site.raid.phase==='finished' ? !!site.raid.nextDay : !!site.raid.day
+  const payWhen = () => payAfterBattle() ? 'after battle' : 'at dawn'
 
   function updateResources() {
     const {gold,capacity,reserve,stores,arrivals,income,restored,banked} = site.account
     const expected=site.expectedIncome()
     const expectedGold=earnings(expected)
-    const {phase:watchPhase,night,firstLight,sacks,taken,result,contact} = site.raid
+    const {phase:watchPhase,night,day,firstLight,nextDay,sacks,taken,result,contact} = site.raid
     const {plan,raised,damage,stone,stoneGate} = site.yard
     const refuge = site.refuge
     const stage = site.castle ? 'Developed Castle' : stone.length===spanIds.length ? 'Stone curtain' : stone.length || stoneGate ? 'Mixed masonry' : raised ? 'Timber yard' : plan ? 'Fenced camp' : 'Canvas camp'
     text('[data-stage]',stage)
     text('[data-gold] b',String(gold))
     text('.alder-forecast strong',`+${expectedGold}`)
-    const goldLabel=`${gold} gold, ${expectedGold} gold expected at dawn. View earnings and prices`
+    text('[data-pay-period]',payAfterBattle()?'After battle':'Dawn')
+    const goldLabel=`${gold} gold, ${expectedGold} gold expected ${payWhen()}. View earnings and prices`
     if (goldButton.getAttribute('aria-label')!==goldLabel) goldButton.setAttribute('aria-label',goldLabel)
     text('[data-grain] b',String(sacks))
     text('[data-folk] b',`${site.residents.length}/${capacity}`)
@@ -210,11 +213,12 @@ function play() {
         nightStage.textContent=status
       }
     }
-    text('[data-phase]',watchPhase==='finished' ? `Dawn · ${night}` : active() ? firstLight ? `Day watch ${night}` : `On watch ${night}`
-      : firstLight ? `First light · ${night}` : `Watch ${night}`)
+    const battle=site.army.battle
+    text('[data-phase]',day ? `Day ${day} · ${battle?.result==='held'?'Held':battle?.result==='breached'?'Breached':battle
+      ? `${site.army.enemyRemaining}/${battle.count} attackers${battle.engines?` + ${battle.engines} engines`:''}` : 'First light'}`
+      : watchPhase==='finished' ? `Dawn · ${night}` : active() ? `On watch ${night}` : `Watch ${night}`)
     if (watchPhase==='finished' && income && settledReceipt?.night!==night) {
       const total = earnings(income)
-      const battle=site.army.battle
       const after = battle ? (battle.result==='held'?`Siege held · ${battle.count-site.army.enemyRemaining} attackers stopped`
         : `Yard breached${taken?` · ${taken} sacks lost${restored?' · 1 recovered':''}`:''}`)+
         (battle.lost?` · ${battle.lost} defenders lost`:'')
@@ -223,13 +227,13 @@ function play() {
           : result==='blocked' ? 'The yard held' : result==='empty' ? 'Cart empty' : 'Grain safe'
       const dawn = app.querySelector<HTMLElement>('[data-dawn]')!
       dawn.textContent = `+${money(total)} · ${after}${arrivals.length?` · ${arrivals.join(' and ')} arrived`:''}`
-      settledReceipt={night,payment:income,notes:[
+      settledReceipt={night,day,payment:income,notes:[
         taken && `${taken} ${taken===1?'sack':'sacks'} taken`,restored && (refuge.used?'Protected reserve restored 1 sack':'Stores restored 1 sack'),
         banked && '1 sack put in reserve',refuge.outerLost && '1 outer reserve sack lost',
         damage.length && `Damaged · ${damage.map(id=>spanNames[id]).join(', ')}`,
         ...arrivals.map(id=>`${id} moved into their cottage`),
         refuge.shelteredLast.length && `Sheltered · ${refuge.shelteredLast.join(', ')}`,
-        refuge.rattled.length && `Resting next watch · ${refuge.rattled.join(', ')}`].filter(Boolean).map(String)}
+        refuge.rattled.length && `Resting next ${day || nextDay?'day':'watch'} · ${refuge.rattled.join(', ')}`].filter(Boolean).map(String)}
     }
     if (!receipt.hidden) {
       const resting=site.residents.filter(id=>site.state(id).resting)
@@ -282,10 +286,11 @@ function play() {
         }))
         return section
       }
-      const next=night+Number(watchPhase==='finished')
+      const next=day && watchPhase!=='finished' ? day : watchPhase==='finished' ? nextDay : 0
+      const payForecast=next ? `Day ${next} · After battle` : `Expected at dawn ${night+Number(watchPhase==='finished')}`
       const orders=[guards.length?`On guard · ${guards.join(', ')}`:'',resting.length?`Resting · ${resting.join(', ')}`:'']
         .filter(Boolean).map(label=>({label}))
-      const key=JSON.stringify([gold,settledReceipt,next,expected,orders,purchase,prices])
+      const key=JSON.stringify([gold,settledReceipt,payForecast,expected,orders,purchase,prices])
       if (key!==receiptKey) {
         receiptKey=key
         const title=heading('h2','Treasury')
@@ -294,10 +299,10 @@ function play() {
         amount.textContent=money(gold)
         title.append(amount)
         receipt.replaceChildren(title,
-          settledReceipt ? group('paid',`Dawn ${settledReceipt.night} · Paid`,`+${money(earnings(settledReceipt.payment))}`,
+          settledReceipt ? group('paid',`${settledReceipt.day?`Day ${settledReceipt.day}`:`Dawn ${settledReceipt.night}`} · Paid`,`+${money(earnings(settledReceipt.payment))}`,
             [...wages(settledReceipt.payment),...settledReceipt.notes.map(label=>({label}))])
-            : group('paid','Paid at dawn','',[{label:'No watch settled yet'}]),
-          group('forecast',`Expected at dawn ${next}`,`+${money(expectedGold)}`,[...wages(expected),...orders]),
+            : group('paid','Last payout','',[{label:'No watch settled yet'}]),
+          group('forecast',payForecast,`+${money(expectedGold)}`,[...wages(expected),...orders]),
           ...(purchase?[group('spent','Last purchase','',[{label:purchase.name,amount:`−${money(purchase.price)}`}])]:[]),
           ...(prices.length?[group('purchases','Build prices','',prices)]:[]))
       }
@@ -359,8 +364,8 @@ function play() {
     if (quote && quote.issue===issue) return
     const shelf=id==='hold' && site.onShelf(locked)
     quote={name:projectName(id),at:at(locked,shelf?raisedRefuge.height:0),icon:plotSigns[id],price:spec.price,issue,
-      text:id==='cottage' ? `Paid bed · New worker +1 at dawn · ${coarse?'Tap to aim and build':'Aim, then click'}`
-        : id==='yard' ? `One worker can earn +1 at dawn · ${coarse?'Tap to aim and build':'Aim, then click'}`
+      text:id==='cottage' ? `Paid bed · New worker +1 ${payWhen()} · ${coarse?'Tap to aim and build':'Aim, then click'}`
+        : id==='yard' ? `One worker can earn +1 ${payWhen()} · ${coarse?'Tap to aim and build':'Aim, then click'}`
         : coarse ? shelf?'Tap to aim the stair and build':'Tap in the direction to build'
         : shelf?'Aim the stair, then click · [ / ] turn'
           : id==='hold'?'Great tower site · Aim, then click · [ / ] turn'
@@ -482,7 +487,7 @@ function play() {
     const army=site.army
     if (!army.selected) army.selectAll()
     const number=army.order(id,point)
-    const resident=site.selected
+    const resident=site.selected ?? (!army.soldiers ? 'Maud' : undefined)
     const joined=resident && site.yard.raised && site.order(resident,{kind:'wall',id,at:point})
     if (number || joined) announce(`${number?number+' soldiers':''}${joined?(number?' and ':'')+resident:''} ordered to ${spanNames[id]}`)
     else announce(army.soldiers?'No reachable posts on this span.':'Recruit soldiers to post the garrison.')
@@ -508,7 +513,7 @@ function play() {
   }
   function updateRoster() {
     const count=site.army.soldiers, selected=site.army.selected
-    garrisonButton.hidden=!site.yard.raised && !site.raid.siege && !site.raid.nextSiege
+    garrisonButton.hidden=!site.yard.raised && !site.raid.siege && !site.raid.nextDay
     garrisonButton.setAttribute('aria-expanded',String(rosterOpen))
     text('[data-army-count]',count?String(count):'')
     roster.hidden=!rosterOpen || editing()
@@ -563,8 +568,8 @@ function play() {
     sightText=''
     const state=site.state(id)
     const change=earnings(site.expectedIncome())-earnings(previous)
-    const wages=change ? ` · ${change>0?'+':'−'}${money(Math.abs(change))} expected at dawn` : ''
-    if (where==='yard') announce(`${id} assigned to the work yard${wages || ' · +1 from yard work if ready by dawn'}`)
+    const wages=change ? ` · ${change>0?'+':'−'}${money(Math.abs(change))} expected ${payWhen()}` : ''
+    if (where==='yard') announce(`${id} assigned to the work yard${wages || ' · +1 from yard work after reaching the yard'}`)
     else if (where==='home') announce(`${state.shelter||state.station==='shelter'?`${id} ordered to shelter`:`${id} released from their post`}${wages}`)
     else if (where==='refuge') announce(`${id} ordered to the refuge${wages}`)
     else announce(`${id} ordered to guard ${where==='cart'?'the grain':state.span?spanNames[state.span].toLowerCase():'this spot'}${wages}`)
@@ -593,7 +598,7 @@ function play() {
     announce('')
     inspected=undefined; keyboardTarget=undefined; shelterAllFocus=false; refugeOrder=false; alert=undefined; watchElapsed=0
     site.markSight()
-    if (site.raid.phase==='finished' && site.raid.nextFirstLight) site.nextWatch()
+    if (site.raid.phase==='finished' && site.raid.nextDay) site.nextWatch()
     else if (site.raid.firstLight && site.raid.phase==='ready') site.beginWatch()
     else site.startNightWatch()
     refreshHud()
@@ -710,20 +715,12 @@ function play() {
     if (!order) return
     alert={order,destination:site.yard.raised?order:'cart',at:site.warningAt.clone(),deadline:watchElapsed,covered:false}
     readAlert()
-    const approach=site.raid.approachAt
-    if (approach) {
-      const p=view.screenPoint(approach), {left,top,width,height}=world.getBoundingClientRect()
-      if (p.x<left+90 || p.x>left+width-90 || p.y<top+70 || p.y>top+height-70) {
-        restoreApproachView=view.saveFrame()
-        view.focus({x:approach.x*.39-1,z:approach.z*.39},world.clientWidth<650?.96:1.08)
-      }
-    }
   }
 
   function cottageJob(id:Camper) {
     const state=site.state(id)
     return state.resting?'Resting · No cottage income':state.station==='yard'?'Assigned to the work yard'
-      : state.assigned?'Posted away from cottage work':'Cottage work · +1 gold at dawn'
+      : state.assigned?'Posted away from cottage work':`Cottage work · +1 gold ${payWhen()}`
   }
   let shelterAllFocus = false
   function refreshHud() {
@@ -731,16 +728,20 @@ function play() {
     const push = (pin:Pin) => next.push(pin)
     const work = (key:string,point:Vector3,icon:HudIcon,label:string,action:()=>void,detail?:string,near?:Pin['near']) =>
       push({key,at:point,icon,text:label,action,detail,tone:'work',near,dock:!!building?.locked})
-    const {phase:watchPhase,night,warning,firstLight,yardRisk,yardExposed,witness,result} = site.raid
+    const {phase:watchPhase,night,warning,day,nextDay,yardRisk,yardExposed,witness,result} = site.raid
     const {plan,raised,gate,open,stoneGate,stone,damage} = site.yard
     const refuge=site.refuge, selected=site.selected
     const lowFence=plan && !raised && !active() ? site.yard.lastFenceApproach??'meadow' : undefined
     const finished=watchPhase==='finished'
-    const watchLabel=finished && site.raid.nextFirstLight ? `Prepare first light · Watch ${night+1}`
-      : !finished && site.raid.siege ? `Begin siege · ${site.army.forecast.count} attackers`
-      : !finished && firstLight ? 'Begin at first light' : `Begin night watch ${night+Number(finished)}`
+    const watchLabel=finished && nextDay ? `Prepare Day ${nextDay}`
+      : day ? `Begin siege · ${site.army.forecast.count} attackers` : `Begin night watch ${night+Number(finished)}`
     watchButton.hidden=active() || editing()
+    watchButton.querySelector('[data-glyph="fire"]')!.toggleAttribute('hidden',!!day || finished && !!nextDay)
+    watchButton.querySelector('[data-glyph="sunrise"]')!.toggleAttribute('hidden',!day && !(finished && nextDay))
     text('[data-watch] span',watchLabel)
+    const firstLight=app.querySelector<HTMLElement>('[data-first-light]')!
+    firstLight.hidden=watchButton.hidden || !!day || !nextDay || !finished
+    if (!firstLight.hidden) text('[data-first-light]',`Army at first light · ${site.army.forecast.count} attackers`)
     placeMarkers()
     markObject(editing()?undefined:inspected??keyboardTarget)
     if (!editing()) {
@@ -754,10 +755,7 @@ function play() {
     keepClear=site.residents.map(id=>personAnchor(id)).filter((_,i)=>site.state(site.residents[i]).visible)
     gateClear=gate ? at(spanPoint(plan!,gate),stoneGate?2.25:1.7) : undefined
     if (refuge.built) keepClear.push(anchor('hold',2.35))
-    if (phase!==watchPhase) {
-      phase=watchPhase
-      if (watchPhase==='finished') { restoreApproachView?.(); restoreApproachView=undefined }
-    }
+    phase=watchPhase
     const battle=site.army.battle
     if (!editing() && site.raid.siege && !finished && !battle?.result) {
       const fronts=battle?.fronts ?? site.army.forecast.fronts
@@ -767,9 +765,10 @@ function play() {
         const engines='units' in front ? front.units.filter(e=>e.hp>0&&e.engine).length : front.engines
         const title=`${spanNames[front.id]} · ${remaining} attackers${engines?` + ${engines} ${engines===1?'engine':'engines'}`:''}`
         const seconds='units' in front ? site.army.secondsToContact(front) : 0
+        const post=site.army.soldiers ? 'Post soldiers' : raised ? 'Post Maud' : 'Raise the palisade to post Maud'
         const detail='breached' in front && front.breached ? 'Breached · Rally in the yard'
-          : seconds ? `Contact in ${seconds}s · Click to post soldiers`
-            : 'hp' in front ? `Wall ${Math.ceil(100*front.hp/front.maxHP)}% · Click to post soldiers` : 'First light forecast · Click to post soldiers'
+          : seconds ? `Contact in ${seconds}s · ${post}`
+            : 'hp' in front ? `Wall ${Math.ceil(100*front.hp/front.maxHP)}% · ${post}` : `First light forecast · ${post}`
         push({key:`siege-${front.id}`,at:anchored,icon:'danger',text:title,detail,
           action:()=>postWarning(front.id),tone:'warning'})
       }
@@ -777,7 +776,6 @@ function play() {
     }
     if (warning && !alert && watchPhase==='approach') startAlert()
     updateResources()
-    if (battle && !finished) text('[data-phase]',battle.result==='held'?'Siege held':battle.result==='breached'?'Yard breached':`Siege · ${site.army.enemyRemaining}/${battle.count} attackers${battle.engines?` + ${battle.engines} engines`:''}`)
     updateRoster()
     const tip = editing() ? building?.locked
       ? coarse ? 'Tap to aim and build · Turn previews the entrance' : 'Aim the entrance · Click to build · [ / ] turn · Enter builds'
@@ -861,9 +859,9 @@ function play() {
       const detail=id==='yard' ? crew.length ? crew.map(worker=>{
         const state=site.state(worker)
         return state.resting ? `${worker} resting` : `${worker} +1${state.station!=='yard'?' scheduled':state.moving?' on the way':''}`
-      }).join(' · ')+ (crew.length<jobs?' · 1 job open':'') : `${jobs===1?'One job':'Two jobs'} · +1 gold each at dawn`
-        : id==='common' && site.shelterStage==='hall' ? 'Two work yard jobs · +1 gold each at dawn'
-        : isCottage(id) ? owner ? cottageJob(owner) : 'Paid bed · Arrival at dawn'
+      }).join(' · ')+ (crew.length<jobs?' · 1 job open':'') : `${jobs===1?'One job':'Two jobs'} · +1 gold each ${payWhen()}`
+        : id==='common' && site.shelterStage==='hall' ? `Two work yard jobs · +1 gold each ${payWhen()}`
+        : isCottage(id) ? owner ? cottageJob(owner) : `Paid bed · Arrival ${payWhen()}`
         : id==='lookout' ? site.staffed ? `${site.staffed} on lookout`:'Post a resident here for earlier warning'
         : id==='cart' ? `${site.raid.sacks} grain sacks`
         : id==='stores' ? `${site.account.reserve}/2 reserve sacks`
@@ -881,7 +879,7 @@ function play() {
       if (vacancy)
         work('work-yard',center,'hammer',`Put ${vacancy.id} to work`,()=>send('yard',vacancy.id,true),
           vacancy.cottage ? '+1 yard wage · Gives up +1 cottage wage' : vacancy.post
-            ? '+1 at dawn · Leaves current post' : '+1 at dawn once at the yard','below')
+            ? `+1 ${payWhen()} · Leaves current post` : `+1 ${payWhen()} once at the yard`,'below')
       else if (id==='yard' && selected && site.role(selected)==='Villager' && !assigned.includes(selected) && assigned.length<jobs)
         work('work-yard',center,'hammer',`Send ${selected} to work`,()=>send('yard'),undefined,'below')
       if (id==='common' && site.shelterStage==='hall' && site.completed.includes('yard') && !active())
@@ -894,7 +892,7 @@ function play() {
     if (!editing() && selected) {
       const state=site.state(selected)
       push({key:'resident',at:site.labelAt,icon:'people',text:selected,action:()=>select(),tone:'order',
-        detail:state.resting?'Resting · No work income next dawn':state.station==='yard'?(state.moving?'Walking to the work yard':'Working at the yard · +1 at dawn')
+        detail:state.resting?'Resting · No work income this encounter':state.station==='yard'?(state.moving?'Walking to the work yard':`Working at the yard · +1 ${payWhen()}`)
           : state.shelter ? state.moving?'Walking to shelter':'Inside shelter'
             : state.assigned ? state.moving?'Moving to post':state.span?`Holding ${spanNames[state.span].toLowerCase()}`:'On guard'
               : state.house ? cottageJob(selected) : sightText || site.role(selected)})
@@ -1036,7 +1034,7 @@ function play() {
 
   const view=createScene(world,{group:site.group,hud,authored:true,
     get dusk(){return active() && !site.raid.firstLight},
-    get firstLight(){return site.raid.firstLight},
+    get firstLight(){return site.raid.firstLight && (site.raid.phase==='ready' || active() && watchElapsed<8)},
     update(delta) {
       if (active()) watchElapsed+=delta
       const changed=site.update(delta)
@@ -1053,8 +1051,8 @@ function play() {
   void loadCampArt(art=>{ site.useArt(art); view.useArt(art) }).catch(error=>console.warn('Alder Bend is using fallback art.',error))
   if (world.clientWidth<650) view.focus({x:-2.6,z:3.8},1.31)
   view.canvas.tabIndex=0
-  view.canvas.setAttribute('aria-label','Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. M selects all soldiers and F posts to the warning. Arrow keys orbit.')
-  watchButton.addEventListener('click',watch)
+  view.canvas.setAttribute('aria-label','Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space activates the encounter button. M selects all soldiers and F posts to the warning. Arrow keys orbit.')
+  watchButton.addEventListener('click',event=>{ if (event.detail<=1) watch() })
   garrisonButton.addEventListener('click',()=>{
     rosterOpen=!rosterOpen
     receipt.hidden=true

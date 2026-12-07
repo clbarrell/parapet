@@ -259,7 +259,7 @@ function play() {
   }
   function render() {
     const built = site.built
-    const {phase,result,sacks,night,taken,contact,warning,fenceCrossed,firstLight,nextFirstLight} = site.raid
+    const {phase,result,sacks,night,taken,contact,warning,fenceCrossed,firstLight} = site.raid
     const refuge = site.refuge, exposed = site.raid.yardExposed
     const lost = result === 'stolen', active = phase === 'approach' || phase === 'withdraw'
     const stock = `${sacks} ${sacks === 1 ? 'sack' : 'sacks'}`
@@ -347,7 +347,6 @@ function play() {
         if (refuge.rattled.length) copy += ` ${refuge.rattled.join(', ')} will rest through the next watch’s work settlement.`
         if (refuge.outerLost) copy += ' The raiders took one sack from the yard Stores.'
         if (site.raid.forced) copy += ' The forced gate needs repair to bar it again.'
-        if (nextFirstLight) copy += ' The next watch starts at sunrise.'
       }
     }
     heading.textContent = title
