@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { building, campDeck, campHearth, campStores, campWatch, canvasTent, carvedDefender, innerRefuge, masonsYard, protectedSupplies, refugeShelf, resident, timberLoad, workProps } from './architecture.ts'
+import { createConstruction, type ConstructionWork } from './camp-construction.ts'
 import { createCampWatch } from './camp-watch.ts'
 import { footprint, groundRoute, onTerrace, overlaps, type Footprint } from './camp-ground.ts'
 import { createCampTimber, gatePrice, palisadePrice, repairPrice, spanIds, stoneGatePrice, stoneSpanPrice, timberCorners, timberDraft, timberPlans, type Masonry, type TimberPlan, type TimberSpan, type WalkDeck } from './camp-timber.ts'
@@ -56,6 +57,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   const study = mode === 'study'
   const group = new T.Group()
   const timber = createCampTimber(group)
+  const construction=createConstruction(group,reducedMotion || study)
+  let finishedWork:ConstructionWork[]=[]
   function place(model: T.Group, x: number, z: number, yaw: number, id: string) {
     model.position.set(x, 0, z); model.rotation.y = yaw
     model.userData.target = { kind: 'plot', id }
@@ -398,11 +401,12 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function buyProject(id:CampProject,at:ProjectSite) {
     const issue = projectIssue(id,at)
     if (issue) return issue
+    const incoming=id==='cottage' ? householdNames.find(name=>houses[name].parent!==group) : undefined
+    const model=incoming ? houses[incoming] : projects[id]
     if (shelterUpgrade(id)) {
-      shelters[shelterStage].removeFromParent(); common.add(shelters[id]); shelterStage = id
+      shelters[shelterStage].removeFromParent(); common.add(model); shelterStage = id
     } else {
-      const incoming=id==='cottage' ? householdNames.find(name=>houses[name].parent!==group) : undefined
-      const model = place(incoming?houses[incoming]:projects[id],at.x,at.z,projectFacing(id,at),incoming==='Tess'?'cottage-2':id)
+      place(model,at.x,at.z,projectFacing(id,at),incoming==='Tess'?'cottage-2':id)
       if (id==='lookout') {
         const x = campDeck.stairX*.46
         const lower = projectDoor(id,model)
@@ -427,6 +431,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       } else props.push(...projectFootprints(id,model))
       if (incoming) people[incoming].home.copy(projectDoor(id,model))
     }
+    const courses=id==='rough' ? [.14,1.62,2.7] : id==='hall' ? [.23,2.12,4.2] : [.24,1.56,2.65]
+    finishedWork=[{root:model,courses}]
     gold -= campProjects[id].price; dirty = true
     clearBuildPreview()
   }
@@ -441,7 +447,9 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function buyPlan(id:TimberPlan) {
     const issue = planIssue(id)
     if (issue) return issue
-    timber.buildFence(id); gold -= timberPlans[id].cost; dirty = true; clearBuildPreview()
+    timber.buildFence(id)
+    finishedWork=timber.spans.flatMap(({pivot},i)=>pivot.children.map(root=>({root,courses:[],railPosts:true,delay:i*.065})))
+    gold -= timberPlans[id].cost; dirty = true; clearBuildPreview()
   }
   function raiseIssue() {
     if (study || activeWatch()) return 'Build between watches.'
@@ -455,7 +463,9 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function buyPalisade() {
     const issue = raiseIssue()
     if (issue) return issue
-    timber.raise(); gold -= palisadePrice; dirty = true; clearBuildPreview()
+    timber.raise()
+    finishedWork=timber.spans.map(({pivot},i)=>({root:pivot.children[0],courses:[.26,1.46,1.96],delay:i*.055}))
+    gold -= palisadePrice; dirty = true; clearBuildPreview()
   }
   function gateIssue(id:TimberSpan) {
     if (activeWatch()) return 'Convert between watches.'
@@ -470,7 +480,10 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function buyGate(id:TimberSpan) {
     const issue = gateIssue(id)
     if (issue) return issue
-    timber.convert(id); raid.gatePlaced(); gold -= gatePrice; dirty = true; clearBuildPreview()
+    timber.convert(id)
+    const root=timber.spans.find(span=>span.id===id)!.pivot.children[0]
+    finishedWork=[{root,courses:[.26,1.38,2.35],area:{x:0,radius:2.2}}]
+    raid.gatePlaced(); gold -= gatePrice; dirty = true; clearBuildPreview()
   }
   function stoneLock(project:Masonry) {
     if (study || activeWatch()) return 'Build between watches.'
@@ -503,6 +516,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (issue) return issue
     const deck = timber.post(id)!.deck
     timber.buildStone(project,id)
+    const root=timber.spans.find(span=>span.id===id)!.pivot.children[0]
+    finishedWork=[{root,courses:[.26,1.27,2.35],area:project==='stonegate'?{x:0,radius:2.4}:undefined}]
     for (const p of presentPeople()) {
       if (p.deck===deck) p.model.position.y = deck.landing.y
       if (p.post===deck) p.goal.y = deck.landing.y
@@ -512,11 +527,15 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   function buyRepair(id:TimberSpan) {
     if (activeWatch()) return 'Repair between watches.'
-    if (!timber.spans.some(span=>span.id===id && span.hit!==undefined)) return 'That span is sound.'
+    const span=timber.spans.find(span=>span.id===id)
+    if (span?.hit===undefined) return 'That span is sound.'
+    const x=span.hit
     if (gold<repairPrice) return 'Earn 1 gold to buy a repair.'
     const passage = timber.gatePassage
     if (id===timber.gate && timber.forcedOpen && passage && crossesOrders(passage)) return 'Clear the opening before restoring the barred leaves.'
-    timber.repair(id); gold -= repairPrice; dirty = true
+    timber.repair(id)
+    finishedWork=[{root:span.pivot.children[0],courses:[.34,1.35,1.96],area:{x,radius:1.15}}]
+    gold -= repairPrice; dirty = true
   }
   function toggleGate() {
     if (activeWatch()) return 'Set the gate before starting the watch.'
@@ -564,10 +583,12 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       stores.sacks.forEach((sack,i)=>sack.visible=i<reserve)
       supplies.sack.visible = !!protectedReserve
       hold.add(supplies)
+      finishedWork=[{root:supplies,courses:[.09,.55,1.2]}]
     } else {
       holdForms[refugeStage].removeFromParent()
       if (work==='shell') holdForms.shell.scale.x = .78
       refugeStage = work; hold.add(holdForms[work])
+      finishedWork=[{root:holdForms[work],courses:[.3,1.84,3.1]}]
     }
     gold -= refugeWorks[work].price; dirty = true
   }
@@ -678,6 +699,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     return true
   }
   function restart() {
+    construction.clear(); finishedWork=[]
     if (!study) return
     built = undefined; dirty = true
     raid.reset(); selected = lastOrdered = undefined
@@ -864,7 +886,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     return {latest:safe,now}
   }
   function update(delta: number, onArrival?: () => void) {
-    let changed = dirty; dirty = false
+    let changed = construction.update(delta) || dirty; dirty = false
     for (const p of Object.values(people)) {
       if (!p.route.length) continue
       const budget = reducedMotion && (raid.phase === 'ready' || raid.phase === 'finished') ? Infinity : delta*pace
@@ -964,6 +986,10 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow,
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,
+    playConstruction() {
+      for (const work of finishedWork) construction.start(work)
+      finishedWork=[]
+    },
     lockProjectSite(id:CampProject,at:ProjectSite) {
       buildMarks.clear()
       markedSites=[]

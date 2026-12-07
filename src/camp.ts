@@ -313,6 +313,7 @@ function play() {
     const issue = buy()
     if (issue) { quote.issue=lock(issue,price); refreshHud(); return }
     clearPreview()
+    site.playConstruction()
     if (price!==undefined) purchase={name,price}
     inspected=hovered=undefined
     if (!wasEnclosed && site.yard.plan==='meadow' && world.clientWidth>=650) view.focus({x:-2.1,z:1},1.24)

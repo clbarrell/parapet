@@ -1,5 +1,5 @@
 import { test } from 'node:test'
-import { Box3, Vector3 } from 'three'
+import { Box3, Mesh, Raycaster, Vector3 } from 'three'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { innerRefuge } from './architecture.ts'
 import { campProjects, commonSite, cottagePrice, createCamp, dawnIncome, startingGold } from './camp-site.ts'
@@ -685,6 +685,82 @@ test('the work yard pays when its worker takes a reachable spot beside an occupi
   const work=camp.state('Nell').goal
   ok(Math.hypot(work.x-door.x,work.z-door.z)>.7)
   camp.update(20); equal(camp.state('Nell').moving,false); equal(camp.account.gold,5)
+})
+
+test('the paid construction presentation settles its real building on the chosen site', () => {
+  const camp=createCamp(false)
+  const assemblies=()=>camp.group.children.filter(o=>o.name==='Construction assembly')
+  const draft=camp.markSites('cottage')[0]
+  equal(camp.previewProject('cottage',draft),undefined)
+  camp.clearBuildPreview()
+  camp.playConstruction()
+  equal(assemblies().length,0)
+  ok(camp.buyProject('cottage',{x:-100,z:0}))
+  camp.playConstruction()
+  equal(assemblies().length,0)
+  equal(camp.account.gold,startingGold)
+
+  equal(camp.buyProject('cottage',draft),undefined)
+  const plot=camp.group.children.find(o=>o.userData.target?.id==='cottage')!
+  const materials=new Map<Mesh,Mesh['material']>()
+  plot.traverse(o=>{ if (o instanceof Mesh) materials.set(o,o.material) })
+  const before=plot.position.clone()
+  camp.playConstruction()
+  const [assembly]=assemblies()
+  ok(assembly)
+  const footing=assembly.getObjectByName('Footing')!, frame=assembly.getObjectByName('Frame')!, upper=assembly.getObjectByName('Upper work')!
+  ok(footing.visible && footing.children.length)
+  equal(frame.visible,false)
+  equal(upper.visible,false)
+  camp.group.updateMatrixWorld(true)
+  const camera=before.clone().add(new Vector3(0,10,0))
+  ok(new Raycaster(camera,new Vector3(0,-1,0)).intersectObject(plot).length,'paid plot remains pickable')
+  camp.update(.21)
+  ok(frame.visible && frame.position.y>0)
+  equal(upper.visible,false)
+  camp.update(.23)
+  ok(upper.visible && upper.position.y>0)
+  camp.playConstruction()
+  equal(assemblies().length,1)
+  camp.update(1)
+  equal(assemblies().length,0)
+  for (const [mesh,material] of materials) equal(mesh.material,material)
+  ok(plot.position.equals(before))
+  equal(camp.account.gold,startingGold-cottagePrice)
+})
+
+test('rapid upgrades replace earlier render copies without disturbing other sites or reduced motion', () => {
+  for (const reduced of [false,true]) {
+    const camp=createCamp(reduced)
+    const copies=()=>camp.group.children.filter(o=>o.name==='Construction assembly')
+    const at=camp.group.children.find(o=>o.userData.target?.id==='common')!
+    const footprint=at.position.clone()
+    equal(camp.buyProject('rough',commonSite),undefined)
+    camp.playConstruction()
+    equal(copies().length,reduced?0:1)
+    equal(camp.buyProject('hall',commonSite),undefined)
+    camp.playConstruction()
+    camp.update(.06)
+    equal(copies().length,reduced?0:1)
+    equal(camp.shelterStage,'hall')
+    ok(at.position.equals(footprint))
+    equal(camp.account.gold,0)
+    ok(camp.startNightWatch())
+    camp.restart()
+    equal(copies().length,0)
+    ok(at.children[0].parent===at)
+  }
+  const camp=readyYard('track')
+  camp.playConstruction()
+  const copies=()=>camp.group.children.filter(o=>o.name==='Construction assembly')
+  equal(copies().length,4)
+  equal(camp.buyGate('track'),undefined)
+  camp.playConstruction()
+  camp.update(.08)
+  equal(copies().length,4)
+  equal(camp.yard.gate,'track')
+  camp.update(2)
+  equal(copies().length,0)
 })
 
 test('a locked site keeps its center through legal and illegal facings, and the worker reaches the rotated door', () => {
