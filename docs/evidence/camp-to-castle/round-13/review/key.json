@@ -1,0 +1,50 @@
+{
+  "A": {
+    "source": "after",
+    "cuts": {
+      "inside-hall": {
+        "source_frame_time": 94.75,
+        "clip_start": 94.0,
+        "duration": 2.5
+      },
+      "raised-fence": {
+        "source_frame_time": 101.75,
+        "clip_start": 99.5,
+        "duration": 2.5
+      }
+    },
+    "sha256": {
+      "1.jpg": "3e14992c155c6fc6e094193115092c0e7e48520799b0fe083bb75f27edfb7e7f",
+      "2.jpg": "345f4b7b7e79b7ab2705c50982cea9c9b24856a1c0c1625513f63ae06ea06e9a",
+      "3.jpg": "f66987b267397776b24eebedae2f7b097538796072ef554fa2c24de8b59c0cae",
+      "4.jpg": "f08b2d83a9c81b9ff1b6f71b2d3197224d72868c4af84ec2fda4d77be1757869",
+      "5.jpg": "f4f23398b89b34b99c00ab40fe6cf1acc8cf41a71bbec3040f0dce7e2ec81a71",
+      "inside-hall.mp4": "cca792be511e8a9aa72735964deb75a2dc2c70cc70b328fd7e33b6d0e3a65764",
+      "raised-fence.mp4": "82dc8a3eef533631f35e41894992c1fc1919ff5c21becd41e020d1573966cbcc"
+    }
+  },
+  "B": {
+    "source": "before",
+    "cuts": {
+      "inside-hall": {
+        "source_frame_time": 93.75,
+        "clip_start": 93.0,
+        "duration": 2.5
+      },
+      "raised-fence": {
+        "source_frame_time": 106.5,
+        "clip_start": 104.25,
+        "duration": 2.5
+      }
+    },
+    "sha256": {
+      "1.jpg": "0299cf870cf6f633abeab1805fb69e2a94b9eb803f3c223e76a4feb98b433560",
+      "2.jpg": "95c48ebc109143380285f20ee35a7c66b6bad0c1b0c07ff4e87d3bd20f9a3d55",
+      "3.jpg": "ca702853fc2747151074255f2fd89a66752a6da4e9404ef901bd3e55ff2c34bd",
+      "4.jpg": "e566e0e6869dc01ec99b011cfacbd64e904040ffc3e6c27c5980c7b465a5ec52",
+      "5.jpg": "3204ae4769af1b12b432ea7e587218ffb21955310e9d551d2aafd3cf64d8cb0a",
+      "inside-hall.mp4": "c02af7939198fe0f18ff4a326cd292b1fe6b129b3f1dacb9d8d96a96ddf4d4aa",
+      "raised-fence.mp4": "629fa81657a4036834cf3befd4b657690934c0aa03786cca46ce4abb491107bc"
+    }
+  }
+}

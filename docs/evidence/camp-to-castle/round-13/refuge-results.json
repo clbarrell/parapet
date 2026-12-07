@@ -1,0 +1,5686 @@
+{
+  "tower": [
+    {
+      "action": "built yard",
+      "watch": 1,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 1,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 2,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 3,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 4,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 4,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 5,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 5,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 6,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 7,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built hold",
+      "watch": 7,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built mason",
+      "watch": 7,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 8,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "shell rejected on lower ground",
+      "watch": 8,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 9,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built stores",
+      "watch": 9,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 10,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "fitted tower",
+      "watch": 10,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 11,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted back",
+      "watch": 11,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 12,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted west",
+      "watch": 12,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted track",
+      "watch": 12,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 13,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted meadow",
+      "watch": 13,
+      "gold": 3,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 14,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 15,
+      "gold": 13,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 16,
+      "gold": 18,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 17,
+      "gold": 23,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 18,
+      "gold": 28,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 19,
+      "gold": 33,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 20,
+      "gold": 38,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 21,
+      "gold": 43,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 22,
+      "gold": 48,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "yard exposed, ordered fallback",
+      "watch": 23,
+      "gold": 48,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled stolen",
+      "watch": 23,
+      "gold": 50,
+      "grain": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 0,
+        "used": 1,
+        "rattled": [],
+        "sheltered": [
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ]
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 24,
+      "gold": 55,
+      "grain": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 25,
+      "gold": 60,
+      "grain": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": 4.5,
+        "z": -8,
+        "raised": false,
+        "stage": "tower",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    }
+  ],
+  "shell": [
+    {
+      "action": "built yard",
+      "watch": 1,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 1,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 2,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 3,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 4,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 4,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 5,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 5,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 6,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 7,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built hold",
+      "watch": 7,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built mason",
+      "watch": 7,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 8,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 9,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built stores",
+      "watch": 9,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 10,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "fitted shell",
+      "watch": 10,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 11,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted back",
+      "watch": 11,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 12,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted west",
+      "watch": 12,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted track",
+      "watch": 12,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 13,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted meadow",
+      "watch": 13,
+      "gold": 3,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 14,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 15,
+      "gold": 13,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 16,
+      "gold": 18,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 17,
+      "gold": 23,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 18,
+      "gold": 28,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 19,
+      "gold": 33,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 20,
+      "gold": 38,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 21,
+      "gold": 43,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 22,
+      "gold": 48,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "yard exposed, ordered fallback",
+      "watch": 23,
+      "gold": 48,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled stolen",
+      "watch": 23,
+      "gold": 50,
+      "grain": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 0,
+        "used": 1,
+        "rattled": [],
+        "sheltered": [
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ]
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 24,
+      "gold": 55,
+      "grain": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 25,
+      "gold": 60,
+      "grain": 2,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    }
+  ],
+  "missed": [
+    {
+      "action": "built yard",
+      "watch": 1,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 1,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 2,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 3,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 4,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 4,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 5,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 5,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 6,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 7,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built hold",
+      "watch": 7,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built mason",
+      "watch": 7,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 8,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 9,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built stores",
+      "watch": 9,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 10,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "fitted shell",
+      "watch": 10,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 11,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted back",
+      "watch": 11,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 12,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted west",
+      "watch": 12,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted track",
+      "watch": 12,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 13,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted meadow",
+      "watch": 13,
+      "gold": 3,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 14,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 15,
+      "gold": 13,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 16,
+      "gold": 18,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 17,
+      "gold": 23,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 18,
+      "gold": 28,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 19,
+      "gold": 33,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 20,
+      "gold": 38,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 21,
+      "gold": 43,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 22,
+      "gold": 48,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "yard exposed, stayed in hall and cottage",
+      "watch": 23,
+      "gold": 48,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled stolen",
+      "watch": 23,
+      "gold": 53,
+      "grain": 1,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 24,
+      "gold": 55,
+      "grain": 1,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 25,
+      "gold": 60,
+      "grain": 1,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    }
+  ],
+  "timber": {
+    "events": [
+      {
+        "action": "built yard",
+        "watch": 1,
+        "gold": 2,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram"
+        ],
+        "projects": [
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "settled Maud",
+        "watch": 1,
+        "gold": 5,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram"
+        ],
+        "projects": [
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "settled Maud",
+        "watch": 2,
+        "gold": 6,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram"
+        ],
+        "projects": [
+          "rough",
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "settled Maud",
+        "watch": 3,
+        "gold": 7,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram"
+        ],
+        "projects": [
+          "rough",
+          "hall",
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "settled Maud",
+        "watch": 4,
+        "gold": 8,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram"
+        ],
+        "projects": [
+          "rough",
+          "hall",
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "built cottage",
+        "watch": 4,
+        "gold": 2,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram"
+        ],
+        "projects": [
+          "cottage",
+          "rough",
+          "hall",
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "settled Maud",
+        "watch": 5,
+        "gold": 5,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram",
+          "Rowan"
+        ],
+        "projects": [
+          "cottage",
+          "rough",
+          "hall",
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "built cottage",
+        "watch": 5,
+        "gold": 1,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram",
+          "Rowan"
+        ],
+        "projects": [
+          "cottage",
+          "rough",
+          "hall",
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "settled Maud",
+        "watch": 6,
+        "gold": 5,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ],
+        "projects": [
+          "cottage",
+          "rough",
+          "hall",
+          "yard"
+        ],
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "settled Maud",
+        "watch": 7,
+        "gold": 9,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ],
+        "projects": [
+          "cottage",
+          "rough",
+          "hall",
+          "yard"
+        ],
+        "gate": "track",
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false
+      },
+      {
+        "action": "built hold",
+        "watch": 7,
+        "gold": 5,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ],
+        "projects": [
+          "cottage",
+          "rough",
+          "hall",
+          "yard",
+          "hold"
+        ],
+        "gate": "track",
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false,
+        "refuge": {
+          "x": 4.5,
+          "z": -8,
+          "raised": false,
+          "stage": "hold",
+          "fitted": false,
+          "reserve": 0,
+          "used": 0,
+          "rattled": [],
+          "sheltered": []
+        }
+      },
+      {
+        "action": "Bram reached the unconverted timber strongpoint",
+        "watch": 7,
+        "gold": 5,
+        "grain": 3,
+        "people": [
+          "Maud",
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ],
+        "projects": [
+          "cottage",
+          "rough",
+          "hall",
+          "yard",
+          "hold"
+        ],
+        "gate": "track",
+        "open": false,
+        "damage": [],
+        "stone": [],
+        "forced": false,
+        "castle": false,
+        "refuge": {
+          "x": 4.5,
+          "z": -8,
+          "raised": false,
+          "stage": "hold",
+          "fitted": false,
+          "reserve": 0,
+          "used": 0,
+          "rattled": [],
+          "sheltered": []
+        }
+      }
+    ],
+    "order": {
+      "walkSeconds": 3.7636226357646865,
+      "destination": {
+        "x": 4.04,
+        "y": 0,
+        "z": -8.28
+      },
+      "shelter": "hold"
+    }
+  },
+  "forced": [
+    {
+      "action": "built yard",
+      "watch": 1,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 1,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 2,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 3,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 4,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 4,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 5,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built cottage",
+      "watch": 5,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 6,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "settled Maud",
+      "watch": 7,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false
+    },
+    {
+      "action": "built hold",
+      "watch": 7,
+      "gold": 5,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built mason",
+      "watch": 7,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 8,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "hold",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 9,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "built stores",
+      "watch": 9,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 10,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": false,
+        "reserve": 0,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "fitted shell",
+      "watch": 10,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 11,
+      "gold": 9,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted back",
+      "watch": 11,
+      "gold": 2,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 12,
+      "gold": 7,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted west",
+      "watch": 12,
+      "gold": 4,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted track",
+      "watch": 12,
+      "gold": 1,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 13,
+      "gold": 6,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "back"
+      ],
+      "forced": false,
+      "castle": false,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "converted meadow",
+      "watch": 13,
+      "gold": 3,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled damaged",
+      "watch": 14,
+      "gold": 8,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled damaged",
+      "watch": 15,
+      "gold": 13,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west",
+        "track"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled damaged",
+      "watch": 16,
+      "gold": 18,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west",
+        "track",
+        "meadow"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled damaged",
+      "watch": 17,
+      "gold": 23,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled blocked",
+      "watch": 18,
+      "gold": 28,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "yard exposed, ordered fallback",
+      "watch": 19,
+      "gold": 28,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": true,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Tess",
+      "watch": 19,
+      "gold": 30,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": true,
+      "damage": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": true,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": [
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ]
+      }
+    },
+    {
+      "action": "repaired track",
+      "watch": 19,
+      "gold": 29,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west",
+        "meadow",
+        "back"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": [
+          "Nell",
+          "Bram",
+          "Rowan",
+          "Tess"
+        ]
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 20,
+      "gold": 34,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west",
+        "meadow",
+        "back"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    },
+    {
+      "action": "settled Maud",
+      "watch": 21,
+      "gold": 39,
+      "grain": 3,
+      "people": [
+        "Maud",
+        "Nell",
+        "Bram",
+        "Rowan",
+        "Tess"
+      ],
+      "projects": [
+        "cottage",
+        "rough",
+        "hall",
+        "yard",
+        "stores",
+        "mason",
+        "hold"
+      ],
+      "gate": "track",
+      "open": false,
+      "damage": [
+        "west",
+        "meadow",
+        "back"
+      ],
+      "stone": [
+        "west",
+        "track",
+        "meadow",
+        "back"
+      ],
+      "forced": false,
+      "castle": true,
+      "refuge": {
+        "x": -10.45,
+        "z": 10.65,
+        "raised": true,
+        "stage": "shell",
+        "fitted": true,
+        "reserve": 1,
+        "used": 0,
+        "rattled": [],
+        "sheltered": []
+      }
+    }
+  ]
+}

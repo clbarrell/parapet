@@ -1,0 +1,32 @@
+[
+  {
+    "event": "timber-settlement",
+    "seconds": 56.6,
+    "text": "Alder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "inside-hall",
+    "seconds": 58.51,
+    "text": "Timber hall\nTwo work yard jobs · +1 gold each at dawn\nInspect work yard\nInspect Meadow rails\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "inside-yard",
+    "seconds": 60.34,
+    "text": "Work yard\nNell +1 · 1 job open\nInspect Meadow rails\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "meadow-span",
+    "seconds": 62.59,
+    "text": "Meadow rails\nLast crossing\nRaise fence · 2 gold\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "fence-preview",
+    "seconds": 63.41,
+    "text": "Bank and palisade · 2 gold\nMeadow rails · Raise the whole line with stairs and a walk\nConfirm\nCancel\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nConfirm to spend · Esc cancels"
+  },
+  {
+    "event": "raised-fence",
+    "seconds": 63.93,
+    "text": "Alder Bend\nTimber yard\n1\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBank and palisade · 2 gold spent\n\nBegin watch"
+  }
+]

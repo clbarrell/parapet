@@ -1,0 +1,52 @@
+[
+  {
+    "event": "timber-settlement",
+    "seconds": 66.21,
+    "text": "Alder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "inside-hall",
+    "seconds": 67.5,
+    "text": "Timber hall\nTwo work yard jobs · +1 gold each at dawn\nInspect work yard\nInspect Meadow rails\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "inside-yard",
+    "seconds": 68.51,
+    "text": "Work yard\nNell +1 on the way · 1 job open\nInspect Meadow rails\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "meadow-span",
+    "seconds": 70.57,
+    "text": "Meadow rails\nLast crossing\nRaise fence · 2 gold\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "fence-preview",
+    "seconds": 71.26,
+    "text": "Bank and palisade · 2 gold\nMeadow rails · Raise the whole line with stairs and a walk\nConfirm\nCancel\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nConfirm to spend · Esc cancels"
+  },
+  {
+    "event": "raised-fence",
+    "seconds": 71.88,
+    "text": "Alder Bend\nTimber yard\n1\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBank and palisade · 2 gold spent\n\nBegin watch"
+  },
+  {
+    "event": "gate-fitted",
+    "seconds": 76.69,
+    "text": "Alder Bend\nTimber yard\n0\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nTimber gate · 1 gold spent\n\nBegin watch"
+  },
+  {
+    "event": "warning",
+    "seconds": 80.28,
+    "text": "Back span · Send Maud · 9s left\nAlder Bend\nTimber yard\n0\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nOn watch 3"
+  },
+  {
+    "event": "order",
+    "seconds": 80.71,
+    "text": "Back span · Maud moving to intercept\nSight expected en route\nMaud\nMoving to post\nGuard grain\nMaud’s destination\nAlder Bend\nTimber yard\n0\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nOn watch 3\n\nMaud ordered to guard back span\n\nRight-click to post · Esc clears selection"
+  },
+  {
+    "event": "result",
+    "seconds": 94.61,
+    "text": "Maud\nHolding back span\nMaud holding\nAlder Bend\nTimber yard\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nDawn · 3\n\n+3 gold · Grain safe\n\nMaud ordered to guard back span\n\nRight-click to post · Esc clears selection\n\nPrepare watch 4"
+  }
+]

@@ -6,12 +6,13 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
-def run(url, out):
+def run(url, out, gate=None, dispatch=False):
     out.mkdir(parents=True, exist_ok=False)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         size = {"width": 1280, "height": 720}
-        ctx = browser.new_context(viewport=size, record_video_dir=out, record_video_size=size)
+        recording = {} if gate else {"record_video_dir": out, "record_video_size": size}
+        ctx = browser.new_context(viewport=size, **recording)
         page = ctx.new_page()
         canvas = page.locator("canvas")
         watch = page.locator("[data-watch]")
@@ -75,10 +76,34 @@ def run(url, out):
                 take("fence-preview")
                 buy("Bank and palisade", 2)
                 take("raised-fence")
+            if gate:
+                name = gate.title() + " span"
+                inspect(name)
+                pin("span-gate").click()
+                for _ in range(8):
+                    canvas.press("]")
+                    if pin("build-instruction").locator("b").inner_text().startswith(name):
+                        break
+                else:
+                    raise AssertionError(f"Gate position unavailable: {name}")
+                canvas.press("Enter")
+                buy("Timber gate", 1)
+                take("gate-fitted")
+                watch.click()
+                threat = pin("threat")
+                expect(threat).to_contain_text(gate.title(), timeout=90000)
+                take("warning")
+                if dispatch:
+                    expect(threat).to_contain_text("Send Maud")
+                    threat.click()
+                    take("order")
+                expect(page.locator("[data-phase]")).to_have_text("Dawn · 3", timeout=120000)
+                take("result")
         finally:
             video = page.video
             ctx.close()
-            Path(video.path()).rename(out / "timber.webm")
+            if video:
+                Path(video.path()).rename(out / "timber.webm")
             browser.close()
 
 
@@ -86,5 +111,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("url")
     p.add_argument("out", type=Path)
+    p.add_argument("--gate", choices=["track", "back"])
+    p.add_argument("--dispatch", action="store_true")
     args = p.parse_args()
-    run(args.url, args.out)
+    run(args.url, args.out, args.gate, args.dispatch)
