@@ -1,0 +1,32 @@
+[
+  {
+    "event": "opening",
+    "seconds": 1.15,
+    "text": "Alder Bend\nCanvas camp\n2\nGold\n3\nGrain\n3/3\nBeds\nWatch 1\n\nBegin watch"
+  },
+  {
+    "event": "preview",
+    "seconds": 23.05,
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n3\nGrain\n3/3\nBeds\nWatch 2\n\nCottage · 4 gold\nAim, then click · [ / ] turn · Enter builds\nBuild\nChange site\nCancel"
+  },
+  {
+    "event": "empty-bed",
+    "seconds": 23.59,
+    "text": "Cottage built · −4 gold\nAlder Bend\nCanvas camp\n0\nGold\n3\nGrain\n3/4\nBeds\nWatch 2\n\nBegin watch"
+  },
+  {
+    "event": "arrival",
+    "seconds": 52.41,
+    "text": "Alder Bend\nCanvas camp\n2\nGold\n2\nGrain\n4/4\nBeds\nDawn · 2\n\n+2 gold · 1 sack lost · Rowan arrived\n\nPrepare watch 3"
+  },
+  {
+    "event": "resident",
+    "seconds": 53.38,
+    "text": "Rowan\nVillager\nGuard grain\nAlder Bend\nCanvas camp\n2\nGold\n2\nGrain\n4/4\nBeds\nWatch 3\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  },
+  {
+    "event": "earnings",
+    "seconds": 54.06,
+    "text": "Rowan\nVillager\nGuard grain\nAlder Bend\nCanvas camp\n2\nGold\n2\nGrain\n4/4\nBeds\nWatch 3\n\nCamp work +2\n\n1 sack taken\n\nRowan moved into the cottage\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  }
+]

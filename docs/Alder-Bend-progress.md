@@ -2,6 +2,8 @@
 
 ## Next goal · Make the player want a second cottage
 
+**Round twelve started.** The single builder is working from the [reviewed two-gold build](evidence/camp-to-castle/round-11/README.md). [Opening comparison and playtest record](evidence/camp-to-castle/round-12/README.md)
+
 **By dawn three, a fresh player can point to a resident they brought to Alder Bend, show what that person does, and name the next purchase they are saving for.** The player chooses what to save for. Wanting another cottage is a design hypothesis to test.
 
 Start the next economy round with four gold. A cottage makes room for a named arrival. A work yard and a low fence offer productive work and early protection. Show a worker taking up the job in the settlement and its expected dawn earnings beside the gold total. Keep each arrival tied to a paid bed and settle the actual earnings at dawn.
