@@ -1,0 +1,62 @@
+[
+  {
+    "event": "opening",
+    "seconds": 2.0,
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nBegin watch"
+  },
+  {
+    "event": "yard",
+    "seconds": 4.18,
+    "text": "Work yard\n2 gold\nWork yard built · −2 gold\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nBegin watch"
+  },
+  {
+    "event": "wide-fence",
+    "seconds": 5.13,
+    "text": "Lay low fence\nFrom 1 gold\nWork yard built · −2 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nWide meadow yard · 2 gold spent\n\nBegin watch"
+  },
+  {
+    "event": "dawn-1",
+    "seconds": 26.82,
+    "text": "Alder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nPrepare watch 2"
+  },
+  {
+    "event": "account-1",
+    "seconds": 27.12,
+    "text": "Alder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\nDawn 1 · +3 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\nExpected at dawn 2 · +3 gold\n\nCamp +2 · Nell at work yard +1\n\nBuild prices · Cottage 4 gold (1 short) · Rough hall 2 gold\n\nPrepare watch 2"
+  },
+  {
+    "event": "dawn-2",
+    "seconds": 57.83,
+    "text": "Alder Bend\nFenced camp\n6\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nDawn · 2\n\n+3 gold · 1 sack lost\n\nPrepare watch 3"
+  },
+  {
+    "event": "account-2",
+    "seconds": 58.08,
+    "text": "Alder Bend\nFenced camp\n6\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nDawn · 2\n\nDawn 2 · +3 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\n1 sack taken\n\nExpected at dawn 3 · +3 gold\n\nCamp +2 · Nell at work yard +1\n\nBuild prices · Cottage 4 gold · Rough hall 2 gold\n\nPrepare watch 3"
+  },
+  {
+    "event": "first-cottage",
+    "seconds": 60.26,
+    "text": "Cottage built · −4 gold\nAlder Bend\nFenced camp\n2\nGold\n+3\nDawn\n2\nGrain\n3/4\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "dawn-3",
+    "seconds": 90.82,
+    "text": "Rowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nFenced camp\n5\nGold\n+4\nDawn\n1\nGrain\n4/4\nBeds\nDawn · 3\n\n+3 gold · 1 sack lost · Rowan arrived\n\nPrepare watch 4"
+  },
+  {
+    "event": "account-3",
+    "seconds": 91.0,
+    "text": "Rowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nFenced camp\n5\nGold\n+4\nDawn\n1\nGrain\n4/4\nBeds\nDawn · 3\n\nDawn 3 · +3 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\n1 sack taken\n\nRowan moved into their cottage\n\nExpected at dawn 4 · +4 gold\n\nCamp +2 · Nell at work yard +1 · Rowan at cottage +1\n\nBuild prices · Second cottage 4 gold · Rough hall 2 gold\n\nPrepare watch 4"
+  },
+  {
+    "event": "first-household",
+    "seconds": 91.53,
+    "text": "Rowan\nCottage work · +1 gold at dawn\nGuard grain\nAlder Bend\nFenced camp\n5\nGold\n+4\nDawn\n1\nGrain\n4/4\nBeds\nWatch 4\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  },
+  {
+    "event": "final-view",
+    "seconds": 91.88,
+    "text": "Rowan\nCottage work · +1 gold at dawn\nGuard grain\nAlder Bend\nFenced camp\n5\nGold\n+4\nDawn\n1\nGrain\n4/4\nBeds\nWatch 4\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  }
+]

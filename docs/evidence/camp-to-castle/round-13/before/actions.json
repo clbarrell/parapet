@@ -1,0 +1,32 @@
+[
+  {
+    "event": "timber-settlement",
+    "seconds": 57.66,
+    "text": "Alder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "inside-hall",
+    "seconds": 59.22,
+    "text": "Timber hall\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "inside-yard",
+    "seconds": 63.41,
+    "text": "Work yard\nNell · Working · +1 at dawn\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "meadow-span",
+    "seconds": 69.25,
+    "text": "Meadow span\nRaise fence\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "fence-preview",
+    "seconds": 70.06,
+    "text": "Bank and palisade · 2 gold\nKeep this line · Add stairs and a walk\nConfirm\nCancel\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nConfirm to spend · Esc cancels"
+  },
+  {
+    "event": "raised-fence",
+    "seconds": 70.88,
+    "text": "Alder Bend\nTimber yard\n1\nGold\n+3\nDawn\n2\nGrain\n3/3\nBeds\nWatch 3\n\nBank and palisade · 2 gold spent\n\nBegin watch"
+  }
+]

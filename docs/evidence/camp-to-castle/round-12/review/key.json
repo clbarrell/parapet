@@ -1,0 +1,26 @@
+{
+  "A": {
+    "source": "after",
+    "arrival_start": 86.25,
+    "earnings_start": 95.25,
+    "sha256": {
+      "1.jpg": "1662bf57934d5f1d835944ae156b5c42753031bac73eb5eb6c4e46cbbf318b14",
+      "2.jpg": "f35091c7aa7c992ffc9cf123c126705cbb31f9f6b0a26d23e1298081ed57ce75",
+      "3.jpg": "a835aa5b947b0ae91a73f3c8632aa4bc5d69a3be948eac57fb67a55f4f1e7c59",
+      "arrival.mp4": "9d2f035f5c18fce4ef471ddab42845064a64e8e0647b13b38c42bcd1d645f0e2",
+      "earnings.mp4": "be453399058bc311a5abae9a0ebb76bcd35f0fc5b46d012d89d0330d55394896"
+    }
+  },
+  "B": {
+    "source": "before",
+    "arrival_start": 56.5,
+    "earnings_start": 58.05,
+    "sha256": {
+      "1.jpg": "e48ee7399b04d89706bb7d09dc05869d1a528632b8d67f2fa8d4643df79fc15e",
+      "2.jpg": "d8bec4c9196c8b2165fc7a5e32fbf0b068504f1d901091a85eb6c0493c2bf692",
+      "3.jpg": "4499c258b14defa8da7e0d7b22d2562dacab992269920bf34d59b6d8c9fcc61f",
+      "arrival.mp4": "ca57c52e65d1d57eb0e23a82a51d4f65d9da88461e458f32a6681d9af6fc236c",
+      "earnings.mp4": "1bf62a2f9aa06f672403580c49c77be9b8da9acd18bad45539264b4c63544a08"
+    }
+  }
+}

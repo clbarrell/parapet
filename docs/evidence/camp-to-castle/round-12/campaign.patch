@@ -1,0 +1,44 @@
+--- round-09/campaign.py
++++ round-12/campaign.py
+@@ -67,10 +67,12 @@
+             record(project+"-built")
+             page.wait_for_timeout(850)
+         def build(project,price,raised=False):
+-            names={"rough":"Main tent","hall":"Rough hall","yard":"Timber stack","cottage":"Cottage",
++            names={"rough":"Main tent","hall":"Rough hall","yard":"Timber stack","cottage":"Cottage","second":"Second cottage",
+                    "mason":"Mason’s yard","hold":"Timber strongpoint","stores":"Stores"}
+             inspect(names[project])
+             if project not in ('rough','hall'):
++                if pin('change-site').is_visible():
++                    click('change-site')
+                 choice('Raised shelf' if raised else None)
+             confirm(project,price)
+         night=1
+@@ -105,7 +107,7 @@
+                 afford(1);click('repair-span');confirm('repair-'+span,1)
+         try:
+             page.goto(url)
+-            expect(page.locator('[data-gold] b')).to_have_text('2',timeout=20000)
++            expect(page.locator('[data-gold] b')).to_have_text('4',timeout=20000)
+             page.wait_for_timeout(1200)
+             record('camp')
+             if opening_only:
+@@ -124,7 +126,9 @@
+             watch();inspect_span('track');click('raise');confirm('palisade',2);build('cottage',4)
+             watch();inspect_span('track');click('span-gate');choice('Track span');confirm('track-gate',1)
+             watch();record('timber-yard')
+-            build('mason',3)
++            afford(4);build('second',4)
++            expect(page.locator('[data-folk] b')).to_have_text('4/5')
++            afford(3);build('mason',3)
+             watch();repair('track');afford(4)
+             canvas.press('g')
+             page.wait_for_timeout(13000)
+@@ -141,6 +145,7 @@
+             afford(5);build('stores',5)
+             afford(3);inspect('Shell keep');click('refuge-fit');confirm('fit-out',3)
+             expect(page.locator('[data-stage]')).to_have_text('Developed Castle')
++            expect(page.locator('[data-folk] b')).to_have_text('5/5')
+             record('developed-castle')
+             while night<18: watch(order=True)
+             inspect('Stone gatehouse')

@@ -1,0 +1,44 @@
+--- round-07/refuge-branches.mjs
++++ round-12/refuge-branches.mjs
+@@ -30,3 +30,3 @@
+           const moving=camp.shelterVillagers()
+-          assert.deepEqual([...moving].sort(),['Bram','Nell','Rowan'])
++          assert.deepEqual([...moving].sort(),['Bram','Nell','Rowan','Tess'])
+         }
+@@ -63,3 +63,6 @@
+   buy('cottage')
++  buy('cottage')
+   next()
++  assert.equal(camp.account.capacity,5)
++  assert.ok(camp.residents.includes('Tess'))
+   assert.equal(camp.buyGate('track'),undefined)
+@@ -116,3 +119,7 @@
+   // A deliberately unguarded gate lets the next matching watch reach the yard.
+-  if (control!=='forced' && !camp.yard.open) camp.toggleGate()
++  if (control!=='forced') {
++    // With the second cottage purchased before the Track gate, watch 23 brings first-light pressure to it.
++    while (camp.raid.night<22) next()
++    if (!camp.yard.open) camp.toggleGate()
++  }
+   assert.ok(camp.order('Maud',{x:-13,z:-9}))
+@@ -125,8 +132,8 @@
+   if (evacuate) {
+-    assert.deepEqual([...result.shelteredLast].filter(id=>id!=='Maud').sort(),['Bram','Nell','Rowan'])
++    assert.deepEqual([...result.shelteredLast].filter(id=>id!=='Maud').sort(),['Bram','Nell','Rowan','Tess'])
+     if (control==='forced') {
+-      assert.equal(camp.raid.result,'Nell')
++      assert.equal(camp.raid.result,'Tess')
+       assert.equal(result.used,0)
+     } else assert.equal(result.used,1,JSON.stringify(events.slice(-2)))
+-  } else assert.deepEqual([...result.rattled].sort(),['Bram','Nell','Rowan'])
++  } else assert.deepEqual([...result.rattled].sort(),['Bram','Nell','Rowan','Tess'])
+   if (control==='forced') {
+@@ -142,6 +149,6 @@
+   next()
+-  assert.equal(camp.account.gold-beforeRecovery,evacuate ? 4 : 2)
++  assert.equal(camp.account.gold-beforeRecovery,evacuate ? 5 : 2)
+   const beforeReturn=camp.account.gold
+   next()
+-  assert.equal(camp.account.gold-beforeReturn,4)
++  assert.equal(camp.account.gold-beforeReturn,5)
+   return events

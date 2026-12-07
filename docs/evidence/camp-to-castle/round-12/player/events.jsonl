@@ -1,0 +1,140 @@
+{"elapsed": 1356, "kind": "game", "text": "Alder Bend\nCanvas camp\n4\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nBegin watch"}
+{"elapsed": 194789, "kind": "pointer", "x": 485, "y": 140, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 195220, "kind": "game", "text": "Alder Bend\nCanvas camp\n4\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nWork yard · 2 gold\nOne worker can earn +1 at dawn · Aim, then click\nBuild\nChange site\nCancel"}
+{"elapsed": 212930, "kind": "pointer", "x": 689, "y": 686, "button": 0, "target": "BUTTON", "label": "Build"}
+{"elapsed": 213176, "kind": "pointer", "x": 711, "y": 543, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 213241, "kind": "game", "text": "Choose an illuminated fence line\nCancel\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nChoose marked ground or open ground · [ / ] cycles targets"}
+{"elapsed": 223329, "kind": "pointer", "x": 726, "y": 581, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 223721, "kind": "game", "text": "Cancel\nTrack yard · 1 gold\nLow rails slow a prowler · Track opening stays\nConfirm\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nConfirm to spend · Esc cancels"}
+{"elapsed": 241929, "kind": "pointer", "x": 435, "y": 506, "button": 0, "target": "BUTTON", "label": "Confirm"}
+{"elapsed": 242047, "kind": "pointer", "x": 640, "y": 685, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 242220, "kind": "game", "text": "Alder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1"}
+{"elapsed": 254220, "kind": "game", "text": "Maud calls out\nAlder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1"}
+{"elapsed": 255221, "kind": "game", "text": "Alder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1"}
+{"elapsed": 262720, "kind": "game", "text": "Alder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nPrepare watch 2"}
+{"elapsed": 289062, "kind": "pointer", "x": 885, "y": 261, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 289221, "kind": "game", "text": "Alder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nMason’s yard · 3 gold\nAim, then click · [ / ] turn · Enter builds\nBuild\nChange site\nCancel"}
+{"elapsed": 306216, "kind": "key", "key": "Escape"}
+{"elapsed": 306224, "kind": "game", "text": "Mason’s yard\n3 gold\nAlder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 2"}
+{"elapsed": 306367, "kind": "pointer", "x": 652, "y": 164, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 306721, "kind": "game", "text": "Alder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 2"}
+{"elapsed": 314626, "kind": "pointer", "x": 651, "y": 162, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 324680, "kind": "pointer", "x": 558, "y": 238, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 324721, "kind": "game", "text": "Alder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nCottage · 4 gold\nPaid bed · New worker +1 at dawn · Aim, then click\nBuild\nChange site\nCancel"}
+{"elapsed": 331505, "kind": "key", "key": "Enter"}
+{"elapsed": 331721, "kind": "game", "text": "Second cottage\n4 gold\nCottage built · −4 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/4\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 2"}
+{"elapsed": 334221, "kind": "game", "text": "Second cottage\n4 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/4\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 2"}
+{"elapsed": 337490, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 2"}
+{"elapsed": 337721, "kind": "game", "text": "Alder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/4\nBeds\nWatch 2\n\nBegin watch"}
+{"elapsed": 343719, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 343732, "kind": "game", "text": "Alder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/4\nBeds\nOn watch 2"}
+{"elapsed": 350221, "kind": "game", "text": "Meadow span · Footsteps\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/4\nBeds\nOn watch 2"}
+{"elapsed": 364221, "kind": "game", "text": "Meadow span · Grain taken\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/4\nBeds\nOn watch 2"}
+{"elapsed": 366451, "kind": "pointer", "x": 918, "y": 509, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 373721, "kind": "game", "text": "Rowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nFenced camp\n3\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\n+3 gold · 1 sack lost · Rowan arrived\n\nPrepare watch 3"}
+{"elapsed": 395588, "kind": "pointer", "x": 895, "y": 25, "button": 0, "target": "BUTTON", "label": "3 gold, 4 gold expected at dawn. View earnings and prices"}
+{"elapsed": 395722, "kind": "game", "text": "Rowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nFenced camp\n3\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\nDawn 2 · +3 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\n1 sack taken\n\nRowan moved into their cottage\n\nExpected at dawn 3 · +4 gold\n\nCamp +2 · Nell at work yard +1 · Rowan at cottage +1\n\nBuild prices · Second cottage 4 gold (1 short) · Rough hall 2 gold\n\nPrepare watch 3"}
+{"elapsed": 403083, "kind": "pointer", "x": 895, "y": 25, "button": 0, "target": "BUTTON", "label": "3 gold, 4 gold expected at dawn. View earnings and prices"}
+{"elapsed": 403221, "kind": "game", "text": "Rowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nFenced camp\n3\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\n+3 gold · 1 sack lost · Rowan arrived\n\nPrepare watch 3"}
+{"elapsed": 408500, "kind": "pointer", "x": 651, "y": 164, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 408720, "kind": "game", "text": "Alder Bend\nFenced camp\n3\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\n+3 gold · 1 sack lost · Rowan arrived\n\nMason’s yard · 3 gold\nAim, then click · [ / ] turn · Enter builds\nBuild\nChange site\nCancel"}
+{"elapsed": 414537, "kind": "key", "key": "Enter"}
+{"elapsed": 414721, "kind": "game", "text": "Mason’s yard\n3 gold\nRowan arrived\nCottage work · +1 gold at dawn\nMason’s yard built · −3 gold\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\n+3 gold · 1 sack lost · Rowan arrived\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 3"}
+{"elapsed": 417223, "kind": "game", "text": "Mason’s yard\n3 gold\nRowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\n+3 gold · 1 sack lost · Rowan arrived\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 3"}
+{"elapsed": 421127, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 3"}
+{"elapsed": 421220, "kind": "game", "text": "Alder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nWatch 3\n\nBegin watch"}
+{"elapsed": 432518, "kind": "pointer", "x": 601, "y": 400, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 432722, "kind": "game", "text": "Maud\nArcher\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nWatch 3\n\nRight-click to post · Esc clears selection\n\nBegin watch"}
+{"elapsed": 462735, "kind": "pointer", "x": 793, "y": 368, "button": 0, "target": "BUTTON", "label": "Guard grain"}
+{"elapsed": 463222, "kind": "game", "text": "Maud\nMoving to post\nGuard grain\nMaud’s destination\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nWatch 3\n\nMaud ordered to guard the grain\n\nRight-click to post · Esc clears selection\n\nBegin watch"}
+{"elapsed": 469204, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 469221, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nOn watch 3\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 475721, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Footsteps\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nOn watch 3\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 482220, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud has sight\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nOn watch 3\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 483221, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud turned them back\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nOn watch 3\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 490722, "kind": "game", "text": "Maud\nOn guard\nAlder Bend\nFenced camp\n4\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 3\n\n+4 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nPrepare watch 4"}
+{"elapsed": 513542, "kind": "pointer", "x": 354, "y": 244, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 513722, "kind": "game", "text": "Alder Bend\nFenced camp\n4\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 3\n\n+4 gold · Grain safe\n\nSecond cottage · 4 gold\nPaid bed · New worker +1 at dawn · Aim, then click\nBuild\nChange site\nCancel"}
+{"elapsed": 521558, "kind": "key", "key": "Enter"}
+{"elapsed": 521608, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 4"}
+{"elapsed": 521722, "kind": "game", "text": "Second cottage built · −4 gold\nMaud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/5\nBeds\nWatch 4\n\nRight-click to post · Esc clears selection\n\nBegin watch"}
+{"elapsed": 524223, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/5\nBeds\nWatch 4\n\nRight-click to post · Esc clears selection\n\nBegin watch"}
+{"elapsed": 527430, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 527721, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/5\nBeds\nOn watch 4\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 533724, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Footsteps\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/5\nBeds\nOn watch 4\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 540223, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud has sight\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/5\nBeds\nOn watch 4\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 541223, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud turned them back\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/5\nBeds\nOn watch 4\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 549222, "kind": "game", "text": "Maud\nOn guard\nTess arrived\nCottage work · +1 gold at dawn\nAlder Bend\nFenced camp\n4\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 4\n\n+4 gold · Grain safe · Tess arrived\n\nRight-click to post · Esc clears selection\n\nPrepare watch 5"}
+{"elapsed": 574063, "kind": "pointer", "x": 736, "y": 243, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 574220, "kind": "game", "text": "Rough hall · 2 gold\nSame doorway and beds\nConfirm\nCancel\nAlder Bend\nFenced camp\n4\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 4\n\n+4 gold · Grain safe · Tess arrived\n\nConfirm to spend · Esc cancels"}
+{"elapsed": 586380, "kind": "pointer", "x": 735, "y": 332, "button": 0, "target": "BUTTON", "label": "Confirm"}
+{"elapsed": 586720, "kind": "game", "text": "Tess arrived\nCottage work · +1 gold at dawn\nMaud\nOn guard\nAlder Bend\nFenced camp\n2\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 4\n\n+4 gold · Grain safe · Tess arrived\n\nRough hall · 2 gold spent\n\nRight-click to post · Esc clears selection\n\nPrepare watch 5"}
+{"elapsed": 593184, "kind": "pointer", "x": 894, "y": 24, "button": 0, "target": "BUTTON", "label": "2 gold, 5 gold expected at dawn. View earnings and prices"}
+{"elapsed": 593222, "kind": "game", "text": "Tess arrived\nCottage work · +1 gold at dawn\nMaud\nOn guard\nAlder Bend\nFenced camp\n2\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 4\n\nDawn 4 · +4 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\nCottage work · Rowan +1\n\nTess moved into their cottage\n\nExpected at dawn 5 · +5 gold\n\nCamp +2 · Nell at work yard +1 · Rowan at cottage +1 · Tess at cottage +1\n\nBuild prices · Timber hall 2 gold\n\nRough hall · 2 gold spent\n\nRight-click to post · Esc clears selection\n\nPrepare watch 5"}
+{"elapsed": 605180, "kind": "pointer", "x": 893, "y": 24, "button": 0, "target": "BUTTON", "label": "2 gold, 5 gold expected at dawn. View earnings and prices"}
+{"elapsed": 605223, "kind": "game", "text": "Tess arrived\nCottage work · +1 gold at dawn\nMaud\nOn guard\nAlder Bend\nFenced camp\n2\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 4\n\n+4 gold · Grain safe · Tess arrived\n\nRough hall · 2 gold spent\n\nRight-click to post · Esc clears selection\n\nPrepare watch 5"}
+{"elapsed": 605280, "kind": "pointer", "x": 738, "y": 242, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 605721, "kind": "game", "text": "Timber hall · 2 gold\nSame doorway and beds\nConfirm\nCancel\nAlder Bend\nFenced camp\n2\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 4\n\n+4 gold · Grain safe · Tess arrived\n\nRough hall · 2 gold spent\n\nConfirm to spend · Esc cancels"}
+{"elapsed": 612049, "kind": "pointer", "x": 735, "y": 332, "button": 0, "target": "BUTTON", "label": "Confirm"}
+{"elapsed": 612207, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 5"}
+{"elapsed": 612220, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nWatch 5\n\nRight-click to post · Esc clears selection\n\nBegin watch"}
+{"elapsed": 619128, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 619222, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nOn watch 5\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 625220, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Footsteps\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nOn watch 5\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 632221, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud has sight\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nOn watch 5\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 633220, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud turned them back\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nOn watch 5\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 640721, "kind": "game", "text": "Maud\nOn guard\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nPrepare watch 6"}
+{"elapsed": 657439, "kind": "pointer", "x": 890, "y": 24, "button": 0, "target": "BUTTON", "label": "5 gold, 5 gold expected at dawn. View earnings and prices"}
+{"elapsed": 657721, "kind": "game", "text": "Maud\nOn guard\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\nDawn 5 · +5 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\nCottage work · Rowan +1\n\nCottage work · Tess +1\n\nExpected at dawn 6 · +5 gold\n\nCamp +2 · Nell at work yard +1 · Rowan at cottage +1 · Tess at cottage +1\n\nRight-click to post · Esc clears selection\n\nPrepare watch 6"}
+{"elapsed": 667725, "kind": "pointer", "x": 890, "y": 24, "button": 0, "target": "BUTTON", "label": "5 gold, 5 gold expected at dawn. View earnings and prices"}
+{"elapsed": 667764, "kind": "pointer", "x": 913, "y": 431, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 668220, "kind": "game", "text": "Alder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\nPrepare watch 6"}
+{"elapsed": 674393, "kind": "pointer", "x": 652, "y": 149, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 674721, "kind": "game", "text": "Mason’s yard\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\nPrepare watch 6"}
+{"elapsed": 680721, "kind": "game", "text": "Timber hall\nEnter inspect\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 6"}
+{"elapsed": 689221, "kind": "game", "text": "Grain cart\nEnter inspect\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 6"}
+{"elapsed": 689720, "kind": "game", "text": "Raised refuge shelf\nEnter inspect\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 6"}
+{"elapsed": 696494, "kind": "key", "key": "Enter"}
+{"elapsed": 696721, "kind": "game", "text": "Red tent\nEnter inspect\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 6"}
+{"elapsed": 697220, "kind": "game", "text": "Timber stack\nEnter inspect\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nDawn · 5\n\n+5 gold · Grain safe\n\n[ / ] Choose a map target · Enter inspect\n\nPrepare watch 6"}
+{"elapsed": 705379, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 6"}
+{"elapsed": 705721, "kind": "game", "text": "Alder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nWatch 6\n\nBegin watch"}
+{"elapsed": 717951, "kind": "pointer", "x": 886, "y": 261, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 718222, "kind": "game", "text": "Alder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n5/5\nBeds\nWatch 6\n\nStores · 5 gold\nAim, then click · [ / ] turn · Enter builds\nBuild\nChange site\nCancel"}
+{"elapsed": 729071, "kind": "key", "key": "Enter"}
+{"elapsed": 729130, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 729222, "kind": "game", "text": "Stores built · −5 gold\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n0\nReserve\n5/5\nBeds\nOn watch 6"}
+{"elapsed": 731721, "kind": "game", "text": "Alder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n0\nReserve\n5/5\nBeds\nOn watch 6"}
+{"elapsed": 735221, "kind": "game", "text": "Meadow span · Footsteps\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n0\nReserve\n5/5\nBeds\nOn watch 6"}
+{"elapsed": 738235, "kind": "pointer", "x": 885, "y": 251, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 738721, "kind": "game", "text": "Meadow span · Footsteps\nStores\n0/2 reserve sacks\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n0\nReserve\n5/5\nBeds\nOn watch 6"}
+{"elapsed": 742221, "kind": "game", "text": "Meadow span · Maud has sight\nStores\n0/2 reserve sacks\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n0\nReserve\n5/5\nBeds\nOn watch 6"}
+{"elapsed": 743222, "kind": "game", "text": "Meadow span · Maud turned them back\nStores\n0/2 reserve sacks\nAlder Bend\nFenced camp\n0\nGold\n+5\nDawn\n2\nGrain\n0\nReserve\n5/5\nBeds\nOn watch 6"}
+{"elapsed": 750721, "kind": "game", "text": "Stores\n1/2 reserve sacks\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n1\nReserve\n5/5\nBeds\nDawn · 6\n\n+5 gold · Grain safe\n\nPrepare watch 7"}
+{"elapsed": 766475, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 7"}
+{"elapsed": 766526, "kind": "pointer", "x": 781, "y": 24, "button": 0, "target": "BUTTON", "label": "5 gold, 5 gold expected at dawn. View earnings and prices"}
+{"elapsed": 766720, "kind": "game", "text": "Alder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n1\nReserve\n5/5\nBeds\nWatch 7\n\nDawn 6 · +5 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\nCottage work · Rowan +1\n\nCottage work · Tess +1\n\n1 sack put in reserve\n\nExpected at dawn 7 · +5 gold\n\nCamp +2 · Nell at work yard +1 · Rowan at cottage +1 · Tess at cottage +1\n\nBegin watch"}
+{"elapsed": 778690, "kind": "pointer", "x": 783, "y": 24, "button": 0, "target": "BUTTON", "label": "5 gold, 5 gold expected at dawn. View earnings and prices"}
+{"elapsed": 778707, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 778721, "kind": "game", "text": "Alder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n1\nReserve\n5/5\nBeds\nOn watch 7"}
+{"elapsed": 785222, "kind": "game", "text": "Meadow span · Footsteps\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n1\nReserve\n5/5\nBeds\nOn watch 7"}
+{"elapsed": 791722, "kind": "game", "text": "Meadow span · Maud has sight\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n1\nReserve\n5/5\nBeds\nOn watch 7"}
+{"elapsed": 792721, "kind": "game", "text": "Meadow span · Maud turned them back\nAlder Bend\nFenced camp\n5\nGold\n+5\nDawn\n2\nGrain\n1\nReserve\n5/5\nBeds\nOn watch 7"}
+{"elapsed": 800221, "kind": "game", "text": "Alder Bend\nFenced camp\n10\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nDawn · 7\n\n+5 gold · Grain safe\n\nPrepare watch 8"}
+{"elapsed": 817122, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 8"}
+{"elapsed": 817220, "kind": "game", "text": "Alder Bend\nFenced camp\n10\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nFirst light · 8\n\nBegin at first light"}
+{"elapsed": 828924, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin at first light"}
+{"elapsed": 829220, "kind": "game", "text": "Alder Bend\nFenced camp\n10\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nDay watch 8"}
+{"elapsed": 832722, "kind": "game", "text": "Meadow span · Raiders approaching\nAlder Bend\nFenced camp\n10\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nDay watch 8"}
+{"elapsed": 846394, "kind": "pointer", "x": 704, "y": 257, "button": 0, "target": "CANVAS", "label": "Alder Bend map. Bracket keys choose a map target and Enter inspects it. Q and E select residents. Space starts the watch. Arrow keys orbit."}
+{"elapsed": 846721, "kind": "game", "text": "Meadow span · Maud has sight\nMaud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n10\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nDay watch 8\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 847720, "kind": "game", "text": "Meadow span · Maud turned them back\nMaud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n10\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nDay watch 8\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 855221, "kind": "game", "text": "Maud\nOn guard\nAlder Bend\nFenced camp\n15\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nDawn · 8\n\n+5 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nPrepare watch 9"}
+{"elapsed": 871356, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Prepare watch 9"}
+{"elapsed": 871721, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n15\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nWatch 9\n\nRight-click to post · Esc clears selection\n\nBegin watch"}
+{"elapsed": 888789, "kind": "pointer", "x": 641, "y": 684, "button": 0, "target": "BUTTON", "label": "Begin watch"}
+{"elapsed": 889221, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nAlder Bend\nFenced camp\n15\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nOn watch 9\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 895223, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Footsteps\nAlder Bend\nFenced camp\n15\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nOn watch 9\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 901722, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud has sight\nAlder Bend\nFenced camp\n15\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nOn watch 9\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 902722, "kind": "game", "text": "Maud\nOn guard\nGuard grain\nMeadow span · Maud turned them back\nAlder Bend\nFenced camp\n15\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nOn watch 9\n\nRight-click to post · Esc clears selection"}
+{"elapsed": 910224, "kind": "game", "text": "Maud\nOn guard\nAlder Bend\nFenced camp\n20\nGold\n+5\nDawn\n2\nGrain\n2\nReserve\n5/5\nBeds\nDawn · 9\n\n+5 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nPrepare watch 10"}

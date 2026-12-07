@@ -1,0 +1,77 @@
+[
+  {
+    "event": "opening",
+    "seconds": 3.5,
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nBegin watch"
+  },
+  {
+    "event": "first-cottage",
+    "seconds": 6.32,
+    "text": "Second cottage\n4 gold\nCottage built · −4 gold\nAlder Bend\nCanvas camp\n0\nGold\n+2\nDawn\n3\nGrain\n3/4\nBeds\nWatch 1\n\nBegin watch"
+  },
+  {
+    "event": "dawn-1",
+    "seconds": 28.52,
+    "text": "Rowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n4/4\nBeds\nDawn · 1\n\n+2 gold · Grain safe · Rowan arrived\n\nPrepare watch 2"
+  },
+  {
+    "event": "account-1",
+    "seconds": 28.77,
+    "text": "Rowan arrived\nCottage work · +1 gold at dawn\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n4/4\nBeds\nDawn · 1\n\nDawn 1 · +2 gold paid\n\nCamp work +2\n\nRowan moved into their cottage\n\nExpected at dawn 2 · +3 gold\n\nCamp +2 · Rowan at cottage +1\n\nBuild prices · Second cottage 4 gold (2 short) · Work yard 2 gold · Track yard 1 gold\n\nPrepare watch 2"
+  },
+  {
+    "event": "rowan-working",
+    "seconds": 29.3,
+    "text": "Rowan\nCottage work · +1 gold at dawn\nGuard grain\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n4/4\nBeds\nWatch 2\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  },
+  {
+    "event": "rowan-on-guard",
+    "seconds": 29.81,
+    "text": "Rowan\nMoving to post\nGuard grain\nRowan’s destination\nAlder Bend\nCanvas camp\n2\nGold\n+2\nDawn\n3\nGrain\n4/4\nBeds\nWatch 2\n\nRowan ordered to guard the grain\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  },
+  {
+    "event": "rowan-back-at-work",
+    "seconds": 29.99,
+    "text": "Rowan\nCottage work · +1 gold at dawn\nGuard grain\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n4/4\nBeds\nWatch 2\n\nRowan released from their post\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  },
+  {
+    "event": "yard",
+    "seconds": 30.52,
+    "text": "Work yard\n2 gold\nWork yard built · −2 gold\nAlder Bend\nCanvas camp\n0\nGold\n+4\nDawn\n3\nGrain\n4/4\nBeds\nWatch 2\n\nRowan released from their post\n\nBegin watch"
+  },
+  {
+    "event": "dawn-2",
+    "seconds": 59.11,
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\n+4 gold · 1 sack lost\n\nPrepare watch 3"
+  },
+  {
+    "event": "account-2",
+    "seconds": 59.37,
+    "text": "Alder Bend\nCanvas camp\n4\nGold\n+4\nDawn\n2\nGrain\n4/4\nBeds\nDawn · 2\n\nDawn 2 · +4 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\nCottage work · Rowan +1\n\n1 sack taken\n\nExpected at dawn 3 · +4 gold\n\nCamp +2 · Nell at work yard +1 · Rowan at cottage +1\n\nBuild prices · Second cottage 4 gold · Track yard 1 gold · Rough hall 2 gold\n\nPrepare watch 3"
+  },
+  {
+    "event": "second-cottage",
+    "seconds": 60.55,
+    "text": "Second cottage built · −4 gold\nAlder Bend\nCanvas camp\n0\nGold\n+4\nDawn\n2\nGrain\n4/5\nBeds\nWatch 3\n\nBegin watch"
+  },
+  {
+    "event": "dawn-3",
+    "seconds": 88.21,
+    "text": "Tess arrived\nCottage work · +1 gold at dawn\nAlder Bend\nCanvas camp\n4\nGold\n+5\nDawn\n1\nGrain\n5/5\nBeds\nDawn · 3\n\n+4 gold · 1 sack lost · Tess arrived\n\nPrepare watch 4"
+  },
+  {
+    "event": "account-3",
+    "seconds": 88.45,
+    "text": "Tess arrived\nCottage work · +1 gold at dawn\nAlder Bend\nCanvas camp\n4\nGold\n+5\nDawn\n1\nGrain\n5/5\nBeds\nDawn · 3\n\nDawn 3 · +4 gold paid\n\nCamp work +2\n\nWork yard · Nell +1\n\nCottage work · Rowan +1\n\n1 sack taken\n\nTess moved into their cottage\n\nExpected at dawn 4 · +5 gold\n\nCamp +2 · Nell at work yard +1 · Rowan at cottage +1 · Tess at cottage +1\n\nBuild prices · Track yard 1 gold · Rough hall 2 gold\n\nPrepare watch 4"
+  },
+  {
+    "event": "second-household",
+    "seconds": 89.02,
+    "text": "Tess\nCottage work · +1 gold at dawn\nGuard grain\nAlder Bend\nCanvas camp\n4\nGold\n+5\nDawn\n1\nGrain\n5/5\nBeds\nWatch 4\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  },
+  {
+    "event": "final-view",
+    "seconds": 89.21,
+    "text": "Tess\nCottage work · +1 gold at dawn\nGuard grain\nAlder Bend\nCanvas camp\n4\nGold\n+5\nDawn\n1\nGrain\n5/5\nBeds\nWatch 4\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin watch"
+  }
+]
