@@ -1,0 +1,146 @@
+{
+  "track": {
+    "plan": "track",
+    "entrance": {
+      "x": 6.65,
+      "z": 8.6
+    },
+    "nights": [
+      {
+        "night": 1,
+        "target": null,
+        "contact": null,
+        "lowRailCrossing": null,
+        "result": "stolen"
+      },
+      {
+        "night": 2,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "stolen"
+      },
+      {
+        "night": 3,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "stolen"
+      },
+      {
+        "night": 4,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 5,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 6,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 7,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 8,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      }
+    ],
+    "entry": {
+      "seconds": 22.45,
+      "x": 8.96,
+      "z": -1.33,
+      "usedOpening": false
+    }
+  },
+  "wide": {
+    "plan": "meadow",
+    "entrance": {
+      "x": 5.6,
+      "z": 14.1
+    },
+    "nights": [
+      {
+        "night": 1,
+        "target": null,
+        "contact": null,
+        "lowRailCrossing": null,
+        "result": "stolen"
+      },
+      {
+        "night": 2,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "stolen"
+      },
+      {
+        "night": 3,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "stolen"
+      },
+      {
+        "night": 4,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 5,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 6,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 7,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      },
+      {
+        "night": 8,
+        "target": "meadow",
+        "contact": "meadow",
+        "lowRailCrossing": "meadow",
+        "result": "empty"
+      }
+    ],
+    "entry": {
+      "seconds": 20.15,
+      "x": 10.96,
+      "z": 0.47,
+      "usedOpening": false
+    }
+  },
+  "repeat": "identical",
+  "repaint": "identical"
+}

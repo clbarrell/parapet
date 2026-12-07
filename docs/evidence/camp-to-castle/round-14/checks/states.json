@@ -1,0 +1,52 @@
+[
+  {
+    "event": "first-order",
+    "visible": "Work yard built · −2 gold\nTrack rails · Guard grain with Maud · 23s left\nClick to order · Or select Maud and right-click a post\nAlder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1",
+    "dial": "3"
+  },
+  {
+    "event": "night-advances",
+    "visible": "Track rails · Maud guarding grain\nMaud\nOn guard\nAlder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1\n\nMaud ordered to guard the grain\n\nRight-click to post · Esc clears selection",
+    "dial": "14"
+  },
+  {
+    "event": "single-night-start",
+    "visible": "Maud\nOn guard\nAlder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nMaud ordered to guard the grain\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2",
+    "dial": null
+  },
+  {
+    "event": "job-offer",
+    "visible": "Work yard\nNell +1 · 1 job open\nPut Bram to work\n+1 at dawn once at the yard\nInspect Track rails\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nTimber hall · 2 gold spent · Second yard job open\n\nBegin night watch 2",
+    "dial": null
+  },
+  {
+    "event": "job-filled",
+    "visible": "Work yard\nNell +1 · Bram +1\nInspect Track rails\nBram\nWorking at the yard · +1 at dawn\nAlder Bend\nFenced camp\n0\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nBram assigned to the work yard · +1 gold expected at dawn\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2",
+    "dial": null
+  },
+  {
+    "event": "two-wages",
+    "visible": "Bram\nWorking at the yard · +1 at dawn\nAlder Bend\nFenced camp\n4\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\nTreasury\n4 gold\nDawn 2 · Paid\n+4 gold\n\nCamp work\n+2\n\nNell · Work yard\n+1\n\nBram · Work yard\n+1\n\nExpected at dawn 3\n+4 gold\n\nCamp work\n+2\n\nNell · Work yard\n+1\n\nBram · Work yard\n+1\n\nLast purchase\n\nTimber hall\n−2 gold\n\nBuild prices\n\nCottage\n4 gold\n\nBank and palisade\n2 gold\n\nRight-click to post · Esc clears selection\n\nBegin night watch 3",
+    "dial": null
+  },
+  {
+    "event": "raise-fence",
+    "visible": "Bram\nWorking at the yard · +1 at dawn\nTrack rails\nLast approach\nRaise fence\n2 gold\nAlder Bend\nFenced camp\n4\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\n\n+4 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nBegin night watch 3",
+    "dial": null
+  },
+  {
+    "event": "prepare-daylight",
+    "visible": "Bram\nWorking at the yard · +1 at dawn\nAlder Bend\nTimber yard\n22\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 7\n\n+4 gold · The yard held\n\nRight-click to post · Esc clears selection\n\nPrepare first light · Watch 8",
+    "dial": null
+  },
+  {
+    "event": "first-light",
+    "visible": "Bram\nWorking at the yard · +1 at dawn\nGuard grain\nAlder Bend\nTimber yard\n22\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDay watch 8\n\nRight-click to post · Esc clears selection",
+    "dial": null
+  },
+  {
+    "event": "night-follows-first-light",
+    "visible": "Bram\nWorking at the yard · +1 at dawn\nAlder Bend\nTimber yard\n26\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 8\n\n+4 gold · Track span damaged\n\nRight-click to post · Esc clears selection\n\nBegin night watch 9",
+    "dial": null
+  }
+]

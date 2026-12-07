@@ -1,0 +1,72 @@
+[
+  {
+    "event": "before-watch",
+    "seconds": 4.71,
+    "text": "Work yard built · −2 gold\nAlder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\n\nTrack yard · 1 gold spent\n\nBegin night watch 1"
+  },
+  {
+    "event": "night-start",
+    "seconds": 5.55,
+    "text": "Work yard built · −2 gold\nAlder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1"
+  },
+  {
+    "event": "first-order",
+    "seconds": 8.8,
+    "text": "Track rails · Guard grain with Maud · 21s left\nClick to order · Or select Maud and right-click a post\nAlder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1"
+  },
+  {
+    "event": "guarding",
+    "seconds": 10.0,
+    "text": "Maud\nMoving to post\nTrack rails · Maud en route\nSight expected en route\nMaud’s destination\nAlder Bend\nFenced camp\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1\n\nMaud ordered to guard the grain\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection"
+  },
+  {
+    "event": "daybreak",
+    "seconds": 37.25,
+    "text": "Maud\nOn guard\nAlder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\n\n+3 gold · Grain safe\n\nMaud ordered to guard the grain\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2"
+  },
+  {
+    "event": "treasury",
+    "seconds": 38.16,
+    "text": "Maud\nOn guard\nAlder Bend\nFenced camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\nTreasury\n4 gold\nDawn 1 · Paid\n+3 gold\n\nCamp work\n+2\n\nNell · Work yard\n+1\n\nExpected at dawn 2\n+3 gold\n\nCamp work\n+2\n\nNell · Work yard\n+1\n\nLast purchase\n\nTrack yard\n−1 gold\n\nBuild prices\n\nCottage\n4 gold\n\nBank and palisade\n2 gold\n\nRough hall\n2 gold\n\nMaud ordered to guard the grain\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2"
+  },
+  {
+    "event": "open-job",
+    "seconds": 70.87,
+    "text": "Work yard\nNell +1 on the way · 1 job open\nPut Bram to work\n+1 at dawn once at the yard\nInspect Track rails\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\n\n+3 gold · Grain safe\n\nBegin night watch 3"
+  },
+  {
+    "event": "fence-action",
+    "seconds": 72.26,
+    "text": "Track rails\nLast approach\nRaise fence\n2 gold\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\n\n+3 gold · Grain safe\n\nBegin night watch 3"
+  },
+  {
+    "event": "fence-price",
+    "seconds": 72.89,
+    "text": "Bank and palisade · 2 gold\nTrack rails · Raise the whole line with stairs and a walk\nConfirm\nCancel\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\n\n+3 gold · Grain safe\n\nConfirm to spend · Esc cancels"
+  },
+  {
+    "event": "palisade",
+    "seconds": 73.51,
+    "text": "Alder Bend\nTimber yard\n1\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\n\n+3 gold · Grain safe\n\nBank and palisade · 2 gold spent\n\nBegin night watch 3"
+  },
+  {
+    "event": "post-after-walk",
+    "seconds": 94.34,
+    "text": "Maud\nHolding track span\nMaud holding\nAlder Bend\nTimber yard\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\n\n+3 gold · Grain safe\n\nMaud ordered to guard track span\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin night watch 3"
+  },
+  {
+    "event": "held-before-watch",
+    "seconds": 95.13,
+    "text": "Maud\nHolding track span\nMaud holding\nAlder Bend\nTimber yard\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\n\n+3 gold · Grain safe\n\nMaud ordered to guard track span\n\n[ / ] Choose a map target · Enter inspect\n\nRight-click to post · Esc clears selection\n\nBegin night watch 3"
+  },
+  {
+    "event": "held-span",
+    "seconds": 99.75,
+    "text": "Maud\nHolding track span\nMaud holding\nTrack span · Maud holding this span\nAlder Bend\nTimber yard\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 3\n\nRight-click to post · Esc clears selection"
+  },
+  {
+    "event": "held-result",
+    "seconds": 110.78,
+    "text": "Maud\nHolding track span\nMaud holding\nAlder Bend\nTimber yard\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 3\n\n+3 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nBegin night watch 4"
+  }
+]

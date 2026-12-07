@@ -1,0 +1,60 @@
+{
+  "A": {
+    "source": "before",
+    "cuts": {
+      "watch": {
+        "start": 28.75,
+        "duration": 12
+      },
+      "rails": {
+        "start": 54.05,
+        "duration": 3.5
+      },
+      "held": {
+        "start": 84.55,
+        "duration": 4
+      }
+    },
+    "sha256": {
+      "daybreak.jpg": "7f26be1d90c214569148dd783b32277f6fc7d78472a816e17c24879dde71b59e",
+      "fence-action.jpg": "424ea77e8376ad533ba2c96437c8b9ea816ce47bcf89fc351146c282cb7f1923",
+      "first-order.jpg": "d5b72e805e23250d3a803f5b24eb9dd0e8055aaeadb25c16d93e0101af22fde7",
+      "held-before-watch.jpg": "325e0f692d6aa12d0b52b2dfded3969edca24cf7e1cc4cae28926836143d8f45",
+      "held-span.jpg": "53f5714817d87a135f4a1d491a2674ae5203f66d416e89a400b14a28d4dca2ad",
+      "held.mp4": "d18eae4d3685ad8e463a4817c8b8e0c04fd690aa00aec252e665b6bf54554af9",
+      "open-job.jpg": "e2f500a8481ed28d44d10383232eeee2bc60f9235d82136e01f29723a3c3c296",
+      "rails.mp4": "92379a0bab1f1111f5b3d1e931e808201ba4c588603ab3ddef57e7d7f97e0253",
+      "treasury.jpg": "e02a23f0d6bc95eab109db978eed6742d932de8106fa63a7360eb1315dfa8996",
+      "watch.mp4": "a2249c9833f44efcbcf518060ce57b98615613bb5242d005e87050c6bd7f85f1"
+    }
+  },
+  "B": {
+    "source": "after",
+    "cuts": {
+      "watch": {
+        "start": 6.25,
+        "duration": 12
+      },
+      "rails": {
+        "start": 113.3,
+        "duration": 3.5
+      },
+      "held": {
+        "start": 161.8,
+        "duration": 4
+      }
+    },
+    "sha256": {
+      "daybreak.jpg": "1cbdd3af3cf9440252c22ef9f7e0face0d4a2343f4c197d65a4e1348fc4de0c8",
+      "fence-action.jpg": "bf95465273d803baf2849558c1feb54c0ce70291171f6138db73808730bda84e",
+      "first-order.jpg": "e02134fe0e91068c68de1ab1663bec971192989695ebb257a9fd61e6cde36509",
+      "held-before-watch.jpg": "6d3df2ce6f0b7d1585b05c9a34ce1cfa940b3515c122c02f368ad4166d88741a",
+      "held-span.jpg": "91f762831750c60f87b5a2f8abb0abcb411fd6426f235e41d07cfddd37f65509",
+      "held.mp4": "3a056a4b7fd3febc5e0020b181b08e757d930ee4e114a11cb43c85fe37a080eb",
+      "open-job.jpg": "cee22a82e1fbb211484382dfb5f7fe6130d82a89a19464bd4b5e47fcc2c9908e",
+      "rails.mp4": "9536bcc7637908bb7572d44cbabc19fc54b2b2a98645035a744e79350e5e8a2a",
+      "treasury.jpg": "f8aeaa1727ad24059ac04c651f9363de185f6d9ce8204e0ff38bcd7df7cb8129",
+      "watch.mp4": "0eced4978f5ac20e20377db8d8e2c9a5aab91e1538ba5983b778f2ec1b6fef75"
+    }
+  }
+}
