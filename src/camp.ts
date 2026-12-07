@@ -123,7 +123,7 @@ function play() {
   type Projection = (point:Vector3)=>{x:number;y:number;visible:boolean}
   let layout: {project:Projection;width:number;height:number}|undefined
   let keepClear:Vector3[]=[], gateClear:Vector3|undefined
-  let refresh=0, markerKey='', phase='', watchElapsed=0
+  let refresh=0, hudDirty=false, markerKey='', phase='', watchElapsed=0
   let choiceIndex:number|undefined, highlightedFence:TimberSpan|undefined
   let alert: {order:WallOrder;destination:Destination;at:Vector3;deadline:number;covered:boolean;dispatch?:{inTime:boolean;moving?:boolean}}|undefined
   let restoreApproachView:(()=>void)|undefined
@@ -898,8 +898,13 @@ function play() {
     update(delta) {
       if (active()) watchElapsed+=delta
       const changed=site.update(delta)
+      hudDirty ||= changed
       refresh+=delta
-      if (phase!==site.raid.phase || changed && refresh>=.18) { refresh=0; refreshHud() }
+      if (phase!==site.raid.phase || hudDirty && refresh>=.18) {
+        refresh=0
+        hudDirty=false
+        refreshHud()
+      }
       return changed
     },
   })
