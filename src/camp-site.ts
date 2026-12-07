@@ -96,6 +96,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   const house = (id:Camper) => id==='Rowan' || id==='Tess' ? houses[id] : undefined
   const yardTools=[workProps('split').station,workProps('stack').station]
   for (const tool of yardTools) { tool.visible=false; tool.scale.setScalar(.75); group.add(tool) }
+  const wornWorkSpots = new Map<number,Point>()
   const projects = {cottage, rough:shelters.rough, hall:shelters.hall, yard:building('workshop',false), stores, lookout, mason:masonsYard(),hold}
   let lookoutPost:{deck:WalkDeck;point:T.Vector3} | undefined
   let refugeDeck:WalkDeck|undefined, refugeStage:RefugeStage='hold', supplies:ReturnType<typeof protectedSupplies>|undefined
@@ -247,7 +248,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     })
     if (innerRoad.length) paths.push(innerRoad)
     surfaces.update({paths,doors,corners:timber.plan ? timberCorners(timber.plan) : [],raised:timber.raised,
-      stone:timber.spans.filter(span=>span.stone).length,entry})
+      buildings:present().map(({corners})=>[corners[0],corners[1],corners[3],corners[2]].map(({x,z})=>({x,z}))),
+      work:[...wornWorkSpots.values()],stone:timber.spans.filter(span=>span.stone).length,entry})
   }
   function projectFootprints(id:CampProject,model:T.Object3D) {
     if (onRaisedSite(id,model.position)) {
@@ -810,14 +812,22 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function setYardTools() {
     if (!hasProject('yard')) return
     const working=settlers().filter(p=>p.station==='yard' && !p.route.length && restUntil.get(p.id)!==upcomingDawn())
+    let newWear=false
     for (const [slot,tool] of yardTools.entries()) {
       const person=working.find(p=>p.yardSlot===slot)
       tool.visible=!!person
       if (person) {
         tool.position.copy(person.goal)
         tool.rotation.y=projects.yard.rotation.y+Math.PI
+        const {x,z} = person.goal
+        const worn = wornWorkSpots.get(slot)
+        if (surfaces && (worn?.x!==x || worn.z!==z)) {
+          wornWorkSpots.set(slot,{x,z})
+          newWear=true
+        }
       }
     }
+    if (newWear) dressYard()
   }
   function secondYardJob(preferred?:Camper) {
     if (!hasProject('yard') || yardCapacity()!==2) return

@@ -113,9 +113,8 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   pigment.wrapS = pigment.wrapT = THREE.RepeatWrapping;
   pigment.colorSpace = THREE.SRGBColorSpace;
   const meadow = ground.clone(); meadow.map = pigment;
-  const green = colors(campaign ? [0x8e9b69, 0xb3aa70, 0x63866c, 0xa9a477]
+  const green = colors(campaign ? [0x8b9958, 0xb6ab67, 0x65835a, 0xaaa26b]
     : camp ? [0x99a57c, 0xc3b879, 0x648a75, 0xa8ae83] : [0x869758, 0xb2a75e, 0x648853, 0xa3a263]);
-  const terraceTint = new THREE.Color(0xb9aa7d);
 
   function grassColor(x: number, z: number) {
     const fields = noise(x * .105 + 12, z * .093);
@@ -123,13 +122,12 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
       : green[0].clone().lerp(green[2], smooth((.46 - fields) / .46)))
       .lerp(green[3], .24 * noise(x * 1.6, z * 1.6))
       .multiplyScalar(.92 + .14 * noise(x * .48, z * .54));
-    if (campaign) color.lerp(terraceTint, .33 * (1 - smooth((Math.hypot(x + 2,z + 1) - 6) / 13)));
     return color;
   }
 
   function surface(name: string, material: THREE.Material, columns: number,
     sample: (u: number, z: number, column: number) => [number, number, number, THREE.Color],
-    rowCount = rows, first = zMin, last = zMax) {
+    rowCount = rows, first = zMin, last = zMax, riverUV = false) {
     const positions: number[] = [];
     const shades: number[] = [];
     const uvs: number[] = [];
@@ -141,6 +139,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
         positions.push(x, y, localZ);
         shades.push(color.r, color.g, color.b);
         if (material === meadow) uvs.push(x / 12, localZ / 12);
+        if (riverUV) uvs.push(c / columns,z);
         if (r < rowCount && c < columns) {
           const i = r * (columns + 1) + c;
           const j = i + columns + 1;
@@ -172,10 +171,13 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
     const color = grassColor(x, z).lerp(new THREE.Color(0x6b6843), smooth(-approachEarthwork(x, z)) * .72);
     return [x, y, z, color];
   });
-  surface('Far-bank meadows', meadow, 44, (u, z) => {
+  const wetMeadow = new THREE.Color(0x677a58);
+  surface('Far-bank meadows', meadow, 52, (u, z) => {
     const edge = farEdge(z);
     const x = mix(-96, edge, u);
-    return [x, farY(x, z), z, grassColor(x - 8, z + 11).multiplyScalar(.91)];
+    const color = grassColor(x-8,z+11).multiplyScalar(.91);
+    if (campaign) color.lerp(wetMeadow,(1-smooth((edge-x)/5.6))*(.18+.49*noise(z*.33,5)));
+    return [x, farY(x,z), z, color];
   });
 
   const sandstone = colors([0x414d53, 0x59646a, 0x777780, 0x70717b, 0x958d8a, 0x969382]);
@@ -197,33 +199,51 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   const shoal = colors([0x827e58, 0xaaa07b, 0x898f5c]);
   surface('Far-bank shoal', ground, 5, (u, z) => {
     const x = farEdge(z) + u * (3.3 + noise(17, z * .3) * 1.6);
-    return [x, farLipY - 1.92 * u, z, u === 0 ? grassColor(x - 8, z + 11).multiplyScalar(.91)
+    return [x, farLipY - (campaign ? 1.64 : 1.92) * u, z, u === 0 ? grassColor(x - 8, z + 11).multiplyScalar(.91)
       : shoal[0].clone().lerp(shoal[1], noise(x * 1.5, z * 1.7) * .65).lerp(shoal[2], 1 - u)];
   });
 
-  const stream = colors(campaign ? [0x205777,0x35859b,0x7fb1a6,0x4b8e9e] : [0x195574, 0x307d99, 0x68a6a7, 0x4a8fa0]);
-  const water = new THREE.MeshStandardMaterial({vertexColors:true,roughness:campaign ? .48 : .85,metalness:campaign ? .04 : 0});
+  const stream = colors(campaign ? [0x123d4b,0x236b72,0x74a89a,0x508f81] : [0x195574, 0x307d99, 0x68a6a7, 0x4a8fa0]);
+  const water = new THREE.MeshStandardMaterial({vertexColors:true,roughness:campaign ? .64 : .85,metalness:campaign ? .015 : 0});
   const flow = {value:0};
   if (campaign) water.onBeforeCompile = shader=>{
     shader.uniforms.riverFlow = flow;
-    shader.vertexShader = 'varying vec2 riverXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nriverXZ = position.xz;');
-    shader.fragmentShader = 'uniform float riverFlow;\nvarying vec2 riverXZ;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+    shader.vertexShader = 'varying vec2 riverCourse;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nriverCourse = uv;');
+    shader.fragmentShader = 'uniform float riverFlow;\nvarying vec2 riverCourse;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 river = vec2(riverCourse.x * 96.0, riverCourse.y * 0.41 - riverFlow * 0.82);
+      float longWave = sin(river.x + 1.8 * sin(river.y));
+      float crossWave = sin(river.x * 2.1 - river.y * 1.7 + 0.8 * sin(river.y * 0.33));
+      float glint = smoothstep(0.50, 1.0, longWave * 0.58 + crossWave * 0.42);
+      diffuseColor.rgb *= 0.97 + 0.052 * longWave + 0.09 * glint;
+    `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
-      float current = sin(riverXZ.x * 3.72 + riverXZ.y * 1.28 - riverFlow);
-      float chop = sin(riverXZ.x * 1.49 - riverXZ.y * 2.95 + riverFlow * 0.71);
-      normal = normalize(normal + mat3(viewMatrix) * vec3(current * 0.054 + chop * 0.033, 0.0, current * -0.025 + chop * 0.039));
+      normal = normalize(normal + mat3(viewMatrix) * vec3(longWave * 0.027 + crossWave * 0.013, 0.0, crossWave * 0.016));
     `);
   };
   surface('River current and shallows',water,32,(u,z)=>{
       const x = mix(farEdge(z), nearEdge(z) + .15, u);
+      if (campaign) {
+        const cutbank = smooth((z + 21) / 14) * (1 - smooth((z - 14) / 14));
+        const channel = .49 + .095 * cutbank + .04 * Math.sin(z * .12);
+        const thread = smooth(1 - Math.abs(u - channel) / .28);
+        const gravel = .55 + .8 * noise(z * .24,8);
+        const distance = Math.min(x - farEdge(z) - 1.85, nearEdge(z) - x - 3.8);
+        const shallow = 1 - smooth(distance / (2.05 + gravel * 1.42));
+        const color = stream[1].clone().lerp(stream[0], thread * .94)
+          .lerp(stream[2], shallow * (.64 + .22 * noise(x * .34,z * .98)))
+          .lerp(stream[3], shallow * .31 * noise(u * 47,z * 1.65));
+        return [x, waterY, z, color];
+      }
       const distance = Math.min(x - farEdge(z) - 2.1, nearEdge(z) - x - 3.0);
       const current = noise(u * 21 + .5 * Math.sin(z * .17), z * .11);
       const color = stream[0].clone().lerp(stream[1], smooth(current) * .82)
         .lerp(stream[2], (1 - smooth(distance / 4.5)) * .86)
         .lerp(stream[3], .26 * noise(x * 1.65, z * .82));
       return [x, waterY, z, color];
-    });
+    },rows,zMin,zMax,campaign);
 
   const dust = colors([0xbdab7b, 0xcebc91, 0xac986a]);
   const road = ground.clone();
@@ -247,18 +267,28 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   const strokeColors: number[] = [];
   // Paired, tapering ribbons describe the current splitting around exposed rock.
   const skerries = [[-26, -9, 1.1], [-25.6, 2.2, .78], [-24.6, 3.3, .44], [-19.1, 19.9, 1.25], [-10, 27.7, .72], [3, 34, 1.4]];
-  const foam = new THREE.Color(0xb4d9d6);
-  for (const [x, z, r] of skerries) for (const s of [-1, 1]) {
-    for (let i = 0; i < 11; i++) {
-      const edge = (t: number, side: number) => {
-        const breadth = (.08 + Math.sin(Math.PI * t) ** .65) * r;
-        return [x + s * (breadth + side * .11 * Math.sin(t * Math.PI)), waterY + .019, z + (t * 4 - 1.3) * r];
+  if (campaign) skerries.push(...[-15.1,-4,7.45,11.65,22.6].map((z,i)=>[nearEdge(z)-5.2-(i%2)*.52,z,.37+(i%3)*.29]));
+  const foam = new THREE.Color(0xbddad3);
+  const wakeShade = new THREE.Color(0x588c86);
+  function wake(x:number,z:number,r:number,across:number) {
+    const slope = mix(farEdge(z+.5)-farEdge(z-.5),nearEdge(z+.5)-nearEdge(z-.5),across);
+    const length = campaign ? 4.15 : 4;
+    const angle = campaign ? Math.atan(slope) : 0;
+    for (const s of [-1,1]) for (let i = 0; i < 14; i++) {
+      if (campaign && (i === 6 && s > 0 || i === 10 && s < 0)) continue;
+      const t = i/14, u = (i+1)/14;
+      const edge = (t:number,side:number) => {
+        const width = (.08+Math.sin(Math.PI*t)**.65)*r;
+        const dx = s*(width+side*.085*Math.sin(t*Math.PI));
+        const dz = (t*length-1.32)*r;
+        return [x+Math.cos(angle)*dx+Math.sin(angle)*dz,waterY+.019,z-Math.sin(angle)*dx+Math.cos(angle)*dz];
       };
-      const t = i / 11, u = (i + 1) / 11;
-      strokes.push(...edge(t, -1), ...edge(u, -1), ...edge(u, 1), ...edge(t, -1), ...edge(u, 1), ...edge(t, 1));
-      for (let j = 0; j < 6; j++) strokeColors.push(foam.r, foam.g, foam.b);
+      strokes.push(...edge(t,-1),...edge(u,-1),...edge(u,1),...edge(t,-1),...edge(u,1),...edge(t,1));
+      const tone = campaign ? foam.clone().lerp(wakeShade,.12+.72*smooth((u-.25)/.74)) : foam;
+      for (let j = 0; j < 6; j++) strokeColors.push(tone.r,tone.g,tone.b);
     }
   }
+  for (const [x,z,r] of skerries) wake(x,z,r,.66);
   function ripple(x: number, z: number, width: number, length: number, slope: number, color: THREE.Color) {
     const dx = slope * length * .5;
     const dz = length * .5;
@@ -267,21 +297,22 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
       x - width * .5, y, z, x + width * .5, y, z, x - dx, y, z - dz);
     for (let i = 0; i < 6; i++) strokeColors.push(color.r, color.g, color.b);
   }
-  const glints = colors([0x86abb0, 0x9abebd, 0x74a4ae, 0xbed5c8, 0x6b969e]);
+  const glints = colors(campaign ? [0x5d8884,0x6b9390,0x537981,0x8bafa6,0x5d8687]
+    : [0x86abb0, 0x9abebd, 0x74a4ae, 0xbed5c8, 0x6b969e]);
   for (let i = 0; i < 540; i++) {
     const z = range(zMin + 3, zMax - 3);
     const across = range(.12, .87);
     const x = mix(farEdge(z), nearEdge(z), across);
     const slope = mix(farEdge(z + .5) - farEdge(z - .5), nearEdge(z + .5) - nearEdge(z - .5), across);
-    const length = range(.22, 1.55);
-    ripple(x, z, range(.035, .19), length, slope + range(-.24, .24), choose(glints));
+    const length = range(.22, campaign ? 2.65 : 1.55);
+    ripple(x, z, range(.035, campaign ? .12 : .19), length, slope + range(-.24, .24), choose(glints));
     if (random() < .19) ripple(x - .27, z + .15, .07, length * .65, slope, glints[2]);
   }
   for (let i = 0; i < 260; i++) {
     const z = range(zMin + 2, zMax - 2);
     const near = random() < .6;
     const shore = near ? nearEdge : farEdge;
-    const x = shore(z) + (near ? -range(3.15, 3.95) : range(2.7, 3.55));
+    const x = shore(z) + (near ? -range(campaign ? 4.15 : 3.15,campaign ? 5.55 : 3.95) : range(2.7,3.55));
     const slope = shore(z + .5) - shore(z - .5);
     ripple(x, z, range(.06, .22), range(.22, 1.26), slope, random() < .28 ? glints[3] : glints[1]);
   }
@@ -321,7 +352,8 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
 
   const boulders: Transform[] = [];
   const smallStones: Transform[] = [];
-  const rocks = colors([0x85868a, 0xa6a09a, 0x8f8790, 0x686d73, 0xb3ac99]);
+  const rocks = colors(campaign ? [0x838778,0xb2a68e,0x9a9581,0x626b61,0xbcb098]
+    : [0x85868a, 0xa6a09a, 0x8f8790, 0x686d73, 0xb3ac99]);
   for (const [x, z, r] of skerries) boulders.push([x, waterY - .04, z, r, r * .8, r * 1.3, .44, .18, -.16, rocks[2]]);
   for (let cluster = 0; cluster < 53; cluster++) {
     const center = range(-62, 65);
@@ -329,17 +361,19 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
     for (let j = 0, count = range(2, 7); j < count; j++) {
       const z = center + range(-2.4, 2.4);
       const edge = near ? nearEdge(z) : farEdge(z);
-      const offset = near ? range(-4.15, -2.7) : range(-.8, 3.5);
+      const shelf = campaign && near && z > -27 && z < 33;
+      const offset = near ? (shelf ? range(-5.25,-3.7) : range(-4.15,-2.7)) : range(-.8,3.5);
       const x = edge + offset;
-      const y = near ? waterY + range(-.42, .8) : farLipY - .06 - Math.max(0, offset) * .41;
-      const size = range(.22, 1.0) * (j === 0 ? 1.52 : 1);
+      const y = near ? waterY + (shelf ? range(-.58,.21) : range(-.42,.8)) : farLipY - .06 - Math.max(0,offset)*.41;
+      const size = range(.22, shelf ? .62 : 1.0) * (j === 0 ? 1.52 : 1);
       boulders.push([x, y, z, size * range(.86, 1.55), size * range(.48, .87),
         size * range(.64, 1.5), range(0, tau), range(-.28, .28), range(-.25, .25), choose(rocks)]);
     }
   }
   // Irregular vertical buttresses break up the continuous cliff face without
   // moving the tabletop or putting rocks inside the buildable area.
-  const strata = colors([0x817f88, 0xa09793, 0x918a88, 0x636b72, 0xb0a99b]);
+  const strata = colors(campaign ? [0x8a8975,0xb2a48b,0xa39e88,0x68736c,0xbfb498]
+    : [0x817f88, 0xa09793, 0x918a88, 0x636b72, 0xb0a99b]);
   const ledges: Transform[] = [];
   for (let z = -50; z < 52; z += range(1, 2.15)) {
     const angle = Math.atan(nearEdge(z + .5) - nearEdge(z - .5));
@@ -357,8 +391,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
       ledges.push([px, meadowY(px, pz) - .18, pz, 2 * r, 1.5 * r, 2.1 * r, range(-.35, .35), .06, -.24, choose(strata)]);
     }
   }
-  const ledgePatches = [-21.9,-18.4,-15.6,-11.55,-8.25,-4.5,-1.15,2.3,6.1,10.5,13.45,16.8,19.3,22.4,26.6,30.1];
-  const nearPatch=([x,,z]:Transform)=>x<nearEdge(z) && ledgePatches.some(p=>Math.abs(z-p)<.82);
+  const nearPatch=([x,,z]:Transform)=>x<nearEdge(z) && z > -27 && z < 32;
   const bed = new THREE.LatheGeometry([new THREE.Vector2(.89, -.5), new THREE.Vector2(1, -.29),
     new THREE.Vector2(.81, .28), new THREE.Vector2(.63, .46), new THREE.Vector2(0, .5)], 6);
   batch('Bedded bluff ledges',bed,rockMaterial,campaign ? ledges.filter(p=>!nearPatch(p)) : ledges,true);
@@ -376,6 +409,23 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   }
   const rock = new THREE.IcosahedronGeometry(1, 0);
   const stoneFallback = batch('Shore talus and field boulders', rock, rockMaterial, boulders, true);
+  if (campaign) {
+    const shingle:Transform[] = [];
+    const gravel = colors([0x9b9674,0x777e67,0xb6a98a,0x929583,0x636f63,0x7d8b78]);
+    for (const side of ['near','far']) {
+      for (let i=0; i<550; i++) {
+        const z = range(-51,49);
+        const cluster = noise(z*.47,side==='near' ? 15 : 6);
+        if (cluster<.36 && random()<.9) continue;
+        const radius = range(.072,.30)*(i%13 ? 1 : 1.42);
+        const offset = range(.8,3.4);
+        const [x,y] = side==='near' ? [nearEdge(z)-range(4.34,5.35+cluster),waterY+range(-.105,.008)]
+          : [farEdge(z)+offset,Math.max(waterY-.14,farLipY-1.64*offset/(3.3+noise(17,z*.3)*1.6))];
+        shingle.push([x,y,z,radius*range(1,1.52),radius*range(.32,.64),radius*.86,range(0,tau),0,0,choose(gravel)]);
+      }
+    }
+    batch('Pebble shoals and limestone shingle',rock,rockMaterial,shingle,false);
+  }
   // Worn carriage setts reach the same gate as the old road; leave the ruts broken.
   for (let row = 0; row < 150; row++) {
     const t = (row + .65) / 186, center = path.getPointAt(t), tangent = path.getTangentAt(t);
@@ -396,27 +446,33 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   const leaves = colors(camp ? [0x315e55, 0x64826b, 0x54785b, 0x84975e, 0xabb177, 0xbd9a54, 0x54766a] : [0x375e49, 0x52764b, 0x64834a, 0x78904a, 0x91a05a, 0xab9e4c, 0x4f7962]);
   const reeds = colors([0x627b44, 0x7f914c, 0xa4a865, 0xb8ac71, 0x8c9a59]);
   const trees: Point[] = [];
+  const alderZ = 3.1, alderX = nearEdge(alderZ)+.72;
   const woodland = {
     Alder:{poses:[] as Transform[],trunks:[] as Transform[],crowns:[] as Transform[]},
     Pine:{poses:[] as Transform[],trunks:[] as Transform[],crowns:[] as Transform[]},
   };
 
-  function tree(x: number, z: number, height: number, far = false) {
+  function tree(x: number, z: number, height: number, far = false, pineStand = false) {
     if (far ? x > farEdge(z) - .6 : x < nearEdge(z) + .4) return;
+    if (campaign && Math.hypot(x-alderX,z-alderZ)<2.9) return;
     if (trees.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.05)) return;
     trees.push([x, z]);
     const y = far ? farY(x, z) : meadowY(x, z);
     const barkColor = choose(bark);
-    const poplar = random() < .41;
+    const selector = random();
+    const pine = campaign && !far && x > nearEdge(z)+5
+      && selector < (pineStand ? .87 : .08+.44*smooth((x-12)/16)*noise(x*.17,z*.17));
+    const poplar = campaign ? pine : selector < .41;
     const radius = height * (poplar ? range(.13, .19) : range(.25, .34));
     const tilt = range(-.095, .095);
-    const crownColor = choose(leaves);
-    const group = campaign && Math.hypot(x + 3,z + 1)<43
-      ? woodland[poplar && !far && x > nearEdge(z) + 4 ? 'Pine' : 'Alder'] : undefined;
+    const crownColor = choose(leaves).clone();
+    if (campaign && far) crownColor.lerp(green[2],.57).multiplyScalar(.89);
+    const group = campaign && (far ? x > farEdge(z)-10 && z>-28 && z<21 : Math.hypot(x + 3,z + 1)<43)
+      ? woodland[pine ? 'Pine' : 'Alder'] : undefined;
     const yaw = range(0, tau);
     if (group) {
       const size = (group===woodland.Pine ? 1.08 : .95)*height;
-      const tint = new THREE.Color().lerp(crownColor,.15);
+      const tint = new THREE.Color().lerp(crownColor,far ? .36 : .15);
       group.poses.push([x,y-.055,z,size,size,size,yaw,0,tilt,tint]);
     }
     const wood = group?.trunks ?? trunks, foliage = group?.crowns ?? crowns;
@@ -451,24 +507,34 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   tree(15.3, -17.7, 4.2);
   tree(18.9, -9.6, 3.6);
   tree(21.3, -5.5, 3.2);
-  const groves: [number, number, number, number, boolean][] = [
+  const groves: [number, number, number, number, boolean, boolean?][] = [
     [-9, -29, 7, 13, false], [2, -38, 8, 15, false], [25, -26, 8, 11, false],
     [39, -5, 10, 12, false], [46, 17, 7, 9, false], [-48, -9, 7, 10, true],
     [-35, 24, 5, 9, true], [-23, 39, 7, 11, true], [-41, 44, 6, 9, true],
   ];
-  for (const [cx, cz, radius, count, far] of groves) {
+  if (campaign) groves.push(
+    [23,12,6,10,false,true],[17,-24,6,9,false,true],[30,-9,6,7,false,true],
+    [-34,-25,8.5,18,true],[-44,-20,8.4,20,true],[-43,-7,8,21,true],
+    [-48,9,9,19,true],[-40,17,6.7,12,true],[-62,0,12,27,true],[-60,-27,9,18,true]);
+  for (const [cx, cz, radius, count, far, pineStand] of groves) {
     for (let i = 0; i < count; i++) {
       const angle = range(0, tau);
       const spread = radius * Math.sqrt(random());
       const x = cx + Math.cos(angle) * spread;
       const z = cz + Math.sin(angle) * spread;
-      if (far ? x < farEdge(z) - 1.5 : x > nearEdge(z) + 1.4) tree(x, z, range(2.65, 5.1), far);
+      if (campaign && !far && (x < 19.6 && z > -16.1 && z < 18 || z>14 && z<36 && Math.abs(x-(z-14)*1.3)<6)) continue;
+      if (far ? x < farEdge(z) - 1.5 : x > nearEdge(z) + 1.4) tree(x,z,range(2.65,far && campaign ? 4.8 : 5.1),far,pineStand);
     }
   }
   if (campaign) {
     for (const [x,z,height] of [[-18.85,5.2,3.9],[-18.75,-2.8,3.4],[-17.25,-18.8,4.4],[-12.25,-16.65,4.6],
       [1.15,-18.5,3.9],[8.35,-16.85,4.1],[12.8,-19.1,4.9],[19.8,-13.9,4.3],[22.9,-9.1,3.9],[-38.6,5,4.3]]) {
       tree(x,z,height,x<-30);
+    }
+    for (const z of [-31,-23,-13,-6,4,12,22,35]) for (const [dz,offset,height] of
+      [[-2.8,4.4,3.68],[.1,3.8,4.95],[1.38,6.4,4.02],[3.2,2.8,2.51]]) {
+      const at = z + dz + noise(z,7)*1.3;
+      tree(farEdge(at)-offset,at,height*(.83+.26*noise(z,2)),true);
     }
   }
 
@@ -495,9 +561,11 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
     const z = range(-46, 48);
     const near = random() < .5;
     const shore = near ? nearEdge : farEdge;
-    const x = shore(z) + (near ? -3.35 : 1.75);
-    for (let j = 0; j < 4; j++) {
-      const size = range(.37, .81);
+    const x = shore(z) + (near ? (campaign ? -4.24 : -3.35) : 1.75);
+    const bed = campaign && !near && noise(z*.21,14)>.5;
+    const stalks = bed ? 8 : 4;
+    for (let j = 0; j < stalks; j++) {
+      const size = range(.37,bed ? 1.24 : .81);
       riverside.push([x + range(-.33, .33), waterY + (near ? .16 : .28), z + range(-.55, .55),
         size * .62, size, size * .62, range(0, tau), range(-.16, .16), 0, choose(reeds)]);
     }
@@ -541,8 +609,8 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   canopy.setAttribute('color', new THREE.Float32BufferAttribute(leafTones, 3));
   const foliage = new THREE.MeshLambertMaterial({ vertexColors: true });
   const trunk = new THREE.CylinderGeometry(.6, 1, 1, 6);
-  batch('Oak and poplar wood', trunk, plantMaterial, trunks, true);
-  batch('Layered woodland canopies', canopy, foliage, crowns, true);
+  batch('Oak and poplar wood', trunk, plantMaterial, trunks, !campaign);
+  batch('Layered woodland canopies', canopy, foliage, crowns, !campaign);
   const woodlandFallback = Object.entries(woodland).map(([key,group])=>({key,poses:group.poses,meshes:[
     batch(`${key} trunks`,trunk,plantMaterial,group.trunks,true), batch(`${key} crowns`,canopy,foliage,group.crowns,true),
   ]}));
@@ -588,23 +656,50 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
     if (art.has('Stone') && plant(art,'Stone',recolor(boulders,pale),true,'stone')) stoneFallback?.removeFromParent();
     if (art.has('Reeds') && plant(art,'Reeds',recolor(riverside.filter((_,i)=>i%2===0),pale),false)) reedsFallback?.removeFromParent();
     if (art.has('Flowers')) plant(art,'Flowers',recolor(dryFlowers,new THREE.Color(0xffffff)),false);
-    if (art.has('Strata')) {
-      const upper = new THREE.Color(0xf5efd9), middle = new THREE.Color(0xb3b3a4), deep = new THREE.Color(0xa0aca4);
-      const stones = ledgePatches.flatMap((z,i):Transform[]=>{
-        const edge=nearEdge(z),yaw=Math.atan(nearEdge(z+.5)-nearEdge(z-.5)), r=noise(z*.67,3);
-        return [
-          [edge-.62,-2.02+r*.23,z,.8+.27*r,.82+.18*r,1.02+.27*r,yaw-.11,r*.08,0,upper],
-          [nearEdge(z+1.04)-1.6,-3.84+r*.28,z+1.04,.76+.29*r,.86+.13*r,.93+.28*r,yaw+.08,0,-.08,middle],
-          ...(i%3===1 ? [[nearEdge(z-.9)-2.55,-5.52,z-.9,.87,.79,.9,yaw,.03,0,deep] as Transform] : []),
-        ];
+    const alder = art.get('BendAlder');
+    if (alder && !scenery.has('BendAlder')) {
+      const tree = alder.clone();
+      tree.position.set(alderX,meadowY(alderX,alderZ),alderZ);
+      tree.rotation.y=-.25;
+      tree.scale.setScalar(.98);
+      landscape.add(tree);
+      scenery.add('BendAlder');
+    }
+    const limestone = art.get('LimestoneShelf');
+    if (limestone && !scenery.has('LimestoneShelf')) {
+      limestone.updateMatrixWorld(true);
+      limestone.traverse(part=>{
+        if (!(part instanceof THREE.Mesh)) return;
+        // Blender's section is straight so the beds can be edited in profile.
+        // Its length and elevation are already in game metres.
+        const geometry = part.geometry.clone().applyMatrix4(part.matrixWorld);
+        const position = geometry.getAttribute('position');
+        const normals = geometry.getAttribute('normal');
+        if (normals) {
+          // Inverse transpose of x' = x + nearEdge(z).
+          const normal = new THREE.Vector3();
+          for (let i=0;i<position.count;i++) {
+            const z=position.getZ(i);
+            const slope=(nearEdge(z+.08)-nearEdge(z-.08))/.16;
+            normal.set(normals.getX(i),normals.getY(i),normals.getZ(i)-slope*normals.getX(i)).normalize();
+            normals.setXYZ(i,normal.x,normal.y,normal.z);
+          }
+        }
+        for (let i=0;i<position.count;i++) position.setX(i,position.getX(i)+nearEdge(position.getZ(i)));
+        geometry.computeBoundingSphere();
+        const bed = new THREE.Mesh(geometry,part.material);
+        bed.name=part.name;
+        bed.castShadow=bed.receiveShadow=true;
+        landscape.add(bed);
       });
-      if (plant(art,'Strata',stones,true,'meters')) ledgesFallback?.removeFromParent();
+      ledgesFallback?.removeFromParent();
+      scenery.add('LimestoneShelf');
     }
     if (art.has('Scree')) {
       const mulched = new THREE.Color(0xb1bbae);
-      const shingle = ledgePatches.filter((_,i)=>i%2===0).map((z):Transform=>{
+      const shingle = [-21.9,-15.6,-8.25,-1.15,6.1,13.45,19.3,26.6].map((z):Transform=>{
         const r=noise(z,.4);
-        return [nearEdge(z)-3.51-r*.26,waterY-.10+r*.18,z+.34,.83+r*.31,.84+r*.15,.72+r*.34,
+        return [nearEdge(z)-4.42-r*.26,waterY-.10+r*.18,z+.34,.83+r*.31,.68+r*.15,.72+r*.34,
           Math.atan(nearEdge(z+.5)-nearEdge(z-.5)),.09*r,0,mulched];
       });
       plant(art,'Scree',shingle,true,'meters');
