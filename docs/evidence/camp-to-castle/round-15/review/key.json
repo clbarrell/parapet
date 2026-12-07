@@ -1,0 +1,28 @@
+{
+  "A": {
+    "revision": "8010ea49b02a424070c5c75d980cd966a680040e",
+    "dawn_game_second": 23.9,
+    "order_game_second": 3,
+    "sha256": {
+      "night.mp4": "b2d9a4656d64b7d881eba686516ec6dc7fc84ab1b736fa0bb1d76ab3bc524f0a",
+      "1.jpg": "2d1cfc2da4e816e0e5ddcbfc5b46e308c4dd9cc0947e877d799172d8bf3ddb79",
+      "2.jpg": "1328990ea7d0b1a99b2684c5ca663f23682326a3facc88c8d1ca93eda4994f62",
+      "3.jpg": "1782c9eb7a4ee2401136303393a4fcdcf8b65dbe2e45909279c765cfe44ff2f5",
+      "4.jpg": "4bee1a120316b3abbf115d02c1bb65a47a0d51e0b462ff99ec5269855a164961"
+    },
+    "frames": 240
+  },
+  "B": {
+    "revision": "67e709f6027baaeb13b0804b9fa6d1a373687a82",
+    "dawn_game_second": 23.9,
+    "order_game_second": 3,
+    "sha256": {
+      "night.mp4": "d7fcf4b91f728574e3cd4943b952b58f61758c6890f8b6b36e5684d60c3b6460",
+      "1.jpg": "382c5ffd94a96471989b83f13a5eab0358abb74969c6be57ac0d45048f4ca4e3",
+      "2.jpg": "b6f7d3777653325ee679a53d541ed3f1d4fa18c1b25f9748740841cc011002a0",
+      "3.jpg": "13ef58e3d2a150f710e6744fa0a88485e526f43cc3688f6946705d8a1e89ab35",
+      "4.jpg": "be9183ed02916db2bad7df5ac5603a4ba20e0ad07c091110df859e165dc27d18"
+    },
+    "frames": 240
+  }
+}

@@ -1,0 +1,33 @@
+--- watch-check14.py
++++ watch-check15.py
+@@ -25,7 +25,7 @@
+         canvas=page.locator("canvas")
+         button=page.locator("[data-watch]")
+         phase=page.locator("[data-phase]")
+-        dial=page.get_by_role("meter",name="Night watch progress")
++        dial=page.get_by_role("meter",name="Night to dawn")
+         gold=page.locator("[data-gold] b").first
+         forecast=page.locator(".alder-forecast strong")
+         def pin(key): return page.locator(f'[data-pin="{key}"]')
+@@ -55,7 +55,11 @@
+             raise AssertionError((label,page.locator("main").inner_text()))
+         def finish(n):
+             until(lambda: phase.inner_text()==f"Dawn · {n}",f"finish watch {n}")
+-            assert not dial.is_visible()
++            if n == 8:
++                assert not dial.is_visible()
++            else:
++                expect(dial).to_have_attribute("aria-valuetext","Dawn reached")
++                expect(dial).to_have_attribute("aria-valuenow","100")
+         try:
+             page.mouse.click(484,139);step();pay(2)
+             page.mouse.click(712,545);step();page.mouse.click(615,545);step();pay(1)
+@@ -66,7 +70,7 @@
+             initial=int(dial.get_attribute("aria-valuenow"))
+             capture("first-order")
+             pin("threat").click();step()
+-            until(lambda:int(dial.get_attribute("aria-valuenow"))>initial+10,"moving night hand")
++            until(lambda:int(dial.get_attribute("aria-valuenow"))>initial+10,"moving night marker")
+             capture("night-advances")
+             finish(1)
+             expect(gold).to_have_text("4")

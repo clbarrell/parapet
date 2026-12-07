@@ -1,0 +1,126 @@
+{
+  "order_second": 3,
+  "dawn_second": 23.9,
+  "samples": [
+    {
+      "seconds": 0.0,
+      "hud": "On watch 1",
+      "threat": null
+    },
+    {
+      "seconds": 1.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Guard grain with Maud \u00b7 17s left\nClick to order \u00b7 Or select Maud and right-click a post"
+    },
+    {
+      "seconds": 2.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Guard grain with Maud \u00b7 16s left\nClick to order \u00b7 Or select Maud and right-click a post"
+    },
+    {
+      "seconds": 3.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud en route\nSight expected en route"
+    },
+    {
+      "seconds": 4.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud en route\nSight expected en route"
+    },
+    {
+      "seconds": 5.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud en route\nSight expected en route"
+    },
+    {
+      "seconds": 6.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 7.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 8.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 9.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 10.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 11.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 12.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 13.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 14.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud guarding grain"
+    },
+    {
+      "seconds": 15.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud has sight"
+    },
+    {
+      "seconds": 16.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    },
+    {
+      "seconds": 17.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    },
+    {
+      "seconds": 18.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    },
+    {
+      "seconds": 19.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    },
+    {
+      "seconds": 20.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    },
+    {
+      "seconds": 21.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    },
+    {
+      "seconds": 22.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    },
+    {
+      "seconds": 23.0,
+      "hud": "On watch 1",
+      "threat": "Track approach \u00b7 Maud turned them back"
+    }
+  ]
+}

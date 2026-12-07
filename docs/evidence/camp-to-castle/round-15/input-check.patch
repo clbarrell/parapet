@@ -1,0 +1,16 @@
+--- input-check14.py
++++ input-check15.py
+@@ -30,7 +30,12 @@
+     phone.locator("[data-gold]").tap()
+     expect(account).to_contain_text("Build prices")
+     box=account.bounding_box()
+-    assert box and 0<=box["x"] and box["x"]+box["width"]<=390 and box["y"]<100
++    header=phone.locator(".alder-hud").bounding_box()
++    assert header and box
++    assert 0<=box["x"] and box["x"]+box["width"]<=390
++    assert header["y"]+header["height"]<=box["y"]<=header["y"]+header["height"]+12
++    assert box["y"]+box["height"]<844
++    print("HUD",header,"treasury",box)
+     assert account.evaluate("e=>e.scrollWidth<=e.clientWidth")
+     phone.screenshot(path=a.out/"phone-treasury.jpg",quality=90)
+     phone.locator("[data-gold]").tap()
