@@ -734,7 +734,8 @@ def export_game_models():
     bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=str(OUT/"settlement.glb"),use_active_scene=True,
                               export_format='GLB',export_normals=True,export_texcoords=False,
-                              export_animations=False,export_yup=True,export_lights=False,export_cameras=False)
+                              export_animations=False,export_yup=True,export_lights=False,export_cameras=False,
+                              export_meshopt_compression_enable=True,export_meshopt_extension='EXT_meshopt_compression')
 
 def configure_editor():
     for screen in bpy.data.screens:

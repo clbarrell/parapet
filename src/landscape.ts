@@ -50,6 +50,7 @@ function bank(points: Point[], z: number) {
 
 const nearEdge = (z: number) => bank(bluff, z) + (noise(16, z * .3) - .5) * .55;
 const farEdge = (z: number) => bank(opposite, z) + (noise(3, z * .2) - .5) * 1.25;
+export const bluffClearance = (x:number,z:number) => x-nearEdge(z);
 
 const path = new THREE.CatmullRomCurve3(gateRoad.map(({ x, z }) => new THREE.Vector3(x, 0, z)));
 const approach = path.getPoints(160).filter(p => p.z > 14 && p.z < 28);
@@ -178,6 +179,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   });
 
   const sandstone = colors([0x414d53, 0x59646a, 0x777780, 0x70717b, 0x958d8a, 0x969382]);
+  const wetStone = new THREE.Color(0x4f635c), dryStone = new THREE.Color(0xa19170);
   const offsets = [3.5, 3.0, 2.15, 1.72, 1.05, .50, 0];
   const levels = [waterY - .85, waterY + .32, -4.1, -2.85, -1.22, -.30, 0];
   const cliff = ground.clone();
@@ -189,6 +191,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
     const color = c === 6 ? grassColor(x, z) : sandstone[c].clone()
       .lerp(sandstone[2], .25 * noise(z * .51, c * .7))
       .multiplyScalar(.82 + .3 * noise(z * 1.9, c * .82));
+    if (campaign && c<6) color.lerp(wetStone,.46*(1-smooth((y-waterY-.1)/3.6))).lerp(dryStone,.22*smooth((y-waterY)/6.1));
     return [x, y, z, color];
   });
   const shoal = colors([0x827e58, 0xaaa07b, 0x898f5c]);
@@ -198,9 +201,21 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
       : shoal[0].clone().lerp(shoal[1], noise(x * 1.5, z * 1.7) * .65).lerp(shoal[2], 1 - u)];
   });
 
-  const stream = colors([0x195574, 0x307d99, 0x68a6a7, 0x4a8fa0]);
-  surface('River current and shallows',
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 }), 32, (u, z) => {
+  const stream = colors(campaign ? [0x205777,0x35859b,0x7fb1a6,0x4b8e9e] : [0x195574, 0x307d99, 0x68a6a7, 0x4a8fa0]);
+  const water = new THREE.MeshStandardMaterial({vertexColors:true,roughness:campaign ? .48 : .85,metalness:campaign ? .04 : 0});
+  const flow = {value:0};
+  if (campaign) water.onBeforeCompile = shader=>{
+    shader.uniforms.riverFlow = flow;
+    shader.vertexShader = 'varying vec2 riverXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nriverXZ = position.xz;');
+    shader.fragmentShader = 'uniform float riverFlow;\nvarying vec2 riverXZ;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      float current = sin(riverXZ.x * 3.72 + riverXZ.y * 1.28 - riverFlow);
+      float chop = sin(riverXZ.x * 1.49 - riverXZ.y * 2.95 + riverFlow * 0.71);
+      normal = normalize(normal + mat3(viewMatrix) * vec3(current * 0.054 + chop * 0.033, 0.0, current * -0.025 + chop * 0.039));
+    `);
+  };
+  surface('River current and shallows',water,32,(u,z)=>{
       const x = mix(farEdge(z), nearEdge(z) + .15, u);
       const distance = Math.min(x - farEdge(z) - 2.1, nearEdge(z) - x - 3.0);
       const current = noise(u * 21 + .5 * Math.sin(z * .17), z * .11);
@@ -342,9 +357,12 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
       ledges.push([px, meadowY(px, pz) - .18, pz, 2 * r, 1.5 * r, 2.1 * r, range(-.35, .35), .06, -.24, choose(strata)]);
     }
   }
+  const ledgePatches = [-21.9,-18.4,-15.6,-11.55,-8.25,-4.5,-1.15,2.3,6.1,10.5,13.45,16.8,19.3,22.4,26.6,30.1];
+  const nearPatch=([x,,z]:Transform)=>x<nearEdge(z) && ledgePatches.some(p=>Math.abs(z-p)<.82);
   const bed = new THREE.LatheGeometry([new THREE.Vector2(.89, -.5), new THREE.Vector2(1, -.29),
     new THREE.Vector2(.81, .28), new THREE.Vector2(.63, .46), new THREE.Vector2(0, .5)], 6);
-  batch('Bedded bluff ledges', bed, rockMaterial, ledges, true);
+  batch('Bedded bluff ledges',bed,rockMaterial,campaign ? ledges.filter(p=>!nearPatch(p)) : ledges,true);
+  const ledgesFallback = campaign ? batch('Near bluff ledges',bed,rockMaterial,ledges.filter(nearPatch),true) : undefined;
   for (let i = 0; i < 220; i++) {
     const distance = range(.02, .63);
     const point = path.getPointAt(distance);
@@ -533,16 +551,17 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
   const reedsFallback = batch('Waterline sedges', blades, bladeMaterial, riverside, false);
 
   const scenery = new Set<string>();
-  function plant(art:CampArt,key:string,poses:Transform[],shadow:boolean,stone=false) {
+  function plant(art:CampArt,key:string,poses:Transform[],shadow:boolean,scale:'height'|'stone'|'meters'='height') {
     const model = art.get(key);
     if (!model || scenery.has(key) || !poses.length) return false;
     model.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(model), size = bounds.getSize(new THREE.Vector3());
     if (Math.min(size.x,size.y,size.z)<.001) return false;
     const center = bounds.getCenter(new THREE.Vector3());
-    const normalization = stone ? new THREE.Matrix4().makeScale(2/size.x,2/size.y,2/size.z)
-      : new THREE.Matrix4().makeScale(1/size.y,1/size.y,1/size.y);
-    normalization.multiply(new THREE.Matrix4().makeTranslation(-center.x,stone ? -center.y : -bounds.min.y,-center.z));
+    const normalization = new THREE.Matrix4();
+    if (scale==='stone') normalization.makeScale(2/size.x,2/size.y,2/size.z);
+    else if (scale==='height') normalization.makeScale(1/size.y,1/size.y,1/size.y);
+    normalization.multiply(new THREE.Matrix4().makeTranslation(-center.x,scale==='stone' ? -center.y : -bounds.min.y,-center.z));
     model.traverse(part=>{
       if (part instanceof THREE.Mesh) batch(`Alder Bend ${key}`,part.geometry,part.material,poses,shadow,
         normalization.clone().multiply(part.matrixWorld));
@@ -561,13 +580,34 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
     cart.position.set(cartX, meadowY(cartX, cartZ), cartZ);
     landscape.add(cart);
   }
-  return Object.assign(landscape,{useArt(art:CampArt) {
+  return Object.assign(landscape,{animate(time:number) { flow.value=time*.00145 },useArt(art:CampArt) {
     if (!campaign) return;
     for (const {key,poses,meshes} of woodlandFallback) {
       if (plant(art,key,poses,true)) for (const mesh of meshes) mesh?.removeFromParent();
     }
-    if (art.has('Stone') && plant(art,'Stone',recolor(boulders,pale),true,true)) stoneFallback?.removeFromParent();
+    if (art.has('Stone') && plant(art,'Stone',recolor(boulders,pale),true,'stone')) stoneFallback?.removeFromParent();
     if (art.has('Reeds') && plant(art,'Reeds',recolor(riverside.filter((_,i)=>i%2===0),pale),false)) reedsFallback?.removeFromParent();
     if (art.has('Flowers')) plant(art,'Flowers',recolor(dryFlowers,new THREE.Color(0xffffff)),false);
+    if (art.has('Strata')) {
+      const upper = new THREE.Color(0xf5efd9), middle = new THREE.Color(0xb3b3a4), deep = new THREE.Color(0xa0aca4);
+      const stones = ledgePatches.flatMap((z,i):Transform[]=>{
+        const edge=nearEdge(z),yaw=Math.atan(nearEdge(z+.5)-nearEdge(z-.5)), r=noise(z*.67,3);
+        return [
+          [edge-.62,-2.02+r*.23,z,.8+.27*r,.82+.18*r,1.02+.27*r,yaw-.11,r*.08,0,upper],
+          [nearEdge(z+1.04)-1.6,-3.84+r*.28,z+1.04,.76+.29*r,.86+.13*r,.93+.28*r,yaw+.08,0,-.08,middle],
+          ...(i%3===1 ? [[nearEdge(z-.9)-2.55,-5.52,z-.9,.87,.79,.9,yaw,.03,0,deep] as Transform] : []),
+        ];
+      });
+      if (plant(art,'Strata',stones,true,'meters')) ledgesFallback?.removeFromParent();
+    }
+    if (art.has('Scree')) {
+      const mulched = new THREE.Color(0xb1bbae);
+      const shingle = ledgePatches.filter((_,i)=>i%2===0).map((z):Transform=>{
+        const r=noise(z,.4);
+        return [nearEdge(z)-3.51-r*.26,waterY-.10+r*.18,z+.34,.83+r*.31,.84+r*.15,.72+r*.34,
+          Math.atan(nearEdge(z+.5)-nearEdge(z-.5)),.09*r,0,mulched];
+      });
+      plant(art,'Scree',shingle,true,'meters');
+    }
   }});
 }

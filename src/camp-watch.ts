@@ -298,6 +298,18 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   }
   cart.userData.target = {kind:'plot',id:'cart'}
   return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight,
+    warningTrace() {
+      if (!target || !warning()) return
+      const end = target.distance-1.9, length = route.getLength(), daylight = isFirstLight(night)
+      if (end<=.5) return
+      const spread = daylight ? 16.8 : 11.4
+      const first = Math.max(0,end-spread), count = Math.max(2,Math.min(9,Math.ceil((end-first)/1.28)))
+      const points = Array.from({length:count},(_,i)=>{
+        const spacing = i===0 || i===count-1 ? i : i+.18*Math.sin(i*9.3)
+        return route.getPointAt((first+(end-first)*spacing/(count-1))/length)
+      })
+      return {points,daylight}
+    },
     get progress() {
       if (phase==='ready') return 0
       if (phase==='finished') return 1

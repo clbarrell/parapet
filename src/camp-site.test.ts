@@ -431,8 +431,8 @@ function settledWatch(camp:ReturnType<typeof createCamp>) {
   ok(camp.beginWatch()); finishWatch(camp)
 }
 
-function readyYard(plan:TimberPlan='track',reduced=false) {
-  const camp=createCamp(reduced)
+function readyYard(plan:TimberPlan='track',reduced=false,authored=false) {
+  const camp=createCamp(reduced,'campaign',authored)
   equal(camp.buyProject('rough',commonSite),undefined)
   settledWatch(camp)
   equal(camp.buyProject('hall',commonSite),undefined)
@@ -445,6 +445,35 @@ function readyYard(plan:TimberPlan='track',reduced=false) {
   equal(camp.buyPalisade(),undefined)
   return camp
 }
+
+test('the exterior road follows a paid gate and tracks wait for the actual watch warning', () => {
+  for (const [plan,gate] of [['track','west'],['meadow','track']] as const) {
+    const camp=readyYard(plan,true,true)
+    camp.playConstruction(); camp.update(1)
+    const road=()=>camp.group.getObjectByName('Road into built gate') as Mesh|undefined
+    const marks=camp.group.getObjectByName('Boot marks from watch warning')!
+    equal(marks.visible,false)
+    equal(road(),undefined)
+    equal(camp.buyGate(gate),undefined)
+    camp.playConstruction(); camp.update(1)
+    const positions=road()!.geometry.getAttribute('position')
+    const span=camp.group.children.find(o=>o.userData.target?.id===gate)!
+    equal(positions.getX(5),span.position.x)
+    ok(Math.abs(positions.getZ(5)-span.position.z)<1e-6)
+    const inner=camp.group.getObjectByName('Road from hearth to gate') as Mesh
+    const inside=inner.geometry.getAttribute('position'), finish=inside.count-6
+    ok(Math.abs(inside.getX(finish)-span.position.x)<.1 && Math.abs(inside.getZ(finish)-span.position.z)<.1)
+    ok(camp.nextWatch()); ok(camp.beginWatch())
+    camp.update(.05)
+    equal(marks.visible,false)
+    for (let i=0;i<600 && !camp.warningOrder;i++) camp.update(.05)
+    equal(camp.warningOrder?.id,gate)
+    ok(marks.visible)
+    finishWatch(camp)
+    equal(marks.visible,false)
+    ok(road())
+  }
+})
 
 test('a new gate changes the next watch at fixed time, population and funds on either yard line', () => {
   for (const plan of ['track','meadow'] as const) for (const id of spanIds) {

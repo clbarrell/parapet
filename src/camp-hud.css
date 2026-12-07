@@ -362,6 +362,7 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 .alder-receipt .treasury-row { display: flex; justify-content: space-between; column-gap: 12px; font-weight: 500 }
 .treasury-row > span + span { white-space: nowrap; text-align: right }
 .treasury-row small { color: var(--ember); font-size: 10px }
+.treasury-row .treasury-source { display: block; color: #dbd7bf; padding-bottom: 2px }
 .alder-receipt .treasury-spent { background: #44392e }
 .alder-receipt .treasury-spent .treasury-row > span + span { color: var(--ember) }
 .alder-receipt .treasury-purchases .treasury-row > span + span { color: var(--gilt) }

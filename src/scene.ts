@@ -929,6 +929,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   function draw(time: number) {
     const elapsed = Math.max(0, (time - last) / 1000), delta = Math.min(elapsed, .05)
     last = time
+    if (authored && !reducedMotion) landscape.animate(time)
     if (pan.lengthSq()) {
       const forward = controls.target.clone().sub(camera.position).setY(0).normalize()
       const right = forward.clone().cross(T.Object3D.DEFAULT_UP)

@@ -9,6 +9,7 @@ import { meadowY } from './landscape.ts'
 import { raisedRefuge, refugeWorks, unmetProjects, type RefugeStage, type RefugeWork } from './camp-refuge.ts'
 import { replaceCampArt, type CampArt } from './camp-art.ts'
 import { createYardSurfaces } from './camp-yard-surfaces.ts'
+import { createCampApproaches } from './camp-approaches.ts'
 
 export type CampBuild = 'cottage' | 'watch'
 const campRoles = {Maud:'Archer', Nell:'Villager', Bram:'Villager', Rowan:'Villager', Tess:'Villager'} as const
@@ -112,6 +113,9 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   // The worn path stays visible as a planning clue, even in an unstaffed camp.
   const track = new T.CatmullRomCurve3([v(-.6,0,.4), v(3.75,0,3.65), v(6.95,0,6.95),
     v(6.5,0,9.1), v(5.35,0,12.6), v(5.75,0,15.5)])
+  const approaches = authored ? createCampApproaches(track) : undefined
+  if (approaches) group.add(approaches.group)
+  let warned = false
   const dirt = new T.PlaneGeometry(2, 1, 5, 52).rotateX(-Math.PI/2)
   const pos = dirt.getAttribute('position'), tones = []
   for (let i=0; i<pos.count; i++) {
@@ -124,7 +128,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   dirt.setAttribute('color', new T.Float32BufferAttribute(tones, 4))
   const trail = new T.Mesh(dirt, new T.MeshStandardMaterial({color:0xc5a37c, vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide}))
-  trail.receiveShadow = true; group.add(trail)
+  trail.receiveShadow = true
+  if (!approaches) group.add(trail)
   const raid = createCampWatch(group, track, reducedMotion, timber, from=>groundRoute(from,cartPost,present()))
   const tentDoor = common.localToWorld(v(0,0,2.95)), landing = stair(campDeck.landingZ,campDeck.height)
   const studyDeck:WalkDeck = {entry:foot,foot,landing,walkway:[]}
@@ -232,10 +237,15 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const approach = timber.gate && timber.approach(timber.gate)
     const entry = approach ? {at:approach.at(-2)!,inside:approach.at(-1)!,stone:timber.stoneGate} : undefined
     const center = v(.46,0,2.28)
-    const paths = [...doors,...entry ? [entry.inside] : []].flatMap(door=>{
+    const link = entry && groundRoute(center,entry.inside,present())
+    const innerRoad = link ? [center,...link] : []
+    approaches?.updateRoad(timber.plan && timberPlans[timber.plan].front,
+      approach || (timber.plan && !timber.raised ? timber.approach('track') : undefined),!!timber.gate,innerRoad)
+    const paths = doors.flatMap(door=>{
       const route = groundRoute(center,door,present())
       return route ? [[center,...route].map(({x,z})=>({x,z}))] : []
     })
+    if (innerRoad.length) paths.push(innerRoad)
     surfaces.update({paths,doors,corners:timber.plan ? timberCorners(timber.plan) : [],raised:timber.raised,
       stone:timber.spans.filter(span=>span.stone).length,entry})
   }
@@ -629,6 +639,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       model.userData.legs = legs
     }
     timber.useArt(art)
+    approaches?.useArt(art)
   }
   function previewRefuge(work:RefugeWork) {
     clearBuildPreview()
@@ -982,6 +993,14 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       left.rotation.x = swing; right.rotation.x = -swing; changed = true
     }
     const before = raid.phase, active = raid.tick(delta,observer,!!staffed())
+    if (approaches) {
+      if (!warned) {
+        const trace=raid.warningTrace()
+        if (trace) { approaches.showWarning(trace); warned=true }
+      } else if (raid.phase!=='approach' || raid.yardExposed || raid.fenceCrossed) {
+        approaches.showWarning(undefined); warned=false
+      }
+    }
     const refugeArrivals = () => presentPeople().filter(p=>p.station==='refuge' && !p.route.length && !p.model.visible).map(p=>p.id)
     if (before==='approach' && raid.phase==='withdraw' && raid.yardExposed && (raid.result==='stolen' || raid.result==='empty')) {
       shelteredLast = refugeArrivals()

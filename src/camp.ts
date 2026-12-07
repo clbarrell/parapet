@@ -10,7 +10,7 @@ import { glyph, type HudIcon } from './camp-hud-icons.ts'
 import { loadCampArt } from './camp-art.ts'
 
 type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'; dock?:boolean; cost?:number}
-type AccountRow = {label:string; amount?:string; short?:number}
+type AccountRow = {label:string; amount?:string; short?:number; source?:string}
 type Quote = {name:string; at:Vector3; icon:HudIcon; text:string; price?:number; issue?:string; buy?:()=>string|undefined}
 type Building = {id:Exclude<CampProject,'rough'|'hall'>; sites:ProjectSite[]; cursor?:ProjectSite; locked?:ProjectSite; lockClick?:{x:number;y:number;time:number}}
 type Inspection = {kind:'plot'|'wall';id:string;at?:Point}
@@ -224,11 +224,13 @@ function play() {
       const resting=site.residents.filter(id=>site.state(id).resting)
       const guards=site.residents.filter(id=>site.role(id)==='Villager' && site.state(id).assigned && ['cart','ground','wall','gate','lookout'].includes(site.state(id).station))
       const prices=[
+        site.shelterStage!=='hall' ? [site.shelterStage==='tent'?'Rough hall':'Timber hall',campProjects.hall.price,
+          site.shelterStage==='tent'?'Inspect the main tent':'Inspect the rough hall'] as const : undefined,
+        !plan ? [timberPlans.track.name,timberPlans.track.cost,'Use the fence stake'] as const
+          : !raised ? ['Bank and palisade',palisadePrice,'Inspect the low rails'] as const : undefined,
         capacity<5 ? [capacity===3?'Cottage':'Second cottage',campProjects.cottage.price] as const : undefined,
         !site.completed.includes('yard') ? ['Work yard',campProjects.yard.price] as const : undefined,
-        !plan ? [timberPlans.track.name,timberPlans.track.cost] as const : !raised ? ['Bank and palisade',palisadePrice] as const : undefined,
-        site.shelterStage!=='hall' ? [site.shelterStage==='tent'?'Rough hall':'Timber hall',campProjects.hall.price] as const : undefined,
-      ].flatMap(price=>price ? [{label:price[0],amount:money(price[1]),short:Math.max(0,price[1]-gold)}] : []).slice(0,3)
+      ].flatMap(price=>price ? [{label:price[0],amount:money(price[1]),short:Math.max(0,price[1]-gold),source:price[2]}] : [])
       const heading=(tag:'h2'|'h3',label:string)=>{
         const element=document.createElement(tag)
         element.textContent=label
@@ -243,7 +245,7 @@ function play() {
           amount.textContent=summary
           head.append(amount)
         }
-        section.append(head,...rows.map(({label,amount,short})=>{
+        section.append(head,...rows.map(({label,amount,short,source})=>{
           const line=document.createElement('p')
           line.className='treasury-row'
           const name=document.createElement('span')
@@ -253,6 +255,12 @@ function play() {
             const shortage=document.createElement('small')
             shortage.textContent=` · ${short} short`
             name.append(shortage)
+          }
+          if (source) {
+            const clue = document.createElement('small')
+            clue.className='treasury-source'
+            clue.textContent=source
+            name.append(clue)
           }
           if (amount) {
             const value=document.createElement('span')
@@ -429,8 +437,9 @@ function play() {
   function refugeWork(work:RefugeWork) {
     clearPreview()
     const {name,price}=refugeWorks[work]
+    const form = work==='tower' ? 'Tall, compact stone refuge' : 'Walled courtyard on the raised shelf'
     openQuote({name,at:anchor('hold',site.refuge.stage==='tower'?4.1:2.8).clone(),icon:work==='ready'?'water':'tower',price,
-      text:work==='ready'?'Protect water and one reserve sack':'Keep the footprint and entrance',
+      text:work==='ready'?'Protect water and one reserve sack':form+(site.account.stores?'':' · Stores needed to fit out'),
       issue:lock(site.previewRefuge(work),price),buy:()=>site.buyRefuge(work)})
   }
 

@@ -28,12 +28,15 @@ export function readCampArt(scene:T.Group, standalone?:string):CampArt {
 }
 
 export async function loadCampArt(apply:(art:CampArt)=>void) {
-  const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js')
-  const loader = new GLTFLoader()
+  const [{GLTFLoader},{MeshoptDecoder}] = await Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),
+  ])
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const files = [
     {url:new URL('../art/alder-bend/settlement.glb',import.meta.url), key:undefined},
     {url:new URL('../art/rough-hall/rough-hall.glb',import.meta.url), key:'Rough'},
     {url:new URL('../art/alder-bend/figures.glb',import.meta.url), key:undefined},
+    {url:new URL('../art/alder-bend/riverbank.glb',import.meta.url), key:undefined},
   ]
   const results = await Promise.allSettled(files.map(async ({url,key})=>{
     const {scene} = await loader.loadAsync(url.href)
