@@ -117,7 +117,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   dirt.setAttribute('color', new T.Float32BufferAttribute(tones, 4))
   const trail = new T.Mesh(dirt, new T.MeshStandardMaterial({color:0xc5a37c, vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide}))
   trail.receiveShadow = true; group.add(trail)
-  const raid = createCampWatch(group, track, reducedMotion, timber, from=>groundRoute(from,cartPost,terrainProps()))
+  const raid = createCampWatch(group, track, reducedMotion, timber, from=>groundRoute(from,cartPost,present()))
   const tentDoor = common.localToWorld(v(0,0,2.95)), landing = stair(campDeck.landingZ,campDeck.height)
   const studyDeck:WalkDeck = {entry:foot,foot,landing,walkway:[]}
   const props = [footprint(common,2.12,2.62,true), footprint(redTent,1.48,1.8,true), footprint(hearth,.79,.73),
@@ -165,7 +165,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   let built: CampBuild | undefined, dirty = true
   let gold = study?2:startingGold, arrivals:Household[]=[]
   let reserve = 0, restored = 0, banked = 0
-  let income:Income|undefined, lastFenceCrossing:TimberSpan|undefined
+  let income:Income|undefined, lastFenceApproach:TimberSpan|undefined
   const ghosts = new Map<CampProject,T.Group>()
   let markedSites:ProjectSite[] = []
   let refugeGhost:T.Group|undefined
@@ -711,6 +711,41 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       }
     }
   }
+  function secondYardJob(preferred?:Camper) {
+    if (!hasProject('yard') || yardCapacity()!==2) return
+    const booked=assignedCrew()
+    const expected=workIncome(upcomingDawn())
+    const regular=booked.length===0 ? expected.yard[0] : undefined
+    const first=regular ? yardWalk(regular,0) || undefined : undefined
+    if (booked.length!==1 && !first) return
+    const slot=regular ? 1 : freeYardSlot(booked)
+    if (slot===undefined) return
+    const candidates=settlers().filter(p=>!booked.includes(p) && p.id!==regular &&
+      restUntil.get(p.id)!==upcomingDawn() && (!p.assigned || !['shelter','refuge'].includes(p.station)))
+    candidates.sort((a,b)=>Number(b.id===preferred)-Number(a.id===preferred) ||
+      Number(a.assigned)-Number(b.assigned) || Number(!!house(a.id))-Number(!!house(b.id)))
+    for (const worker of candidates) {
+      const walk=yardWalk(worker.id,slot)
+      if (!walk || first && first.goal.distanceToSquared(walk.goal)<.48) continue
+      const cottage=expected.cottages.find(id=>id===worker.id)
+      const post=worker.assigned ? worker.station : undefined
+      return {id:worker.id,cottage,post,walk,slot,regular,first}
+    }
+  }
+  function fillSecondYardJob(id:Camper) {
+    const job=secondYardJob(id)
+    if (!job || job.id!==id) return false
+    if (job.regular && job.first) {
+      startWalk(job.regular,job.first)
+      people[job.regular].yardSlot=0
+      people[job.regular].assigned=true
+    }
+    startWalk(id,job.walk)
+    people[id].yardSlot=job.slot
+    people[id].assigned=true
+    lastOrdered=id
+    return true
+  }
   function workAtCottage(id:Household) {
     const {home}=people[id]
     const offset=v(.82,0,.33).applyAxisAngle(T.Object3D.DEFAULT_UP,houses[id].rotation.y)
@@ -736,6 +771,12 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     for (const p of settlers()) if (!p.assigned) walk(p.id,shelterDoor(p.id),'shelter')
     dirty = true
     return true
+  }
+  function startNightWatch() {
+    if (raid.phase==='finished') {
+      if (raid.nextFirstLight || !nextWatch()) return false
+    }
+    return !raid.firstLight && beginWatch()
   }
   const sightGeometry = new T.BufferGeometry(), sightSteps = 48
   const sightPositions = new T.Float32BufferAttribute(new Float32Array((sightSteps+1)*3),3)
@@ -788,7 +829,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     return id ? {kind:'wall',id,at:raid.target?.at} : undefined
   }
   function predictIntercept(id:Camper, where?:Destination, wait=0) {
-    if (study || !raid.warning || !timber.raised || raid.response) return
+    if (study || !raid.warning || raid.response) return
     const p = people[id]
     if (!p.model.parent) return
     const at=p.model.position.clone()
@@ -808,7 +849,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     },!raid.firstLight || id==='Maud')
     return forecast && {...forecast, moving:firstWhileMoving, alarmOnly:raid.firstLight && id!=='Maud'}
   }
-  function interceptWindow(where:WallOrder) {
+  function interceptWindow(where:Destination) {
     const now=predictIntercept('Maud',where)
     if (!now?.canTurn) return {latest:0, now}
     // Keep only the first safe window. Passing a later gap in visibility is not a reason to wait.
@@ -840,7 +881,6 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       left.rotation.x = swing; right.rotation.x = -swing; changed = true
     }
     const before = raid.phase, active = raid.tick(delta,observer,!!staffed())
-    if (raid.fenceCrossed) lastFenceCrossing=raid.fenceCrossed
     const refugeArrivals = () => presentPeople().filter(p=>p.station==='refuge' && !p.route.length && !p.model.visible).map(p=>p.id)
     if (before==='approach' && raid.phase==='withdraw' && raid.yardExposed && (raid.result==='stolen' || raid.result==='empty')) {
       shelteredLast = refugeArrivals()
@@ -856,6 +896,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       firstSight = {id:p.id,at:p.model.position.clone(),moving:!!p.route.length}
     }
     if (raid.phase === 'finished' && before !== 'finished') {
+      if (timber.plan && !timber.raised && raid.target) lastFenceApproach=raid.target.id
       if (!raid.yardExposed || raid.result!=='stolen' && raid.result!=='empty') shelteredLast = refugeArrivals()
       // Settle before releasing shelter orders so the receipt matches the watch's work.
       if (!study) income=workIncome(raid.night,true)
@@ -920,7 +961,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     }
     return changed || active
   }
-  return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow, build, restart, role, order, state, update, beginWatch, nextWatch, previewProject, buyProject,
+  return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow,
+    coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,
     lockProjectSite(id:CampProject,at:ProjectSite) {
       buildMarks.clear()
@@ -959,6 +1001,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     expectedIncome() { return workIncome(upcomingDawn()) },
     get yardJobs() { return yardCapacity() },
     get assignedYard() { return assignedCrew().map(p=>p.id) },
+    secondYardJob(preferred?:Camper) {
+      const job=secondYardJob(preferred)
+      if (job) return {id:job.id,cottage:job.cottage,post:job.post}
+    },
+    fillSecondYardJob,
     get account() { return {gold, capacity:3+occupiedHouses().length, cottage:hasProject('cottage'), arrivals:[...arrivals], arrived:arrivals[0], income,
       stores:hasProject('stores'), reserve, restored, banked, lookout:hasProject('lookout')} },
     get completed() { return projectIds.filter(hasProject) },
@@ -969,8 +1016,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
         indoors:presentPeople().filter(p=>p.station==='refuge' && !p.model.visible).map(p=>p.id)}
     },
     get shelterStage() { return shelterStage },
-    get yard() { return {lastFenceCrossing,plan:timber.plan,raised:timber.raised,gate:timber.gate,open:timber.open,forcedOpen:timber.forcedOpen,stoneGate:timber.stoneGate,
+    get yard() { return {lastFenceApproach,plan:timber.plan,raised:timber.raised,gate:timber.gate,open:timber.open,forcedOpen:timber.forcedOpen,stoneGate:timber.stoneGate,
       stone:timber.spans.filter(span=>span.stone).map(span=>span.id), damage:timber.spans.filter(span=>span.hit!==undefined).map(span=>span.id)} },
     get raid() { return raid as Pick<typeof raid, 'night' | 'phase' | 'result' | 'witness' | 'sacks' | 'taken' | 'contact' | 'warning' |
-      'target' | 'seconds' | 'approachAt' | 'fenceCrossed' | 'firstLight' | 'nextFirstLight' | 'yardExposed' | 'yardSeconds' | 'yardRisk' | 'forced'> }, get built() { return built }}
+      'target' | 'seconds' | 'approachAt' | 'fenceCrossed' | 'firstLight' | 'nextFirstLight' | 'yardExposed' | 'yardSeconds' | 'yardRisk' | 'forced' | 'progress'> }, get built() { return built }}
 }

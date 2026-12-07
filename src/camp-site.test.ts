@@ -82,6 +82,68 @@ test('a late lookout sees the stolen sack on its way out, even with reduced moti
   }
 })
 
+test('the first playable track cue gives an ordinary cart order time and recognizes one already posted', () => {
+  for (const route of ['miss','dispatch','posted'] as const) {
+    const camp=createCamp(true)
+    ok(camp.order('Maud',route==='posted'?'cart':westOfFire))
+    camp.update(0)
+    ok(camp.startNightWatch())
+    for (let i=0;i<60 && !camp.warningOrder;i++) camp.update(.05)
+    equal(camp.warningOrder?.id,'track')
+    ok(camp.interceptWindow('cart').latest>6)
+    equal(camp.coversApproach(),route==='posted')
+    if (route==='dispatch') {
+      ok(camp.order('Maud','cart'))
+      ok(camp.state('Maud').moving)
+      equal(camp.coversApproach(),true)
+    }
+    finishWatch(camp)
+    equal(camp.raid.result,route==='miss'?'stolen':'Maud')
+    equal(camp.raid.sacks,route==='miss'?2:3)
+  }
+})
+
+test('night starts leave dawn buildable, settle once and stop for first-light preparation', () => {
+  const camp=createCamp(true)
+  equal(camp.raid.progress,0)
+  ok(camp.startNightWatch())
+  let previous=0
+  for (let i=0;i<1600 && camp.raid.phase!=='finished';i++) {
+    camp.update(.05)
+    ok(camp.raid.progress>=previous)
+    previous=camp.raid.progress
+  }
+  equal(camp.raid.progress,1)
+  equal(camp.raid.night,1)
+  const paid=camp.account.gold
+  camp.update(20)
+  equal(camp.account.gold,paid)
+  payFor(camp,'cottage')
+  for (let night=2;night<=7;night++) {
+    const funds=camp.account.gold
+    ok(camp.startNightWatch())
+    equal(camp.raid.night,night)
+    equal(camp.raid.progress,0)
+    equal(camp.startNightWatch(),false)
+    equal(camp.account.gold,funds)
+    finishWatch(camp)
+    ok(camp.account.gold>funds)
+  }
+  const funds=camp.account.gold
+  equal(camp.startNightWatch(),false)
+  equal(camp.raid.night,7)
+  equal(camp.account.gold,funds)
+  ok(camp.nextWatch())
+  equal(camp.raid.night,8)
+  equal(camp.raid.phase,'ready')
+  equal(camp.startNightWatch(),false)
+  ok(camp.beginWatch())
+  finishWatch(camp)
+  ok(camp.account.gold>funds)
+  ok(camp.startNightWatch())
+  equal(camp.raid.night,9)
+})
+
 test('the meadow bypasses the old post; night two keeps the camp, Maud’s station and the actual remaining grain', () => {
   for (const guardBend of [true,false]) for (const guardCart of [false,true]) {
     const camp = createCamp(), residentsAndTents = camp.group.children.filter(o => o.userData.target?.kind === 'plot' || o.userData.target?.kind === 'person')
@@ -301,7 +363,7 @@ test('a live order to the ungated meadow deck saves a span that splits in the ma
   }
 })
 
-test('the low fence keeps the track opening, slows a missed meadow watch, and raises on the same line', () => {
+test('the low fence directs traffic toward its opening and raises on the same line', () => {
   const camp = createCamp(true), meadow = {kind:'wall',id:'meadow'} as const
   equal(camp.buyPlan('track'),undefined); equal(camp.account.gold,3); equal(camp.yard.raised,false)
   const span = camp.group.children.find(part=>part.userData.target?.kind==='wall' && part.userData.target?.id==='meadow')!
@@ -315,12 +377,10 @@ test('the low fence keeps the track opening, slows a missed meadow watch, and ra
   equal(camp.raid.result,'stolen'); equal(camp.raid.fenceCrossed,undefined); equal(camp.raid.sacks,2)
   equal(camp.buyProject('yard',{x:-11,z:-6}),undefined)
   ok(camp.nextWatch()); ok(camp.beginWatch())
-  let stepsAtRails = 0
-  for (let i=0; i<1500 && camp.raid.phase!=='finished'; i++) {
-    camp.update(.05)
-    if (camp.raid.contact?.low) stepsAtRails++
-  }
-  ok(stepsAtRails>=49); equal(camp.raid.fenceCrossed,'meadow'); equal(camp.yard.lastFenceCrossing,'meadow'); equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,1)
+  finishWatch(camp)
+  equal(camp.raid.fenceCrossed,undefined); equal(camp.raid.contact,undefined)
+  equal(camp.raid.target?.id,'track'); equal(camp.yard.lastFenceApproach,'track')
+  equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,1)
   deepEqual(camp.yard.damage,[])
   ok(camp.order('Maud',{x:6.65,z:10.5})); camp.update(0)
   ok(camp.buyPalisade()); equal(camp.account.gold,6)
@@ -422,6 +482,69 @@ function fixedFirstLight(gate:TimberSpan='track',open=false) {
   return camp
 }
 
+test('the real track gap and the current gate state decide the token route', () => {
+  for (const plan of ['track','meadow'] as const) {
+    const camp=createCamp(true)
+    equal(camp.buyPlan(plan),undefined)
+    for (let i=0;i<2;i++) settledWatch(camp)
+    ok(camp.startNightWatch())
+    equal(camp.raid.target?.id,'track')
+    ok(Math.abs(camp.raid.target!.at.x-timberPlans[plan].entryX)<1e-7)
+    ok(Math.abs(camp.raid.target!.at.z-timberPlans[plan].front)<1e-7)
+    finishWatch(camp)
+    equal(camp.raid.fenceCrossed,undefined)
+    equal(camp.raid.contact,undefined)
+  }
+  for (const gate of ['track','meadow'] as const) for (const open of [false,true]) {
+    const camp=fixedFirstLight(gate,open)
+    ok(camp.order('Maud',westOfFire)); camp.update(20)
+    ok(camp.beginWatch())
+    equal(camp.raid.target?.id,gate)
+    const bounds=timberPlans.track
+    const entry=gate==='track' ? {x:(bounds.left+bounds.right)/2,z:bounds.front} : {x:bounds.right,z:(bounds.back+bounds.front)/2}
+    let passage=0
+    const band=camp.group.getObjectByName('Three dawn raiders')!
+    for (let i=0;i<1600 && camp.raid.phase!=='finished';i++) {
+      camp.update(.05)
+      for (const token of band.children.filter(token=>token.visible)) {
+        const pos=token.position
+        const normal=gate==='track'?pos.z-entry.z:pos.x-entry.x
+        const along=gate==='track'?pos.x-entry.x:pos.z-entry.z
+        if (normal<-.79) passage++
+        if (Math.abs(normal)<.69) {
+          ok(open,'a barred entrance must stop the band outside its bank')
+          ok(Math.abs(along)<.86,'tokens must narrow across the actual gate opening')
+        }
+      }
+    }
+    equal(passage>0,open)
+    if (!open) equal(camp.raid.taken,0)
+    camp.select('Nell') // Changing the selected model must not change the route.
+    ok(camp.startNightWatch())
+    equal(camp.raid.target?.id,open?gate:spanIds[(spanIds.indexOf(gate)+1)%spanIds.length])
+  }
+})
+
+test('strengthening the usual approach changes a closed yard’s route at the same watch', () => {
+  const cue=(stone:boolean)=>{
+    const camp=fixedFirstLight('track')
+    ok(camp.order('Maud','gate')); camp.update(20)
+    ok(camp.beginWatch())
+    for (let i=0;i<600 && !camp.warningOrder;i++) camp.update(.05)
+    equal(camp.warningOrder?.id,'track')
+    equal(camp.coversApproach(),true)
+    finishWatch(camp)
+    payFor(camp,'mason')
+    if (stone) equal(camp.buyStone('stonewall','meadow'),undefined)
+    equal(camp.yard.open,false)
+    ok(camp.startNightWatch())
+    equal(camp.raid.night,9)
+    return camp.raid.target?.id
+  }
+  equal(cue(false),'meadow')
+  ok(cue(true)!=='meadow')
+})
+
 test('the same dawn band damages a different actual span, and a live order stops it', () => {
   for (const gate of ['track','back'] as const) {
     const results = [false,true].map(respond=>{
@@ -482,6 +605,7 @@ test('a working settlement earns only on settlement, banks reserve grain and can
   equal(camp.account.gold,previous+3); equal(camp.account.arrived,'Rowan')
   deepEqual(camp.account.income?.cottages,[])
   camp.update(20); equal(camp.raid.sacks,2); equal(camp.account.gold,previous+3)
+  equal(camp.toggleGate(),undefined)
   settledWatch(camp)
   equal(camp.raid.night,9); equal(camp.account.reserve,2); equal(camp.account.restored,0)
   deepEqual(camp.account.income,{camp:2,yard:['Nell'],cottages:['Rowan']})
@@ -508,12 +632,13 @@ test('a resident who reaches the lookout gets more warning time on the same appr
     ok(camp.nextWatch()); ok(camp.beginWatch())
     const gold=camp.account.gold
     for (let i=0;i<500 && !camp.warningOrder;i++) camp.update(.05)
-    equal(camp.warningOrder?.id,'west'); equal(camp.raid.firstLight,true)
+    ok(camp.warningOrder); equal(camp.raid.firstLight,true)
     equal(camp.raid.contact,undefined); equal(camp.account.gold,gold)
-    return {gold,seconds:camp.raid.seconds}
+    return {gold,seconds:camp.raid.seconds,lane:camp.warningOrder.id}
   }
   const idle=cue(false), staffed=cue(true)
   equal(idle.gold,staffed.gold)
+  equal(idle.lane,staffed.lane)
   ok(staffed.seconds>=idle.seconds+2)
 })
 
@@ -737,6 +862,29 @@ test('the timber hall opens a second reachable yard job and pays workers who sta
   deepEqual(camp.expectedIncome().yard,['Nell'])
 })
 
+test('the hall vacancy hires a real resident without requiring prior selection or counting home work twice', () => {
+  const camp=readyYard('track',true)
+  const job=camp.secondYardJob()
+  deepEqual(job,{id:'Bram',cottage:undefined,post:undefined})
+  deepEqual(camp.expectedIncome().yard,['Nell'])
+  ok(camp.fillSecondYardJob(job!.id))
+  camp.update(0)
+  deepEqual(camp.expectedIncome().yard,['Nell','Bram'])
+  equal(camp.secondYardJob(),undefined)
+  payFor(camp,'cottage')
+  settledWatch(camp)
+  ok(camp.order('Bram',westOfFire))
+  deepEqual(camp.secondYardJob('Bram'),{id:'Bram',cottage:undefined,post:'ground'})
+  const transfer=camp.secondYardJob('Rowan')
+  deepEqual(transfer,{id:'Rowan',cottage:'Rowan',post:undefined})
+  ok(camp.fillSecondYardJob('Rowan'))
+  camp.update(0)
+  deepEqual(camp.expectedIncome(),{camp:2,yard:['Nell','Rowan'],cottages:[]})
+  equal(camp.state('Bram').station,'ground')
+  settledWatch(camp)
+  deepEqual(camp.account.income,{camp:2,yard:['Nell','Rowan'],cottages:[]})
+})
+
 test('a household member takes one paid job and a live order must arrive to earn the yard payment', () => {
   const camp=readyYard('track')
   payFor(camp,'cottage')
@@ -829,6 +977,7 @@ test('four independently funded curtain spans close the circuit and still take a
       equal(camp.stoneLock('stonewall'),'Build between watches.')
       finishWatch(camp)
     } else settledWatch(camp)
+    if (camp.yard.damage.includes(id)) equal(camp.buyRepair(id),undefined)
     const balance=camp.account.gold
     equal(camp.buyStone('stonewall',id),undefined)
     equal(camp.account.gold,balance-stoneSpanPrice)
@@ -836,7 +985,7 @@ test('four independently funded curtain spans close the circuit and still take a
   }
   equal(camp.yard.gate,undefined); equal(camp.yard.stoneGate,false)
   ok(original.every(o=>o.parent===camp.group && o.children[0].name==='Sandstone rampart'))
-  equal(camp.buyRepair('track'),undefined)
+  for (const span of camp.yard.damage) equal(camp.buyRepair(span),undefined)
   equal(camp.buyGate('track'),undefined)
   deepEqual(camp.yard.stone,spanIds); equal(camp.yard.stoneGate,false)
   ok(camp.order('Maud','gate')); camp.update(12); equal(camp.state('Maud').goal.y,2.55)
@@ -958,6 +1107,7 @@ function defendedNext(camp:ReturnType<typeof createCamp>) {
     }
   }
   equal(camp.raid.phase,'finished')
+  camp.update(20)
 }
 
 function earnCastle(plan:TimberPlan,form:'tower'|'shell') {
@@ -985,7 +1135,8 @@ function earnCastle(plan:TimberPlan,form:'tower'|'shell') {
   const prices=[campProjects.hold.price,campProjects.mason.price,refugeWorks[form].price,campProjects.stores.price,refugeWorks.ready.price,stoneGatePrice,...spanIds.map(()=>stoneSpanPrice)]
   for (let i=0;i<jobs.length;i++) {
     ok(!camp.castle)
-    while (camp.account.gold<prices[i]) defendedNext(camp)
+    while (camp.account.gold<prices[i]+camp.yard.damage.length) defendedNext(camp)
+    for (const span of camp.yard.damage) equal(camp.buyRepair(span),undefined)
     const funds=camp.account.gold
     jobs[i]()
     equal(camp.account.gold,funds-prices[i])

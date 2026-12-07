@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { provisionCart, resident } from './architecture.ts'
 import type { Camper } from './camp-site.ts'
-import { spanIds, type TimberContact, type TimberSpan } from './camp-timber.ts'
+import { spanIds, type TimberContact, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import { meadowY } from './landscape.ts'
 import type { Point } from './model.ts'
 
@@ -10,7 +10,9 @@ export const exposedWatch = 10
 
 export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reducedMotion: boolean, timber: {
   barrier(from:Point,to:Point):TimberContact | undefined; hit(contact:TimberContact):boolean
-  readonly gate:TimberSpan | undefined; readonly raised:boolean; readonly open:boolean; approach(id:TimberSpan):T.Vector3[] | undefined
+  readonly plan:TimberPlan | undefined; readonly gate:TimberSpan | undefined; readonly raised:boolean; readonly open:boolean
+  approach(id:TimberSpan,fromMeadow?:boolean):T.Vector3[] | undefined
+  pressure(id:TimberSpan):{damaged:boolean;stone:boolean}|undefined
   vulnerableGate():boolean; forceGate(contact:TimberContact):boolean
 }, toCart:(from:T.Vector3)=>T.Vector3[] | undefined) {
   const cart = provisionCart(), stowed = cart.sacks.map(s => s.position.clone())
@@ -70,6 +72,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
   let contact: TimberContact | undefined
   let fenceCrossed: (TimberContact & {distance:number}) | undefined
   let response: Camper | undefined
+  let retreatFrom = 0
   let entryDistance:number|undefined, yardExposed = false, forced = false
 
   const exposed = () => cart.sacks.filter(s=>s.parent===cart)
@@ -87,12 +90,13 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     contact = fenceCrossed = target = response = undefined
     cart.sacks.forEach((s,i) => { dress(s,false); cart.add(s); s.position.copy(stowed[i]) })
   }
+  const hasTrackOpening = () => !timber.raised && !!timber.plan
   function nextNight() {
     if (phase !== 'finished') return false
     night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; stolen = []
     contact = fenceCrossed = target = response = undefined
     entryDistance = undefined; yardExposed = forced = false
-    if (!timber.gate && !isFirstLight(night)) group.add(prints)
+    if (!timber.gate && !isFirstLight(night) && !hasTrackOpening() && !timber.pressure('meadow')?.stone) group.add(prints)
     else prints.removeFromParent()
     return true
   }
@@ -100,30 +104,62 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     gateWatch = night+Number(phase==='finished')
     prints.removeFromParent()
   }
-  function selectRoute() {
-    route = night===1 ? path : meadow
-    const gate = timber.gate
-    const lane = gate && night>1 ? spanIds[(spanIds.indexOf(gate)+Math.max(0,night-gateWatch))%spanIds.length]
-      : isFirstLight(night) && timber.raised ? 'track' : undefined
-    const points = lane && timber.approach(lane)
-    if (!points || !lane) return
-    const crossing = points.at(-2)!, approach = new T.CurvePath<T.Vector3>()
-    const steps = [...points,...(toCart(points.at(-1)!) ?? [])]
-    let distance = 0
+  function routeThrough(lane:TimberSpan,fromMeadow=false) {
+    const points=timber.approach(lane,fromMeadow)
+    if (!points) return
+    const crossing=points.at(-2)!, exit=points.at(-1)!
+    const inside=toCart(exit)
+    if (!inside) return
+    const approach = new T.CurvePath<T.Vector3>()
+    const steps = [...points,...inside]
+    let distance=0, atCrossing=0
     for (let i=1;i<steps.length;i++) {
-      const leg = new T.LineCurve3(steps[i-1],steps[i])
-      approach.add(leg); distance += leg.getLength()
-      if (steps[i]===crossing) {
-        target = {id:lane,at:crossing,distance}
-        if (lane===gate) entryDistance = distance
-      }
+      const from=steps[i-1], to=steps[i]
+      const barrier=timber.barrier(from,to)
+      // A bank can stop the token at its destination; an intervening span cannot be skipped.
+      if (barrier && (barrier.id!==lane || (timber.open && lane===timber.gate) || (!timber.raised && lane==='track'))) return
+      const leg=new T.LineCurve3(from,to)
+      approach.add(leg); distance+=leg.getLength()
+      if (to===crossing) atCrossing=distance
     }
-    route = approach
+    return {approach, target:{id:lane,at:crossing,distance:atCrossing}}
   }
+  function selectRoute() {
+    route=night===1 ? path : meadow
+    const gate=timber.gate
+    const daylight=isFirstLight(night)
+    const enter = (lane:TimberSpan,fromMeadow=false) => {
+      const chosen=routeThrough(lane,fromMeadow)
+      if (!chosen) return false
+      route=chosen.approach; target=chosen.target
+      if (lane===gate) entryDistance=target.distance
+      return true
+    }
+    if (!timber.raised) {
+      if (hasTrackOpening()) enter('track',night%2===0) || enter('track')
+      return
+    }
+    // A legal open passage takes precedence. A new or vulnerable gate draws the next approach.
+    if (gate && (timber.open || night===gateWatch || night>=exposedWatch && timber.vulnerableGate()) && enter(gate)) return
+    const preferred=gate ? spanIds[(spanIds.indexOf(gate)+Math.max(0,night-gateWatch))%spanIds.length]
+      : daylight ? 'track' : 'meadow'
+    const choices=spanIds.flatMap(lane=>{
+      const candidate=routeThrough(lane)
+      if (!candidate) return []
+      const condition=timber.pressure(lane)
+      const score=candidate.approach.getLength()*.05+(lane===preferred?0:4)+(condition?.stone?5.2:0)-(condition?.damaged?3:0)
+      return [{...candidate,score}]
+    }).sort((a,b)=>a.score-b.score)
+    const chosen=choices[0]
+    if (!chosen || !gate && !daylight && chosen.target.id==='meadow') return
+    route=chosen.approach; target=chosen.target
+    if (target.id===gate) entryDistance=target.distance
+  }
+
   function begin(replay = false) {
     if (phase === 'finished' && replay) reset()
     if (phase !== 'ready') return false
-    phase = 'approach'; distance = opacity = spottedFor = 0; witness = undefined; stolen = []
+    phase = 'approach'; retreatFrom = distance = opacity = spottedFor = 0; witness = undefined; stolen = []
     obstacle = undefined; contact = fenceCrossed = target = response = entryDistance = undefined
     contactFor = 0; lookoutStaffed = false; yardExposed = forced = false
     selectRoute()
@@ -138,6 +174,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
         break
       }
     }
+    if (!daylight) target ??= {id:night===1?'track':'meadow',at:route.getPointAt(.74),distance:length*.74}
     if (daylight) {
       target ??= {id:'meadow',at:route.getPointAt(.58),distance:length*.58}
       raiders.forEach(r=>r.visible=false); group.add(band)
@@ -202,7 +239,11 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
         model.position.copy(route.getPointAt(progress/length))
         const dir = pose(model,progress,i), side = i===0 ? 0 : i===1 ? -.64 : .64
         const width = target && !obstacle && Math.abs(progress-target.distance)<1.7 ? .32 : 1
-        model.position.x += dir.z*side*width; model.position.z -= dir.x*side*width
+        const shoulder={x:model.position.x+dir.z*side*width,z:model.position.z-dir.x*side*width}
+        if (!timber.barrier(model.position,shoulder)) {
+          model.position.x=shoulder.x
+          model.position.z=shoulder.z
+        }
         model.position.y = meadowY(model.position.x,model.position.z)+lift
       })
     } else if (lookout) {
@@ -228,6 +269,7 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
           stolen = exposed().slice(daylight ? -2 : -1)
           result = stolen.length ? 'stolen' : 'empty'
         }
+        retreatFrom = distance
         phase = 'withdraw'
       }
     } else {
@@ -251,21 +293,28 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
     const daylight = isFirstLight(night)
     const leadTime = daylight || timber.gate ? lookoutStaffed ? 22 : 17 : lookoutStaffed ? 13 : 8
     const signsAt = lookoutStaffed ? .8 : daylight || timber.gate ? 3.9 : 3.5
-    if (night>1 && phase==='approach' && (!witness || daylight) && target && !fenceCrossed && !yardExposed &&
-      distance>=Math.max(signsAt,target.distance-speed*leadTime)) return target.id
+    if (phase!=='approach' || !target || fenceCrossed || yardExposed || witness && !daylight) return
+    if (night===1 ? distance>=1.35 : distance>=Math.max(signsAt,target.distance-speed*leadTime)) return target.id
   }
   cart.userData.target = {kind:'plot',id:'cart'}
   return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight,
+    get progress() {
+      if (phase==='ready') return 0
+      if (phase==='finished') return 1
+      if (phase==='withdraw') return .66+.34*(1-distance/Math.max(.001,retreatFrom))
+      return .66*distance/route.getLength()
+    },
     get firstLight() { return isFirstLight(night) }, get nextFirstLight() { return isFirstLight(night+1) },
     get taken() { return stolen.length }, get target() { return target },
     get approachAt() { return isFirstLight(night) && warning() ? actual : undefined },
     get seconds() { return target ? Math.max(0,Math.ceil((target.distance-distance)/speed)) : 0 },
     get marks() {
-      if (target && (phase==='approach' || phase==='withdraw')) {
+      if (night>1 && target && (phase==='approach' || phase==='withdraw')) {
         const center = target.distance, length = route.getLength()
         return [1.5,2.5,4,5].map(m=>route.getPointAt(Math.max(0,center-m)/length))
       }
-      return night===1 ? trailMarks : timber.gate || isFirstLight(night) ? [] : bootMarks
+      return night===1 || hasTrackOpening() ? trailMarks
+        : timber.gate || isFirstLight(night) ? [] : bootMarks
     },
     get contact() { return contact }, get fenceCrossed() { return fenceCrossed?.id },
     get warning() { return warning() }, get response() { return response },

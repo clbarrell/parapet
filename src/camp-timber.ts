@@ -181,14 +181,16 @@ export function createCampTimber(group:T.Group) {
     drawJoint(spans[(spans.indexOf(span)+1)%spans.length])
   }
 
-  function approach(id:TimberSpan) {
+  function approach(id:TimberSpan,fromMeadow=false) {
     const span = section(id)
     if (!span) return
+    const gap=!raised && id==='track' && plan ? timberPlans[plan].entryX-span.pivot.position.x : 0
     // The river side has a narrow strip of ground between the fence and the bluff lip.
     const way = id==='west' ? [[18.3-span.pivot.position.z,-8.5],[14.85-span.pivot.position.z,1.55],[span.len*.31,1.55],[0,1.55]]
       : id==='back' ? [[-span.len/2-6.5,6.4],[-9,4],[0,2.1]]
-      : [[16.5,15],[6,9],[0,2.1]]
-    return [...way.map(([x,z])=>at(span,x,0,z)),at(span,0,0,0),at(span,0,0,-1.62)]
+      : id==='track' && fromMeadow ? [[span.len/2+11,3.8],[span.len/2+3.5,3.8],[gap+4,2.1],[gap,2.1]]
+        : [[16.5,15],[6,9],[gap,2.1]]
+    return [...way.map(([x,z])=>at(span,x,0,z)),at(span,gap,0,0),at(span,gap,0,-1.62)]
   }
 
   function convert(id:TimberSpan) {
@@ -333,6 +335,10 @@ export function createCampTimber(group:T.Group) {
   const gatePrintGeometry = new T.BoxGeometry(.23,.045,.37)
   return {buildFence,raise,convert,hit,repair,barrier,setGateOpen,vulnerableGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,markLowFence,
     buildStone,previewStone,stoneEntry,
+    pressure(id:TimberSpan) {
+      const span=section(id)
+      return span ? {damaged:span.hit!==undefined,stone:high(span)} : undefined
+    },
     warningPoint(id:TimberSpan,point?:Point) {
       const span = section(id)
       return span && (post(id,point)?.point ?? at(span,point ? along(span,point) : 0,.67,0))

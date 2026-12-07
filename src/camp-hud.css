@@ -251,3 +251,93 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 @media (max-width: 570px) {
   .alder-balance .alder-forecast { margin-left: 0; padding-left: 4px; gap: 3px }
 }
+
+.alder-clock .alder-night-dial {
+  width: 24px;
+  height: 24px;
+  color: var(--gilt);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.alder-night-dial > path { stroke-linecap: round }
+.alder-night-dial .alder-dial-hand {
+  stroke-width: 1.65;
+  transform-origin: 14px 14px;
+  transform: rotate(var(--hand,-128deg));
+}
+.alder-dial-pivot { fill: currentColor }
+.alder-receipt {
+  width: min(295px, calc(100vw - 30px));
+  max-height: min(56vh, 430px);
+  padding: 0;
+  gap: 0;
+  overflow-y: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 1px 1px 8px 8px;
+  color-scheme: dark;
+  scrollbar-color: #bda078 #233334;
+}
+.alder-receipt h2 {
+  padding: 9px 12px 8px;
+  color: var(--gilt);
+  background: #3b352d;
+  font: 700 17px/1.1 var(--serif);
+}
+.alder-receipt > div { padding: 8px 12px }
+.alder-receipt > div + div { border-top: 1px solid #bca77948 }
+.alder-receipt h3 {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.alder-receipt h3 strong { color: var(--gilt) }
+.alder-receipt .treasury-forecast { background: #294440 }
+.alder-receipt .treasury-forecast h3 strong { color: var(--verdigris) }
+.alder-receipt .treasury-purchases h3 strong { color: #e1cbaa; font-weight: 600 }
+.alder-receipt p { margin: 2px 0; line-height: 1.25 }
+.alder-pin[data-pin="span-name"]:has(svg[data-glyph="rails"]),
+.alder-pin[data-pin="object-hint"]:has(svg[data-glyph="rails"]) {
+  --pin: #dcc8a4;
+  border-radius: 2px;
+  border-color: #ccb48868;
+}
+.alder-pin[data-pin="raise"] {
+  border-color: #dfba81;
+  border-radius: 3px 10px 3px 3px;
+  background: #453726;
+}
+.alder-pin[data-pin="raise"]:hover,
+.alder-pin[data-pin="raise"]:focus-visible {
+  background: #5c472d;
+  outline: 2px solid var(--gilt);
+  outline-offset: 2px;
+}
+.alder-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-left: 1px solid #d5b1796b;
+  padding-left: 6px;
+  color: var(--gilt);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.alder-cost svg { width: 13px; height: 13px }
+@media (max-width: 570px) {
+  .alder-clock .alder-night-dial { width: 20px; height: 20px }
+}
+.alder-receipt h2 { display: flex; align-items: center; gap: 6px }
+.alder-receipt h2 > svg { width: 16px; height: 16px }
+.alder-receipt h2 strong { margin-left: auto; font: 700 12px/1 var(--sans, system-ui); white-space: nowrap }
+.alder-receipt .treasury-row { display: flex; justify-content: space-between; column-gap: 12px; font-weight: 500 }
+.treasury-row > span + span { white-space: nowrap; text-align: right }
+.treasury-row small { color: var(--ember); font-size: 10px }
+.alder-receipt .treasury-spent { background: #44392e }
+.alder-receipt .treasury-spent .treasury-row > span + span { color: var(--ember) }
+.alder-receipt .treasury-purchases .treasury-row > span + span { color: var(--gilt) }

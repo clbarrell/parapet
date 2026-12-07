@@ -9,6 +9,8 @@ const paths = {
   house:'<path d="m3 11 9-7 9 7M5 10v10h14V10m-9 10v-7h4v7"/>',
   hammer:'<path d="m4 19 9-9m-8 11 10-10m-5-4 4-4 6 6-4 4-3-3-3 1-2-2z"/>',
   fence:'<path d="M4 20V7l2-3 2 3v13m8 0V7l2-3 2 3v13M2 10h20M2 16h20"/>',
+  rails:'<path d="M5 19V9m14 10V9M3 11h18M3 16h18M5 9V7m14 2V7"/>',
+  raise:'<path d="M3 21V12l3-3 3 3v9m6 0v-9l3-3 3 3v9M3 17h18m-9-6V2m-3 3 3-3 3 3"/>',
   gate:'<path d="M4 20V7l3-3h10l3 3v13m-9 0V9H7v11m6 0V9h4v11M4 20h16"/>',
   stone:'<path d="M3 5h18v14H3zM3 12h18M9 5v7m6 0v7"/>',
   tower:'<path d="M6 21h12l-1-12 3-2V3h-3v3h-3V3h-4v3H7V3H4v4l3 2zm4 0v-4a2 2 0 0 1 4 0v4"/>',
@@ -23,4 +25,4 @@ const paths = {
 } as const
 
 export type HudIcon = keyof typeof paths
-export const glyph = (name:HudIcon) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`
+export const glyph = (name:HudIcon) => `<svg data-glyph="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`
