@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order clips</title>
+<style>
+  body { margin: 0; background: #172018; color: #ece8d9; font-family: system-ui, sans-serif; }
+  main { max-width: 1280px; margin-inline: auto; padding: 1rem; display: grid; gap: 1rem; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: .35rem; font-weight: 650; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  @media (min-width: 840px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<main>
+  <figure><figcaption>A</figcaption><video src="A.mp4" controls preload="metadata" playsinline aria-label="Clip A"></video></figure>
+  <figure><figcaption>B</figcaption><video src="B.mp4" controls preload="metadata" playsinline aria-label="Clip B"></video></figure>
+</main>
+</html>

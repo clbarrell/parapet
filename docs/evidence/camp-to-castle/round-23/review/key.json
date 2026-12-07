@@ -1,0 +1,14 @@
+{
+  "A": {
+    "revision": "5910406d83b3a69ec5efa5b7a94276dc3eb0f07d",
+    "branch": "baseline",
+    "sha256": "3d0ce00a031678059baa12f9ccadf5c2aa131adb0819b4eec0995c569759572e",
+    "duration_seconds": 24
+  },
+  "B": {
+    "revision": "5fb9e7a0d37bb57472e58919ccdae852c09f379d",
+    "branch": "candidate",
+    "sha256": "20a459892efc43d018847cf0fa5c052e09bae1b445d0d29aca4f122e8fe471aa",
+    "duration_seconds": 24
+  }
+}

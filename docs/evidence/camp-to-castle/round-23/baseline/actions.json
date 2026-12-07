@@ -1,0 +1,128 @@
+[
+  {
+    "event": "wide-fence",
+    "phase": "Watch 1",
+    "gold": 2,
+    "hud": "Alder Bend\nFenced camp\n2\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent\n\nBegin night watch 1",
+    "original_elapsed": 86747
+  },
+  {
+    "event": "work-yard",
+    "phase": "Watch 1",
+    "gold": 0,
+    "hud": "Work yard built · −2 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent\n\nBegin night watch 1",
+    "original_elapsed": 106414
+  },
+  {
+    "event": "masons-yard",
+    "phase": "Dawn · 1",
+    "gold": 0,
+    "hud": "Mason’s yard built · −3 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\nNight\nDawn\n\n+3 gold · Grain safe\n\nBegin night watch 2",
+    "original_elapsed": 156709
+  },
+  {
+    "event": "raised-palisade",
+    "phase": "Dawn · 2",
+    "gold": 1,
+    "hud": "Maud\nOn guard\nAlder Bend\nTimber yard\n1\nGold\n+3\nDawn\n3\nGrain\nGarrison\n3/3\nBeds\nDawn · 2\nNight\nDawn\n\n+3 gold · Grain safe\n\nBank and palisade · 2 gold spent\n\nRight-click to post · Esc clears selection\n\nBegin night watch 3",
+    "original_elapsed": 237958
+  },
+  {
+    "event": "stone-meadow",
+    "phase": "Dawn · 3",
+    "gold": 0,
+    "hud": "Alder Bend\nMixed masonry\n0\nGold\n+3\nDawn\n3\nGrain\nGarrison\n3/3\nBeds\nDawn · 3\nNight\nDawn\n\n+3 gold · Meadow span damaged\n\nStone curtain · 3 gold spent\n\nBegin night watch 4",
+    "original_elapsed": 314406
+  },
+  {
+    "event": "timber-track-gate",
+    "phase": "Dawn · 4",
+    "gold": 2,
+    "hud": "Maud holding\nAlder Bend\nMixed masonry\n2\nGold\n+3\nDawn\n3\nGrain\nGarrison\n3/3\nBeds\nDawn · 4\nNight\nDawn\n\n+3 gold · Grain safe\n\nTimber gate · 1 gold spent\n\nBegin night watch 5",
+    "original_elapsed": 400499
+  },
+  {
+    "event": "timber-hall",
+    "phase": "Dawn · 5",
+    "gold": 1,
+    "hud": "Maud\nHolding track span\nMaud holding\nAlder Bend\nMixed masonry\n1\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDawn · 5\nNight\nDawn\n\n+3 gold · Grain safe\n\nTimber hall · 2 gold spent · Second yard job open\n\nRight-click to post · Esc clears selection\n\nArmy at first light · 8 attackers\n\nPrepare Day 6",
+    "original_elapsed": 550378
+  },
+  {
+    "event": "occupied-gate-quote",
+    "phase": "Day 6 · Held",
+    "gold": 9,
+    "hud": "Stone gatehouse · 4 gold\nTrack span · Same footing · Holds longer under pressure\nConfirm\nCancel\nAlder Bend\nMixed masonry\n9\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 6 · Held\n\n+8 gold · Siege held · 8 attackers stopped\n\nConfirm to spend · Esc cancels",
+    "original_elapsed": 618642
+  },
+  {
+    "event": "stone-gatehouse",
+    "phase": "Day 6 · Held",
+    "gold": 5,
+    "hud": "Bram\nVillager\nMaud holding\nAlder Bend\nMixed masonry\n5\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 6 · Held\n\n+8 gold · Siege held · 8 attackers stopped\n\nStone gatehouse · 4 gold spent\n\nRight-click to post · Esc clears selection\n\nPrepare Day 7",
+    "original_elapsed": 618859
+  },
+  {
+    "event": "day-7-before-river-masonry",
+    "phase": "Day 7 · First light",
+    "gold": 5,
+    "hud": "Bram\nVillager\nMaud holding\nRiver span · 9 attackers\nFirst light forecast · Post Maud\nBack span · 5 attackers\nFirst light forecast · Post Maud\nGuard grain\nAlder Bend\nMixed masonry\n5\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "original_elapsed": 628043
+  },
+  {
+    "event": "day-7-after-river-masonry",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nBram\nVillager\nGuard grain\nMaud holding\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nStone curtain · 3 gold spent\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "original_elapsed": 654842
+  },
+  {
+    "event": "pre-order",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nBram\nVillager\nGuard grain\nMaud holding\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nStone curtain · 3 gold spent\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "original_elapsed": 669790
+  },
+  {
+    "event": "first-warning-order",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nBram\nMoving to post\nGuard grain\nBram’s destination\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nBram ordered to Back span\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "announcement": "Bram ordered to Back span"
+  },
+  {
+    "event": "first-order-arrival",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nBram\nHolding back span\nGuard grain\nBram holding\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nBram ordered to Back span\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "announcement": "Bram ordered to Back span"
+  },
+  {
+    "event": "selected-maud-warning",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nMaud\nHolding track span\nGuard grain\nMaud holding\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nRecruit soldiers to post the garrison.\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "announcement": "Recruit soldiers to post the garrison."
+  },
+  {
+    "event": "selected-maud-point",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nMaud\nHolding track span\nGuard grain\nMaud holding\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nNo walkable route from here.\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "announcement": "No walkable route from here."
+  },
+  {
+    "event": "maud-grain-order",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nMaud\nMoving to post\nGuard grain\nMaud’s destination\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nMaud ordered to guard the grain\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "announcement": "Maud ordered to guard the grain"
+  },
+  {
+    "event": "maud-alternate-ground-order",
+    "phase": "Day 7 · First light",
+    "gold": 2,
+    "hud": "Back span · 9 attackers\nFirst light forecast · Post Maud\nTrack span · 5 attackers\nFirst light forecast · Post Maud\nMaud\nMoving to post\nGuard grain\nMaud’s destination\nAlder Bend\nMixed masonry\n2\nGold\n+5\nAfter battle\n3\nGrain\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nMaud ordered to guard this spot\n\nRight-click to post · Esc clears selection\n\nBegin siege · 14 attackers",
+    "announcement": "Maud ordered to guard this spot"
+  }
+]
