@@ -1,5 +1,17 @@
 # Alder Bend campaign progress
 
+## Next goal · Make the player want a second cottage
+
+**By dawn three, a fresh player can point to a resident they brought to Alder Bend, show what that person does, and name the next purchase they are saving for.** The player chooses what to save for. Wanting another cottage is a design hypothesis to test.
+
+Start the next economy round with four gold. A cottage makes room for a named arrival. A work yard and a low fence offer productive work and early protection. Show a worker taking up the job in the settlement and its expected dawn earnings beside the gold total. Keep each arrival tied to a paid bed and settle the actual earnings at dawn.
+
+Give a fresh player only the running build and “Grow Alder Bend and keep its people safe.” Record their unaided session through day nine. Use the recording and the player's account to identify their first desired upgrade, what prompted it, and any watch spent solely waiting to afford it. Capture whether they want another cottage and whether they choose to continue. A separate critic picks between matched, unlabeled opening clips. Feed both critiques into the next change.
+
+After the opening passes in play, test the hall's second crew and how the next watch responds to the player's gate. The campaign's existing art review, failure replays, human pilots and owner sign-off still apply.
+
+## Reviewed builds
+
 **Round eleven watch-button review · 7 December 2026.** The [playable build](http://127.0.0.1:17513/) puts Begin watch at the bottom center and keeps the hearth clickable. A [fresh player](evidence/camp-to-castle/round-11/player/critique.md) started the watch there, saved all three grain and used the same button at dawn to prepare the second watch. The [blind critic](evidence/camp-to-castle/round-11/critic.md) preferred the visible button. [Desktop, phone and hearth checks](evidence/camp-to-castle/round-11/README.md)
 
 **Round ten placement review · 7 December 2026.** The [playable build](http://127.0.0.1:17503/) fixes the footprint on the first click and turns the building to face the pointer. The next map click commits the building and its entrance. One fresh player aimed the work yard at the campfire and earned Nell’s extra gold at dawn two. The critic chose this gesture over the previous build and its purchase feedback over the Nordfels excerpt. Staff assignment feedback confused the player. [Played critique](evidence/camp-to-castle/round-10/player/critique.md) · [Blind comparison](evidence/camp-to-castle/round-10/critic.md) · [Replays](evidence/camp-to-castle/round-10/README.md)
@@ -45,6 +57,7 @@ Every system and project below is required unless its Scope cell says optional. 
 
 | System | Scope | Slice | Observable pass | Status | Candidate SHA / evidence |
 | --- | --- | --- | --- | --- | --- |
+| Early progression | Required | 1, 2c | By dawn three an unaided player identifies their new resident, that resident’s job and a desired next purchase. Follow the same run through day nine and report watches spent waiting for gold. | Owner approved the goal on 7 December 2026. Awaiting a played candidate and blind comparison. | — |
 | Starting settlement | Required | 1 | Open the default entry to Maud, Nell, Bram, two tents and a recognizable river bend. | Two tents and the original named residents remain. The canvas takes direct picks and affordable signs occupy the ground. | `9dcaefd` [Fresh opening](evidence/camp-to-castle/round-09/opening/two-gold.jpg) |
 | Continuous site and people | Required | 1–5 | A landmark, named survivors, a chosen post and build positions match across the old second dawn through the castle. | An uninterrupted run kept the wide Meadow yard, chosen Track gate, four named residents and their accounts through the eighteenth-watch breach. | `9dcaefd` [Opening through watch nineteen](evidence/camp-to-castle/round-09/ordinary/campaign.webm) |
 | Continuous accounts and damage | Required | 1–5 | Reconcile treasury, inventory, projects, theft, damage and repairs at each key dawn. | Track gate, chosen wide yard, people, repairs and treasury persist through watch eighteen | `7823b0f` [Opening through refuge receipts](evidence/camp-to-castle/round-07/README.md) |
