@@ -510,6 +510,12 @@ button.alder-pin.alder-tent-action[data-pin] {
 }
 .alder-tent-action::before { display: none }
 .alder-tent-action:disabled { opacity: .64; cursor: default }
+@media (max-width: 570px) {
+  .alder-board:has([data-pin="hire-guard"]:enabled) .alder-notice.shown {
+    position: absolute;
+    bottom: 108px;
+  }
+}
 .alder-pin[data-pin="selected-soldiers"] {
   padding: 7px 10px;
   border-left: 3px solid var(--verdigris);
