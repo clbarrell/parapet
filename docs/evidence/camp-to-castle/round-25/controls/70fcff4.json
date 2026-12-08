@@ -1,0 +1,68 @@
+{
+  "url": "http://127.0.0.1:17654/",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "low": {
+    "pointer": [
+      590,
+      520
+    ],
+    "hover": {
+      "cursor": "grab",
+      "hoverCard": "",
+      "selection": "",
+      "railChange": 0.0,
+      "smallPointerMoveChange": 0.0,
+      "pointerExitChange": 0.0
+    },
+    "selection": "",
+    "actions": {},
+    "gold": 3
+  },
+  "directLowRail": {
+    "pointer": [
+      590,
+      522
+    ],
+    "selection": "Track rails"
+  },
+  "neighbors": {
+    "resident": "Nell",
+    "building": "Red tent",
+    "groundClearsSelectionAndQuote": true,
+    "gold": 3
+  },
+  "warning": {
+    "ringCenter": [
+      670,
+      552
+    ],
+    "hoverCursor": "grab",
+    "clickedCanvas": true,
+    "issuedOrder": false,
+    "cueDimmedAndCardCleared": false,
+    "repeatKeptMaudPosted": false,
+    "usedTextForRouteAfterMiss": true,
+    "dawn": "Sunrise · +3 gold · Grain safe"
+  },
+  "raised": {
+    "pointer": [
+      590,
+      465
+    ],
+    "hover": {
+      "cursor": "grab",
+      "hoverCard": "",
+      "selection": "",
+      "railChange": 0.1,
+      "smallPointerMoveChange": 0.0,
+      "pointerExitChange": 0.1
+    },
+    "selection": "",
+    "actions": {},
+    "gold": 2
+  },
+  "pageErrors": []
+}

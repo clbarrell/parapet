@@ -1,0 +1,72 @@
+{
+  "url": "http://127.0.0.1:17643/",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "low": {
+    "pointer": [
+      590,
+      520
+    ],
+    "hover": {
+      "cursor": "pointer",
+      "hoverCard": "",
+      "selection": "",
+      "railChange": 4.89,
+      "smallPointerMoveChange": 0.0,
+      "pointerExitChange": 0.0
+    },
+    "selection": "Track rails",
+    "actions": {
+      "raise": "Raise fence · 2 gold"
+    },
+    "gold": 3
+  },
+  "directLowRail": {
+    "pointer": [
+      590,
+      522
+    ],
+    "selection": "Track rails"
+  },
+  "neighbors": {
+    "resident": "Nell",
+    "building": "Red tent",
+    "groundClearsSelectionAndQuote": true,
+    "gold": 3
+  },
+  "warning": {
+    "ringCenter": [
+      670,
+      552
+    ],
+    "hoverCursor": "pointer",
+    "clickedCanvas": true,
+    "issuedOrder": true,
+    "cueDimmedAndCardCleared": true,
+    "repeatKeptMaudPosted": true,
+    "usedTextForRouteAfterMiss": false,
+    "dawn": "Sunrise · +3 gold · Grain safe"
+  },
+  "raised": {
+    "pointer": [
+      590,
+      465
+    ],
+    "hover": {
+      "cursor": "pointer",
+      "hoverCard": "",
+      "selection": "",
+      "railChange": 19.5,
+      "smallPointerMoveChange": 0.0,
+      "pointerExitChange": 0.07
+    },
+    "selection": "Track span",
+    "actions": {
+      "span-gate": "Fit timber gate"
+    },
+    "gold": 2
+  },
+  "pageErrors": []
+}

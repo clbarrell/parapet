@@ -1,0 +1,7 @@
+# Blind interaction review
+
+A fresh GPT-6.2 Sol high critic saw two anonymous sequences for each of three situations. Each covered the same resting view, hover position and click. The critic picked **B** with high confidence before seeing the key. B is the revised build.
+
+On the low fence, B warmed the front rails under the pointer. Clicking revealed **Track rails** and the two-gold **Raise fence** action. In A the fence gave no visible response to that same near click. On the raised palisade, B lit the span and exposed **Fit timber gate** when clicked. [Low fence A](controls/blind/A/low-02-hover.jpg) · [Low fence B](controls/blind/B/low-02-hover.jpg) · [Raised span A](controls/blind/A/raised-03-click.jpg) · [Raised span B](controls/blind/B/raised-03-click.jpg)
+
+Both versions showed the approach ring and a countdown. B acknowledged the click with Maud's name, her move to post and a ground marker by the grain. A continued counting down. The reviewer found the choice between the ring and its label unclear before clicking. The entrance and the grain cart also occupy different places, so a newcomer may need to see Maud's order before understanding where she will stand. The frames show order feedback. The separate control replay follows her to the post. [A after click](controls/blind/A/warning-03-click.jpg) · [B after click](controls/blind/B/warning-03-click.jpg) · [Comparison key](controls/key.json)
