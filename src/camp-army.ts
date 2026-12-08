@@ -289,11 +289,11 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     dirty ||= !!posts.length
     return posts.length
   }
-  function nightPost(at:Point,span:TimberSpan|undefined,securesApproach:(guard:Sentry)=>boolean) {
+  function planGuardPost(at:Point,span?:TimberSpan,securesApproach?:(guard:Sentry)=>boolean) {
     const target=span ?? 'grain'
     const company=selected().filter(p=>p.role==='Guard')
     const covering=company.filter(p=>(p.groundPost || p.post) && !p.path.length &&
-      securesApproach({at:p.at,deck:p.deck,range:stats.Guard.range,travel:0}))
+      securesApproach?.({at:p.at,deck:p.deck,range:stats.Guard.range,travel:0}))
     const unposted=company.filter(p=>p.nightPost!==target && !covering.includes(p))
     if (!unposted.length) return {ordered:true as const,covering:covering.length===company.length}
     const posts=span?wallPosts(unposted,span,at):groundPosts(unposted,at)
@@ -552,7 +552,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     troops.length=0; chosen.clear(); previousSiege.clear()
     victories=serial=serialTroop=0
   }
-  return {count,quote,recruit,choose,selectAll,nightPost,begin,update,reset,clearBattle,
+  return {count,quote,recruit,choose,selectAll,planGuardPost,begin,update,reset,clearBattle,
     order:(id:TimberSpan,at?:Point)=>send(wallPosts(selected(),id,at)),
     moveGround:(at:Point)=>send(groundPosts(selected(),at)),
     watchGuard(point:T.Vector3, canSee:(from:T.Vector3,deck?:WalkDeck)=>boolean) {

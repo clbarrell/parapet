@@ -179,6 +179,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   const shelter = (id:Camper) => house(id)?.parent===group ? 'cottage' : shelterStage!=='tent' ? shelterStage : 'common'
   const shelterDoor = (id: Camper) => shelter(id)==='cottage' ? people[id].home : tentDoor
   const cartPost = v(5.55,0,-3.72)
+  const guardGrainPost = {x:cartPost.x+.84,z:cartPost.z}
   const ring = (inner:number,outer:number,color:number) => {
     const mesh = new T.Mesh(new T.RingGeometry(inner,outer,40),new T.MeshBasicMaterial({color,toneMapped:false,transparent:true,depthWrite:false}))
     mesh.renderOrder=2; mesh.rotation.x=-Math.PI/2; mesh.raycast = () => {}; group.add(mesh); return mesh
@@ -1054,7 +1055,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       return {travel:guard.travel,sees:(point:T.Vector3)=>
         Math.hypot(point.x-guard.at.x,point.z-guard.at.z)<=guard.range && sees(guard.at,point,blockers)}
     }
-    const post=army.nightPost(span && warning.at ? warning.at : {x:cartPost.x+.84,z:cartPost.z},span,
+    const post=army.planGuardPost(span && warning.at ? warning.at : guardGrainPost,span,
       guard=>raid.guardDeadline([sentry(guard)])>0)
     if (post.ordered) return {warning,span,status:post.covering?'covering' as const:'posted' as const,seconds:0}
     if (!post.posts.length) return {warning,span,status:'unreachable' as const,seconds:0}
@@ -1069,6 +1070,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const resident=selected
     const joined=!!resident && order(resident,span?warning:'cart')
     return {soldiers,span,resident,joined}
+  }
+  function orderGrainGuards() {
+    if (study || activeWatch()) return 0
+    const post=army.planGuardPost(guardGrainPost)
+    return post.ordered ? 0 : post.send()
   }
   function predictIntercept(id:Camper, where?:Destination, wait=0) {
     if (study || !raid.warning || raid.response) return
@@ -1252,7 +1258,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       warningSpan.visible=!!warning && timber.spans.some(span=>span.id===warning.id && span.deck)
       warningRing.material.opacity=actionable ? 1 : .32
     },
-    army,recruit,recruitIssue,nightGuardPost,orderNightGuards,
+    army,recruit,recruitIssue,nightGuardPost,orderNightGuards,orderGrainGuards,
     useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,

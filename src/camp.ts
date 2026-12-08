@@ -462,6 +462,15 @@ function play() {
     if (joined && resident==='Maud') readAlert()
     refreshHud()
   }
+  function postGrainGuards() {
+    const number=site.orderGrainGuards()
+    if (number) {
+      announce(`${soldiers(number)} ordered to guard the grain`)
+      view.canvas.focus({preventScroll:true})
+    } else announce(site.army.selectedTroops.some(troop=>troop.role==='Guard' && troop.destination==='grain')
+      ? 'Guard already ordered to the grain.' : 'No reachable guard post beside the grain.')
+    refreshHud()
+  }
   function recruitArmy(hall:MusterHall,atTent=false) {
     const {price,role,count,plural}=site.army.quote(hall)
     const issue=site.recruit(hall,atTent)
@@ -892,6 +901,8 @@ function play() {
         text:`${role} · ${soldiers(units.length)}`,detail:destination?`${moving?'Marching to':'Posted at'} ${postName(destination)}`
           : moving?'Marching':units.some(unit=>unit.destination)?'Holding separate posts':'Awaiting orders'})
       keepClear.push(...units.map(unit=>at(unit.at,unit.at.y+1)))
+      if (!active() && units.some(unit=>unit.role==='Guard' && unit.destination!=='grain'))
+        work('guard-grain',cart,'grain','Guard grain',postGrainGuards,undefined,'below')
     }
     if (active()) {
       if (guardWarning) {
@@ -950,9 +961,17 @@ function play() {
         node.dataset.pin=pin.key
         if (node instanceof HTMLButtonElement) {
           node.type='button'
+          let lastHire=-Infinity
+          if (pin.key==='hire-guard') node.addEventListener('keydown',event=>{
+            if (event.repeat && (event.key==='Enter' || event.key===' ')) event.preventDefault()
+          })
           node.addEventListener('click',event=>{
             const current=pips.get(pin.key)?.spec
-            if (!current || current.fixed && event.detail>1) return
+            if (!current) return
+            if (pin.key==='hire-guard') {
+              if (lastHire!==-Infinity && (event.detail>1 || event.timeStamp-lastHire<300)) return
+              lastHire=event.timeStamp
+            } else if (current.fixed && event.detail>1) return
             actionKey=editing()?actionKey:pin.key
             if (event.detail===0) focusKey=pin.key
             current.action?.()
@@ -1305,7 +1324,8 @@ function play() {
     else if (key===' ' && !active() && !event.repeat) watch()
     else if (key==='q'||key==='e') cycle(key==='q'?-1:1)
     else if (key==='h') send('home')
-    else if (key==='c') send('cart')
+    else if (key==='c' && !site.army.selected) send('cart')
+    else if (key==='c' && !active()) postGrainGuards()
     else if (key==='g' && site.yard.gate) send('gate')
     else if (key==='l' && site.account.lookout) send('lookout')
     else if (key==='r' && site.refuge.built) {
