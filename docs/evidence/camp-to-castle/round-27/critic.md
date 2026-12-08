@@ -1,0 +1,9 @@
+# Blind construction and recruitment review
+
+A fresh GPT-6.2 Sol high critic reviewed ten matched frames per anonymous build. They chose **A** with moderate-to-high confidence for the two sampled jobs. The key subsequently identified A as the new build.
+
+In frames 1–6, A exposed **Build** at the opening and showed the cottage's price, extra bed and possible dawn income before choosing a plot. The matching HUD showed all three beds occupied. B needed a hover on a world stake to reveal the price. B gave clearer instructions about choosing marked or open ground. A better explained turning the entrance. The critic could still see two construction commands when confirming, even with the more specific **Build Cottage** label. Both versions visibly spent four gold and added one bed. [A, choosing a building](controls/blind/A/02-find-construction.jpg) · [B, choosing a building](controls/blind/B/02-find-construction.jpg)
+
+In frames 7–10 both camps began with the same low fence, work yard and four gold. A showed the three-gold shortfall for a seven-gold palisade, and offered two tent berths at two gold plus one per guard. The final view showed two guard companies, an occupied tent roster and zero gold. B offered a two-gold palisade with an obvious physical payoff, including stairs and a walk. Its Guardroom still needed a gate and Stores, and the remaining two gold bought no soldiers. [A, military choices](controls/blind/A/09-find-soldiers.jpg) · [A, two guards](controls/blind/A/10-recruitment-result.jpg) · [B, the raised wall](controls/blind/B/10-recruitment-result.jpg)
+
+The comparison establishes what the screen communicates and what the purchases delivered. The independent player's session and the separate posted-versus-away replays address discovery and defense in play. [Anonymous comparison](controls/blind/README.md) · [Comparison key](controls/key.json)

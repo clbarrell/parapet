@@ -1,0 +1,79 @@
+{
+  "url": "http://127.0.0.1:17643/",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "01-camp": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp"
+  },
+  "02-find-construction": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "sign": "Cottage · 4 gold"
+  },
+  "03-choose-footprint": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "instruction": "Plot 1 · Cottage · 4 gold"
+  },
+  "04-fix-footprint": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "quote": "Cottage · 4 gold · Paid bed · New worker +1 at dawn · Aim, then click open ground",
+    "confirmation": "Build"
+  },
+  "05-face-building": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "input": "One clockwise 45° turn"
+  },
+  "06-pay": {
+    "gold": 0,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "receipt": "Cottage built · −4 gold"
+  },
+  "script": "/assets/index-PDcJ0qkX.js",
+  "07-wooden-camp": {
+    "gold": 4,
+    "phase": "Dawn · 1",
+    "stage": "Fenced camp",
+    "purchases": [
+      "Track yard · 1 gold",
+      "Work yard · 2 gold"
+    ],
+    "income": "Sunrise · +3 gold · Grain safe",
+    "residents": "3/3"
+  },
+  "08-price-the-wall": {
+    "gold": 4,
+    "phase": "Dawn · 1",
+    "stage": "Fenced camp",
+    "quote": "Bank and palisade · 2 gold · Track rails · Raise the whole line with stairs and a walk",
+    "canBuy": true
+  },
+  "09-find-soldiers": {
+    "gold": 4,
+    "phase": "Dawn · 1",
+    "stage": "Fenced camp",
+    "actions": "Raise fence · 2 gold",
+    "garrisonVisible": false
+  },
+  "10-recruitment-result": {
+    "gold": 2,
+    "phase": "Dawn · 1",
+    "stage": "Timber yard",
+    "soldiers": 0,
+    "spentSinceDawn": 2,
+    "guardroom": "Guardroom · Needs Timber gate and Stores. · Build Guardroom · 4 gold",
+    "roster": "Garrison ·  · 0/50 soldiers ·  · Guardroom · Needs Timber gate and Stores. · Build Guardroom · 4 gold · Barracks · Needs Guardroom. · Build Barracks · 6 gold · Archery range · Needs Guardroom. · Build Archery range · 6 gold · Stable · Needs Barracks and Archery range. · Build Stable · 7 gold"
+  },
+  "pageErrors": []
+}

@@ -1,0 +1,120 @@
+{
+  "url": "http://127.0.0.1:17668/",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "01-camp": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp"
+  },
+  "02-find-construction": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "tabsToBuild": 3,
+    "affordable": "Cottage · 4 gold · +1 bed · New resident can earn +1 at dawn",
+    "locked": "Timber hall · 2 gold · Raise a rough hall from the main tent first."
+  },
+  "03-choose-footprint": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "instruction": "Plot 1 · Cottage · 4 gold"
+  },
+  "04-fix-footprint": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "quote": "Cottage · 4 gold · Aim the entrance in 45° steps · Click open ground to build · [ / ] turn",
+    "confirmation": "Build Cottage"
+  },
+  "05-face-building": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "input": "One clockwise 45° turn"
+  },
+  "06-pay": {
+    "gold": 0,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "receipt": "Cottage built · −4 gold"
+  },
+  "keyboardAfterPurchase": {
+    "blocked": "Work yard · 2 gold · Short 2 gold · Have 0 gold",
+    "gold": 0
+  },
+  "script": "/assets/index-DXHESbdO.js",
+  "duringWatch": {
+    "catalog": {
+      "camp": [
+        "Cottage · 4 gold · Build between watches.",
+        "Rough hall · 2 gold · Build between watches.",
+        "Timber hall · 2 gold · Build between watches.",
+        "Work yard · 2 gold · Build between watches.",
+        "Stores · 5 gold · Build between watches."
+      ],
+      "military": [
+        "Guard tent · 2 gold · Build between watches.",
+        "Guardroom · 4 gold · Build between watches.",
+        "Barracks · 6 gold · Build between watches.",
+        "Archery range · 6 gold · Build between watches.",
+        "Stable · 7 gold · Build between watches."
+      ],
+      "timber": [
+        "Low fence · 1–2 gold · Build between watches.",
+        "Bank and palisade · 7 gold · Build between watches.",
+        "Timber gate · 4 gold · Convert between watches.",
+        "Lookout platform · 8 gold · Build between watches.",
+        "Timber strongpoint · 4 gold · Build between watches."
+      ],
+      "stone": [
+        "Mason’s yard · 3 gold · Build between watches.",
+        "Stone curtain · 11 gold / span · Build between watches.",
+        "Stone gatehouse · 15 gold · Build between watches.",
+        "Great tower · 12 gold · Build between watches.",
+        "Shell keep · 13 gold · Build between watches.",
+        "Fit out inner refuge · 5 gold · Build between watches."
+      ]
+    },
+    "gold": 1
+  },
+  "07-wooden-camp": {
+    "gold": 4,
+    "phase": "Dawn · 1",
+    "stage": "Fenced camp",
+    "purchases": [
+      "Track yard · 1 gold",
+      "Work yard · 2 gold"
+    ],
+    "income": "Sunrise · +3 gold · Grain safe",
+    "residents": "3/3"
+  },
+  "08-price-the-wall": {
+    "gold": 4,
+    "phase": "Dawn · 1",
+    "stage": "Fenced camp",
+    "quote": "Bank and palisade · 7 gold · Short 3 gold · Have 4 gold",
+    "canBuy": false
+  },
+  "09-find-soldiers": {
+    "gold": 4,
+    "phase": "Dawn · 1",
+    "stage": "Fenced camp",
+    "tent": "Guard tent · 2 gold · Two military berths · Hire guards for 1 gold each"
+  },
+  "10-recruitment-result": {
+    "gold": 0,
+    "phase": "Dawn · 1",
+    "stage": "Fenced camp",
+    "tent": "Guard tent built · −2 gold",
+    "purchases": [
+      "Hire guard · 1 gold",
+      "Hire guard · 1 gold"
+    ],
+    "roster": "Garrison ·  · 2/50 soldiers · 1 selected ·  · Muster all · Add Maud · Guards · 1 · In the yard · Guards · 1 · In the yard · Guard tent · 2/2 military berths · This roster is full. · Hire guard · Barracks · Open Build, then Military · Archery range · Open Build, then Military · Stable · Open Build, then Military"
+  },
+  "pageErrors": []
+}

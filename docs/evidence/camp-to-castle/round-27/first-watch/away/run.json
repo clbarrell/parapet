@@ -1,0 +1,17 @@
+{
+  "inputs": [
+    {
+      "step": "one-paid-guard",
+      "screen": "Guard tent built \u00b7 \u22122 gold\nAlder Bend\nFenced camp\n0\nGold\n+2\nDawn\n3\nGrain\n1\nGarrison\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nGuard recruited \u00b7 1 gold spent\n\nRight-click a wall or ground \u00b7 Shift adds a squad or resident \u00b7 F posts to warning\n\nBuild\nBegin night watch 1"
+    },
+    {
+      "step": "posted",
+      "screen": "Alder Bend\nFenced camp\n0\nGold\n+2\nDawn\n3\nGrain\n1\nGarrison\n3/3\nBeds\nWatch 1\nNight\nDawn\n\n1 soldier ordered to ground\n\nRight-click a wall or ground \u00b7 Shift adds a squad or resident \u00b7 F posts to warning\n\nBuild\nBegin night watch 1"
+    },
+    {
+      "step": "dawn",
+      "screen": "Alder Bend\nFenced camp\n2\nGold\n+2\nDawn\n2\nGrain\n1\nGarrison\n3/3\nBeds\nDawn \u00b7 1\nNight\nDawn\n\nSunrise \u00b7 +2 gold \u00b7 1 sack lost\n\nRight-click a wall or ground \u00b7 Shift adds a squad or resident \u00b7 F posts to warning\n\nBuild\nBegin night watch 2"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,13 @@
+{
+  "viewport": "390 \u00d7 844",
+  "actions": [
+    "Open Build",
+    "Military",
+    "Read Guard tent",
+    "Timber",
+    "Choose fence",
+    "Cancel"
+  ],
+  "goldAfterCancel": 4,
+  "pageErrors": []
+}

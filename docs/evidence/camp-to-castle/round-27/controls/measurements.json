@@ -1,0 +1,40 @@
+{
+  "matchedLowCamp": {
+    "sharedReading": {
+      "gold": 4,
+      "phase": "Dawn · 1",
+      "stage": "Fenced camp",
+      "purchases": [
+        "Track yard · 1 gold",
+        "Work yard · 2 gold"
+      ],
+      "income": "Sunrise · +3 gold · Grain safe",
+      "residents": "3/3"
+    },
+    "worldCrop": [
+      120,
+      120,
+      1140,
+      550
+    ],
+    "meanAbsoluteRgbChangeOutOf255": 0.21
+  },
+  "candidate": {
+    "ghostCrop": [
+      450,
+      145,
+      665,
+      332
+    ],
+    "meanAbsoluteRgbChangeOnTurnOutOf255": 7.62
+  },
+  "prior": {
+    "ghostCrop": [
+      450,
+      145,
+      665,
+      332
+    ],
+    "meanAbsoluteRgbChangeOnTurnOutOf255": 7.62
+  }
+}

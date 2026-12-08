@@ -1,0 +1,30 @@
+{
+  "url": "http://127.0.0.1:17668/",
+  "viewport": {
+    "width": 844,
+    "height": 390
+  },
+  "script": "/assets/index-DXHESbdO.js",
+  "touch-locked": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "row": "Guard tent · 2 gold · Needs Low fence."
+  },
+  "touch-occupied": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "quote": "Cottage · 4 gold · Leave room around the camp structures."
+  },
+  "touch-facing": {
+    "gold": 4,
+    "phase": "Watch 1",
+    "stage": "Canvas camp",
+    "quote": "Cottage · 4 gold · Turn the entrance 45° or tap open ground to face and build",
+    "facing": "Turn 45°"
+  },
+  "payment": "Cottage built · −4 gold",
+  "insufficientFunds": "Work yard · 2 gold · Short 2 gold · Have 0 gold",
+  "pageErrors": []
+}
