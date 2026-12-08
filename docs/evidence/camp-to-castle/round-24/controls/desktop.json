@@ -1,0 +1,62 @@
+{
+  "url": "http://127.0.0.1:17654/",
+  "residentRange": {
+    "sampleSites": [
+      "original footprint",
+      "intermediate footprint",
+      "destination footprint"
+    ],
+    "hoverChange": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "tintWhileWalking": [
+      11.21,
+      9.33,
+      0.0
+    ],
+    "tintOnArrival": [
+      0.0,
+      9.33,
+      9.99
+    ]
+  },
+  "railsAndQuotes": {
+    "railHighlightChange": 1.01,
+    "railHighlightJitter": 0.0,
+    "quoteSwitchedTo": [
+      "Nell",
+      "Red tent",
+      "Meadow rails"
+    ],
+    "groundDismissed": true,
+    "goldAfterSwitches": 2
+  },
+  "watchAndSunrise": {
+    "warningClearedDuringWatch": true,
+    "acceptedNewOrder": true,
+    "dawn": "Sunrise · +2 gold · Grain safe",
+    "terrainLightingChange": 56.87
+  },
+  "rotatedCottage": {
+    "footprintChange": 10.79,
+    "goldAfterCommit": 0,
+    "bedsAfterCommit": "3/4"
+  },
+  "arrivalDismissal": {
+    "notice": "Rowan arrived",
+    "income": [
+      "Daily income",
+      "+3 gold",
+      "",
+      "Camp work",
+      "+2",
+      "",
+      "Rowan · Cottage work",
+      "+1"
+    ],
+    "absentAfterTreasuryAndPointerInput": true
+  },
+  "pageErrors": []
+}

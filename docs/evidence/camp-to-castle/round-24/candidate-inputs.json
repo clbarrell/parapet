@@ -1,0 +1,57 @@
+[
+  {
+    "event": "film-start",
+    "time": 5.99,
+    "hud": "Work yard built · −2 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent\n\nBegin night watch 1"
+  },
+  {
+    "event": "01-hover",
+    "time": 6.94,
+    "hud": "Alder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent\n\nBegin night watch 1"
+  },
+  {
+    "event": "02-inspect",
+    "time": 7.33,
+    "hud": "Track rails\nRaise fence\n2 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent\n\nBegin night watch 1"
+  },
+  {
+    "event": "03-hall",
+    "time": 7.72,
+    "hud": "Rough hall · 2 gold\nShort 2 gold · Have 0 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent"
+  },
+  {
+    "event": "04-switch",
+    "time": 8.13,
+    "hud": "Track rails\nRaise fence\n2 gold\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent\n\nBegin night watch 1"
+  },
+  {
+    "event": "05-range",
+    "time": 10.19,
+    "hud": "Maud\nArcher\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nWide meadow yard · 2 gold spent\n\nRight-click to post · Esc clears selection\n\nBegin night watch 1"
+  },
+  {
+    "event": "06-order",
+    "time": 10.7,
+    "hud": "Maud\nMoving to post\nGuard grain\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nMaud ordered to guard this spot\n\nRight-click to post · Esc clears selection\n\nBegin night watch 1"
+  },
+  {
+    "event": "07-watch",
+    "time": 12.17,
+    "hud": "Maud\nMoving to post\nAlder Bend\nFenced camp\n0\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1\nNightfall\nNight\nDawn\n\nRight-click to post · Esc clears selection"
+  },
+  {
+    "event": "08-dawn",
+    "time": 45.94,
+    "hud": "Maud\nOn guard\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\nNight\nDawn\n\nSunrise · +3 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2"
+  },
+  {
+    "event": "09-income",
+    "time": 48.1,
+    "hud": "Maud\nOn guard\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\nNight\nDawn\nDaily income\n+3 gold\n\nCamp work\n+2\n\nNell · Work yard\n+1\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2"
+  },
+  {
+    "event": "film-end",
+    "time": 50.05,
+    "hud": "Maud\nOn guard\nAlder Bend\nFenced camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\nNight\nDawn\nDaily income\n+3 gold\n\nCamp work\n+2\n\nNell · Work yard\n+1\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2"
+  }
+]

@@ -35,6 +35,8 @@ class DaylightReplay(previous.SiegeReplay):
     def place(self, target, name, price, choice=None, action=None, photo=False):
         self.inspect(target)
         if action:
+            if action == 'masonry' and not (self.output / 'masonry-actions.jpg').exists():
+                self.record('masonry-actions', photo=True)
             self.pin(action).click()
         if choice:
             if self.pin('change-site').is_visible():
@@ -157,9 +159,16 @@ class DaylightReplay(previous.SiegeReplay):
         assert self.gold() - before == payout, result['visible']
         self.page.locator('[data-gold]').click()
         paid = self.page.locator('.treasury-paid')
-        expect(paid).to_contain_text(f'Day {number} · Paid')
-        expect(paid).to_contain_text('Daytime supply work')
-        assert ('Siege won' in paid.inner_text()) == result['resources']['phase'].endswith('Held')
+        if paid.count():
+            expect(paid).to_contain_text(f'Day {number} · Paid')
+            expect(paid).to_contain_text('Daytime supply work')
+            assert ('Siege won' in paid.inner_text()) == result['resources']['phase'].endswith('Held')
+        else:
+            income = self.page.locator('[data-receipt]')
+            expect(income).to_contain_text('Daily income')
+            expect(income).to_contain_text('Daytime supply work')
+            amounts = income.locator('.treasury-row span:last-child').all_inner_texts()
+            expect(income.locator('h2 strong')).to_have_text(f'+{sum(map(int, amounts))} gold')
         self.record(f'day-{number}-treasury', photo=attackers in (8, 100))
         self.page.locator('[data-gold]').click()
         return result
