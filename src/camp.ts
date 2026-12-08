@@ -1032,10 +1032,11 @@ function play() {
   view.canvas.addEventListener('pointermove',event=>{
     if (pointer && Math.hypot(event.clientX-pointer.clientX,event.clientY-pointer.clientY)>6) pointer=undefined
     if (event.buttons || event.pointerType==='touch') return
-    const picked=view.pointer(event.clientX,event.clientY,false,false,{fence:!placing(),warning:canAnswerAlert()})
+    const picked=view.pointer(event.clientX,event.clientY,false,false,{fence:!placing(),warning:!!site.raid.warning})
     const target=picked.target
-    const nextHover=!placing() && (target?.kind==='plot'||target?.kind==='wall') ? {kind:target.kind,id:target.id} as Inspection : undefined
-    view.canvas.classList.toggle('pick',!!nextHover || target?.kind==='person')
+    const warning=target?.kind==='plot' && target.id==='watch-warning'
+    const nextHover=!placing() && !warning && (target?.kind==='plot'||target?.kind==='wall') ? {kind:target.kind,id:target.id} as Inspection : undefined
+    view.canvas.classList.toggle('pick',!!nextHover || target?.kind==='person' || warning && canAnswerAlert())
     if (hovered?.id!==nextHover?.id) { hovered=nextHover; refreshHud() }
     if (building && picked.point) {
       if (building.locked) pointFacing(picked.point)
@@ -1055,7 +1056,7 @@ function play() {
     if (!click || (event.button!==0 && event.button!==2)) return
     const touch=event.pointerType==='touch', secondary=event.button===2
     const {target,point,surface}=view.pointer(event.clientX,event.clientY,touch && !building?.locked,!editing() && secondary,
-      secondary ? undefined : {fence:!placing() && (!!inspected || !!quote || !touch || !site.selected),warning:canAnswerAlert()})
+      secondary ? undefined : {fence:!placing() && (!!inspected || !!quote || !touch || !site.selected),warning:!!site.raid.warning})
     const existing=target?.kind==='person' || target?.kind==='wall' || target?.kind==='plot' &&
       !target.id.startsWith('site-') && !['build-guides','refuge-shelf'].includes(target.id)
     const switching=!secondary && (placing() ? !!building?.locked && existing : !!(quote || inspected))

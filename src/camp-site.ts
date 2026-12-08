@@ -1201,10 +1201,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     return changed || active || armyChanged
   }
   return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow,
-    showWarningCue(show:boolean) {
-      const warning=show && warningOrder()
+    showWarningCue(actionable:boolean) {
+      const warning=warningOrder()
       warningHit.visible=warningRing.visible=!!warning
       warningSpan.visible=!!warning && timber.spans.some(span=>span.id===warning.id && span.deck)
+      warningRing.material.opacity=actionable ? 1 : .32
     },
     army,recruit,recruitIssue,
     useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
