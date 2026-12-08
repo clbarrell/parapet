@@ -1,0 +1,7 @@
+# Blind verdict on hiring and the grain post
+
+The independent GPT-6.2 Sol high critic preferred **B**. The key identifies B as gameplay revision `33760ff`. Both phone runs began with one coin after the tent was pitched. On the following tap, B shows one garrison member and zero gold. A still shows the hire action and its coin. With money for two guards, the desktop double-click buys one in both versions. Holding Enter buys one in B; the player can intentionally buy the next with a new press. [Portrait after the tap](controls/blind/B/portrait/03-first-hire-tap.jpg) · [Anonymous comparison](controls/blind/README.md) · [Key](controls/key.json)
+
+In both daytime deployments, the player put a hired guard beside the cart with Maud behind the settlement. A calls the cart-side location **Yard ground**. In B the cart offers **Guard grain** and the march and arrival name **Grain cart**. Both guards turn the prowler away, so the difference in this match is what a player can learn from the order. [Before issuing the order](controls/blind/B/grain/02-daytime-guard-actions.jpg) · [Arrival](controls/blind/B/grain/04-daytime-posted-guard.jpg) · [Maud at her rear post](controls/blind/B/grain/06-maud-remains-at-rear.jpg)
+
+The critic flagged crowding in portrait immediately after hiring. The empty-bunk text, soldier label and two transaction receipts compete for space. The blind phone frames show the purchase; the separate player session addresses what happens when someone tries to defend the camp unaided.

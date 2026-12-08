@@ -1,5 +1,9 @@
 # Alder Bend campaign progress
 
+## Round thirty reviewed · The first tap and the grain post
+
+The fresh landscape touch player recruited with the starting four gold, sent the hire to **Guard grain**, and posted Maud inside the rear fence. Dawn credited the guard for driving off the prowler and paid two gold with all three grain intact. The blind critic preferred the first-tap purchase and named assignment. A portrait comparison still showed transaction feedback overlapping the selected soldier's controls. [Player's recording](evidence/camp-to-castle/round-30/player/critique.md) · [Blind review](evidence/camp-to-castle/round-30/critic.md) · [Matched controls and castle replays](evidence/camp-to-castle/round-30/README.md)
+
 ## Round twenty-nine reviewed · Hiring and posting the first guard
 
 At the starting tents a fresh player hired the first guard, posted him beside the grain, and held the first watch with Maud at the track opening. A separate player-input replay issued the order with less than one second displayed and received explicit guard credit at dawn. The blind critic preferred the stable desktop hire, named soldier, live warning and clock that appears for night. An immediate phone tap from Pitch to Hire still missed, and the fresh player wanted the grain cart to be available as a named daytime post. Both findings went into the follow-up. [Fresh player](evidence/camp-to-castle/round-29/player/critique.md) · [Blind review](evidence/camp-to-castle/round-29/critic.md) · [Deadline and clock](evidence/camp-to-castle/round-29/README.md)

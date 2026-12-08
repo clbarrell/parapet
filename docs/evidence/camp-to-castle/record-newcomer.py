@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error, sync_playwright
 
 
-def record(url, revision, folder, agent_port=None):
+def record(url, revision, folder, agent_port=None, touch=None):
     address = urlsplit(url)
     if address.scheme != "http" or address.hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise ValueError("Use the local playtest build")
@@ -21,9 +21,13 @@ def record(url, revision, folder, agent_port=None):
         raise ValueError("Choose an empty output directory for this participant")
     with sync_playwright() as pw, (folder / "actions.jsonl").open("x") as events:
         size = {"width": 1280, "height": 720} if agent_port else {"width": 1440, "height": 900}
+        if touch:
+            size = {"width": 390, "height": 844} if touch == "portrait" else {"width": 844, "height": 390}
         flags = ["--remote-debugging-address=127.0.0.1", f"--remote-debugging-port={agent_port}"] if agent_port else []
         browser = pw.chromium.launch(channel="chrome", headless=bool(agent_port), args=flags)
-        context = browser.new_context(no_viewport=not agent_port, viewport=size if agent_port else None,
+        fixed_viewport = bool(agent_port or touch)
+        context = browser.new_context(no_viewport=not fixed_viewport, viewport=size if fixed_viewport else None,
+                                      has_touch=bool(touch), is_mobile=bool(touch),
                                       record_video_dir=folder, record_video_size=size)
 
         def observe(source, entry):
@@ -89,5 +93,7 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--agent-port", type=int, help="Record a fresh headless player session on this local CDP port")
+    parser.add_argument("--touch", choices=("landscape","portrait"), nargs="?", const="landscape",
+                        help="Use a phone viewport and native touch input")
     args = parser.parse_args()
-    record(args.url, args.revision, args.folder, args.agent_port)
+    record(args.url, args.revision, args.folder, args.agent_port, args.touch)
