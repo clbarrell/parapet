@@ -104,16 +104,68 @@ test('the night warning posts selected guards beside the grain with or without M
     for (let i=0;i<60 && !camp.warningOrder;i++) camp.update(.05)
     equal(camp.raid.warning,'track')
     equal(camp.coversApproach(),maud==='already guarding')
+    equal(camp.nightGuardPost()?.status,'ready')
+    ok(camp.nightGuardPost()!.seconds>1)
     const selected=maud==='selected'?'Maud':undefined
     deepEqual(camp.orderNightGuards(),{soldiers:1,span:undefined,resident:selected,joined:!!selected})
     equal(camp.army.selected,1); equal(camp.selected,selected)
     equal(camp.army.squads[0].moving,true)
+    deepEqual(camp.army.selectedTroops.map(({role,destination})=>[role,destination]),[['Guard','grain']])
     if (selected) equal(camp.state('Maud').station,'cart')
     else ok(camp.state('Maud').goal.equals(origin))
     for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.1)
     equal(camp.raid.sacks,3)
     equal(camp.raid.result,maud==='away'?'Guard':'Maud')
+    equal(camp.army.squads[0].destination,'grain')
   }
+})
+
+test('a selected guard gets a travel-based deadline and can save the grain just before it',()=>{
+  const start=(position:{x:number;z:number})=>{
+    const camp=createCamp(true)
+    equal(camp.buyPlan('track'),undefined)
+    build(camp,'guard-tent')
+    equal(camp.recruit('garrison'),undefined)
+    equal(camp.army.moveGround(position),1)
+    ok(camp.order('Maud',{x:-3,z:.65})); camp.update(0)
+    ok(camp.beginWatch())
+    for (let i=0;i<60 && !camp.warningOrder;i++) camp.update(.05)
+    equal(camp.nightGuardPost()?.status,'ready')
+    return camp
+  }
+  const rear=start({x:-9,z:2}), nearer=start({x:0,z:6}), late=start({x:-9,z:2})
+  ok(nearer.nightGuardPost()!.seconds>rear.nightGuardPost()!.seconds+1)
+  for (const camp of [rear,late]) {
+    const seconds=camp.nightGuardPost()!.seconds
+    const delay=seconds+(camp===rear?-.25:.25)
+    for (let i=0;i<delay/.05;i++) camp.update(.05)
+    equal(camp.nightGuardPost()?.status,camp===rear?'ready':'late')
+    equal(camp.orderNightGuards()?.soldiers,camp===rear?1:undefined)
+    if (camp===rear) {
+      camp.update(.05)
+      equal(camp.army.squads[0].moving,true)
+    }
+    for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.05)
+    equal(camp.raid.result,camp===rear?'Guard':'stolen')
+    equal(camp.raid.sacks,camp===rear?3:2)
+  }
+})
+
+test('an effective manual guard post covers the approach without another order',()=>{
+  const camp=createCamp(true)
+  equal(camp.buyPlan('track'),undefined)
+  build(camp,'guard-tent')
+  equal(camp.recruit('garrison'),undefined)
+  equal(camp.army.moveGround({x:3,z:1}),1)
+  ok(camp.order('Maud',{x:-3,z:.65})); camp.update(0)
+  ok(camp.beginWatch())
+  for (let i=0;i<60 && !camp.warningOrder;i++) camp.update(.05)
+  equal(camp.nightGuardPost()?.status,'covering')
+  equal(camp.orderNightGuards(),undefined)
+  equal(camp.army.squads[0].moving,false)
+  for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.05)
+  equal(camp.raid.result,'Guard')
+  equal(camp.raid.sacks,3)
 })
 
 test('the Guardroom expands the tent roster to four and preserves its existing guards',()=>{
