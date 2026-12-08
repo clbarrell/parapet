@@ -1,0 +1,144 @@
+{
+  "url": "http://127.0.0.1:17668/",
+  "bundle": "/assets/index-DXHESbdO.js",
+  "method": "keyboard",
+  "motionPreference": "no-preference",
+  "errors": [],
+  "records": [
+    {
+      "step": "maud-post",
+      "phase": "Watch 1",
+      "gold": "0",
+      "grain": "3",
+      "beds": "3/3",
+      "soldiers": "1",
+      "resident": "Maud\nOn guard",
+      "cue": null,
+      "notice": null,
+      "keys": "Right-click to post · Esc clears selection",
+      "dawn": null,
+      "click": [
+        368,
+        234
+      ]
+    },
+    {
+      "step": "01-before-watch",
+      "phase": "Watch 1",
+      "gold": "0",
+      "grain": "3",
+      "beds": "3/3",
+      "soldiers": "1",
+      "resident": null,
+      "cue": null,
+      "notice": null,
+      "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+      "dawn": null,
+      "squads": [
+        {
+          "id": "1",
+          "info": "Guards · 1 · In the yard",
+          "selected": "true"
+        }
+      ],
+      "guardClick": [
+        520,
+        416
+      ]
+    },
+    {
+      "step": "02-warning",
+      "phase": "On watch 1",
+      "gold": "0",
+      "grain": "3",
+      "beds": "3/3",
+      "soldiers": "1",
+      "resident": null,
+      "cue": "Track rails\nGuard grain with Maud · 21s left",
+      "notice": null,
+      "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+      "dawn": null,
+      "ring": [
+        670,
+        552
+      ]
+    },
+    {
+      "step": "03-order",
+      "phase": "On watch 1",
+      "gold": "0",
+      "grain": "3",
+      "beds": "3/3",
+      "soldiers": "1",
+      "resident": "Maud\nMoving to post",
+      "cue": null,
+      "notice": "Maud ordered to guard the grain",
+      "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+      "dawn": null,
+      "input": "keyboard",
+      "order": "Maud ordered to guard the grain",
+      "ringLit": false
+    },
+    {
+      "step": "04-company",
+      "phase": "On watch 1",
+      "gold": "0",
+      "grain": "3",
+      "beds": "3/3",
+      "soldiers": "1",
+      "resident": "Maud\nMoving to post",
+      "cue": null,
+      "notice": "Maud ordered to guard the grain",
+      "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+      "dawn": null,
+      "squads": [
+        {
+          "id": "1",
+          "info": "Guards · 1 · In the yard",
+          "selected": "true"
+        }
+      ],
+      "repeat": "Maud ordered to guard the grain"
+    },
+    {
+      "step": "05-post",
+      "phase": "On watch 1",
+      "gold": "0",
+      "grain": "3",
+      "beds": "3/3",
+      "soldiers": "1",
+      "resident": "Maud\nOn guard",
+      "cue": null,
+      "notice": null,
+      "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+      "dawn": null,
+      "squads": [
+        {
+          "id": "1",
+          "info": "Guards · 1 · In the yard",
+          "selected": "true"
+        }
+      ]
+    },
+    {
+      "step": "06-dawn",
+      "phase": "Dawn · 1",
+      "gold": "2",
+      "grain": "3",
+      "beds": "3/3",
+      "soldiers": "1",
+      "resident": "Maud\nOn guard",
+      "cue": null,
+      "notice": null,
+      "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+      "dawn": "Sunrise · +2 gold · Grain safe",
+      "squads": [
+        {
+          "id": "1",
+          "info": "Guards · 1 · In the yard",
+          "selected": "true"
+        }
+      ]
+    }
+  ]
+}

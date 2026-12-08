@@ -43,7 +43,7 @@ def record(url, revision, folder, agent_port=None):
                     target:element.tagName, label:element.innerText || element.getAttribute('aria-label')});
             }, {capture:true, passive:true});
             document.addEventListener('keydown', e => {
-                if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(?:[qewasdch+\\-=]|Enter|Escape|ArrowLeft|ArrowRight|Tab)$/i.test(e.key))
+                if (!e.metaKey && !e.ctrlKey && !e.altKey && /^(?:[qewasdchbfm+\\-=]|Enter|Escape|ArrowLeft|ArrowRight|Tab)$/i.test(e.key))
                     log('game key', {key:e.key});
             }, {capture:true, passive:true});
             document.addEventListener('DOMContentLoaded', () => {

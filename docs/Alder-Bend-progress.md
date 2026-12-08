@@ -1,5 +1,9 @@
 # Alder Bend campaign progress
 
+## Round twenty-eight reviewed · Sending the guard to the grain
+
+The wooden-fort player selected their first paid guard, pressed F at the warning and watched Maud leave her own post. In `ae18a99`, the blind critic saw the guard march to the grain while Maud kept her rear post and chose that build for the command. The fresh player assigned Nell to the grain and kept all three sacks, but initially mistook Maud for the hired guard and missed the warning window. Their first ground order reached the guard at dawn. The player would try posting him earlier on another watch. The ordinary castle and missed-defense recovery replays passed. Soldier identification and warning timing went back to the builder for owner review. Human sign-off is open. [Play](http://127.0.0.1:17643/) · [Fresh play](evidence/camp-to-castle/round-28/player/critique.md) · [Blind review](evidence/camp-to-castle/round-28/critic.md) · [Checks](evidence/camp-to-castle/round-28/README.md)
+
 ## Round twenty-seven reviewed · Building a wooden garrison
 
 The fresh player used the bottom hammer, spent the opening four gold on a Track fence, Guard tent and first guard, then invested in the work yard and timber hall. Two guards kept the grain safe through dawn four. The player wanted to save for the seven-gold palisade. A separate castle replay paid 59 gold for the gatehouse and four stone spans and held 100 attackers on day sixteen. The blind reviewer preferred the new construction and recruiting controls. One night shortcut still dispatched Maud when a guard was selected. [Fresh player](evidence/camp-to-castle/round-27/player/critique.md) · [Blind review](evidence/camp-to-castle/round-27/critic.md) · [Prices and replays](evidence/camp-to-castle/round-27/README.md)

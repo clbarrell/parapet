@@ -1,0 +1,129 @@
+{
+  "prior": {
+    "url": "http://127.0.0.1:17668/",
+    "bundle": "/assets/index-DXHESbdO.js",
+    "method": "daylight",
+    "errors": [],
+    "records": [
+      {
+        "step": "daylight-f",
+        "phase": "Day 7 · First light",
+        "gold": "8",
+        "grain": "3",
+        "beds": "3/3",
+        "soldiers": "1",
+        "resident": null,
+        "cue": null,
+        "notice": "1 soldier ordered to Meadow span",
+        "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+        "dawn": null,
+        "forecast": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers",
+        "input": "F"
+      },
+      {
+        "step": "daylight-post",
+        "phase": "Day 7 · First light",
+        "gold": "8",
+        "grain": "3",
+        "beds": "3/3",
+        "soldiers": "1",
+        "resident": null,
+        "cue": null,
+        "notice": null,
+        "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+        "dawn": null,
+        "squads": [
+          {
+            "id": "1",
+            "info": "Guards · 1 · Meadow span",
+            "selected": "true"
+          }
+        ]
+      },
+      {
+        "step": "daylight-battle",
+        "phase": "Day 7 · 8/8 attackers",
+        "gold": "8",
+        "grain": "3",
+        "beds": "3/3",
+        "soldiers": "1",
+        "resident": null,
+        "cue": null,
+        "notice": null,
+        "keys": "Right-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+        "dawn": null,
+        "squads": [
+          {
+            "id": "1",
+            "info": "Guards · 1 · Meadow span",
+            "selected": "true"
+          }
+        ]
+      }
+    ]
+  },
+  "revised": {
+    "url": "http://127.0.0.1:17670/",
+    "bundle": "/assets/index-CArnZdGW.js",
+    "method": "daylight",
+    "motionPreference": "reduce",
+    "errors": [],
+    "records": [
+      {
+        "step": "daylight-f",
+        "phase": "Day 7 · First light",
+        "gold": "8",
+        "grain": "3",
+        "beds": "3/3",
+        "soldiers": "1",
+        "resident": null,
+        "cue": null,
+        "notice": "1 soldier ordered to Meadow span",
+        "keys": "Right-click a wall or ground · F posts to the siege threat",
+        "dawn": null,
+        "forecast": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers",
+        "input": "F"
+      },
+      {
+        "step": "daylight-post",
+        "phase": "Day 7 · First light",
+        "gold": "8",
+        "grain": "3",
+        "beds": "3/3",
+        "soldiers": "1",
+        "resident": null,
+        "cue": null,
+        "notice": null,
+        "keys": "Right-click a wall or ground · F posts to the siege threat",
+        "dawn": null,
+        "squads": [
+          {
+            "id": "1",
+            "info": "Guards · 1 · Meadow span",
+            "selected": "true"
+          }
+        ]
+      },
+      {
+        "step": "daylight-battle",
+        "phase": "Day 7 · 8/8 attackers",
+        "gold": "8",
+        "grain": "3",
+        "beds": "3/3",
+        "soldiers": "1",
+        "resident": null,
+        "cue": null,
+        "notice": null,
+        "keys": "Right-click a wall or ground · F posts to the siege threat",
+        "dawn": null,
+        "squads": [
+          {
+            "id": "1",
+            "info": "Guards · 1 · Meadow span",
+            "selected": "true"
+          }
+        ]
+      }
+    ]
+  }
+}
