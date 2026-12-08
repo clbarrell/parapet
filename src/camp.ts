@@ -30,6 +30,7 @@ const midpoint = (a:Point,b:Point) => ({x:(a.x+b.x)/2,z:(a.z+b.z)/2})
 const trackOpening = new Vector3(7.5,0,7.65)
 const cart = new Vector3(2.95,1.32,-2.6)
 const money = (n:number) => `${n} gold`
+const soldiers = (n:number) => `${n} ${n===1?'soldier':'soldiers'}`
 const wages = (payment:Income) => [
   {label:'Camp work',amount:`+${payment.camp}`},
   ...payment.yard.map(id=>({label:`${id} · Work yard`,amount:'+1'})),
@@ -409,7 +410,7 @@ function play() {
     const number=army.order(id,point)
     const resident=site.selected
     const joined=resident && site.yard.raised && site.order(resident,{kind:'wall',id,at:point})
-    if (number || joined) announce(`${number?number+' soldiers':''}${joined?(number?' and ':'')+resident:''} ordered to ${spanNames[id]}`)
+    if (number || joined) announce(`${number?soldiers(number):''}${joined?(number?' and ':'')+resident:''} ordered to ${spanNames[id]}`)
     else announce('No reachable posts on this span.')
     refreshHud()
   }
@@ -454,7 +455,7 @@ function play() {
     const roleName={garrison:room?'Recruit guard':'Hire guard',barracks:'Recruit infantry',range:'Recruit archers',stable:'Recruit knights'}
     roster.innerHTML=`<header><div><h2>Garrison</h2><p>${count}/50 soldiers${selected?` · ${selected} selected`:''}</p></div><button data-close-garrison aria-label="Close garrison">${glyph('close')}</button></header>
       ${count?`<div class="garrison-orders"><button data-muster-all>Muster all</button><button data-escort aria-pressed="${site.selected==='Maud'}">Add Maud</button></div>
-      <div class="garrison-squads">${squads.map(({id,name,count,selected,post,moving})=>`<button data-squad="${id}" aria-label="${name} company ${id}, ${count} soldiers" aria-pressed="${selected}"><b>${name} · ${count}</b><small>${moving?'Marching':post?spanNames[post]:'In the yard'}</small></button>`).join('')}</div>` : ''}
+      <div class="garrison-squads">${squads.map(({id,name,count,selected,post,moving})=>`<button data-squad="${id}" aria-label="${name} company ${id}, ${soldiers(count)}" aria-pressed="${selected}"><b>${name} · ${count}</b><small>${moving?'Marching':post?spanNames[post]:'In the yard'}</small></button>`).join('')}</div>` : ''}
       ${recruitRows.map(({hall,building,ready,issue,count,price,capacity})=>`<div class="garrison-facility">
         <div><b>${campProjects[building].name}</b><small>${ready
           ? `${site.army.count(hall)}/${capacity} ${hall==='garrison'?'military berths':'trained'}${issue?` · ${issue}`:''}`
@@ -720,7 +721,7 @@ function play() {
       : selected ? coarse ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection' : ''
     if (keys.textContent!==tip) keys.textContent=tip
 
-    if (editing()) {
+    if (editing() && !buildOpen) {
       const center=quote?.at ?? (building ? at(campProjects[building.id].preferred) : trackOpening)
       if (!quote) {
         const choice=choiceIndex===undefined?undefined:buildChoices()[choiceIndex]
@@ -737,7 +738,8 @@ function play() {
       if (quote) {
         push({key:'quote',at:center,icon:quote.icon,text:`${quote.name}${quote.price===undefined?'':` · ${money(quote.price)}`}`,tone:quote.issue?'warning':'work',
           detail:quote.issue ?? quote.text,dock:true})
-        if (quote.buy && !quote.issue) work('confirm',center,'check',building?.locked?'Build':'Confirm',commit,undefined,'below')
+        if (quote.buy && !quote.issue) work('confirm',center,'check',building?.locked
+          ? building.id==='guard-tent'?'Pitch guard tent':`Build ${quote.name}` : 'Confirm',commit,undefined,'below')
         if (building?.locked) {
           work('change-site',center,'peg','Change site',changeSite,undefined,'below')
           if (coarse)
@@ -988,7 +990,6 @@ function play() {
   function toggleBuild(keyboard:boolean) {
     buildOpen=!buildOpen
     if (buildOpen) {
-      clearPreview()
       inspected=keyboardTarget=undefined
       rosterOpen=false
       receipt.hidden=true
@@ -1010,6 +1011,7 @@ function play() {
       const offer=buildOffer(button.dataset.buildProject as BuildProject)
       if (offer.issue) return
       buildOpen=false
+      clearPreview()
       actionKey='build-menu'
       focusKey=event.detail===0?'build-menu':undefined
       offer.start()
@@ -1098,7 +1100,11 @@ function play() {
       Math.hypot(event.clientX-pointer.clientX,event.clientY-pointer.clientY)<=6
     pointer=undefined
     if (!click || (event.button!==0 && event.button!==2)) return
-    if (buildOpen) { buildOpen=false; refreshHud() }
+    if (buildOpen) {
+      buildOpen=false
+      refreshHud()
+      if (editing()) return
+    }
     const touch=event.pointerType==='touch', secondary=event.button===2
     const {target,point,surface}=view.pointer(event.clientX,event.clientY,touch && !building?.locked,!editing() && secondary,
       secondary ? undefined : {fence:!placing() && (!!inspected || !!quote || !touch || !site.selected),warning:!!site.raid.warning})
@@ -1149,7 +1155,7 @@ function play() {
         const moved=site.army.moveGround(point)
         const resident=site.selected, joined=resident && site.order(resident,point)
         if (joined && resident==='Maud') readAlert()
-        announce(moved?`${moved} soldiers${joined?' and '+resident:''} ordered to ground`:'Choose reachable open ground.')
+        announce(moved?`${soldiers(moved)}${joined?' and '+resident:''} ordered to ground`:'Choose reachable open ground.')
         refreshHud()
       }
     }
@@ -1189,6 +1195,7 @@ function play() {
     if (event.target!==view.canvas) return
     if (key==='arrowleft' || key==='arrowright') view.turn(key==='arrowleft'?-.25:.25)
     else if (key==='+' || key==='=' || key==='-') view.zoom(key==='-'?1/1.15:1.15)
+    else if (buildOpen) return
     else if (editing()) {
       if (key==='enter' && !event.repeat) {
         if (quote) commit()
