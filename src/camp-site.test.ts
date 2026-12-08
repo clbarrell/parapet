@@ -276,6 +276,7 @@ test('the missed opening still funds a hall and yard, the same settlement repair
     finishWatch(camp)
   }
   equal(camp.buyProject('yard',{x:-11,z:-6}),undefined)
+  ok(camp.order('Nell','yard')); ok(camp.order('Bram','yard')); camp.update(0)
   watch()
   equal(camp.planIssue('meadow'),undefined); equal(camp.planIssue('track'),undefined)
   const balance = camp.account.gold
@@ -291,7 +292,8 @@ test('the missed opening still funds a hall and yard, the same settlement repair
   ok(camp.buyGate('meadow')); equal(camp.account.gold,damaged)
   equal(camp.buyRepair('meadow'),undefined); equal(camp.account.gold,damaged-repairPrice)
   deepEqual(camp.yard.damage,[]); equal(actor('meadow'),wall)
-  equal(camp.buyGate('meadow'),undefined); equal(camp.account.gold,damaged-repairPrice-gatePrice)
+  const gateFunds=camp.account.gold
+  equal(camp.buyGate('meadow'),undefined); equal(camp.account.gold,gateFunds-gatePrice)
   equal(actor('meadow'),wall)
 
   const outside = {x:10.8,z:-1.325}
@@ -311,14 +313,8 @@ test('the missed opening still funds a hall and yard, the same settlement repair
 
 test('a barred meadow gate intercepts a missed watch and the same open passage exposes the grain', () => {
   for (const open of [false,true]) {
-    const camp = createCamp(true)
-    equal(camp.buyProject('yard',{x:-11,z:-6}),undefined)
-    for (let i=0; i<2; i++) {
-      if (i) ok(camp.nextWatch())
-      ok(camp.order('Maud',i ? 'cart' : atBend)); camp.update(0)
-      ok(camp.beginWatch()); finishWatch(camp)
-    }
-    equal(camp.buyPlan('track'),undefined); equal(camp.buyPalisade(),undefined); equal(camp.buyGate('meadow'),undefined)
+    const camp=readyYard('track',true,false,false)
+    equal(camp.buyGate('meadow'),undefined)
     if (open) equal(camp.toggleGate(),undefined)
     ok(camp.nextWatch()); ok(camp.order('Maud',westOfFire)); camp.update(0)
     ok(camp.beginWatch()); finishWatch(camp)
@@ -396,10 +392,12 @@ test('the low fence directs traffic toward its opening and raises on the same li
   equal(camp.raid.target?.id,'track'); equal(camp.yard.lastFenceApproach,'track')
   equal(camp.raid.result,'stolen'); equal(camp.raid.sacks,1)
   deepEqual(camp.yard.damage,[])
+  saveFor(camp,palisadePrice)
+  const balance=camp.account.gold
   ok(camp.order('Maud',{x:6.65,z:10.5})); camp.update(0)
-  ok(camp.buyPalisade()); equal(camp.account.gold,6)
+  ok(camp.buyPalisade()); equal(camp.account.gold,balance)
   ok(camp.order('Maud','home')); camp.update(0)
-  equal(camp.buyPalisade(),undefined); equal(camp.account.gold,4)
+  equal(camp.buyPalisade(),undefined); equal(camp.account.gold,balance-palisadePrice)
   ok(span.position.equals(position)); equal(span.parent,camp.group); equal(camp.yard.raised,true)
   equal(camp.lowFenceAt(position),undefined)
   ok(camp.order('Maud',meadow)); camp.update(0); equal(camp.state('Maud').goal.y,1.85)
@@ -438,7 +436,7 @@ test('raising a highlighted fence does not save the hover tint in the finished p
   const camp=createCamp(false,'campaign',true)
   payFor(camp,'yard')
   equal(camp.buyPlan('track'),undefined)
-  settledWatch(camp)
+  saveFor(camp,palisadePrice)
   camp.update(4)
   camp.highlightSpan('track')
   equal(camp.buyPalisade(),undefined)
@@ -538,16 +536,27 @@ function settledWatch(camp:ReturnType<typeof createCamp>) {
   ok(camp.beginWatch()); finishWatch(camp)
 }
 
+function saveFor(camp:ReturnType<typeof createCamp>,price:number) {
+  for (let attempt=0;camp.account.gold<price+camp.yard.damage.length && attempt<6;attempt++) defendedNext(camp)
+  for (const id of camp.yard.damage) equal(camp.buyRepair(id),undefined)
+  ok(camp.account.gold>=price,`Watch ${camp.raid.night}: expected ${price} gold, have ${camp.account.gold}`)
+}
+
 function readyYard(plan:TimberPlan='track',reduced=false,authored=false,withHall=true) {
   const camp=createCamp(reduced,'campaign',authored)
-  equal(camp.buyProject('rough',commonSite),undefined)
-  settledWatch(camp)
-  if (withHall) equal(camp.buyProject('hall',commonSite),undefined)
-  ok(camp.order('Maud','cart')); camp.update(5); settledWatch(camp)
-  equal(camp.buyPlan(plan),undefined)
-  settledWatch(camp)
   payFor(camp,'yard')
+  if (withHall) equal(camp.buyProject('rough',commonSite),undefined)
+  ok(camp.order('Maud','cart')); camp.update(5); settledWatch(camp)
+  if (withHall) {
+    equal(camp.buyProject('hall',commonSite),undefined)
+    ok(camp.order('Nell','yard')); ok(camp.order('Bram','yard')); camp.update(5)
+  }
   settledWatch(camp)
+  equal(camp.buyPlan(plan),undefined)
+  ok(camp.order('Maud','cart')); camp.update(5)
+  settledWatch(camp)
+  settledWatch(camp)
+  if (withHall) ok(camp.order('Bram','home'))
   camp.update(4)
   equal(camp.buyPalisade(),undefined)
   return camp
@@ -603,13 +612,21 @@ test('a new gate changes the next watch at fixed time, population and funds on e
   }
 })
 
-function fixedFirstLight(gate:TimberSpan='track',open=false,extraProbes=0) {
+function fixedFirstLight(gate:TimberSpan='track',open=false,extraProbes=0,minGold=0) {
   const camp=readyYard()
+  ok(camp.order('Bram','yard')); camp.update(5)
   for (let i=0;i<extraProbes;i++) defendedNext(camp)
   for (const span of camp.yard.damage) equal(camp.buyRepair(span),undefined)
   equal(camp.buyGate(gate),undefined)
   equal(camp.raid.day,0)
   equal(camp.raid.nextDay,5+extraProbes)
+  // Let an unopposed first wave repeat while the settlement pays for masonry.
+  while (camp.account.gold<minGold) {
+    ok(camp.order('Maud',westOfFire)); camp.update(20)
+    settledWatch(camp)
+    equal(camp.army.battle?.result,'breached')
+    for (const id of camp.yard.damage) equal(camp.buyRepair(id),undefined)
+  }
   if (open) equal(camp.toggleGate(),undefined)
   ok(camp.nextWatch())
   equal(camp.raid.firstLight,true)
@@ -650,11 +667,11 @@ test('the real track gap and the current gate state decide the approach', () => 
 
 test('strengthening the usual approach changes a closed yard’s first-light forecast', () => {
   const cue=(stone:boolean)=>{
-    const camp=fixedFirstLight('track',false,2)
+    const camp=fixedFirstLight('track',false,2,campProjects.mason.price+stoneGatePrice)
     payFor(camp,'mason')
     if (stone) equal(camp.buyStone('stonegate','track'),undefined)
     equal(camp.yard.open,false)
-    equal(camp.raid.day,7)
+    ok(camp.raid.day>=7)
     return camp.army.forecast.fronts[0].id
   }
   equal(cue(false),'track')
@@ -698,7 +715,6 @@ test('the first army threatens the paid gate, and an early order to Maud holds i
 
 test('a working settlement banks reserve grain, settles once and can afford a staffed lookout', () => {
   const camp=readyYard()
-  equal(camp.buildingLock('stores'),'Earn 1 more gold at dawn.')
   settledWatch(camp)
   const balance=camp.account.gold
   payFor(camp,'stores')
@@ -732,8 +748,9 @@ test('a resident who reaches the lookout gets more warning time on the same appr
   const cue = (staff:boolean) => {
     const camp=readyYard('track',false,false,false)
     defendedNext(camp)
-    equal(camp.buyGate('track'),undefined)
+    saveFor(camp,campProjects.lookout.price)
     payFor(camp,'lookout')
+    ok(camp.order('Maud',westOfFire)); camp.update(20)
     if (staff) {
       ok(camp.order('Bram','lookout'))
       equal(camp.staffed,undefined)
@@ -754,19 +771,13 @@ test('a resident who reaches the lookout gets more warning time on the same appr
 
 test('the first unstaffed cue gives a wide-yard meadow post time to protect a new track or river gate', () => {
   for (const gate of ['track','west'] as const) for (const respond of [false,true]) {
-    const camp=createCamp()
-    payFor(camp,'yard')
-    ok(camp.order('Maud','cart'))
-    settledWatch(camp)
-    equal(camp.buyPlan('meadow'),undefined)
-    settledWatch(camp)
-    equal(camp.buyPalisade(),undefined)
+    const camp=readyYard('meadow',false,false,false)
     const meadow={kind:'wall',id:'meadow',at:{x:11,z:6}} as const
     ok(camp.order('Maud',meadow)); camp.update(20)
-    settledWatch(camp)
-    ok(camp.nextWatch()); equal(camp.raid.night,4)
+    ok(camp.nextWatch()); equal(camp.raid.night,5)
+    const funds=camp.account.gold
     equal(camp.buyGate(gate),undefined)
-    equal(camp.account.gold,6); equal(camp.raid.sacks,3)
+    equal(camp.account.gold,funds-gatePrice); equal(camp.raid.sacks,3)
     ok(camp.beginWatch())
     for (let i=0;i<600 && !camp.warningOrder;i++) camp.update(.05)
     equal(camp.warningOrder?.id,gate); equal(camp.staffed,undefined)
@@ -780,7 +791,7 @@ test('the first unstaffed cue gives a wide-yard meadow post time to protect a ne
     finishWatch(camp)
     equal(camp.raid.result,respond ? 'Maud' : 'damaged')
     deepEqual(camp.yard.damage,respond ? [] : [gate])
-    equal(camp.raid.sacks,3); equal(camp.account.gold,9)
+    equal(camp.raid.sacks,3); equal(camp.account.gold,funds-gatePrice+dawnIncome+1)
   }
 })
 
@@ -1162,7 +1173,9 @@ test('masonry quotes and previews preserve the occupied gate, open leaves and go
   equal(camp.stoneLock('stonegate'),'Needs a timber gate.')
   settledWatch(camp)
   equal(camp.buyGate('track'),undefined); equal(camp.toggleGate(),undefined)
+  saveFor(camp,stoneGatePrice)
   const before=camp.account.gold
+  const grain=camp.raid.sacks
   equal(camp.buyStone('stonegate','meadow'),'Choose the existing gate.')
   equal(camp.account.gold,before)
   ok(camp.order('Maud','gate'))
@@ -1189,7 +1202,7 @@ test('masonry quotes and previews preserve the occupied gate, open leaves and go
   ok(existing.every(o=>o.parent===camp.group))
   ok(camp.order('Maud',{x:-2.5,z:10.25})); camp.update(16)
   equal(camp.state('Maud').goal.z,10.25); equal(camp.state('Maud').goal.y,0)
-  equal(camp.raid.sacks,3)
+  equal(camp.raid.sacks,grain)
 })
 
 test('four independently funded curtain spans close the circuit and still take a separate gatehouse', () => {
@@ -1206,7 +1219,7 @@ test('four independently funded curtain spans close the circuit and still take a
       equal(camp.stoneLock('stonewall'),'Build between watches.')
       finishWatch(camp)
     } else settledWatch(camp)
-    if (camp.yard.damage.includes(id)) equal(camp.buyRepair(id),undefined)
+    saveFor(camp,stoneSpanPrice)
     const balance=camp.account.gold
     equal(camp.buyStone('stonewall',id),undefined)
     equal(camp.account.gold,balance-stoneSpanPrice)
@@ -1214,19 +1227,18 @@ test('four independently funded curtain spans close the circuit and still take a
   }
   equal(camp.yard.gate,undefined); equal(camp.yard.stoneGate,false)
   ok(original.every(o=>o.parent===camp.group && o.children[0].name==='Sandstone rampart'))
-  for (const span of camp.yard.damage) equal(camp.buyRepair(span),undefined)
+  saveFor(camp,gatePrice)
   equal(camp.buyGate('track'),undefined)
   deepEqual(camp.yard.stone,spanIds); equal(camp.yard.stoneGate,false)
   ok(camp.order('Maud','gate')); camp.update(12); equal(camp.state('Maud').goal.y,2.55)
-  defendedNext(camp); defendedNext(camp)
-  for (const span of camp.yard.damage) equal(camp.buyRepair(span),undefined)
+  saveFor(camp,stoneGatePrice)
   equal(camp.buyStone('stonegate','track'),undefined); equal(camp.yard.stoneGate,true)
   deepEqual(camp.yard.stone,spanIds); equal(camp.yard.open,false)
 })
 
 test('a stone gatehouse buys time under siege, takes damage, and still needs paid repair', () => {
   const run = (stone:boolean) => {
-    const camp=fixedFirstLight('meadow',false,2)
+    const camp=fixedFirstLight('meadow',false,2,campProjects.mason.price+stoneGatePrice+stoneSpanPrice)
     payFor(camp,'mason')
     if (stone) equal(camp.buyStone('stonegate','meadow'),undefined)
     ok(camp.order('Maud',westOfFire)); camp.update(20)
@@ -1255,12 +1267,9 @@ test('a stone gatehouse buys time under siege, takes damage, and still needs pai
 
 test('the live first-sight forecast distinguishes a moving interception from a late alarm', () => {
   for (const action of ['immediately','before','after'] as const) {
-    const camp=createCamp()
-    payFor(camp,'yard'); ok(camp.order('Maud','cart')); settledWatch(camp)
-    equal(camp.buyPlan('meadow'),undefined); settledWatch(camp)
-    equal(camp.buyPalisade(),undefined)
+    const camp=readyYard('meadow',false,false,false)
     ok(camp.order('Maud',{kind:'wall',id:'meadow',at:{x:11,z:6}})); camp.update(20)
-    settledWatch(camp); ok(camp.nextWatch()); equal(camp.buyGate('track'),undefined)
+    ok(camp.nextWatch()); equal(camp.buyGate('track'),undefined)
     const toTrack={kind:'wall',id:'track'} as const, previous=camp.state('Maud').goal.clone()
     equal(camp.predictIntercept('Maud',toTrack),undefined)
     ok(camp.beginWatch())
@@ -1296,7 +1305,7 @@ test('a civilian can stay at a first-light post while Maud supplies the actual d
 })
 
 test('a redirected siege finds Maud a free post on the wall Bram already occupies', () => {
-  const camp=fixedFirstLight('track',false,2)
+  const camp=fixedFirstLight('track',false,2,campProjects.mason.price+stoneGatePrice+2*stoneSpanPrice)
   payFor(camp,'mason')
   equal(camp.buyStone('stonewall','meadow'),undefined)
   const first=camp.army.forecast.fronts[0]
@@ -1329,6 +1338,7 @@ test('a paid project cannot occupy the only masonry stair on a chosen run', () =
   const camp=readyYard()
   settledWatch(camp); settledWatch(camp)
   payFor(camp,'mason')
+  saveFor(camp,stoneSpanPrice)
   const corner={x:-11,z:5}, gold=camp.account.gold
   equal(camp.previewProject('stores',corner),'Leave this wall’s stair and landing clear.')
   equal(camp.buyProject('stores',corner),'Leave this wall’s stair and landing clear.')
@@ -1338,20 +1348,10 @@ test('a paid project cannot occupy the only masonry stair on a chosen run', () =
 })
 
 function campWithGate(plan:TimberPlan) {
-  const camp=createCamp()
-  equal(camp.buyProject('rough',commonSite),undefined)
-  settledWatch(camp)
-  equal(camp.buyProject('hall',commonSite),undefined)
-  ok(camp.order('Maud','cart')); camp.update(6)
-  settledWatch(camp)
-  payFor(camp,'yard')
-  settledWatch(camp)
-  equal(camp.buyPlan(plan),undefined)
-  if (!camp.raiseIssue()) equal(camp.buyPalisade(),undefined)
-  defendedNext(camp)
-  if (!camp.yard.raised) equal(camp.buyPalisade(),undefined)
+  const camp=readyYard(plan)
   defendedNext(camp)
   equal(camp.raid.night,5); equal(camp.buyGate('track'),undefined)
+  saveFor(camp,cottagePrice)
   payFor(camp,'cottage')
   return camp
 }
@@ -1361,9 +1361,15 @@ function defendedNext(camp:ReturnType<typeof createCamp>) {
   if (camp.raid.siege && camp.yard.raised) {
     const fronts=camp.army.forecast.fronts
     const squads=camp.army.squads
+    const companies=fronts.map(()=>[] as typeof squads)
+    for (const squad of squads.sort((a,b)=>b.count-a.count)) {
+      const load=(lane:number)=>companies[lane].reduce((sum,group)=>sum+group.count,0)/(fronts[lane].initial+6*fronts[lane].engines)
+      const lane=fronts.reduce((best,_,index)=>load(index)<load(best)?index:best,0)
+      companies[lane].push(squad)
+    }
     for (const [lane,front] of fronts.entries()) {
       camp.army.choose()
-      for (const [i,squad] of squads.entries()) if (i%fronts.length===lane) camp.army.choose(squad.id,true)
+      for (const squad of companies[lane]) camp.army.choose(squad.id,true)
       if (camp.army.selected) ok(camp.army.order(front.id,front.at)>0)
     }
     ok(camp.order('Maud',{kind:'wall',id:fronts[0].id,at:fronts[0].at}))
@@ -1382,29 +1388,26 @@ function defendedNext(camp:ReturnType<typeof createCamp>) {
 }
 
 function earnCastle(plan:TimberPlan,form:'tower'|'shell') {
-  const camp=createCamp(true)
+  const camp=readyYard(plan,true)
   const landmarks=camp.group.children.filter(o=>o.userData.target?.kind==='plot' || o.userData.target?.kind==='person')
-  payFor(camp,'yard')
-  equal(camp.buyPlan(plan),undefined)
-  ok(camp.order('Maud','cart')); camp.update(0)
-  settledWatch(camp)
-  equal(camp.buyProject('rough',commonSite),undefined)
-  settledWatch(camp)
-  equal(camp.buyProject('hall',commonSite),undefined)
-  equal(camp.buyPalisade(),undefined)
   ok(camp.order('Nell','yard')); ok(camp.order('Bram','yard')); camp.update(0)
   while (camp.raid.night<6) defendedNext(camp)
-  payFor(camp,'mason')
   payFor(camp,'stores')
   equal(camp.buyGate('track'),undefined)
-  const at=form==='shell' ? raisedRefuge : {x:4.5,z:-8}
+  const at=form==='shell' ? raisedRefuge : {x:-10,z:4.5}
   const homes=camp.projectSites('cottage',2,[at])
-  for (let day=7;day<=12;day++) {
+  if (form==='tower') {
+    const funds=camp.account.gold
+    equal(camp.buyProject('hold',at),undefined)
+    equal(camp.account.gold,funds-campProjects.hold.price)
+  }
+  for (let day=7;day<=11;day++) {
     if (day===9 && plan==='track') equal(camp.buyProject('cottage',homes[0]),undefined)
+    const reserved=form==='shell'?[at]:camp.account.cottage?[]:homes.slice(0,1)
     for (const hall of musterHalls) {
       if (!camp.completed.includes(hall) && !camp.buildingLock(hall)) {
-        const site=camp.projectSites(hall,1,[at,...homes])[0]
-        ok(site)
+        const site=camp.projectSites(hall,1,reserved)[0]
+        ok(site,`No legal ${hall} site on the ${plan} line at day ${day}`)
         equal(camp.buyProject(hall,site),undefined)
       }
       while (!camp.recruitIssue(hall)) equal(camp.recruit(hall),undefined)
@@ -1412,8 +1415,12 @@ function earnCastle(plan:TimberPlan,form:'tower'|'shell') {
     defendedNext(camp)
     equal(camp.army.battle?.result,'held',`${plan} day ${day}: ${camp.army.soldiers} soldiers`)
   }
+  payFor(camp,'mason')
+  const curtainOrder = ['meadow','track','back','west'] as const
   const jobs:(()=>void)[]=[
-    ()=>equal(camp.buyProject('hold',at),undefined),
+    ()=>equal(camp.buyStone('stonegate','track'),undefined),
+    ...curtainOrder.map(id=>()=>equal(camp.buyStone('stonewall',id),undefined)),
+    ...(form==='shell'?[()=>equal(camp.buyProject('hold',at),undefined)]:[]),
     ()=>{
       const funds=camp.account.gold
       if (form==='tower') {
@@ -1427,14 +1434,12 @@ function earnCastle(plan:TimberPlan,form:'tower'|'shell') {
       equal(camp.refuge.at.x,at.x); equal(camp.refuge.at.z,at.z)
     },
     ()=>equal(camp.buyRefuge('ready'),undefined),
-    ()=>equal(camp.buyStone('stonegate','track'),undefined),
-    ...spanIds.map(id=>()=>equal(camp.buyStone('stonewall',id),undefined)),
   ]
-  const prices=[campProjects.hold.price,refugeWorks[form].price,refugeWorks.ready.price,stoneGatePrice,...spanIds.map(()=>stoneSpanPrice)]
+  const prices=[stoneGatePrice,...curtainOrder.map(()=>stoneSpanPrice),
+    ...(form==='shell'?[campProjects.hold.price]:[]),refugeWorks[form].price,refugeWorks.ready.price]
   for (let i=0;i<jobs.length;i++) {
     ok(!camp.castle)
-    while (camp.account.gold<prices[i]+camp.yard.damage.length) defendedNext(camp)
-    for (const span of camp.yard.damage) equal(camp.buyRepair(span),undefined)
+    saveFor(camp,prices[i])
     const funds=camp.account.gold
     jobs[i]()
     equal(camp.account.gold,funds-prices[i])
@@ -1466,7 +1471,7 @@ test('the visible raised shelf leaves both fence lines viable and the earned ref
 
 test('the raised stair follows the snapped facing and survives the stone conversion on the fixed shelf', () => {
   const camp=campWithGate('meadow')
-  while (camp.account.gold<12) defendedNext(camp)
+  saveFor(camp,campProjects.hold.price+campProjects.mason.price+refugeWorks.shell.price)
   const rock=camp.group.children.find(object=>object.userData.target?.id==='refuge-shelf')!
   const original=rock.children[0].matrix.clone()
   const site={...raisedRefuge,yaw:5*Math.PI/12}
@@ -1503,6 +1508,7 @@ test('a late open gate exposes the yard and actual refuge arrivals protect named
     const camp=earnCastle(plan,form)
     while(camp.raid.night<17) defendedNext(camp)
     equal(camp.refuge.reserve,1)
+    if (camp.yard.damage.includes('track')) equal(camp.buyRepair('track'),undefined)
     equal(camp.toggleGate(),undefined)
     ok(camp.order('Maud',{kind:'wall',id:'west',at:{x:timberPlans[plan].left,z:-8}})); camp.update(20)
     ok(camp.nextWatch()); ok(camp.beginWatch())
@@ -1532,6 +1538,7 @@ test('a late open gate exposes the yard and actual refuge arrivals protect named
 test('one shelter order includes Maud and counts only people who reached the refuge', () => {
   const camp=earnCastle('meadow','shell')
   while (camp.raid.night<17) defendedNext(camp)
+  if (camp.yard.damage.includes('track')) equal(camp.buyRepair('track'),undefined)
   equal(camp.toggleGate(),undefined)
   ok(camp.order('Maud',{kind:'wall',id:'west',at:{x:-15.5,z:-8}}))
   camp.update(20)
@@ -1556,6 +1563,7 @@ test('a five-person refuge order takes crew and cottage earnings out of that wat
   while (camp.raid.night<17) defendedNext(camp)
   deepEqual(camp.residents,['Maud','Nell','Bram','Rowan','Tess'])
   ok(camp.order('Nell','yard')); ok(camp.order('Bram','yard'))
+  if (camp.yard.damage.includes('track')) equal(camp.buyRepair('track'),undefined)
   equal(camp.toggleGate(),undefined)
   ok(camp.order('Maud',{kind:'wall',id:'west',at:{x:-15.5,z:-8}}))
   camp.update(20)

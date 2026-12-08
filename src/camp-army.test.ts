@@ -32,26 +32,83 @@ function village(gate:TimberSpan='track') {
   const camp=createCamp(true)
   equal(camp.buildingLock('garrison'),'Needs Timber gate and Stores.')
   build(camp,'yard')
-  equal(camp.buyPlan('meadow'),undefined)
+  build(camp,'rough')
   ok(camp.order('Maud','cart'))
   camp.update(0)
-  ready(camp,3)
-  equal(camp.buyPalisade(),undefined)
-  build(camp,'rough')
-  ready(camp,4)
+  ready(camp,2)
   build(camp,'hall')
   ok(camp.order('Nell','yard'))
   ok(camp.order('Bram','yard'))
   camp.update(0)
+  ready(camp,3)
+  equal(camp.buyPlan('meadow'),undefined)
+  ready(camp,4)
+  equal(camp.buyPalisade(),undefined)
   ready(camp,6)
   build(camp,'stores')
   watch(camp)
   equal(camp.raid.nextDay,7)
   equal(camp.buyGate(gate),undefined)
-  ok(camp.order('Maud','cart'))
-  equal(camp.nextWatch(),true)
+  ok(camp.order('Maud',{x:-3,z:.65})); camp.update(0)
+  ready(camp,8)
   return camp
 }
+
+test('a two-berth guard tent hires paid soldiers without changing beds or income',()=>{
+  for (const post of [undefined,{x:-9,z:2},{x:6.65,z:6.5}]) {
+    const camp=createCamp(true)
+    equal(camp.buildingLock('guard-tent'),'Needs Low fence.')
+    equal(camp.buyPlan('track'),undefined)
+    const before=camp.account.gold, beds=camp.account.capacity, income=camp.expectedIncome()
+    ok(camp.previewProject('guard-tent',{x:0,z:21}))
+    ok(camp.buyProject('guard-tent',{x:0,z:21}))
+    camp.clearBuildPreview()
+    equal(camp.account.gold,before)
+    build(camp,'guard-tent')
+    equal(camp.account.gold,before-campProjects['guard-tent'].price)
+    equal(camp.army.soldiers,0)
+    equal(camp.army.quote('garrison').capacity,2)
+    equal(camp.recruit('garrison',true),undefined)
+    equal(camp.account.gold,0)
+    camp.update(0)
+    const soldiers=camp.group.children.find(o=>o.userData.instanceTargets)!
+    equal(soldiers.userData.instanceTargets.length,1)
+    if (post) equal(camp.army.moveGround(post),1)
+    ok(camp.order('Maud',{x:-3,z:.65})); camp.update(0)
+    watch(camp)
+    equal(camp.raid.result,post?.x===6.65?'Guard':'stolen')
+    equal(camp.raid.sacks,post?.x===6.65?3:2)
+    equal(camp.raid.day,0)
+    equal(camp.account.capacity,beds)
+    deepEqual(camp.account.income,income)
+    equal(camp.recruit('garrison'),undefined)
+    equal(camp.army.soldiers,2)
+    equal(camp.recruit('garrison'),'This roster is full.')
+    equal(camp.account.gold,1)
+  }
+})
+
+test('the Guardroom expands the tent roster to four and preserves its existing guards',()=>{
+  const camp=village()
+  build(camp,'guard-tent')
+  equal(camp.recruit('garrison',true),undefined)
+  equal(camp.recruit('garrison'),undefined)
+  const soldiers=camp.army.squads
+  build(camp,'garrison')
+  deepEqual(camp.army.squads,soldiers)
+  equal(camp.army.quote('garrison').capacity,4)
+  const front=camp.army.forecast.fronts[0]
+  camp.army.selectAll()
+  equal(camp.army.order(front.id,front.at),2)
+  ok(camp.order('Maud',{kind:'wall',id:front.id,at:front.at}))
+  camp.update(0)
+  watch(camp)
+  equal(camp.army.battle?.result,'held')
+  equal(camp.recruit('garrison'),undefined)
+  equal(camp.recruit('garrison',true),undefined)
+  equal(camp.recruit('garrison'),'This roster is full.')
+  equal(camp.army.soldiers,4)
+})
 
 test('four earned guards must actually reach the first-light wall to hold it',()=>{
   function siege(post:'ready'|'late'|'none') {
@@ -130,7 +187,7 @@ test('moving the paid gate changes the forecast, and recruitment remains optiona
   equal(track.buyRepair(front.id),undefined)
   equal(wall.parent,track.group)
   ok(!track.yard.damage.includes(front.id))
-  equal(track.raid.nextDay,8)
+  equal(track.raid.nextDay,9)
   equal(track.startNightWatch(),false)
   equal(track.nextWatch(),true)
   equal(track.army.forecast.count,8)
@@ -139,18 +196,25 @@ test('moving the paid gate changes the forecast, and recruitment remains optiona
 test('the ordinary campaign funds 50 varied defenders against 100 attackers and three real engines',()=>{
   const camp=village()
   build(camp,'garrison')
+  const openingDay=camp.raid.day
   const siegeSizes:number[]=[]
   const distinctFronts=new Set<TimberSpan>()
-  for (let day=7;day<=12;day++) {
-    if (day>7) equal(camp.nextWatch(),true)
+  for (let day=openingDay;day<openingDay+6;day++) {
+    if (day>openingDay) equal(camp.nextWatch(),true)
     equal(camp.raid.day,day)
     for (const id of camp.yard.damage) equal(camp.buyRepair(id),undefined)
     for (const id of musterHalls) {
-      if (day===7 && id!=='garrison') continue
+      if (day===openingDay && id!=='garrison') continue
       if (!camp.completed.includes(id) && !camp.buildingLock(id)) build(camp,id)
       while (!camp.recruitIssue(id)) equal(camp.recruit(id),undefined)
     }
     if (camp.raid.siege) {
+      if (camp.army.forecast.count===100) {
+        build(camp,'mason')
+        if (!camp.stoneIssue('stonegate','track')) equal(camp.buyStone('stonegate','track'),undefined)
+        for (const front of camp.army.forecast.fronts)
+          if (!camp.stoneIssue('stonewall',front.id)) equal(camp.buyStone('stonewall',front.id),undefined)
+      }
       const forecast=camp.army.forecast
       siegeSizes.push(forecast.count)
       const squads=camp.army.squads
@@ -173,7 +237,7 @@ test('the ordinary campaign funds 50 varied defenders against 100 attackers and 
         equal(pick.userData.instanceTargets.length,50)
         for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.1)
         equal(camp.raid.phase,'finished')
-        equal(battle.result,'held')
+        equal(battle.result,'held',JSON.stringify(battle.fronts.map(({id,hp,breached})=>({id,hp,breached}))))
         equal(camp.account.income?.defence,20)
         ok(battle.fronts.some(front=>front.units.some(unit=>unit.engine==='ram' && unit.stride>0)))
         ok(battle.fronts.some(front=>front.units.some(unit=>unit.engine==='thrower' && unit.stride>0)))
