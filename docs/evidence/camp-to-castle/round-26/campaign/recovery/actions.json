@@ -1,0 +1,809 @@
+[
+  {
+    "time": 9500,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Watch 1",
+      "gold": "4\nGold\n+2\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 1",
+      "dawn": null
+    },
+    "pins": {},
+    "visible": "Alder Bend\nCanvas camp\n4\nGold\n+2\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nBegin night watch 1",
+    "event": "initial-tents"
+  },
+  {
+    "time": 11800,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Watch 1",
+      "gold": "2\nGold\n+3\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 1",
+      "dawn": null
+    },
+    "pins": {
+      "construction-receipt": "Work yard built · −2 gold"
+    },
+    "visible": "Work yard built · −2 gold\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nWatch 1\nNight\nDawn\n\nBegin night watch 1",
+    "event": "work-yard",
+    "spent": 2,
+    "gold_before": 4
+  },
+  {
+    "time": 15800,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "On watch 1",
+      "gold": "2\nGold\n+3\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "resident": "Maud\nOn guard"
+    },
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n2\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nOn watch 1\nNightfall\nNight\nDawn\n\nRight-click to post · Esc clears selection",
+    "event": "first-night"
+  },
+  {
+    "time": 35800,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Dawn · 1",
+      "gold": "5\nGold\n+3\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 2",
+      "dawn": "Sunrise · +3 gold · Grain safe"
+    },
+    "pins": {
+      "resident": "Maud\nOn guard"
+    },
+    "visible": "Maud\nOn guard\nAlder Bend\nCanvas camp\n5\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\nNight\nDawn\n\nSunrise · +3 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nBegin night watch 2",
+    "event": "dawn-1"
+  },
+  {
+    "time": 38100,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Dawn · 1",
+      "gold": "3\nGold\n+3\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 2",
+      "dawn": "Sunrise · +3 gold · Grain safe"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nCanvas camp\n3\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 1\nNight\nDawn\n\nSunrise · +3 gold · Grain safe\n\nRough hall · 2 gold spent\n\nBegin night watch 2",
+    "event": "rough-hall",
+    "spent": 2,
+    "gold_before": 5
+  },
+  {
+    "time": 59600,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Dawn · 2",
+      "gold": "6\nGold\n+3\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 3",
+      "dawn": "Sunrise · +3 gold · Grain safe"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nCanvas camp\n6\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\nNight\nDawn\n\nSunrise · +3 gold · Grain safe\n\nBegin night watch 3",
+    "event": "dawn-2"
+  },
+  {
+    "time": 61900,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Dawn · 2",
+      "gold": "4\nGold\n+3\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 3",
+      "dawn": "Sunrise · +3 gold · Grain safe"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nCanvas camp\n4\nGold\n+3\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\nNight\nDawn\n\nSunrise · +3 gold · Grain safe\n\nTimber hall · 2 gold spent · Second yard job open\n\nBegin night watch 3",
+    "event": "timber-hall",
+    "spent": 2,
+    "gold_before": 6
+  },
+  {
+    "time": 68400,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Dawn · 2",
+      "gold": "4\nGold\n+4\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 3",
+      "dawn": "Sunrise · +3 gold · Grain safe"
+    },
+    "pins": {
+      "object-name": "Work yard\nNell +1 · Bram +1",
+      "resident": "Bram\nWorking at the yard · +1 at dawn"
+    },
+    "visible": "Work yard\nNell +1 · Bram +1\nBram\nWorking at the yard · +1 at dawn\nAlder Bend\nCanvas camp\n4\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 2\nNight\nDawn\n\nSunrise · +3 gold · Grain safe\n\nBram assigned to the work yard · +1 gold expected at dawn\n\nRight-click to post · Esc clears selection\n\nBegin night watch 3",
+    "event": "second-yard-worker"
+  },
+  {
+    "time": 89900,
+    "resources": {
+      "stage": "Canvas camp",
+      "phase": "Dawn · 3",
+      "gold": "8\nGold\n+4\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 4",
+      "dawn": "Sunrise · +4 gold · Grain safe"
+    },
+    "pins": {
+      "resident": "Bram\nWorking at the yard · +1 at dawn"
+    },
+    "visible": "Bram\nWorking at the yard · +1 at dawn\nAlder Bend\nCanvas camp\n8\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 3\nNight\nDawn\n\nSunrise · +4 gold · Grain safe\n\nRight-click to post · Esc clears selection\n\nBegin night watch 4",
+    "event": "dawn-3"
+  },
+  {
+    "time": 92200,
+    "resources": {
+      "stage": "Fenced camp",
+      "phase": "Dawn · 3",
+      "gold": "6\nGold\n+4\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 4",
+      "dawn": "Sunrise · +4 gold · Grain safe"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nFenced camp\n6\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 3\nNight\nDawn\n\nSunrise · +4 gold · Grain safe\n\nWide meadow yard · 2 gold spent\n\nBegin night watch 4",
+    "event": "wide-meadow-yard",
+    "spent": 2,
+    "gold_before": 8
+  },
+  {
+    "time": 126200,
+    "resources": {
+      "stage": "Fenced camp",
+      "phase": "Dawn · 4",
+      "gold": "10\nGold\n+4\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": null,
+      "watch": "Begin night watch 5",
+      "dawn": "Sunrise · +4 gold · Grain safe"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nFenced camp\n10\nGold\n+4\nDawn\n3\nGrain\n3/3\nBeds\nDawn · 4\nNight\nDawn\n\nSunrise · +4 gold · Grain safe\n\nBegin night watch 5",
+    "event": "dawn-4"
+  },
+  {
+    "time": 128500,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 4",
+      "gold": "8\nGold\n+4\nDawn",
+      "grain": "3\nGrain",
+      "reserve": null,
+      "folk": "3/3\nBeds",
+      "army-count": "",
+      "watch": "Begin night watch 5",
+      "dawn": "Sunrise · +4 gold · Grain safe"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n8\nGold\n+4\nDawn\n3\nGrain\nGarrison\n3/3\nBeds\nDawn · 4\nNight\nDawn\n\nSunrise · +4 gold · Grain safe\n\nBank and palisade · 2 gold spent\n\nBegin night watch 5",
+    "event": "bank-and-palisade",
+    "spent": 2,
+    "gold_before": 10
+  },
+  {
+    "time": 130800,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 4",
+      "gold": "3\nGold\n+4\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "",
+      "watch": "Begin night watch 5",
+      "dawn": "Sunrise · +4 gold · Grain safe"
+    },
+    "pins": {
+      "construction-receipt": "Stores built · −5 gold"
+    },
+    "visible": "Stores built · −5 gold\nAlder Bend\nTimber yard\n3\nGold\n+4\nDawn\n3\nGrain\n0\nReserve\nGarrison\n3/3\nBeds\nDawn · 4\nNight\nDawn\n\nSunrise · +4 gold · Grain safe\n\nBank and palisade · 2 gold spent\n\nBegin night watch 5",
+    "event": "stores",
+    "spent": 5,
+    "gold_before": 8
+  },
+  {
+    "time": 151800,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 5",
+      "gold": "7\nGold\n+4\nDawn",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "",
+      "watch": "Begin night watch 6",
+      "dawn": "Sunrise · +4 gold · Meadow span damaged"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n7\nGold\n+4\nDawn\n3\nGrain\n0\nReserve\nGarrison\n3/3\nBeds\nDawn · 5\nNight\nDawn\n\nSunrise · +4 gold · Meadow span damaged\n\nBegin night watch 6",
+    "event": "dawn-5"
+  },
+  {
+    "time": 172800,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "11\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n11\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\n\nSunrise · +4 gold · The yard held\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "dawn-6"
+  },
+  {
+    "time": 175100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "10\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n10\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\n\nSunrise · +4 gold · The yard held\n\nTimber gate · 1 gold spent\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "timber-gate",
+    "spent": 1,
+    "gold_before": 11
+  },
+  {
+    "time": 175100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "10\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "",
+      "watch": null,
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {
+      "quote": "Guardroom · 4 gold\nAim the entrance · Click open ground to build · [ / ] turn",
+      "confirm": "Build",
+      "change-site": "Change site",
+      "cancel": "Cancel"
+    },
+    "visible": "Alder Bend\nTimber yard\n10\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\n\nSunrise · +4 gold · The yard held\n\nTimber gate · 1 gold spent\n\nGuardroom · 4 gold\nAim the entrance · Click open ground to build · [ / ] turn\nBuild\nChange site\nCancel",
+    "event": "guardroom-quote"
+  },
+  {
+    "time": 177900,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "6\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n6\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\nGarrison\n\n0/50 soldiers\n\nGuardroom\n0/4 trained\nRecruit guard\n1 gold\nBarracks\nTrain up to 16 infantry\nBuild Barracks\n6 gold\nArchery range\nTrain up to 18 archers\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\nSunrise · +4 gold · The yard held\n\nTimber gate · 1 gold spent\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "guardroom"
+  },
+  {
+    "time": 178700,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "5\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "1",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n1\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\nGarrison\n\n1/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuardroom\n1/4 trained\nRecruit guard\n1 gold\nBarracks\nEarn 1 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 1 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\nSunrise · +4 gold · The yard held\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "guard-1"
+  },
+  {
+    "time": 179500,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "4\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "2",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n4\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n2\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\nGarrison\n\n2/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuardroom\n2/4 trained\nRecruit guard\n1 gold\nBarracks\nEarn 2 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 2 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\nSunrise · +4 gold · The yard held\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "guard-2"
+  },
+  {
+    "time": 180300,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "3\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "3",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n3\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n3\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\nGarrison\n\n3/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuardroom\n3/4 trained\nRecruit guard\n1 gold\nBarracks\nEarn 3 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 3 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\nSunrise · +4 gold · The yard held\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "guard-3"
+  },
+  {
+    "time": 183100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "2\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n2\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\nGarrison\n\n4/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuards · 1\nIn the yard\nGuardroom\nThis roster is full.\nRecruit guard\nBarracks\nEarn 4 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 4 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\nSunrise · +4 gold · The yard held\n\nGuard recruited · 1 gold spent\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "guard-4"
+  },
+  {
+    "time": 183100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Dawn · 6",
+      "gold": "2\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 7",
+      "dawn": "Sunrise · +4 gold · The yard held"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n2\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDawn · 6\nNight\nDawn\n\nSunrise · +4 gold · The yard held\n\nGuard recruited · 1 gold spent\n\nArmy at first light · 8 attackers\n\nPrepare Day 7",
+    "event": "day-7-before-preparation"
+  },
+  {
+    "time": 183100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · First light",
+      "gold": "2\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-meadow": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n2\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nBegin siege · 8 attackers",
+    "event": "day-7-preparation",
+    "attackers": 8
+  },
+  {
+    "time": 223100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · First light",
+      "gold": "2\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-meadow": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n2\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nBegin siege · 8 attackers",
+    "event": "day-7-idle",
+    "waited_ms": 40000,
+    "gold_before": 2,
+    "gold_after": 2
+  },
+  {
+    "time": 225400,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · First light",
+      "gold": "1\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n1\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · First light\n\nRepair · Meadow span · 1 gold spent\n\nBegin siege · 8 attackers",
+    "event": "repair-day-7-meadow-span",
+    "spent": 1,
+    "gold_before": 2
+  },
+  {
+    "time": 227000,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · First light",
+      "gold": "1\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n1\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · First light\n\n4 soldiers ordered to Back span\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "watch-7-order-away",
+    "pointer": {
+      "button": "right",
+      "x": 855.65625,
+      "y": 158
+    }
+  },
+  {
+    "time": 236600,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · First light",
+      "gold": "1\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n1\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · First light\nGarrison\n\n4/50 soldiers · 4 selected\n\nMuster all\nAdd Maud\nGuards · 1\nBack span\nGuards · 1\nBack span\nGuards · 1\nBack span\nGuards · 1\nBack span\nGuardroom\nThis roster is full.\nRecruit guard\nBarracks\nEarn 5 more gold at dawn.\nBuild Barracks\n6 gold\nArchery range\nEarn 5 more gold at dawn.\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n4 soldiers ordered to Back span\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "watch-7-away-roster"
+  },
+  {
+    "time": 240900,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · 8/8 attackers",
+      "gold": "1\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nContact in 8s · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nContact in 8s · Post soldiers\nAlder Bend\nTimber yard\n1\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+    "event": "day-7-live",
+    "attackers": 8,
+    "defenders": 4,
+    "gold_before": 1
+  },
+  {
+    "time": 245900,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · 8/8 attackers",
+      "gold": "1\nGold\n+6\nAfter battle",
+      "grain": "3\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nContact in 3s · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nContact in 3s · Post soldiers\nAlder Bend\nTimber yard\n1\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+    "event": "day-7-contact"
+  },
+  {
+    "time": 272900,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · Breached",
+      "gold": "7\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 8",
+      "dawn": "Paid · +6 gold · Yard breached · 2 sacks lost"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n7\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · Breached\n\nPaid · +6 gold · Yard breached · 2 sacks lost\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nPrepare Day 8",
+    "event": "day-7-result",
+    "attackers": 8,
+    "defenders": 4,
+    "gold_before": 1,
+    "gold_after": 7
+  },
+  {
+    "time": 272900,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · Breached",
+      "gold": "7\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 8",
+      "dawn": null
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n7\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · Breached\nDaily income\n+4 gold\n\nCamp work\n+2\n\nDaytime supply work\n+2\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nPrepare Day 8",
+    "event": "day-7-treasury"
+  },
+  {
+    "time": 274200,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · Breached",
+      "gold": "7\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 8",
+      "dawn": "Paid · +6 gold · Yard breached · 2 sacks lost"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n7\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · Breached\n\nPaid · +6 gold · Yard breached · 2 sacks lost\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nPrepare Day 8",
+    "event": "lighting-check",
+    "mean_luminance": {
+      "first-night": 54.79,
+      "day-7-live": 120.04
+    }
+  },
+  {
+    "time": 274200,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 7 · Breached",
+      "gold": "7\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 8",
+      "dawn": "Paid · +6 gold · Yard breached · 2 sacks lost"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n7\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 7 · Breached\n\nPaid · +6 gold · Yard breached · 2 sacks lost\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nPrepare Day 8",
+    "event": "day-8-before-preparation"
+  },
+  {
+    "time": 274200,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · First light",
+      "gold": "7\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n7\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · First light\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "day-8-preparation",
+    "attackers": 8
+  },
+  {
+    "time": 314200,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · First light",
+      "gold": "7\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n7\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · First light\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "day-8-idle",
+    "waited_ms": 40000,
+    "gold_before": 7,
+    "gold_after": 7
+  },
+  {
+    "time": 316500,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · First light",
+      "gold": "6\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n6\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · First light\n\nRepair · Track span · 1 gold spent\n\nBegin siege · 8 attackers",
+    "event": "repair-day-8-timber-gate",
+    "spent": 1,
+    "gold_before": 7
+  },
+  {
+    "time": 331800,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · First light",
+      "gold": "6\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Begin siege · 8 attackers",
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nFirst light forecast · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n6\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · First light\nGarrison\n\n4/50 soldiers · 4 selected\n\nMuster all\nAdd Maud\nGuards · 1\nTrack span\nGuards · 1\nTrack span\nGuards · 1\nTrack span\nGuards · 1\nTrack span\nGuardroom\nThis roster is full.\nRecruit guard\nBarracks\nTrain up to 16 infantry\nBuild Barracks\n6 gold\nArchery range\nTrain up to 18 archers\nBuild Archery range\n6 gold\nStable\nNeeds Barracks and Archery range.\nBuild Stable\n7 gold\n\n4 soldiers ordered to Track span\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nBegin siege · 8 attackers",
+    "event": "watch-8-posted-roster"
+  },
+  {
+    "time": 336100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · 8/8 attackers",
+      "gold": "6\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nContact in 8s · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nContact in 8s · Post soldiers\nAlder Bend\nTimber yard\n6\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+    "event": "day-8-live",
+    "attackers": 8,
+    "defenders": 4,
+    "gold_before": 6
+  },
+  {
+    "time": 341100,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · 8/8 attackers",
+      "gold": "6\nGold\n+4\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": null,
+      "dawn": null
+    },
+    "pins": {
+      "siege-track": "Track span · 8 attackers\nContact in 3s · Post soldiers"
+    },
+    "visible": "Track span · 8 attackers\nContact in 3s · Post soldiers\nAlder Bend\nTimber yard\n6\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · 8/8 attackers\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning",
+    "event": "day-8-contact"
+  },
+  {
+    "time": 348600,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · Held",
+      "gold": "13\nGold\n+6\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 9",
+      "dawn": "Paid · +7 gold · Siege held · 8 attackers stopped"
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n13\nGold\n+6\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · Held\n\nPaid · +7 gold · Siege held · 8 attackers stopped\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nPrepare Day 9",
+    "event": "day-8-result",
+    "attackers": 8,
+    "defenders": 4,
+    "gold_before": 6,
+    "gold_after": 13
+  },
+  {
+    "time": 348600,
+    "resources": {
+      "stage": "Timber yard",
+      "phase": "Day 8 · Held",
+      "gold": "13\nGold\n+6\nAfter battle",
+      "grain": "1\nGrain",
+      "reserve": "0\nReserve",
+      "folk": "3/3\nBeds",
+      "army-count": "4",
+      "watch": "Prepare Day 9",
+      "dawn": null
+    },
+    "pins": {},
+    "visible": "Alder Bend\nTimber yard\n13\nGold\n+6\nAfter battle\n1\nGrain\n0\nReserve\n4\nGarrison\n3/3\nBeds\nDay 8 · Held\nDaily income\n+6 gold\n\nCamp work\n+2\n\nNell · Work yard\n+1\n\nBram · Work yard\n+1\n\nDaytime supply work\n+2\n\nRight-click a wall or ground · Shift adds a squad or resident · F posts to warning\n\nPrepare Day 9",
+    "event": "day-8-treasury"
+  }
+]

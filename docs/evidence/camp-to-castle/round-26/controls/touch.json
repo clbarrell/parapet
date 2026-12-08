@@ -1,0 +1,48 @@
+{
+  "url": "http://127.0.0.1:17666/",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "plot": [
+    558,
+    239
+  ],
+  "mode": "touch",
+  "bundle": "/assets/index-PDcJ0qkX.js",
+  "turnControl": "Turn 45°",
+  "changeFromInitial": [
+    0.0,
+    6.61,
+    7.4,
+    6.85,
+    4.32,
+    5.6,
+    5.92,
+    6.33,
+    0.0
+  ],
+  "adjacentChanges": [
+    6.61,
+    6.73,
+    6.84,
+    5.61,
+    4.29,
+    4.86,
+    6.03,
+    6.33
+  ],
+  "receipt": "Cottage built · −4 gold",
+  "roofComparison": {
+    "changedPixelOverlap": 0.866,
+    "columnsCompared": 126,
+    "upperEdgeWithinTwoPixels": 1.0
+  },
+  "pageErrors": [],
+  "differenceRegion": [
+    451,
+    147,
+    679,
+    330
+  ]
+}

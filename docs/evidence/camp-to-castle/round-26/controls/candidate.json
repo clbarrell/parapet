@@ -1,0 +1,63 @@
+{
+  "url": "http://127.0.0.1:17666/",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "plot": [
+    558,
+    239
+  ],
+  "mode": "desktop",
+  "bundle": "/assets/index-PDcJ0qkX.js",
+  "aims": [
+    [
+      731,
+      180
+    ],
+    [
+      679,
+      153
+    ],
+    [
+      561,
+      133
+    ],
+    [
+      501,
+      137
+    ],
+    [
+      416,
+      159
+    ]
+  ],
+  "keyboard": "[ then Enter",
+  "adjacentChangesBeforeBuild": [
+    0.0,
+    4.29,
+    0.0,
+    4.86,
+    4.86
+  ],
+  "keyboardComparedToEarlierAims": [
+    4.29,
+    4.29,
+    0.0,
+    0.0,
+    4.86
+  ],
+  "receipt": "Cottage built · −4 gold",
+  "roofComparison": {
+    "changedPixelOverlap": 0.966,
+    "columnsCompared": 104,
+    "upperEdgeWithinTwoPixels": 1.0
+  },
+  "pageErrors": [],
+  "differenceRegion": [
+    451,
+    147,
+    679,
+    330
+  ]
+}
