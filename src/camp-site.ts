@@ -1212,6 +1212,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,
     playConstruction() {
+      // Assembly saves the finished materials before replacing them with temporary render copies.
+      timber.highlightSpan()
       for (const work of finishedWork) construction.start(work)
       finishedWork=[]
     },
@@ -1231,7 +1233,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       dirty = true
       return timber.previewStone(spanIds.filter(span=>!stoneIssue(project,span)),project,id,!!id && !stoneIssue(project,id))
     },
-    lowFenceAt:timber.lowFenceAt, highlightSpan:timber.highlightSpan,
+    lowFenceAt:timber.lowFenceAt,
+    highlightSpan(id?:TimberSpan) {
+      const span=timber.spans.find(span=>span.id===id)
+      timber.highlightSpan(span?.pivot.children.some(construction.hasJob) ? undefined : id)
+    },
     raiseIssue,buyPalisade,markRaise() { timber.markRaise(!raiseIssue()) },
     snapSite(at:Point) { return markedSites.find(p=>Math.hypot(at.x-p.x,at.z-p.z)<.64) ?? at },
     markPlans(selected?:TimberPlan) {

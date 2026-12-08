@@ -120,7 +120,7 @@ export function createConstruction(scene:T.Group, reducedMotion:boolean) {
     }
   }
 
-  return { start, get busy(){return jobs.size>0},
+  return { start, hasJob:(root:T.Object3D)=>jobs.has(root), get busy(){return jobs.size>0},
     update(delta:number) {
       const moving=jobs.size>0
       for (const [root,job] of jobs) {

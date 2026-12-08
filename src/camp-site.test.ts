@@ -434,6 +434,30 @@ test('fence hover tints the hovered timber and its invisible pick area leaves th
   equal(ray.intersectObject(picker,true).length,0)
 })
 
+test('raising a highlighted fence does not save the hover tint in the finished palisade', () => {
+  const camp=createCamp(false,'campaign',true)
+  payFor(camp,'yard')
+  equal(camp.buyPlan('track'),undefined)
+  settledWatch(camp)
+  camp.update(4)
+  camp.highlightSpan('track')
+  equal(camp.buyPalisade(),undefined)
+  camp.playConstruction()
+  camp.highlightSpan('track')
+  camp.update(2)
+
+  const wall=(id:TimberSpan)=>camp.group.children.find(o=>o.userData.target?.id===id)!
+  const track=wall('track').children[0].children[0] as Mesh
+  const meadow=wall('meadow').children[0].children[0] as Mesh
+  const original=meadow.material
+  equal(track.material,original)
+  camp.highlightSpan('track')
+  ok(track.material!==original)
+  equal(meadow.material,original)
+  camp.highlightSpan()
+  equal(track.material,original)
+})
+
 test('the authored campaign shows sight at the selected resident’s current position', () => {
   const camp=createCamp(false,'campaign',true)
   const maud=camp.group.children.find(o=>o.userData.target?.id==='Maud')!
