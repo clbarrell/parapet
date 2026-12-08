@@ -915,15 +915,16 @@ test('rapid upgrades replace earlier render copies without disturbing other site
   equal(copies().length,0)
 })
 
-test('a locked site keeps its center through legal and illegal facings, and the worker reaches the rotated door', () => {
+test('a locked site keeps its center and checks, previews, and builds at the nearest 45° facing', () => {
   const camp=createCamp()
-  const site=camp.lockProjectSite('yard',{x:-9.5,z:3.5,yaw:0})
+  const site=camp.lockProjectSite('yard',{x:-9.5,z:3.5,yaw:Math.PI/12})
+  equal(site.yaw,0)
   ok(camp.previewProject('yard',site))
   ok(camp.buyProject('yard',site))
   equal(camp.account.gold,startingGold)
-  const legal={...site,yaw:-Math.PI/4}
+  const legal={...site,yaw:-2*Math.PI/9}
   equal(camp.previewProject('yard',legal),undefined)
-  const preview=camp.group.children.find(object=>object.visible && object.rotation.y===legal.yaw)!
+  const preview=camp.group.children.find(object=>object.visible && object.rotation.y===-Math.PI/4)!
   deepEqual([preview.position.x,preview.position.z],[site.x,site.z])
   equal(camp.account.gold,startingGold)
   camp.clearBuildPreview()
@@ -1463,7 +1464,7 @@ test('the visible raised shelf leaves both fence lines viable and the earned ref
   }
 })
 
-test('the raised stair follows a legal new facing and survives the stone conversion on the fixed shelf', () => {
+test('the raised stair follows the snapped facing and survives the stone conversion on the fixed shelf', () => {
   const camp=campWithGate('meadow')
   while (camp.account.gold<12) defendedNext(camp)
   const rock=camp.group.children.find(object=>object.userData.target?.id==='refuge-shelf')!
@@ -1479,16 +1480,16 @@ test('the raised stair follows a legal new facing and survives the stone convers
   const hold=camp.group.children.find(object=>object.userData.target?.id==='hold')!
   const steps=hold.children.find(child=>child.position.y===-raisedRefuge.height)!
   ok(steps)
-  equal(hold.rotation.y,site.yaw)
+  equal(hold.rotation.y,raisedRefuge.yaw)
   ok(rock.children[0].matrix.equals(original))
   const tread=steps.localToWorld(new Vector3(0,0,2.2))
-  ok(tread.z>site.z && tread.x>site.x)
+  ok(Math.abs(tread.z-site.z)<1e-8 && tread.x>site.x)
   ok(camp.order('Maud','refuge'))
   camp.update(20)
   deepEqual(camp.refuge.indoors,['Maud'])
   equal(camp.buyProject('mason',camp.markSites('mason')[0]),undefined)
   equal(camp.buyRefuge('shell'),undefined)
-  equal(hold.rotation.y,site.yaw)
+  equal(hold.rotation.y,raisedRefuge.yaw)
   equal(steps.parent,hold)
   ok(steps.localToWorld(new Vector3(0,0,2.2)).distanceTo(tread)<1e-8)
   ok(camp.order('Maud','home'));camp.update(20)

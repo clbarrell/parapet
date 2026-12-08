@@ -59,6 +59,11 @@ export const campProjects = {
 } as const
 export type CampProject = keyof typeof campProjects
 export type ProjectSite = Point & {yaw?:number}
+export const projectYawStep = Math.PI/4
+export function snapProjectYaw(yaw:number) {
+  const octant = (Math.round(yaw % (2*Math.PI) / projectYawStep)+8)%8
+  return (octant>4 ? octant-8 : octant)*projectYawStep
+}
 export const frontOffset = (id:CampProject) => id==='lookout' ? Math.PI : 0
 export const shelterUpgrade = (id:CampProject): id is 'rough'|'hall' => id==='rough' || id==='hall'
 const projectIds = Object.keys(campProjects) as CampProject[]
@@ -243,8 +248,9 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     if (needs.length) return `Needs ${needs.join(' and ')}.`
   }
   const onRaisedSite = (id:CampProject,at:Point) => id==='hold' && onShelf(at)
+  const placementYaw = study ? (yaw:number)=>yaw : snapProjectYaw
   function projectFacing(id:CampProject,at:ProjectSite) {
-    return shelterUpgrade(id) ? common.rotation.y : at.yaw ?? (onRaisedSite(id,at)?raisedRefuge.yaw:0)
+    return shelterUpgrade(id) ? common.rotation.y : placementYaw(at.yaw ?? (onRaisedSite(id,at)?raisedRefuge.yaw:0))
   }
   function stairShift(yaw:number) {
     // Fit the same run of treads to the fixed oval rim in the selected direction.
@@ -433,7 +439,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const gateSites:ProjectSite[]=[]
     if (id==='garrison' && gate) {
       const inside=gate.at(-1)!, outward=gate.at(-2)!.clone().sub(inside).normalize()
-      const inwardYaw=Math.atan2(-outward.x,-outward.z)
+      const inwardYaw=placementYaw(Math.atan2(-outward.x,-outward.z))
       for (const depth of [1.28,2.55,3.36]) for (const side of [-2.8,2.8,-4.05,4.05]) {
         gateSites.push({x:inside.x-outward.x*depth+outward.z*side,
           z:inside.z-outward.z*depth-outward.x*side,yaw:inwardYaw})

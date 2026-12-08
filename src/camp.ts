@@ -1,7 +1,7 @@
 import './style.css'
 import './camp-hud.css'
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
-import { campProjects, commonSite, createCamp, earnings, frontOffset, shelterUpgrade, type Camper, type CampProject, type Destination, type Income, type ProjectSite, type WallOrder } from './camp-site.ts'
+import { campProjects, commonSite, createCamp, earnings, frontOffset, projectYawStep, shelterUpgrade, snapProjectYaw, type Camper, type CampProject, type Destination, type Income, type ProjectSite, type WallOrder } from './camp-site.ts'
 import { gatePrice, palisadePrice, repairPrice, spanIds, spanNames, stoneGatePrice, stoneSpanPrice, timberCorners, timberPlans, type Masonry, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { createScene, type Target } from './scene.ts'
@@ -326,9 +326,9 @@ function play() {
     beginBuilding(id)
     view.canvas.focus({preventScroll:true})
   }
-  function rotateFacing(radians:number) {
+  function rotateFacing(turn:-1|1) {
     if (!building?.locked) return
-    building.locked.yaw=(building.locked.yaw??0)+radians
+    building.locked.yaw=snapProjectYaw((building.locked.yaw??0)+turn*projectYawStep)
     showFacing()
   }
   function pointFacing(point:Point) {
@@ -336,7 +336,7 @@ function play() {
     const {id,locked}=building
     const dx=point.x-locked.x, dz=point.z-locked.z
     if (Math.hypot(dx,dz)<.38) return
-    locked.yaw=Math.atan2(dx,dz)-frontOffset(id)
+    locked.yaw=snapProjectYaw(Math.atan2(dx,dz)-frontOffset(id))
     showFacing()
   }
   function beginBuilding(id:CampProject,point?:ProjectSite) {
@@ -728,7 +728,7 @@ function play() {
         if (building?.locked) {
           work('change-site',center,'peg','Change site',changeSite,undefined,'below')
           if (coarse)
-            work('turn-building',center,'post','Turn 15°',()=>rotateFacing(Math.PI/12),undefined,'below')
+            work('turn-building',center,'post','Turn 45°',()=>rotateFacing(1),undefined,'below')
         }
       }
       if (placing()) work('cancel',center,'close','Cancel',back,undefined,'below')
@@ -1147,7 +1147,7 @@ function play() {
         else buildChoices()[choiceIndex??0]?.choose()
       } else if (building?.locked && key==='backspace') changeSite()
       else if (building?.locked && (key==='['||key===']'||key==='a'||key==='d'))
-        rotateFacing((key==='['||key==='a'?-1:1)*Math.PI/12)
+        rotateFacing(key==='['||key==='a'?-1:1)
       else if (!quote && (key==='['||key===']')) {
         if (building) building.cursor=undefined
         focusChoice(key==='['?-1:1)

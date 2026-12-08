@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { test } from 'node:test'
 import { musterHalls } from './camp-army.ts'
-import { campProjects, commonSite, createCamp, earnings, type CampProject } from './camp-site.ts'
+import { campProjects, commonSite, createCamp, earnings, projectYawStep, type CampProject } from './camp-site.ts'
 import type { TimberSpan } from './camp-timber.ts'
 
 Object.defineProperty(globalThis,'matchMedia',{value:()=>({matches:true}),configurable:true})
@@ -60,6 +60,7 @@ test('four earned guards must actually reach the first-light wall to hold it',()
     const room=build(camp,'garrison')
     equal(camp.account.gold,before-campProjects.garrison.price)
     ok(room.z>8 && room.z<14.1)
+    ok(room.yaw!==undefined && Number.isInteger(room.yaw/projectYawStep))
     for (let i=0;i<4;i++) equal(camp.recruit('garrison'),undefined)
     equal(camp.recruit('garrison'),'This roster is full.')
     equal(camp.account.gold,before-campProjects.garrison.price-4)
