@@ -1,0 +1,1125 @@
+{
+  "url": "http://127.0.0.1:17673/",
+  "method": "touch",
+  "viewport": {
+    "width": 844,
+    "height": 390
+  },
+  "bundle": "/assets/index-Cel2qrRk.js",
+  "motion": "reduce",
+  "errors": [],
+  "failure": null,
+  "records": [
+    {
+      "step": "01-touch-tent-paid",
+      "time": 9300,
+      "phase": {
+        "text": "Watch 1",
+        "box": [
+          767.17,
+          17.92,
+          50.83,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Watch 1",
+        "box": [
+          757.17,
+          8,
+          70.83,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": null,
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin night watch 1",
+        "box": [
+          372.31,
+          332,
+          202.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "1",
+        "box": [
+          375.55,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          516.45,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "",
+        "box": [
+          596.36,
+          25,
+          0,
+          0
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "receipt": {
+        "text": "Guard tent built · −2 gold",
+        "box": [
+          287,
+          88,
+          181.88,
+          30
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "tent": {
+        "text": "Guard tent\n0/2 shared military berths",
+        "box": [
+          190,
+          132,
+          168.03,
+          36.59
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "hire": {
+        "text": "Hire guard\n1 gold",
+        "box": [
+          12,
+          276,
+          179.31,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "resident": null,
+      "notice": {
+        "text": "Track yard · 1 gold spent",
+        "box": [
+          339.89,
+          301,
+          164.22,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": null,
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "construction-receipt",
+          "text": "Guard tent built · −2 gold",
+          "box": [
+            287,
+            88,
+            181.88,
+            30
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "object-name",
+          "text": "Guard tent\n0/2 shared military berths",
+          "box": [
+            190,
+            132,
+            168.03,
+            36.59
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "hire-guard",
+          "text": "Hire guard\n1 gold",
+          "box": [
+            12,
+            276,
+            179.31,
+            44
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "tapPitch": [
+        89.0,
+        298.0
+      ],
+      "autoInspected": true
+    },
+    {
+      "step": "02-touch-hire",
+      "time": 9480,
+      "phase": {
+        "text": "Watch 1",
+        "box": [
+          767.17,
+          17.92,
+          50.83,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Watch 1",
+        "box": [
+          757.17,
+          8,
+          70.83,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": null,
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin night watch 1",
+        "box": [
+          372.31,
+          332,
+          202.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "1",
+        "box": [
+          375.55,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          516.45,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "",
+        "box": [
+          596.36,
+          25,
+          0,
+          0
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "receipt": {
+        "text": "Guard tent built · −2 gold",
+        "box": [
+          287,
+          88,
+          181.88,
+          30
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "tent": {
+        "text": "Guard tent\n0/2 shared military berths",
+        "box": [
+          190,
+          132,
+          168.03,
+          36.59
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "hire": {
+        "text": "Hire guard\n1 gold",
+        "box": [
+          12,
+          276,
+          179.31,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "resident": null,
+      "notice": {
+        "text": "Track yard · 1 gold spent",
+        "box": [
+          339.89,
+          301,
+          164.22,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": null,
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "construction-receipt",
+          "text": "Guard tent built · −2 gold",
+          "box": [
+            287,
+            88,
+            181.88,
+            30
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "object-name",
+          "text": "Guard tent\n0/2 shared military berths",
+          "box": [
+            190,
+            132,
+            168.03,
+            36.59
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "hire-guard",
+          "text": "Hire guard\n1 gold",
+          "box": [
+            12,
+            276,
+            179.31,
+            44
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "tapPitch": [
+        89.0,
+        298.0
+      ],
+      "autoInspected": true,
+      "tapHire": [
+        101.65625,
+        298.0
+      ],
+      "hit": {
+        "tag": "B",
+        "key": "hire-guard"
+      }
+    },
+    {
+      "step": "03-touch-first-tap",
+      "time": 9480,
+      "phase": {
+        "text": "Watch 1",
+        "box": [
+          767.17,
+          17.92,
+          50.83,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Watch 1",
+        "box": [
+          757.17,
+          8,
+          70.83,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": null,
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin night watch 1",
+        "box": [
+          372.31,
+          332,
+          202.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "1",
+        "box": [
+          375.55,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          516.45,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "",
+        "box": [
+          596.36,
+          25,
+          0,
+          0
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "receipt": {
+        "text": "Guard tent built · −2 gold",
+        "box": [
+          287,
+          88,
+          181.88,
+          30
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "tent": {
+        "text": "Guard tent\n0/2 shared military berths",
+        "box": [
+          190,
+          132,
+          168.03,
+          36.59
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "hire": {
+        "text": "Hire guard\n1 gold",
+        "box": [
+          12,
+          276,
+          179.31,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "resident": null,
+      "notice": {
+        "text": "Track yard · 1 gold spent",
+        "box": [
+          339.89,
+          301,
+          164.22,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": null,
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "construction-receipt",
+          "text": "Guard tent built · −2 gold",
+          "box": [
+            287,
+            88,
+            181.88,
+            30
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "object-name",
+          "text": "Guard tent\n0/2 shared military berths",
+          "box": [
+            190,
+            132,
+            168.03,
+            36.59
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "hire-guard",
+          "text": "Hire guard\n1 gold",
+          "box": [
+            12,
+            276,
+            179.31,
+            44
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "input": "Tap the center of Hire guard",
+      "nativeEvents": [
+        {
+          "type": "pointerdown",
+          "key": "confirm",
+          "detail": 0,
+          "x": 89,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerup",
+          "key": "confirm",
+          "detail": 0,
+          "x": 89,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "click",
+          "key": "confirm",
+          "detail": 1,
+          "x": 89,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerdown",
+          "key": "hire-guard",
+          "detail": 0,
+          "x": 101.65625,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerup",
+          "key": "hire-guard",
+          "detail": 0,
+          "x": 101.65625,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "click",
+          "key": "hire-guard",
+          "detail": 2,
+          "x": 102,
+          "y": 298,
+          "pointer": "touch"
+        }
+      ]
+    },
+    {
+      "step": "03-touch-paid-hire",
+      "time": 9480,
+      "phase": {
+        "text": "Watch 1",
+        "box": [
+          767.17,
+          17.92,
+          50.83,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Watch 1",
+        "box": [
+          757.17,
+          8,
+          70.83,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": null,
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin night watch 1",
+        "box": [
+          372.31,
+          332,
+          202.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "0",
+        "box": [
+          366.53,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          507.44,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          587.34,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": {
+        "text": "Guard tent built · −2 gold",
+        "box": [
+          287,
+          88,
+          181.88,
+          30
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "tent": {
+        "text": "Guard tent\n1/2 shared military berths · Earn 1 more gold at dawn.",
+        "box": [
+          32,
+          132,
+          275,
+          48.39
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "hire": {
+        "text": "Hire guard\n1 gold",
+        "box": [
+          12,
+          276,
+          179.31,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": false,
+        "receivesPointer": true,
+        "label": null
+      },
+      "resident": null,
+      "notice": {
+        "text": "Guard recruited · 1 gold spent",
+        "box": [
+          324.47,
+          282,
+          195.05,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": {
+        "text": "Tap a wall or ground to post",
+        "box": [
+          346.22,
+          313,
+          151.56,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "construction-receipt",
+          "text": "Guard tent built · −2 gold",
+          "box": [
+            287,
+            88,
+            181.88,
+            30
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "object-name",
+          "text": "Guard tent\n1/2 shared military berths · Earn 1 more gold at dawn.",
+          "box": [
+            32,
+            132,
+            275,
+            48.39
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "selected-soldiers",
+          "text": "Hired guard · 1 soldier\nAwaiting orders",
+          "box": [
+            142,
+            192,
+            210,
+            45.98
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "hire-guard",
+          "text": "Hire guard\n1 gold",
+          "box": [
+            12,
+            276,
+            179.31,
+            44
+          ],
+          "tag": "BUTTON",
+          "enabled": false,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "nativeEvents": [
+        {
+          "type": "pointerdown",
+          "key": "confirm",
+          "detail": 0,
+          "x": 89,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerup",
+          "key": "confirm",
+          "detail": 0,
+          "x": 89,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "click",
+          "key": "confirm",
+          "detail": 1,
+          "x": 89,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerdown",
+          "key": "hire-guard",
+          "detail": 0,
+          "x": 101.65625,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerup",
+          "key": "hire-guard",
+          "detail": 0,
+          "x": 101.65625,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "click",
+          "key": "hire-guard",
+          "detail": 2,
+          "x": 102,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerdown",
+          "key": "hire-guard",
+          "detail": 0,
+          "x": 101.65625,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "pointerup",
+          "key": "hire-guard",
+          "detail": 0,
+          "x": 101.65625,
+          "y": 298,
+          "pointer": "touch"
+        },
+        {
+          "type": "click",
+          "key": "hire-guard",
+          "detail": 1,
+          "x": 102,
+          "y": 298,
+          "pointer": "touch"
+        }
+      ]
+    },
+    {
+      "step": "04-touch-selected-company",
+      "time": 9480,
+      "phase": {
+        "text": "Watch 1",
+        "box": [
+          767.17,
+          17.92,
+          50.83,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Watch 1",
+        "box": [
+          757.17,
+          8,
+          70.83,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": null,
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin night watch 1",
+        "box": [
+          372.31,
+          332,
+          202.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "0",
+        "box": [
+          366.53,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          507.44,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          587.34,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": {
+        "text": "Guard tent built · −2 gold",
+        "box": [
+          391,
+          88,
+          181.88,
+          30
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": {
+        "text": "Guard recruited · 1 gold spent",
+        "box": [
+          324.47,
+          282,
+          195.05,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": {
+        "text": "Tap a wall or ground to post",
+        "box": [
+          346.22,
+          313,
+          151.56,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": {
+        "text": "Garrison\n\n1/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nIn the yard\nGuard tent\n1/2 military berths · Earn 1 more gold at dawn.\nHire guard\n1 gold\nBarracks\nOpen Build, then Military\nArchery range\nOpen Build, then Military\nStable\nOpen Build, then Military",
+        "box": [
+          16,
+          57,
+          342,
+          237.89
+        ],
+        "tag": "SECTION",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": "Garrison"
+      },
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [
+        {
+          "text": "Guards · 1\nIn the yard",
+          "id": "1",
+          "selected": true
+        }
+      ],
+      "identity": [
+        {
+          "key": "construction-receipt",
+          "text": "Guard tent built · −2 gold",
+          "box": [
+            391,
+            88,
+            181.88,
+            30
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "selected-soldiers",
+          "text": "Hired guard · 1 soldier\nAwaiting orders",
+          "box": [
+            454,
+            164,
+            210,
+            45.98
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        }
+      ]
+    }
+  ]
+}

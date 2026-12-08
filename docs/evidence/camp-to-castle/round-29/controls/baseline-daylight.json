@@ -1,0 +1,561 @@
+{
+  "url": "http://127.0.0.1:17643/",
+  "method": "daylight",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "bundle": "/assets/index-CArnZdGW.js",
+  "motion": "reduce",
+  "errors": [],
+  "failure": null,
+  "records": [
+    {
+      "step": "01-daylight-forecast",
+      "time": 179700,
+      "phase": {
+        "text": "Day 7 · First light",
+        "box": [
+          1147.47,
+          17.92,
+          106.53,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Day 7 · First light",
+        "box": [
+          1114.47,
+          8,
+          149.53,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": {
+        "text": "",
+        "box": [
+          1124.47,
+          16.5,
+          17,
+          17
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin siege · 8 attackers",
+        "box": [
+          575.56,
+          662,
+          232.05,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "8",
+        "box": [
+          693.81,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          864.73,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          944.64,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": null,
+      "keys": null,
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [
+        "sunrise"
+      ],
+      "meter": null,
+      "warnings": [
+        {
+          "key": "siege-meadow",
+          "text": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers",
+          "box": [
+            813,
+            252,
+            208.48,
+            36.33
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": []
+    },
+    {
+      "step": "02-daylight-post",
+      "time": 191700,
+      "phase": {
+        "text": "Day 7 · First light",
+        "box": [
+          1147.47,
+          17.92,
+          106.53,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Day 7 · First light",
+        "box": [
+          1114.47,
+          8,
+          149.53,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": {
+        "text": "",
+        "box": [
+          1124.47,
+          16.5,
+          17,
+          17
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin siege · 8 attackers",
+        "box": [
+          575.56,
+          662,
+          232.05,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "8",
+        "box": [
+          693.81,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          864.73,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          944.64,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": null,
+      "keys": {
+        "text": "Right-click a wall or ground · F posts to the siege threat",
+        "box": [
+          488.36,
+          643,
+          303.27,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": {
+        "text": "Garrison\n\n1/50 soldiers · 1 selected\n\nMuster all\nAdd Maud\nGuards · 1\nMeadow span\nGuard tent\n1/2 military berths\nHire guard\n1 gold\nBarracks\nOpen Build, then Military\nArchery range\nOpen Build, then Military\nStable\nOpen Build, then Military",
+        "box": [
+          16,
+          57,
+          342,
+          322.23
+        ],
+        "tag": "SECTION",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": "Garrison"
+      },
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [
+        "sunrise"
+      ],
+      "meter": null,
+      "warnings": [
+        {
+          "key": "siege-meadow",
+          "text": "Meadow span · 8 attackers\nFirst light forecast · Post soldiers",
+          "box": [
+            813,
+            252,
+            208.48,
+            36.33
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "warningRelatedText": [],
+      "squads": [
+        {
+          "text": "Guards · 1\nMeadow span",
+          "id": "1",
+          "selected": true
+        }
+      ],
+      "identity": [],
+      "input": "F on the first-light forecast"
+    },
+    {
+      "step": "03-daylight-siege",
+      "time": 191700,
+      "phase": {
+        "text": "Day 7 · 8/8 attackers",
+        "box": [
+          1124.36,
+          17.92,
+          129.64,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Day 7 · 8/8 attackers",
+        "box": [
+          1091.36,
+          8,
+          172.64,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": {
+        "text": "",
+        "box": [
+          1101.36,
+          16.5,
+          17,
+          17
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "stage": null,
+      "dawn": null,
+      "watching": null,
+      "gold": {
+        "text": "8",
+        "box": [
+          670.7,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          841.63,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          921.53,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": null,
+      "keys": {
+        "text": "Right-click a wall or ground · F posts to the siege threat",
+        "box": [
+          488.36,
+          643,
+          303.27,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [
+        "sunrise"
+      ],
+      "meter": null,
+      "warnings": [
+        {
+          "key": "siege-meadow",
+          "text": "Meadow span · 8 attackers\nContact in 11s · Post soldiers",
+          "box": [
+            822,
+            252,
+            191.3,
+            36.33
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "warningRelatedText": [
+        "Contact in 11s · Post soldiers"
+      ],
+      "squads": [],
+      "identity": []
+    },
+    {
+      "step": "04-daylight-contact",
+      "time": 192200,
+      "phase": {
+        "text": "Day 7 · 8/8 attackers",
+        "box": [
+          1124.36,
+          17.92,
+          129.64,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Day 7 · 8/8 attackers",
+        "box": [
+          1091.36,
+          8,
+          172.64,
+          34
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": {
+        "text": "",
+        "box": [
+          1101.36,
+          16.5,
+          17,
+          17
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "stage": null,
+      "dawn": null,
+      "watching": null,
+      "gold": {
+        "text": "8",
+        "box": [
+          670.7,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          841.63,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          921.53,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": null,
+      "keys": {
+        "text": "Right-click a wall or ground · F posts to the siege threat",
+        "box": [
+          488.36,
+          643,
+          303.27,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [
+        "sunrise"
+      ],
+      "meter": null,
+      "warnings": [
+        {
+          "key": "siege-meadow",
+          "text": "Meadow span · 8 attackers\nContact in 10s · Post soldiers",
+          "box": [
+            822,
+            252,
+            191.3,
+            36.33
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "warningRelatedText": [
+        "Contact in 10s · Post soldiers"
+      ],
+      "squads": [],
+      "identity": []
+    }
+  ]
+}

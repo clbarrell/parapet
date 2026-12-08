@@ -1,5 +1,9 @@
 # Alder Bend campaign progress
 
+## Round twenty-nine reviewed · Hiring and posting the first guard
+
+At the starting tents a fresh player hired the first guard, posted him beside the grain, and held the first watch with Maud at the track opening. A separate player-input replay issued the order with less than one second displayed and received explicit guard credit at dawn. The blind critic preferred the stable desktop hire, named soldier, live warning and clock that appears for night. An immediate phone tap from Pitch to Hire still missed, and the fresh player wanted the grain cart to be available as a named daytime post. Both findings went into the follow-up. [Fresh player](evidence/camp-to-castle/round-29/player/critique.md) · [Blind review](evidence/camp-to-castle/round-29/critic.md) · [Deadline and clock](evidence/camp-to-castle/round-29/README.md)
+
 ## Round twenty-eight reviewed · Sending the guard to the grain
 
 The wooden-fort player selected their first paid guard, pressed F at the warning and watched Maud leave her own post. In `ae18a99`, the blind critic saw the guard march to the grain while Maud kept her rear post and chose that build for the command. The fresh player assigned Nell to the grain and kept all three sacks, but initially mistook Maud for the hired guard and missed the warning window. Their first ground order reached the guard at dawn. The player would try posting him earlier on another watch. The ordinary castle and missed-defense recovery replays passed. Soldier identification and warning timing went back to the builder for owner review. Human sign-off is open. [Play](http://127.0.0.1:17643/) · [Fresh play](evidence/camp-to-castle/round-28/player/critique.md) · [Blind review](evidence/camp-to-castle/round-28/critic.md) · [Checks](evidence/camp-to-castle/round-28/README.md)
