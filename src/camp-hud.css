@@ -76,6 +76,15 @@
   color: var(--gilt);
   font: 700 13px/1 var(--serif);
 }
+.alder-clock.at-nightfall {
+  border-color: #aebde0;
+  background: #26304a;
+}
+.alder-clock.at-nightfall :is([data-phase-icon] svg,[data-night-stage]) { color: #e0eaff }
+.alder-clock.at-first-light {
+  border-color: #f4c181;
+  background: #513528;
+}
 .alder-watch-path {
   width: 203px;
   display: grid;
@@ -486,3 +495,25 @@ button.alder-pin.tone-work:not([data-pin="cancel"],[data-pin="change-site"],[dat
 .garrison-orders { justify-content: flex-start; padding-bottom: 3px }
 .garrison-squads { display: grid; grid-template-columns: repeat(3, 1fr); padding: 5px 11px 8px; gap: 4px }
 @media (max-width: 570px) { .alder-garrison { left: 8px } }
+.alder-tent-controls {
+  position: absolute;
+  z-index: 3;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px);
+}
+button.alder-pin.alder-tent-action[data-pin] {
+  position: static;
+  justify-content: center;
+  min-width: 154px;
+  min-height: 44px;
+  padding-inline: 9px;
+}
+.alder-tent-action::before { display: none }
+.alder-tent-action:disabled { opacity: .64; cursor: default }
+.alder-pin[data-pin="selected-soldiers"] {
+  padding: 7px 10px;
+  border-left: 3px solid var(--verdigris);
+  background: #1b3935f5;
+}
+.alder-pin[data-pin="selected-soldiers"] b { font: 700 15px/1.08 var(--serif) }
+button.alder-pin[data-pin="threat"] { min-height: 44px; border-color: var(--ember) }

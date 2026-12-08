@@ -9,13 +9,14 @@ import type { Point } from './model.ts'
 export type WatchObserver = Camper | 'Guard'
 export type WatchResult = WatchObserver | 'stolen' | 'empty' | 'damaged' | 'blocked'
 const exposedWatch = 6
+const turnTime = 1.25
 
 export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reducedMotion: boolean, timber: {
   barrier(from:Point,to:Point):TimberContact | undefined; hit(contact:TimberContact):boolean
   readonly plan:TimberPlan | undefined; readonly gate:TimberSpan | undefined; readonly raised:boolean; readonly open:boolean
   approach(id:TimberSpan,fromMeadow?:boolean):T.Vector3[] | undefined
   pressure(id:TimberSpan):{damaged:boolean;stone:boolean}|undefined
-  vulnerableGate():boolean; forceGate(contact:TimberContact):boolean
+  vulnerableGate():boolean; canForceGate(contact:TimberContact):boolean; forceGate(contact:TimberContact):boolean
 }, toCart:(from:T.Vector3)=>T.Vector3[] | undefined, army:ReturnType<typeof createCampArmy>,
 armyDue:(nextEncounter:number)=>boolean) {
   const cart = provisionCart(), stowed = cart.sacks.map(s => s.position.clone())
@@ -71,7 +72,7 @@ armyDue:(nextEncounter:number)=>boolean) {
   let fenceCrossed: (TimberContact & {distance:number}) | undefined
   let response: WatchObserver | undefined
   let retreatFrom = 0
-  let entryDistance:number|undefined, yardExposed = false, forced = false
+  let entryDistance:number|undefined, yardExposed = false, forced = false, signsRaised = false
 
   const exposed = () => cart.sacks.filter(s=>s.parent===cart)
   function restoreSack() {
@@ -158,7 +159,7 @@ armyDue:(nextEncounter:number)=>boolean) {
     if (phase !== 'ready') return false
     phase = 'approach'; retreatFrom = distance = opacity = spottedFor = 0; witness = undefined; stolen = []
     obstacle = undefined; contact = fenceCrossed = target = response = entryDistance = undefined
-    contactFor = 0; lookoutStaffed = false; yardExposed = forced = false
+    contactFor = 0; lookoutStaffed = false; yardExposed = forced = signsRaised = false
     if (day) {
       army.begin()
       const front=army.battle!.fronts[0]
@@ -188,10 +189,10 @@ armyDue:(nextEncounter:number)=>boolean) {
   function yardPace(length:number) {
     return entryDistance===undefined ? speed : Math.min(speed,Math.max(.1,(length-entryDistance)/10))
   }
-  function approachPoint(out:T.Vector3, progress:number, length:number) {
+  function approachPoint(out:T.Vector3, progress:number, length:number, crossed=fenceCrossed) {
     out.copy(route.getPointAt(progress/length))
-    const lift = fenceCrossed && progress>fenceCrossed.distance && progress<fenceCrossed.distance+1.6
-      ? .69*Math.sin(Math.PI*(progress-fenceCrossed.distance)/1.6) : 0
+    const lift = crossed && progress>crossed.distance && progress<crossed.distance+1.6
+      ? .69*Math.sin(Math.PI*(progress-crossed.distance)/1.6) : 0
     out.y = meadowY(out.x,out.z)+lift
     return lift
   }
@@ -208,9 +209,44 @@ armyDue:(nextEncounter:number)=>boolean) {
       if (at) first ??= {at:at.clone(),seconds:elapsed,afterContact:!!obstacle && elapsed>=secondsToStop}
       if (!canDriveOff) { if (first) return {...first,canTurn:false}; continue }
       if (first) seenFor += step
-      if (seenFor>=1.25) return first && {...first,canTurn:true}
+      if (seenFor>=turnTime) return first && {...first,canTurn:true}
     }
     return first && {...first,canTurn:!obstacle}
+  }
+  const paceAt = (exposed:boolean,length:number) => exposed ? yardPace(length) : speed
+  const enteringYard = (progress:number,open:boolean) =>
+    night>=exposedWatch && entryDistance!==undefined && open && progress>entryDistance+.15
+  const canForce = (barrier:TimberContact) =>
+    night>=exposedWatch && entryDistance!==undefined && timber.canForceGate(barrier)
+  function guardDeadline(posts:{travel:number;sees:(point:T.Vector3)=>boolean}[]) {
+    if (!guardWarning() || !posts.length) return 0
+    // Follow the unopposed approach until the grain or an unpassable wall, including time at barriers.
+    const length=route.getLength(), point=new T.Vector3(), step=.05
+    let progress=distance, barrier=obstacle, contact=contactFor, crossed=fenceCrossed, exposed=yardExposed
+    const delay=attackWindow(), deadlines:number[]=[]
+    let open=timber.open, elapsed=0
+    for (;;) {
+      elapsed+=step
+      const stop=barrier?.distance ?? length, pace=paceAt(exposed,length)
+      contact+=Math.max(0,step-(stop-progress)/pace)
+      progress=Math.min(stop,progress+step*pace)
+      exposed ||= enteringYard(progress,open)
+      approachPoint(point,progress,length,crossed)
+      let latest=0
+      for (const guard of posts) if (elapsed>guard.travel && guard.sees(point))
+        latest=Math.max(latest,elapsed-guard.travel)
+      deadlines.push(latest)
+      if (progress===length) break
+      if (!barrier || contact<delay) continue
+      if (barrier.low) crossed=barrier
+      else if (canForce(barrier)) open=true
+      else {
+        deadlines.length=Math.max(0,deadlines.length-Math.ceil(turnTime/step))
+        break
+      }
+      barrier=undefined; contact=0
+    }
+    return Math.max(0,Math.max(0,...deadlines)-step)
   }
   function tick(dt: number, sees: (p: T.Vector3) => WatchObserver | undefined, staffed:boolean) {
     if (phase !== 'approach' && phase !== 'withdraw') return false
@@ -232,10 +268,10 @@ armyDue:(nextEncounter:number)=>boolean) {
     }
     const length = route.getLength(), stop = obstacle?.distance ?? length
     const advancing = phase==='approach'
-    const pace = yardExposed ? yardPace(length) : speed
+    const pace = paceAt(yardExposed,length)
     const advance = advancing ? Math.max(0,dt-(stop-distance)/pace) : 0
     distance = T.MathUtils.clamp(distance + dt * (advancing ? pace : -3),0,stop)
-    if (advancing && night>=exposedWatch && entryDistance!==undefined && timber.open && distance>entryDistance+.15) yardExposed = true
+    if (advancing && enteringYard(distance,timber.open)) yardExposed = true
     approachPoint(actual,distance,length)
     const lookout = sees(actual)
     witness ??= lookout
@@ -253,10 +289,10 @@ armyDue:(nextEncounter:number)=>boolean) {
       if (witness) { response ??= witness; spottedFor += dt }
       if (obstacle && distance === stop) { contact = obstacle; contactFor += advance }
       const delay = attackWindow()
-      const repelled = spottedFor >= 1.25
+      const repelled = spottedFor >= turnTime
       if (obstacle?.low && contactFor>=delay && !repelled) {
         fenceCrossed = obstacle; obstacle = contact = undefined; contactFor = 0
-      } else if (!repelled && contact && contactFor>=delay && night>=exposedWatch && entryDistance!==undefined && timber.forceGate(contact)) {
+      } else if (!repelled && contact && contactFor>=delay && canForce(contact) && timber.forceGate(contact)) {
         forced = true; obstacle = contact = undefined; contactFor = 0
       } else if (repelled || distance === length || contactFor >= delay) {
         if (contact && !repelled) result = timber.hit(contact) ? 'damaged' : 'blocked'
@@ -280,6 +316,7 @@ armyDue:(nextEncounter:number)=>boolean) {
     for (const m of fades.values()) m.opacity = opacity
     seenMark.material.opacity = .84*opacity
     lookoutStaffed = staffed
+    signsRaised ||= !!warning()
     return true
   }
   function crossesApproach(blocked: (from: Point, to: Point) => boolean) {
@@ -292,8 +329,11 @@ armyDue:(nextEncounter:number)=>boolean) {
     if (phase!=='approach' || !target || fenceCrossed || yardExposed || witness) return
     if (night===1 ? distance>=1.35 : distance>=Math.max(signsAt,target.distance-speed*leadTime)) return target.id
   }
+  function guardWarning() {
+    return phase==='approach' && !witness && (signsRaised || warning()) ? target?.id : undefined
+  }
   cart.userData.target = {kind:'plot',id:'cart'}
-  return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight,
+  return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight, guardWarning, guardDeadline,
     warningTrace() {
       if (!target || !warning()) return
       const end = target.distance-1.9, length = route.getLength()

@@ -10,7 +10,7 @@ import { glyph, type HudIcon } from './camp-hud-icons.ts'
 import { musterHalls, type MusterHall } from './camp-army.ts'
 import { loadCampArt } from './camp-art.ts'
 
-type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'; dock?:boolean; cost?:number; label?:string}
+type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'; dock?:boolean; fixed?:boolean; disabled?:boolean; cost?:number; label?:string}
 type Quote = {name:string; at:Vector3; icon:HudIcon; text:string; price?:number; issue?:string; buy?:()=>string|undefined}
 type Building = {id:Exclude<CampProject,'rough'|'hall'>; sites:ProjectSite[]; cursor?:ProjectSite; locked?:ProjectSite; lockClick?:{x:number;y:number;time:number}}
 type Inspection = {kind:'plot'|'wall';id:string;at?:Point}
@@ -31,6 +31,8 @@ const trackOpening = new Vector3(7.5,0,7.65)
 const cart = new Vector3(2.95,1.32,-2.6)
 const money = (n:number) => `${n} gold`
 const soldiers = (n:number) => `${n} ${n===1?'soldier':'soldiers'}`
+const postName = (post:TimberSpan|'grain'|'ground') =>
+  post==='grain'?'Grain cart':post==='ground'?'Yard ground':spanNames[post]
 const wages = (payment:Income) => [
   {label:'Camp work',amount:`+${payment.camp}`},
   ...payment.yard.map(id=>({label:`${id} · Work yard`,amount:'+1'})),
@@ -55,11 +57,11 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
     </div>
     <div class="alder-clock">
       <div class="alder-clock-heading">
-        <span data-phase-icon hidden>${glyph('sunrise')}</span>
+        <span data-phase-icon hidden>${glyph('moon')}${glyph('sunrise')}</span>
         <b data-phase></b>
         <span data-night-stage hidden></span>
       </div>
-      <div class="alder-watch-path" role="meter" aria-label="Night to dawn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="alder-watch-path" role="meter" aria-label="Night to dawn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
         <span>${glyph('moon')}Night</span>
         <svg viewBox="0 0 112 18" aria-hidden="true">
           <path class="alder-watch-track" d="M5 13 Q56 -4 107 13"/>
@@ -74,6 +76,7 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
     <section id="alder-treasury" class="alder-receipt" data-receipt aria-label="Treasury" hidden></section>
     <p class="alder-dawn" data-dawn role="status" hidden></p>
   </header>
+  <div class="alder-tent-controls"></div>
   <div class="alder-bottom">
     <p class="alder-notice" role="status" aria-live="polite"></p>
     <p class="alder-keys"></p>
@@ -101,6 +104,7 @@ function play() {
   site.group.add(focusRing)
   const pinLayer = app.querySelector<HTMLElement>('.alder-pins')!
   const facingLayer = app.querySelector<HTMLElement>('.alder-facing')!
+  const tentControls = app.querySelector<HTMLElement>('.alder-tent-controls')!
   const notice = app.querySelector<HTMLElement>('.alder-notice')!
   const keys = app.querySelector<HTMLElement>('.alder-keys')!
   const watchButton = app.querySelector<HTMLButtonElement>('[data-watch]')!
@@ -132,12 +136,14 @@ function play() {
   const watchBead=nightWatch.querySelector<SVGPathElement>('.alder-watch-bead')!
   const watchTrackLength=watchTrack.getTotalLength()
   const phaseIcon=app.querySelector<HTMLElement>('[data-phase-icon]')!
+  const clock=app.querySelector<HTMLElement>('.alder-clock')!
   type Projection = (point:Vector3)=>{x:number;y:number;visible:boolean}
   let layout: {project:Projection;width:number;height:number}|undefined
   let keepClear:Vector3[]=[], gateClear:Vector3|undefined
   let refresh=0, hudDirty=false, phase='', watchElapsed=0
   let choiceIndex:number|undefined
-  let alert: {order:WallOrder;destination:Destination;at:Vector3;deadline:number;covered:boolean;guardsOrdered?:boolean}|undefined
+  let alert: {order:WallOrder;destination:Destination;at:Vector3;deadline:number;covered:boolean}|undefined
+  let guardWarning:ReturnType<typeof site.nightGuardPost>
   const active = () => site.raid.phase==='approach' || site.raid.phase==='withdraw'
   const placing = () => !!building || choosingFence || !!choosingSpan
   const editing = () => !!quote || placing()
@@ -186,13 +192,19 @@ function play() {
     text('[data-folk] b',`${site.residents.length}/${capacity}`)
     text('[data-reserve] b',String(reserve+refuge.reserve))
     app.querySelector<HTMLElement>('[data-reserve]')!.hidden = !stores
-    phaseIcon.hidden=!firstLight && (watchPhase!=='finished' || !!day)
-    nightWatch.hidden=firstLight
-    nightStage.hidden=firstLight || !active()
-    if (!firstLight) {
+    const timedNight=!firstLight && active()
+    const atNightfall=timedNight && watchElapsed<3
+    const atFirstLight=sunriseRemaining>0 || firstLight && active() && watchElapsed<4
+    phaseIcon.hidden=!timedNight && !atFirstLight && !firstLight
+    phaseIcon.querySelector('[data-glyph="moon"]')!.toggleAttribute('hidden',!timedNight)
+    phaseIcon.querySelector('[data-glyph="sunrise"]')!.toggleAttribute('hidden',timedNight)
+    clock.classList.toggle('at-nightfall',atNightfall)
+    clock.classList.toggle('at-first-light',atFirstLight)
+    nightWatch.hidden=!timedNight
+    nightStage.hidden=!timedNight && !atFirstLight
+    if (timedNight) {
       const progress=site.raid.progress
-      const status=watchPhase==='finished' ? 'Dawn reached' : watchPhase==='ready' ? 'Before nightfall'
-        : progress>=.76 ? 'Near dawn' : progress>=.24 ? 'Midwatch' : 'Nightfall'
+      const status=atNightfall ? 'Nightfall' : progress>=.76 ? 'Near dawn' : 'Midwatch'
       const reading=String(Math.floor(progress*100))
       if (nightWatch.getAttribute('aria-valuenow')!==reading) {
         const point=watchTrack.getPointAtLength(watchTrackLength*progress)
@@ -203,16 +215,15 @@ function play() {
       if (nightWatch.getAttribute('aria-valuetext')!==status) {
         nightWatch.setAttribute('aria-valuetext',status)
         nightWatch.classList.toggle('near-dawn',progress>=.76)
-        nightStage.textContent=status
       }
-    }
+      if (nightStage.textContent!==status) nightStage.textContent=status
+    } else if (atFirstLight && nightStage.textContent!=='First light') nightStage.textContent='First light'
     const battle=site.army.battle
     text('[data-phase]',day ? `Day ${day} · ${battle?.result==='held'?'Held':battle?.result==='breached'?'Breached':battle
       ? `${site.army.enemyRemaining}/${battle.count} attackers${battle.engines?` + ${battle.engines} engines`:''}` : 'First light'}`
       : watchPhase==='finished' ? `Dawn · ${night}` : active() ? `On watch ${night}` : `Watch ${night}`)
     if (watchPhase==='finished' && income && settledNight!==night) {
       settledNight=night
-      if (!day) sunriseRemaining=7
       const after = battle ? (battle.result==='held'?`Siege held · ${battle.count-site.army.enemyRemaining} attackers stopped`
         : `Yard breached${taken?` · ${taken} sacks lost${restored?' · 1 recovered':''}`:''}`)+
         (battle.lost?` · ${battle.lost} defenders lost`:'')
@@ -268,12 +279,14 @@ function play() {
     if (!quote?.buy || quote.issue) return
     const {buy,name,price,at:builtAt} = quote
     const newBuilding=!!building?.locked
+    const pitched=building?.id==='guard-tent'
     const wasCastle = site.castle, wasEnclosed = !!site.yard.plan
     const issue = buy()
     if (issue) { quote.issue=lock(issue,price); refreshHud(); return }
     clearPreview()
     site.playConstruction()
-    inspected=hovered=undefined
+    inspected=pitched?{kind:'plot',id:'guard-tent'}:undefined
+    hovered=undefined
     if (!wasEnclosed && site.yard.plan==='meadow' && world.clientWidth>=650) view.focus({x:-2.1,z:1},1.24)
     actionKey=undefined
     if (newBuilding) {
@@ -284,7 +297,9 @@ function play() {
       : name===campProjects.hall.name ? `Timber hall · ${money(price!)} spent · Second yard job open`
         : `${name} · ${money(price!)} spent`)
     refreshHud()
-    view.canvas.focus({preventScroll:true})
+    const hire=pitched && pips.get('hire-guard')?.node
+    if (hire instanceof HTMLButtonElement && !hire.disabled) hire.focus({preventScroll:true})
+    else view.canvas.focus({preventScroll:true})
   }
   const projectName=(id:CampProject)=>id==='cottage' && site.account.cottage ? 'Second cottage' : campProjects[id].name
   const homeowner=(plot:string)=>site.residents.find(id=>site.state(id).house===plot)
@@ -424,11 +439,20 @@ function play() {
       else if (!site.yard.raised) announce('Raise the palisade to post Maud.')
       else if ('breached' in front && front.breached) announce('Select Maud and right-click open ground in the yard.')
       else send({kind:'wall',id:front.id,at:front.at},'Maud')
-    } else if (alert && canAnswerAlert()) send(alert.destination,'Maud')
+    } else if (site.army.selected) postNightGuards()
+    else if (alert && canAnswerAlert()) send(alert.destination,'Maud')
   }
   function postNightGuards() {
     const post=site.orderNightGuards()
-    if (!post) { announce('No active warning · Choose a post on the map.'); return }
+    if (!post) {
+      const status=site.nightGuardPost()?.status
+      announce(status==='posted'?'Guard already ordered to the threat.'
+        : status==='covering'?'Guard already covers the approach.'
+        : status==='late'?'Too late to reach this post during the watch.'
+          : status==='unreachable'?'No reachable guard post at this threat.':'No active guard warning · Choose a post on the map.')
+      refreshHud()
+      return
+    }
     const {soldiers:number,span,resident,joined}=post
     const destination=span?spanNames[span]:'the grain'
     const ordered=[number?soldiers(number):undefined,joined?resident:undefined].filter(Boolean).join(' and ')
@@ -436,10 +460,6 @@ function play() {
       : resident && !joined?`${resident} could not reach the post.`:''
     announce([ordered?`${ordered} ordered to guard ${destination}`:'',issue].filter(Boolean).join(' · '))
     if (joined && resident==='Maud') readAlert()
-    if (number) {
-      if (!alert) startAlert()
-      if (alert) alert.guardsOrdered=true
-    }
     refreshHud()
   }
   function recruitArmy(hall:MusterHall,atTent=false) {
@@ -471,7 +491,7 @@ function play() {
     const roleName={garrison:room?'Recruit guard':'Hire guard',barracks:'Recruit infantry',range:'Recruit archers',stable:'Recruit knights'}
     roster.innerHTML=`<header><div><h2>Garrison</h2><p>${count}/50 soldiers${selected?` · ${selected} selected`:''}</p></div><button data-close-garrison aria-label="Close garrison">${glyph('close')}</button></header>
       ${count?`<div class="garrison-orders"><button data-muster-all>Muster all</button><button data-escort aria-pressed="${site.selected==='Maud'}">Add Maud</button></div>
-      <div class="garrison-squads">${squads.map(({id,name,count,selected,post,moving})=>`<button data-squad="${id}" aria-label="${name} company ${id}, ${soldiers(count)}" aria-pressed="${selected}"><b>${name} · ${count}</b><small>${moving?'Marching':post?spanNames[post]:'In the yard'}</small></button>`).join('')}</div>` : ''}
+      <div class="garrison-squads">${squads.map(({id,name,count,selected,destination,moving})=>`<button data-squad="${id}" aria-label="${name} company ${id}, ${soldiers(count)}" aria-pressed="${selected}"><b>${name} · ${count}</b><small>${destination ? `${moving?'Marching to':'Posted at'} ${postName(destination)}` : 'In the yard'}</small></button>`).join('')}</div>` : ''}
       ${recruitRows.map(({hall,building,ready,issue,count,price,capacity})=>`<div class="garrison-facility">
         <div><b>${campProjects[building].name}</b><small>${ready
           ? `${site.army.count(hall)}/${capacity} ${hall==='garrison'?'military berths':'trained'}${issue?` · ${issue}`:''}`
@@ -493,8 +513,9 @@ function play() {
     alert.deadline=watchElapsed+(alert.covered ? 0 : site.interceptWindow(alert.destination).latest)
   }
   function canAnswerAlert() {
-    return !!alert && !alert.covered && !alert.guardsOrdered && !!site.raid.warning && alert.deadline>watchElapsed
+    return !!alert && !alert.covered && !!site.raid.warning && alert.deadline>watchElapsed
   }
+  const warningActionable=()=>site.army.selected ? guardWarning?.status==='ready' : canAnswerAlert()
   function send(where:Destination,id=site.selected,secondJob=false) {
     if (!id) { announce('Select a resident first.'); return }
     const previous=site.expectedIncome()
@@ -728,14 +749,14 @@ function play() {
       }
       if (battle && site.army.selected) keepClear.push(...fronts.map(f=>at(f.at,1.6)))
     }
-    if (warning && !alert && watchPhase==='approach') startAlert()
+    if (warning && !alert && watchPhase==='approach' && !site.army.selected) startAlert()
+    guardWarning=site.nightGuardPost()
     updateResources()
     updateRoster()
     updateBuildMenu()
-    const warningShortcut=site.raid.siege?'F posts to the siege threat'
-      : warning?'F posts selected guards':'F posts selected guards when a warning appears'
+    const warningShortcut=site.raid.siege && !finished?' · F posts to the siege threat':''
     const tip = editing() ? !quote && !coarse ? '[ / ] cycles marked targets · Enter selects' : ''
-      : site.army.selected ? `${coarse?'Tap':'Right-click'} a wall or ground · ${warningShortcut}`
+      : site.army.selected ? `${coarse?'Tap':'Right-click'} a wall or ground to post${warningShortcut}`
       : selected ? coarse ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection' : ''
     if (keys.textContent!==tip) keys.textContent=tip
 
@@ -756,8 +777,11 @@ function play() {
       if (quote) {
         push({key:'quote',at:center,icon:quote.icon,text:`${quote.name}${quote.price===undefined?'':` · ${money(quote.price)}`}`,tone:quote.issue?'warning':'work',
           detail:quote.issue ?? quote.text,dock:true})
-        if (quote.buy && !quote.issue) work('confirm',center,'check',building?.locked
-          ? building.id==='guard-tent'?'Pitch guard tent':`Build ${quote.name}` : 'Confirm',commit,undefined,'below')
+        if (quote.buy && !quote.issue) {
+          if (building?.id==='guard-tent')
+            push({key:'confirm',at:center,icon:'check',text:'Pitch guard tent',action:commit,fixed:true})
+          else work('confirm',center,'check',building?.locked?`Build ${quote.name}`:'Confirm',commit,undefined,'below')
+        }
         if (building?.locked) {
           work('change-site',center,'peg','Change site',changeSite,undefined,'below')
           if (coarse)
@@ -818,8 +842,9 @@ function play() {
         : guardQuote ? `${site.army.count('garrison')}/${guardQuote.capacity} shared military berths${guardIssue?` · ${guardIssue}`:''}`
         : id==='hold' && refuge.fitted ? `Protected ${refuge.reserve}/1 sack · Water secured` : undefined
       push({key:'object-name',at:center,icon:id==='hold'?'tower':id==='yard'?'hammer':'post',text:plotName(id),detail,tone:'work'})
-      if (guardQuote && !guardIssue)
-        push({key:'hire-guard',at:center,icon:'people',text:'Hire guard',cost:guardQuote.price,action:()=>recruitArmy('garrison',true),near:'below'})
+      if (guardQuote && !active() && !buildOpen)
+        push({key:'hire-guard',at:center,icon:'people',text:'Hire guard',cost:guardQuote.count?guardQuote.price:undefined,
+          action:()=>recruitArmy('garrison',true),fixed:true,disabled:!!guardIssue})
       if (id==='common' && !active() && site.shelterStage!=='hall') {
         const upgrade=site.shelterStage==='tent'?'rough':'hall'
         work('hall-upgrade',center,'house',campProjects[upgrade].name,()=>beginBuilding(upgrade),undefined,'below')
@@ -853,16 +878,39 @@ function play() {
           : state.shelter ? state.moving?'Walking to shelter':'Inside shelter'
             : state.assigned ? state.moving?'Moving to post':state.span?`Holding ${spanNames[state.span].toLowerCase()}`:'On guard'
               : state.house ? cottageJob(selected) : site.role(selected)})
-      if (!alert && (active() || site.raid.phase==='ready')) work('cart-post',cart,'post','Guard grain',()=>send('cart'),undefined,'below')
+      if (!site.army.selected && !alert && (active() || site.raid.phase==='ready'))
+        work('cart-post',cart,'post',`Guard grain with ${selected}`,()=>send('cart'),undefined,'below')
+    }
+    if (!editing() && site.army.selected) {
+      const units=site.army.selectedTroops
+      const leader=units[0], roles=[...new Set(units.map(unit=>unit.role))]
+      const role=roles.length===1 && roles[0]==='Guard'
+        ? units.length===1?'Hired guard':'Hired guards' : roles.join(', ')
+      const destination=units.every(unit=>unit.destination===leader.destination) ? leader.destination : undefined
+      const moving=units.some(unit=>unit.moving)
+      push({key:'selected-soldiers',at:at(leader.at,leader.at.y+1.65),icon:'crest',tone:'order',
+        text:`${role} · ${soldiers(units.length)}`,detail:destination?`${moving?'Marching to':'Posted at'} ${postName(destination)}`
+          : moving?'Marching':units.some(unit=>unit.destination)?'Holding separate posts':'Awaiting orders'})
+      keepClear.push(...units.map(unit=>at(unit.at,unit.at.y+1)))
     }
     if (active()) {
-      if (alert && canAnswerAlert()) {
+      if (guardWarning) {
+        const {warning:order,seconds,status,span}=guardWarning
+        const name=plan ? raised ? spanNames[order.id] : railName(order.id)
+          : order.id==='track'?'Track approach':'Meadow approach'
+        const deadline=seconds<1?'<1':String(Math.floor(seconds))
+        push({key:'threat',at:site.warningAt,icon:'danger',text:name,tone:'warning',
+          detail:status==='ready'?`${span?'Post guards here':'Guard grain with selected guard'}${coarse?'':' (F)'} · ${deadline}s left`
+            : status==='posted'?'Guard ordered':status==='covering'?'Guard covers this approach'
+              : status==='late'?'Too late to post this guard':'No reachable guard post',
+          action:status==='ready'?postNightGuards:undefined})
+      } else if (!site.army.selected && alert && canAnswerAlert()) {
         const {order,at:threatAt}=alert
         const name=plan ? raised ? spanNames[order.id] : railName(order.id)
           : order.id==='track'?'Track approach':'Meadow approach'
         const remaining=alert.deadline-watchElapsed
         push({key:'threat',at:threatAt,icon:'danger',text:name,
-          detail:`${raised?'Send Maud':'Guard grain with Maud'} · ${remaining<1?'<1':Math.floor(remaining)}s left`,
+          detail:`${raised?'Send Maud':'Guard grain with Maud'}${coarse?'':' (F)'} · ${remaining<1?'<1':Math.floor(remaining)}s left`,
           action:()=>postWarning(),tone:'warning'})
       }
       const actual=site.firstSight
@@ -903,18 +951,21 @@ function play() {
         if (node instanceof HTMLButtonElement) {
           node.type='button'
           node.addEventListener('click',event=>{
+            const current=pips.get(pin.key)?.spec
+            if (!current || current.fixed && event.detail>1) return
             actionKey=editing()?actionKey:pin.key
             if (event.detail===0) focusKey=pin.key
-            pips.get(pin.key)?.spec.action?.()
+            current.action?.()
             focusKey=undefined
           })
         }
         pip={node,spec:pin,markup:'',width:44,height:34}
         pips.set(pin.key,pip)
       }
-      const layer=pin.dock?facingLayer:pinLayer
+      const layer=pin.fixed?tentControls:pin.dock?facingLayer:pinLayer
       if (pip.node.parentElement!==layer) layer.append(pip.node)
-      if (pin.dock) { pip.node.hidden=false; pip.node.style.transform='' }
+      if (pin.dock || pin.fixed) { pip.node.hidden=false; pip.node.style.transform='' }
+      if (pip.node instanceof HTMLButtonElement) pip.node.disabled=!!pin.disabled
       pip.spec=pin
       if (pin.label) pip.node.setAttribute('aria-label',pin.label)
       if (pin.label && !pin.text) {
@@ -925,7 +976,7 @@ function play() {
       if (pip.markup!==markup) {
         pip.markup=markup
         pip.node.innerHTML=markup
-        pip.node.className=`alder-pin tone-${pin.tone??'work'}${!pin.text?' pip-only':''}`
+        pip.node.className=`alder-pin tone-${pin.tone??'work'}${pin.fixed?' alder-tent-action':''}${!pin.text?' pip-only':''}`
         pip.width=pip.node.offsetWidth || 44
         pip.height=pip.node.offsetHeight || 34
       }
@@ -945,6 +996,10 @@ function play() {
       const panel=buildMenu.getBoundingClientRect(), field=world.getBoundingClientRect()
       bounds.push({left:panel.left-field.left,right:panel.right-field.left,top:panel.top-field.top,bottom:panel.bottom-field.top})
     }
+    if (tentControls.firstElementChild) {
+      const button=tentControls.firstElementChild.getBoundingClientRect(), field=world.getBoundingClientRect()
+      bounds.push({left:button.left-field.left,right:button.right-field.left,top:button.top-field.top,bottom:button.bottom-field.top})
+    }
     for (const point of keepClear) {
       const p=project(point)
       bounds.push({left:p.x-12,right:p.x+12,top:p.y-10,bottom:p.y+13})
@@ -955,7 +1010,7 @@ function play() {
     }
     // Labels seek a nearby shoulder, leaving their anchor and the miniature visible.
     for (const pin of pins) {
-      if (pin.dock) continue
+      if (pin.dock || pin.fixed) continue
       const item=pips.get(pin.key)!
       const p=project(pin.at)
       const visible=p.visible && (pin.key==='threat' || pin.key.startsWith('siege-') || p.x>-30 && p.x<width+30 && p.y>-18 && p.y<height+20)
@@ -984,19 +1039,21 @@ function play() {
 
   const view=createScene(world,{group:site.group,hud,authored:true,
     get dusk(){return active() && !site.raid.firstLight},
-    get firstLight(){return sunriseRemaining>0 || site.raid.firstLight && (site.raid.phase==='ready' || active() && watchElapsed<8)},
+    get firstLight(){return sunriseRemaining>0 || site.raid.firstLight && (site.raid.phase==='ready' || active() && watchElapsed<4)},
     update(delta) {
       if (active()) watchElapsed+=delta
+      const sunriseBefore=sunriseRemaining
       sunriseRemaining=Math.max(0,sunriseRemaining-delta)
       const changed=site.update(delta)
-      hudDirty ||= changed
+      if (phase!=='finished' && site.raid.phase==='finished' && !site.raid.day) sunriseRemaining=5
+      hudDirty ||= changed || sunriseBefore>0 && sunriseRemaining===0
       refresh+=delta
       if (phase!==site.raid.phase || hudDirty && refresh>=.18) {
         refresh=0
         hudDirty=false
         refreshHud()
       }
-      site.showWarningCue(canAnswerAlert())
+      site.showWarningCue(warningActionable())
       return changed
     },
   })
@@ -1096,11 +1153,11 @@ function play() {
   view.canvas.addEventListener('pointermove',event=>{
     if (pointer && Math.hypot(event.clientX-pointer.clientX,event.clientY-pointer.clientY)>6) pointer=undefined
     if (event.buttons || event.pointerType==='touch') return
-    const picked=view.pointer(event.clientX,event.clientY,false,false,{fence:!placing(),warning:!!site.raid.warning})
+    const picked=view.pointer(event.clientX,event.clientY,false,false,{fence:!placing(),warning:warningActionable()})
     const target=picked.target
     const warning=target?.kind==='plot' && target.id==='watch-warning'
     const nextHover=!placing() && !warning && (target?.kind==='plot'||target?.kind==='wall') ? {kind:target.kind,id:target.id} as Inspection : undefined
-    view.canvas.classList.toggle('pick',!!nextHover || target?.kind==='person' || warning && canAnswerAlert())
+    view.canvas.classList.toggle('pick',!!nextHover || target?.kind==='person' || warning && warningActionable())
     if (hovered?.id!==nextHover?.id) { hovered=nextHover; refreshHud() }
     if (building && picked.point) {
       if (building.locked) pointFacing(picked.point)
@@ -1125,7 +1182,7 @@ function play() {
     }
     const touch=event.pointerType==='touch', secondary=event.button===2
     const {target,point,surface}=view.pointer(event.clientX,event.clientY,touch && !building?.locked,!editing() && secondary,
-      secondary ? undefined : {fence:!placing() && (!!inspected || !!quote || !touch || !site.selected),warning:!!site.raid.warning})
+      secondary ? undefined : {fence:!placing() && (!!inspected || !!quote || !touch || !site.selected),warning:warningActionable()})
     const existing=target?.kind==='person' || target?.kind==='wall' || target?.kind==='plot' &&
       !target.id.startsWith('site-') && !['build-guides','refuge-shelf'].includes(target.id)
     const switching=!secondary && (placing() ? !!building?.locked && existing : !!(quote || inspected))
@@ -1211,10 +1268,7 @@ function play() {
     if (!editing() && key==='m' && !event.repeat && site.army.soldiers) { musterAll(); event.preventDefault(); return }
     if (!editing() && key==='f' && (site.raid.siege || site.army.selected || event.target===view.canvas && canAnswerAlert())) {
       event.preventDefault()
-      if (!event.repeat) {
-        if (!site.raid.siege && site.army.selected) postNightGuards()
-        else postWarning()
-      }
+      if (!event.repeat) postWarning()
       return
     }
     if (event.target!==view.canvas) return

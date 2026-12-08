@@ -266,10 +266,12 @@ export function createCampTimber(group:T.Group) {
   function vulnerableGate() {
     return !!gate && (gateOpen() || section(gate)?.hit!==undefined)
   }
+  const canForceGate = (contact:TimberContact) =>
+    contact.id===gate && Math.abs(contact.along)<=1.1 && !gateOpen() && vulnerableGate()
   function forceGate(contact:TimberContact) {
-    if (contact.id!==gate || Math.abs(contact.along)>1.1 || gateOpen() || !vulnerableGate()) return false
+    if (!canForceGate(contact)) return false
     forcedOpen = true
-    redraw(section(gate)!); syncObstacles()
+    redraw(section(contact.id)!); syncObstacles()
     return true
   }
 
@@ -399,7 +401,7 @@ export function createCampTimber(group:T.Group) {
   const gateJambGeometry = new T.BoxGeometry(.13,2.8,.13)
   const gateLintelGeometry = new T.BoxGeometry(2*opening+.13,.13,.13)
   const gatePrintGeometry = new T.BoxGeometry(.23,.045,.37)
-  return {buildFence,raise,convert,hit,breach,repair,barrier,setGateOpen,vulnerableGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,highlightSpan,
+  return {buildFence,raise,convert,hit,breach,repair,barrier,setGateOpen,vulnerableGate,canForceGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,highlightSpan,
     buildStone,previewStone,stoneEntry,
     useArt(art:CampArt) {
       const timber = art.get('GateTimber'), stone = art.get('GateStone')

@@ -1041,16 +1041,31 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     }
   }
   const staffed = () => presentPeople().find(p=>p.station==='lookout' && !p.route.length)?.id
-  const warningOrder = ():WallOrder | undefined => {
-    const id = raid.warning
+  const warningOrder = (guard=false):WallOrder | undefined => {
+    const id = guard ? raid.guardWarning() : raid.warning
     return id ? {kind:'wall',id,at:raid.target?.at} : undefined
   }
-  function orderNightGuards() {
-    const warning=warningOrder()
-    if (!warning || !army.selected) return
+  function nightGuardPost() {
+    const warning=warningOrder(true)
+    if (!warning || !army.selectedTroops.some(troop=>troop.role==='Guard')) return
     const span=timber.raised?warning.id:undefined
-    // Give the guards room beside the resident's cart post.
-    const soldiers=span?army.order(span,warning.at):army.moveGround({x:cartPost.x+.84,z:cartPost.z})
+    const sentry=(guard:{at:T.Vector3;deck?:WalkDeck;range:number;travel:number})=>{
+      const blockers=sightRays(guard.at,guard.deck)
+      return {travel:guard.travel,sees:(point:T.Vector3)=>
+        Math.hypot(point.x-guard.at.x,point.z-guard.at.z)<=guard.range && sees(guard.at,point,blockers)}
+    }
+    const post=army.nightPost(span && warning.at ? warning.at : {x:cartPost.x+.84,z:cartPost.z},span,
+      guard=>raid.guardDeadline([sentry(guard)])>0)
+    if (post.ordered) return {warning,span,status:post.covering?'covering' as const:'posted' as const,seconds:0}
+    if (!post.posts.length) return {warning,span,status:'unreachable' as const,seconds:0}
+    const seconds=raid.guardDeadline(post.posts.map(sentry))
+    return {warning,span,status:seconds>0?'ready' as const:'late' as const,seconds,send:post.send}
+  }
+  function orderNightGuards() {
+    const post=nightGuardPost()
+    if (post?.status!=='ready' || !('send' in post)) return
+    const {span,warning}=post
+    const soldiers=post.send()
     const resident=selected
     const joined=!!resident && order(resident,span?warning:'cart')
     return {soldiers,span,resident,joined}
@@ -1111,7 +1126,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       const [left,right] = p.model.userData.legs
       left.rotation.x = swing; right.rotation.x = -swing; changed = true
     }
-    const armyChanged=army.update(delta)
+    const armyChanged=army.update(delta,activeWatch())
     if (activeWatch() && army.battle) {
       for (const p of presentPeople()) if (p.post?.span && army.damaged.includes(p.post.span)) {
         if (walk(p.id,p.home,'home')) p.assigned=false
@@ -1202,7 +1217,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       destinationStake.position.copy(command.goal).y += .44
       destinationAt.copy(command.goal).y += 1.15
     }
-    const warning = warningOrder()
+    const warning = warningOrder(!!army.selected)
     const warningPost = warning && (timber.warningPoint(warning.id,warning.at) ?? raid.target?.at.clone().setY(meadowY(raid.target.at.x,raid.target.at.z)))
     const warningWall=warning && timber.spans.find(s=>s.id===warning.id && s.deck)
     if (!authored) {
@@ -1231,12 +1246,13 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   }
   return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow,
     showWarningCue(actionable:boolean) {
-      const warning=warningOrder()
-      warningHit.visible=warningRing.visible=!!warning
+      const warning=warningOrder(!!army.selected)
+      warningHit.visible=!!warning && actionable
+      warningRing.visible=!!warning
       warningSpan.visible=!!warning && timber.spans.some(span=>span.id===warning.id && span.deck)
       warningRing.material.opacity=actionable ? 1 : .32
     },
-    army,recruit,recruitIssue,orderNightGuards,
+    army,recruit,recruitIssue,nightGuardPost,orderNightGuards,
     useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,

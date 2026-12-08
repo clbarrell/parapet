@@ -29,7 +29,12 @@ type Timber = ReturnType<typeof createCampTimber>
 type Troop = {
   id:string; squad:string; role:Role; hall:MusterHall; hp:number; at:T.Vector3; home:T.Vector3; yaw:number; stride:number
   path:T.Vector3[]; deck?:WalkDeck; post?:TimberSpan; order?:TimberSpan; groundPost?:boolean; cooldown:number
+  nightPost?:TimberSpan|'grain'
 }
+type Posting = {person:Troop; path:T.Vector3[]; span?:TimberSpan; deck?:WalkDeck}
+type Sentry = {at:T.Vector3; deck?:WalkDeck; range:number; travel:number}
+const troopDestination = (person:Troop):TimberSpan|'grain'|'ground'|undefined =>
+  person.order ?? person.nightPost ?? (person.groundPost?'ground':undefined)
 type Engine = 'ram'|'thrower'
 type Enemy = {
   hp:number; at:T.Vector3; yaw:number; stride:number; path:T.Vector3[]; engine?:Engine
@@ -64,8 +69,8 @@ function miniatures(group:T.Group) {
   const heads=make(new T.SphereGeometry(.5,8,5),180)
   const helms=make(new T.CylinderGeometry(.35,.5,1,8),180)
   const shields=make(new T.CylinderGeometry(.5,.47,1,7),175)
-  const inks=make(new T.RingGeometry(.29,.38,14).rotateX(-Math.PI/2),50)
-  inks.material=new T.MeshBasicMaterial({color:0xc9f5da,toneMapped:false,transparent:true,opacity:.85,depthWrite:false})
+  const inks=make(new T.RingGeometry(.36,.55,4).rotateX(-Math.PI/2),50)
+  inks.material=new T.MeshBasicMaterial({color:0xa7ffdd,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3})
   inks.castShadow=inks.receiveShadow=false
   inks.raycast=()=>{}
   const picks=make(new T.BoxGeometry(.72,1.66,.74).translate(0,.8,0),50)
@@ -226,18 +231,16 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     const up=deck ? [deck.foot,deck.landing,...deck.walkway,point] : []
     return [...down,...path,...up]
   }
-  function order(id:TimberSpan,at?:Point) {
-    const company=selected()
+  function wallPosts(company:Troop[],id:TimberSpan,at?:Point):Posting[] {
     const section=timber.spans.find(s=>s.id===id)
     const front=current?.fronts.find(f=>f.id===id)
     const post=timber.post(id,at)
     if (!post || front?.breached) {
-      if (front) return moveGround(front.entry.clone().lerp(cart,.33))
-      return 0
+      return front ? groundPosts(company,front.entry.clone().lerp(cart,.33)) : []
     }
     const {a,b,len}=section!
     const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len
-    const free=alive().filter(p=>!chosen.has(p.squad) && (p.order===id || p.post===id))
+    const free=alive().filter(p=>!company.includes(p) && (p.order===id || p.post===id))
     const held=occupied().filter(p=>p.y>1)
     const spacing=.78, center=post.point
     const cells=Array.from({length:Math.floor(len/spacing)},(_,i)=> {
@@ -250,7 +253,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     const taken:T.Vector3[]=[]
     const cache=new Map<WalkDeck,T.Vector3[]>()
     company.sort((a,b)=>flatDistance(a.at,center)-flatDistance(b.at,center))
-    let assigned=0
+    const posts:Posting[]=[]
     for (const person of company) {
       const slot=cells.find(point=>!taken.some(p=>p.distanceToSquared(point)<spacing**2-.001) &&
         !held.some(p=>p.distanceToSquared(point)<.47) &&
@@ -258,30 +261,46 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       if (!slot) break
       const path=pathTo(person,slot,post.deck,cache)
       if (!path) continue
-      taken.push(slot); assigned++
-      person.path=path; person.order=id; person.post=undefined; person.groundPost=false
-      if (!person.deck || person.at.y<.06) person.deck=post.deck
+      taken.push(slot); posts.push({person,path,span:id,deck:post.deck})
     }
-    dirty=true
-    return assigned
+    return posts
   }
-  function moveGround(at:Point) {
-    const props=obstacles(), company=selected(), taken:T.Vector3[]=[]
-    let moved=0
+  function groundPosts(company:Troop[],at:Point) {
+    const props=obstacles(), taken:T.Vector3[]=[], posts:Posting[]=[]
     const slots=Array.from({length:81},(_,i)=>ground(at.x+(i%9-4)*.84,at.z+(Math.floor(i/9)-4)*.84))
       .sort((a,b)=>flatDistance(a,at)-flatDistance(b,at))
       .filter(p=>onTerrace(p) && timber.inside(p) && !props.some(o=>o.crosses(p,p,.23)))
     for (const person of company) {
       for (const point of slots) {
-        if (taken.includes(point) || alive().some(p=>!chosen.has(p.squad) && (p.path.at(-1)??p.at).distanceToSquared(point)<.5)) continue
+        if (taken.includes(point) || alive().some(p=>!company.includes(p) && (p.path.at(-1)??p.at).distanceToSquared(point)<.5)) continue
         const path=pathTo(person,point)
         if (!path) continue
-        person.path=path; person.post=person.order=undefined; person.groundPost=true; taken.push(point); moved++
+        taken.push(point); posts.push({person,path})
         break
       }
     }
-    dirty=true
-    return moved
+    return posts
+  }
+  function send(posts:Posting[],nightPost?:Troop['nightPost']) {
+    for (const {person,path,span,deck} of posts) {
+      person.path=path; person.order=span; person.post=undefined; person.groundPost=!span; person.nightPost=nightPost
+      if (deck && (!person.deck || person.at.y<.06)) person.deck=deck
+    }
+    dirty ||= !!posts.length
+    return posts.length
+  }
+  function nightPost(at:Point,span:TimberSpan|undefined,securesApproach:(guard:Sentry)=>boolean) {
+    const target=span ?? 'grain'
+    const company=selected().filter(p=>p.role==='Guard')
+    const covering=company.filter(p=>(p.groundPost || p.post) && !p.path.length &&
+      securesApproach({at:p.at,deck:p.deck,range:stats.Guard.range,travel:0}))
+    const unposted=company.filter(p=>p.nightPost!==target && !covering.includes(p))
+    if (!unposted.length) return {ordered:true as const,covering:covering.length===company.length}
+    const posts=span?wallPosts(unposted,span,at):groundPosts(unposted,at)
+    return {ordered:false as const, posts:posts.map(({person,path,deck})=>({
+      at:path.at(-1) ?? person.at,deck,range:stats.Guard.range,
+      travel:path.reduce((total,point,i)=>total+point.distanceTo(path[i-1]??person.at),0)/stats.Guard.speed,
+    })), send:()=>send(posts,target)}
   }
 
   function march(person:Troop|Enemy,budget:number) {
@@ -453,7 +472,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
           timber.breach(front.id)
           for (const person of defenders.filter(p=>p.hp>0 && (p.post===front.id || p.order===front.id))) {
             person.path=pathTo(person,person.home)??[]
-            person.post=person.order=undefined
+            person.post=person.order=person.nightPost=undefined
           }
         }
       }
@@ -482,10 +501,10 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       }
     }
   }
-  function update(dt:number) {
+  function update(dt:number,watching=false) {
     const fighting=current && (!current.result || current.elapsed<current.end)
     if (!fighting && !dirty && !troops.some(p=>p.hp>0 && p.path.length)) return false
-    if (!fighting) marchTroops(dt,false)
+    if (!fighting) marchTroops(dt,watching)
     if (current) {
       if (fighting) fraction+=dt
       while (fraction+1e-8>=tickRate && (!current.result || current.elapsed<current.end)) {
@@ -533,7 +552,9 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     troops.length=0; chosen.clear(); previousSiege.clear()
     victories=serial=serialTroop=0
   }
-  return {count,quote,recruit,choose,selectAll,order,moveGround,begin,update,reset,clearBattle,
+  return {count,quote,recruit,choose,selectAll,nightPost,begin,update,reset,clearBattle,
+    order:(id:TimberSpan,at?:Point)=>send(wallPosts(selected(),id,at)),
+    moveGround:(at:Point)=>send(groundPosts(selected(),at)),
     watchGuard(point:T.Vector3, canSee:(from:T.Vector3,deck?:WalkDeck)=>boolean) {
       const guard=alive().find(p=>p.role==='Guard' && (p.groundPost || p.post) && !p.path.length &&
         flatDistance(point,p.at)<=stats.Guard.range && canSee(p.at,p.deck))
@@ -556,11 +577,14 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     get battle() { return current },
     get soldiers() { return alive().length },
     get selected() { return selected().length },
+    get selectedTroops() { return selected().map(p=>({role:p.role,at:p.at,
+      moving:!!p.path.length,destination:troopDestination(p)})) },
     get squads() {
       return [...new Set(alive().map(p=>p.squad))].map(id=>{
         const members=alive().filter(p=>p.squad===id)
+        const destination=troopDestination(members[0])
         return {id,name:muster[members[0].hall].plural,count:members.length,selected:chosen.has(id),
-          post:members.every(p=>p.post===members[0].post)?members[0].post:undefined,moving:members.some(p=>p.path.length)}
+          post:members.every(p=>p.post===members[0].post)?members[0].post:undefined,moving:members.some(p=>p.path.length),destination}
       })
     },
     get finished() { return !!current?.result && current.elapsed>=current.end },
