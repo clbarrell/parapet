@@ -62,13 +62,15 @@ type Span = ReturnType<typeof spanDraft>
 export type TimberContact = {id:TimberSpan; along:number; fraction:number; low:boolean; stone:boolean}
 
 export function createCampTimber(group:T.Group) {
-  const guides = new T.Group()
-  group.add(guides)
+  const guides = new T.Group(), highlight = new T.Group()
+  group.add(guides,highlight)
   const guideGeometry = new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
   const guideMaterial = new T.MeshBasicMaterial({color:0xa6e7d4,toneMapped:false,depthWrite:false})
   const chosenMaterial = new T.MeshBasicMaterial({color:0xffdc92,toneMapped:false,depthWrite:false})
   const blockedMaterial = new T.MeshBasicMaterial({color:0xf29a7d,toneMapped:false,depthWrite:false})
   const previewMaterial = new T.MeshBasicMaterial({color:0xc4e9cf,transparent:true,opacity:.65,depthWrite:false})
+  const hoverMaterial = new T.MeshBasicMaterial({color:0xffd69c,transparent:true,opacity:.45,toneMapped:false,depthWrite:false})
+  const selectedMaterial = new T.MeshBasicMaterial({color:0xffd69c,transparent:true,opacity:.8,toneMapped:false,depthWrite:false})
   let plan:TimberPlan | undefined, spans:Span[] = []
   let raised = false, gate:TimberSpan | undefined, open = false, stoneGate = false, forcedOpen = false
   const gateOpen = () => open || forcedOpen
@@ -317,11 +319,19 @@ export function createCampTimber(group:T.Group) {
   function lowFenceAt(point:Point) {
     if (!raised) return obstacles.find(section=>section.footprint.crosses(point,point,.44))?.id
   }
-  function markLowFence(id?:TimberSpan) {
-    guides.clear()
+  function highlightSpan(id?:TimberSpan,selected=false) {
+    highlight.clear()
     const span=id && section(id)
-    if (!raised && plan && span) for (const [a,b] of fenceRuns(span,plan))
-      markLine({...span,a:at(span,a,0,0),b:at(span,b,0,0)},.77,chosenMaterial)
+    if (!span) return
+    for (const [a,b] of runs(span)) {
+      if (b-a<.16) continue
+      const line = new T.Mesh(guideGeometry,selected?selectedMaterial:hoverMaterial)
+      line.position.copy(at(span,(a+b)/2,.14,raised ? .96 : .31))
+      line.rotation.y=span.pivot.rotation.y
+      line.scale.set(b-a-.14,1,selected?.14:.09)
+      line.renderOrder=2
+      highlight.add(line)
+    }
   }
 
   function markRaise(valid:boolean) {
@@ -365,7 +375,7 @@ export function createCampTimber(group:T.Group) {
   const gateJambGeometry = new T.BoxGeometry(.13,2.8,.13)
   const gateLintelGeometry = new T.BoxGeometry(2*opening+.13,.13,.13)
   const gatePrintGeometry = new T.BoxGeometry(.23,.045,.37)
-  return {buildFence,raise,convert,hit,breach,repair,barrier,setGateOpen,vulnerableGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,markLowFence,
+  return {buildFence,raise,convert,hit,breach,repair,barrier,setGateOpen,vulnerableGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,highlightSpan,
     buildStone,previewStone,stoneEntry,
     useArt(art:CampArt) {
       const timber = art.get('GateTimber'), stone = art.get('GateStone')

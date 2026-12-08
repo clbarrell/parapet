@@ -878,6 +878,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   let last = 0, shadowTime = 0, campShadowDirty = false
   const moon = new T.Color(0x9db8eb), day = sun.color.clone(), nightSky = new T.Color(0x9eb3da), daySky = sky.color.clone()
   const sunriseSky = new T.Color(0xf4dfc6), sunriseSun = new T.Color(0xffbe7a)
+  const sunriseHorizon = new T.Color(0xeec39b), sunriseMist = new T.Color(0xe7c6a0)
   const groundSky = sky.groundColor.clone(), nightGround = new T.Color(0x8994af)
   const usualSun = sun.position.clone(), lowSun = new T.Vector3(32,15,21), highMoon = new T.Vector3(16,35,-24)
   const daylight = background.clone(), dayMist = scene.fog.color.clone()
@@ -953,8 +954,8 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .65 : dawn ? 3.85 : dayKey, mix)
       if (authored) {
         sky.groundColor.lerp(camp.dusk ? nightGround : groundSky,mix)
-        background.lerp(camp.dusk ? darkSky : daylight,mix)
-        scene.fog!.color.lerp(camp.dusk ? darkMist : dayMist,mix)
+        background.lerp(camp.dusk ? darkSky : dawn ? sunriseHorizon : daylight,mix)
+        scene.fog!.color.lerp(camp.dusk ? darkMist : dawn ? sunriseMist : dayMist,mix)
       }
       if (sun.position.distanceToSquared(lightAt)>.0025) {
         sun.position.lerp(lightAt,mix); campShadowDirty = true

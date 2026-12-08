@@ -961,6 +961,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   sightGeometry.setAttribute('position',sightPositions)
   sightGeometry.setIndex(Array.from({length:sightSteps},(_,i)=>[0,i+1,(i+1)%sightSteps+1]).flat())
   const sightMesh = new T.Mesh(sightGeometry,new T.MeshBasicMaterial({color:0xa6e7d4,side:T.DoubleSide,opacity:.12,transparent:true,depthWrite:false,toneMapped:false}))
+  sightMesh.name='Resident sight range'
   sightMesh.visible=false; sightMesh.frustumCulled=false; sightMesh.renderOrder=1; group.add(sightMesh)
   const sightRays = (at:T.Vector3,deck?:WalkDeck) => [
     ...terrainProps().filter(b=>b.opaque),
@@ -970,16 +971,8 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   function sees(at:T.Vector3,point:T.Vector3,blockers:Footprint[]) {
     return at.distanceToSquared(point)<=range(at)**2 && !blockers.some(b=>b.crosses(at,point,-.15))
   }
-  function markSight(id?:Camper,where?:Point|WallOrder|'gate'|'lookout',gatePreview?:TimberSpan) {
-    const p = id && people[id]
-    const raised = gatePreview ? timber.gatePostAt(gatePreview) : where==='gate' ? timber.gatePost : where==='lookout'
-      ? lookoutPost : typeof where==='object' && 'kind' in where ? timber.post(where.id,where.at) : undefined
-    const ground = typeof where==='object' && 'x' in where ? where : undefined
-    const at = raised?.point ?? (ground ? v(ground.x,0,ground.z) : !where ? p?.goal : undefined)
-    sightMesh.visible = !!at && (!!gatePreview || !!p && (p.model.visible || !!where)) && !study &&
-      (!ground || onTerrace(ground) && !present().some(shape=>shape.crosses(ground,ground,.19)))
-    if (!sightMesh.visible || !at) return
-    const reach = Math.sqrt(range(at)**2-at.y**2), blockers = sightRays(at,raised?.deck ?? (!where ? p?.post : undefined))
+  function drawSight(at:T.Vector3,blockers:Footprint[]) {
+    const reach = Math.sqrt(range(at)**2-at.y**2)
     sightPositions.setXYZ(0,at.x,.045,at.z)
     for (let i=0; i<sightSteps; i++) {
       const angle = i/sightSteps*Math.PI*2, dx = Math.cos(angle)*reach, dz = Math.sin(angle)*reach
@@ -988,9 +981,33 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       sightPositions.setXYZ(i+1,at.x+dx*fraction,.045,at.z+dz*fraction)
     }
     sightPositions.needsUpdate = true
+  }
+  function markSight(id?:Camper,where?:Point|WallOrder|'gate'|'lookout',gatePreview?:TimberSpan) {
+    if (authored) return
+    const p = id && people[id]
+    const raised = gatePreview ? timber.gatePostAt(gatePreview) : where==='gate' ? timber.gatePost : where==='lookout'
+      ? lookoutPost : typeof where==='object' && 'kind' in where ? timber.post(where.id,where.at) : undefined
+    const ground = typeof where==='object' && 'x' in where ? where : undefined
+    const at = raised?.point ?? (ground ? v(ground.x,0,ground.z) : !where ? p?.goal : undefined)
+    sightMesh.visible = !!at && (!!gatePreview || !!p && (p.model.visible || !!where)) && !study &&
+      (!ground || onTerrace(ground) && !present().some(shape=>shape.crosses(ground,ground,.19)))
+    if (!sightMesh.visible || !at) return
+    const blockers = sightRays(at,raised?.deck ?? (!where ? p?.post : undefined))
+    drawSight(at,blockers)
     const gateSight = gatePreview ?? (where==='gate' ? timber.gate : undefined)
     const marks = gateSight ? timber.approach(gateSight)?.slice(1,3) ?? [] : raid.marks
     return marks.length ? marks.some(marker=>sees(at,marker,blockers)) : undefined
+  }
+  const sightOrigin = new T.Vector3()
+  let sightDeck:WalkDeck|undefined
+  function updateSight(p:ReturnType<typeof camper>|undefined,changed:boolean) {
+    if (!p?.model.visible) { sightMesh.visible=false; return }
+    const position=p.model.position
+    if (changed || !sightMesh.visible || !sightOrigin.equals(position) || sightDeck!==p.deck) {
+      drawSight(position,sightRays(position,p.deck))
+      sightOrigin.copy(position); sightDeck=p.deck
+    }
+    sightMesh.visible=true
   }
   function observer(point: T.Vector3, archerOnly = false): Camper | undefined {
     for (const p of Object.values(people)) {
@@ -1138,6 +1155,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     }
     setYardTools()
     const p = selected && people[selected]
+    if (authored) updateSight(p || undefined,changed || armyChanged)
     const command = orderedResident()
     selectedRing.visible = !!p && p.model.visible; destinationRing.visible = destinationStake.visible = !!command
     if (command) {
@@ -1194,7 +1212,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       dirty = true
       return timber.previewStone(spanIds.filter(span=>!stoneIssue(project,span)),project,id,!!id && !stoneIssue(project,id))
     },
-    lowFenceAt:timber.lowFenceAt, markLowFence:timber.markLowFence,
+    lowFenceAt:timber.lowFenceAt, highlightSpan:timber.highlightSpan,
     raiseIssue,buyPalisade,markRaise() { timber.markRaise(!raiseIssue()) },
     snapSite(at:Point) { return markedSites.find(p=>Math.hypot(at.x-p.x,at.z-p.z)<.64) ?? at },
     markPlans(selected?:TimberPlan) {

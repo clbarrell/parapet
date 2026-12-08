@@ -405,6 +405,32 @@ test('the low fence directs traffic toward its opening and raises on the same li
   ok(camp.order('Maud',meadow)); camp.update(0); equal(camp.state('Maud').goal.y,1.85)
 })
 
+test('the authored campaign shows sight at the selected resident’s current position', () => {
+  const camp=createCamp(false,'campaign',true)
+  const maud=camp.group.children.find(o=>o.userData.target?.id==='Maud')!
+  const range=camp.group.getObjectByName('Resident sight range') as Mesh
+  const center=range.geometry.getAttribute('position')
+  const plottedOrigin=()=>[center.getX(0),center.getZ(0)]
+  const residentOrigin=()=>[Math.fround(maud.position.x),Math.fround(maud.position.z)]
+
+  equal(range.visible,false)
+  camp.select('Maud'); camp.update(0)
+  equal(range.visible,true)
+  deepEqual(plottedOrigin(),residentOrigin())
+  camp.markSight('Maud',atBend)
+  camp.markSight(undefined,undefined,'meadow')
+  deepEqual(plottedOrigin(),residentOrigin())
+
+  ok(camp.order('Maud',atBend))
+  const start=plottedOrigin()
+  camp.update(.5)
+  ok(camp.state('Maud').moving)
+  ok(plottedOrigin().some((value,i)=>value!==start[i]))
+  deepEqual(plottedOrigin(),residentOrigin())
+  camp.select(); camp.update(0)
+  equal(range.visible,false)
+})
+
 test('a moving settler can spot the prowler before reaching an off-path destination', () => {
   const camp=createCamp(), bram=camp.group.children.find(o=>o.userData.target?.id==='Bram')!
   camp.beginWatch(); for(let i=0;i<100 && bram.visible;i++) camp.update(.025)

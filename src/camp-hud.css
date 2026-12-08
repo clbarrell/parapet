@@ -106,8 +106,9 @@
   top: calc(100% + 6px);
   padding: 4px 7px;
   border-radius: 3px;
-  background: #243331e8;
-  color: var(--pale);
+  background: #3b2e20ed;
+  border: 1px solid #b68f5a;
+  color: #ffdfa9;
   font-size: 11px;
 }
 .alder-receipt {
@@ -260,18 +261,6 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 .alder-pin[data-pin="first-sight"] > svg { width: 13px; height: 13px }
 .alder-pin::before, .alder-pin > svg { pointer-events: none }
 
-.alder-map-help {
-  display: none;
-  padding: 4px 8px;
-  color: var(--pale);
-  background: var(--slate);
-  border-radius: 3px;
-  font-size: 11px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.alder-board:has(#world canvas:focus-visible) .alder-bottom:not(:has(.alder-facing:not(:empty))) .alder-map-help { display: block }
-
 .alder-facing {
   width: max-content;
   max-width: calc(100% - 20px);
@@ -321,39 +310,41 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   font: 700 17px/1.1 var(--serif);
 }
 .alder-receipt > div { padding: 8px 12px }
-.alder-receipt > div + div { border-top: 1px solid #bca77948 }
-.alder-receipt h3 {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 12px;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 0 0 4px;
-  font-size: 12px;
-  line-height: 1.2;
-}
-.alder-receipt h3 strong { color: var(--gilt) }
 .alder-receipt .treasury-forecast { background: #294440 }
-.alder-receipt .treasury-forecast h3 strong { color: var(--verdigris) }
-.alder-receipt .treasury-purchases h3 strong { color: #e1cbaa; font-weight: 600 }
-.alder-receipt p { margin: 2px 0; line-height: 1.25 }
-.alder-pin[data-pin="span-name"]:has(svg[data-glyph="rails"]),
-.alder-pin[data-pin="object-hint"]:has(svg[data-glyph="rails"]) {
+.alder-receipt p { margin: 4px 0; line-height: 1.25 }
+.alder-pin:is([data-pin="object-name"],[data-pin="span-name"]) {
   --pin: #dcc8a4;
+  min-height: 27px;
+  padding: 3px 8px;
+  border: 0;
   border-radius: 2px;
-  border-color: #ccb48868;
+  background: #2e2922ed;
+  box-shadow: 0 1px 3px #1717106b;
 }
-.alder-pin[data-pin="raise"] {
-  border-color: #dfba81;
-  border-radius: 3px 10px 3px 3px;
-  background: #453726;
+.alder-pin:is([data-pin="object-name"],[data-pin="span-name"]) b {
+  font: 700 15px/1.12 var(--serif);
 }
-.alder-pin[data-pin="raise"]:hover,
-.alder-pin[data-pin="raise"]:focus-visible {
-  background: #5c472d;
-  outline: 2px solid var(--gilt);
-  outline-offset: 2px;
+.alder-pin:is([data-pin="object-name"],[data-pin="span-name"]) > svg { width: 13px; height: 13px }
+button.alder-pin.tone-work:not([data-pin="cancel"],[data-pin="change-site"],[data-pin="turn-building"],[data-pin="confirm"]) {
+  --pin: #f3ce92;
+  min-height: 36px;
+  padding-inline: 9px;
+  border-color: #d2a66b;
+  border-radius: 4px;
+  background: linear-gradient(#55412b,#382b20);
+  box-shadow: inset 0 1px #f2d8ad40,0 3px 4px #17171087;
 }
+button.alder-pin.tone-work:not([data-pin="cancel"],[data-pin="change-site"],[data-pin="turn-building"],[data-pin="confirm"]) b {
+  font: 700 14px/1.15 var(--serif);
+}
+button.alder-pin.tone-work:not([data-pin="cancel"],[data-pin="change-site"],[data-pin="turn-building"],[data-pin="confirm"]):is(:hover,:focus-visible) {
+  background: linear-gradient(#715536,#46321e);
+  border-color: #ffe0a6;
+}
+@media (pointer: coarse) {
+  button.alder-pin.tone-work:not([data-pin="cancel"],[data-pin="change-site"],[data-pin="turn-building"],[data-pin="confirm"]) { min-height: 43px }
+}
+.alder-pin[data-pin^="arrival-"] { border-color: #8fbba6 }
 .alder-cost {
   display: inline-flex;
   align-items: center;
@@ -370,11 +361,6 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 .alder-receipt h2 strong { margin-left: auto; font: 700 12px/1 var(--sans, system-ui); white-space: nowrap }
 .alder-receipt .treasury-row { display: flex; justify-content: space-between; column-gap: 12px; font-weight: 500 }
 .treasury-row > span + span { white-space: nowrap; text-align: right }
-.treasury-row small { color: var(--ember); font-size: 10px }
-.treasury-row .treasury-source { display: block; color: #dbd7bf; padding-bottom: 2px }
-.alder-receipt .treasury-spent { background: #44392e }
-.alder-receipt .treasury-spent .treasury-row > span + span { color: var(--ember) }
-.alder-receipt .treasury-purchases .treasury-row > span + span { color: var(--gilt) }
 .alder-garrison {
   position: absolute;
   top: calc(100% + 7px);
