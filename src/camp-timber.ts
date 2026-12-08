@@ -43,13 +43,15 @@ function groundStrip(len:number) {
 }
 
 function spanDraft(id: TimberSpan, a:Point, b:Point) {
-  const len = distance(a,b), pivot = new T.Group()
+  const len = distance(a,b), pivot = new T.Group(), picker = new T.Group()
   pivot.position.set((a.x+b.x)/2,0,(a.z+b.z)/2)
   pivot.rotation.y = Math.atan2(a.z-b.z,b.x-a.x)
   pivot.userData.target = {kind:'wall',id}
+  picker.position.copy(pivot.position); picker.rotation.copy(pivot.rotation)
+  picker.userData.pickAssist='fence'
   const stair = wallStairs(len,true,false)!
   const stairAccess = footprint(pivot,(stair.end-stair.start)/2+.12,.47,false,-1.22,(stair.start+stair.end)/2)
-  return {id,a,b,len,pivot,blocked:footprint(pivot,len/2+.09,wallDepth,true),stairAccess,
+  return {id,a,b,len,pivot,picker,blocked:footprint(pivot,len/2+.09,wallDepth,true),stairAccess,
     stone:false, hit:undefined as number | undefined, breach:undefined as number|undefined, deck:undefined as WalkDeck | undefined}
 }
 
@@ -62,15 +64,19 @@ type Span = ReturnType<typeof spanDraft>
 export type TimberContact = {id:TimberSpan; along:number; fraction:number; low:boolean; stone:boolean}
 
 export function createCampTimber(group:T.Group) {
-  const guides = new T.Group(), highlight = new T.Group()
-  group.add(guides,highlight)
+  const guides = new T.Group()
+  group.add(guides)
   const guideGeometry = new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
   const guideMaterial = new T.MeshBasicMaterial({color:0xa6e7d4,toneMapped:false,depthWrite:false})
   const chosenMaterial = new T.MeshBasicMaterial({color:0xffdc92,toneMapped:false,depthWrite:false})
   const blockedMaterial = new T.MeshBasicMaterial({color:0xf29a7d,toneMapped:false,depthWrite:false})
   const previewMaterial = new T.MeshBasicMaterial({color:0xc4e9cf,transparent:true,opacity:.65,depthWrite:false})
-  const hoverMaterial = new T.MeshBasicMaterial({color:0xffd69c,transparent:true,opacity:.45,toneMapped:false,depthWrite:false})
-  const selectedMaterial = new T.MeshBasicMaterial({color:0xffd69c,transparent:true,opacity:.8,toneMapped:false,depthWrite:false})
+  const pickGeometry = new T.BoxGeometry(1,1,1)
+  const pickMaterial = new T.MeshBasicMaterial({visible:false})
+  const originalMaterials = new WeakMap<T.Mesh,T.MeshStandardMaterial>()
+  const warmMaterials = new WeakMap<T.MeshStandardMaterial,T.MeshStandardMaterial>()
+  const warmColor = new T.Color().setRGB(1.23,1.12,.96)
+  let highlighted:Span|undefined
   let plan:TimberPlan | undefined, spans:Span[] = []
   let raised = false, gate:TimberSpan | undefined, open = false, stoneGate = false, forcedOpen = false
   const gateOpen = () => open || forcedOpen
@@ -113,13 +119,21 @@ export function createCampTimber(group:T.Group) {
   }
   function redraw(span:Span) {
     for (const child of [...span.pivot.children]) release(child)
+    span.picker.clear()
     if (raised) span.pivot.add(wall(span.len,span.stone,span.id===gate,!gateOpen(),span.hit,stoneGate,
       span.id===gate ? (stoneGate ? stoneFront : timberFront)?.clone() : undefined,span.breach))
     for (const [a,b] of runs(span)) {
       const jamb = span.id==='track' && !raised ? a===-span.len/2 ? 'right' : 'left' : undefined
       const piece = raised ? groundStrip(b-a) : lowRails(b-a,jamb)
       piece.position.set((a+b)/2,raised ? .09 : 0,0); span.pivot.add(piece)
+      const top=raised ? height(span)+.92 : 1.3
+      const hit=new T.Mesh(pickGeometry,pickMaterial)
+      hit.position.set((a+b)/2,top/2,0)
+      hit.scale.set(b-a+.16,top,raised?1.68:.94)
+      hit.userData.target=span.pivot.userData.target
+      span.picker.add(hit)
     }
+    if (span===highlighted) tintSpan(span,true)
   }
   function syncObstacles() {
     obstacles = spans.flatMap(segment=>{
@@ -130,7 +144,7 @@ export function createCampTimber(group:T.Group) {
 
   function buildFence(id:TimberPlan) {
     plan = id; spans = timberDraft(id)
-    for (const span of spans) { group.add(span.pivot); redraw(span) }
+    for (const span of spans) { group.add(span.pivot,span.picker); redraw(span) }
     syncObstacles()
   }
 
@@ -319,19 +333,29 @@ export function createCampTimber(group:T.Group) {
   function lowFenceAt(point:Point) {
     if (!raised) return obstacles.find(section=>section.footprint.crosses(point,point,.44))?.id
   }
-  function highlightSpan(id?:TimberSpan,selected=false) {
-    highlight.clear()
-    const span=id && section(id)
-    if (!span) return
-    for (const [a,b] of runs(span)) {
-      if (b-a<.16) continue
-      const line = new T.Mesh(guideGeometry,selected?selectedMaterial:hoverMaterial)
-      line.position.copy(at(span,(a+b)/2,.14,raised ? .96 : .31))
-      line.rotation.y=span.pivot.rotation.y
-      line.scale.set(b-a-.14,1,selected?.14:.09)
-      line.renderOrder=2
-      highlight.add(line)
-    }
+  function tintSpan(span:Span,enabled:boolean) {
+    span.pivot.traverse(part=>{
+      if (!(part instanceof T.Mesh) || !(part.material instanceof T.MeshStandardMaterial) || part.material===bankMaterial) return
+      const original=originalMaterials.get(part) ?? part.material
+      if (!enabled) { part.material=original; return }
+      let warm=warmMaterials.get(original)
+      if (!warm) {
+        warm=original.clone()
+        warm.color.multiply(warmColor)
+        warm.emissive.set(0xd58d47)
+        warm.emissiveIntensity=.16
+        warmMaterials.set(original,warm)
+      }
+      originalMaterials.set(part,original)
+      part.material=warm
+    })
+  }
+  function highlightSpan(id?:TimberSpan) {
+    const span=id ? section(id) : undefined
+    if (highlighted===span) return
+    if (highlighted) tintSpan(highlighted,false)
+    highlighted=span
+    if (span) tintSpan(span,true)
   }
 
   function markRaise(valid:boolean) {
@@ -346,7 +370,7 @@ export function createCampTimber(group:T.Group) {
     guides.clear()
     masonryPreview = undefined
     if (masonryGhost) { release(masonryGhost); masonryGhost = undefined }
-    for (const span of spans) span.pivot.visible = true
+    for (const span of spans) span.pivot.visible = span.picker.visible = true
   }
 
   function previewStone(ids:TimberSpan[],project:Masonry,selected?:TimberSpan,valid=true) {
@@ -366,7 +390,7 @@ export function createCampTimber(group:T.Group) {
         span.id===gate ? (stoneGatePreview ? stoneFront : timberFront)?.clone() : undefined)
       masonryGhost.position.copy(midpoint); masonryGhost.rotation.y = span.pivot.rotation.y
       masonryGhost.traverse(o=>{ if (o instanceof T.Mesh) { o.material = previewMaterial; o.castShadow = o.receiveShadow = false } })
-      if (project==='stonewall') span.pivot.visible = false
+      if (project==='stonewall') span.pivot.visible = span.picker.visible = false
       group.add(masonryGhost)
     }
     return midpoint

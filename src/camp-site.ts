@@ -179,10 +179,20 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
   const selectedRing = ring(.58,.70,0xffda89), destinationRing = ring(.55,.71,0xc7f5e8), labelAt = new T.Vector3()
   const warningRing = ring(.69,.88,0xf2b377)
   const warningTarget={kind:'plot',id:'watch-warning'}
-  warningRing.raycast=T.Mesh.prototype.raycast
+  if (!authored) warningRing.raycast=T.Mesh.prototype.raycast
   warningRing.material.side=T.DoubleSide
   const warningSpan=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),warningRing.material)
   warningSpan.renderOrder=3; group.add(warningSpan)
+  const warningHit = new T.Mesh(new T.CircleGeometry(1.02,32).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}))
+  if (authored) {
+    for (const marker of [warningSpan,warningHit]) {
+      marker.userData.pickAssist='warning'
+      marker.userData.target=warningTarget
+    }
+    warningRing.visible=warningSpan.visible=warningHit.visible=false
+    group.add(warningHit)
+  }
   const destinationAt = new T.Vector3(), warningAt = new T.Vector3()
   const interceptAt = new T.Vector3()
   let firstSight:{id:Camper; at:T.Vector3; moving:boolean} | undefined
@@ -1166,10 +1176,12 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const warning = warningOrder()
     const warningPost = warning && (timber.warningPoint(warning.id,warning.at) ?? raid.target?.at.clone().setY(meadowY(raid.target.at.x,raid.target.at.z)))
     const warningWall=warning && timber.spans.find(s=>s.id===warning.id && s.deck)
-    warningRing.visible = !!warningPost
-    warningSpan.visible=!!warningWall && !!warningPost
-    warningRing.userData.target=warningRing.visible ? warningTarget : undefined
-    warningSpan.userData.target=warningSpan.visible ? warningTarget : undefined
+    if (!authored) {
+      warningRing.visible = !!warningPost
+      warningSpan.visible=!!warningWall && !!warningPost
+      warningRing.userData.target=warningRing.visible ? warningTarget : undefined
+      warningSpan.userData.target=warningSpan.visible ? warningTarget : undefined
+    }
     if (warningWall && warningPost) {
       warningSpan.position.set(warningWall.pivot.position.x,warningPost.y+.16,warningWall.pivot.position.z)
       warningSpan.rotation.y=warningWall.pivot.rotation.y
@@ -1177,6 +1189,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     }
     if (warningPost) {
       warningRing.position.copy(warningPost).y += .09
+      warningHit.position.copy(warningRing.position)
       warningAt.copy(warningPost).y += 2.55
     }
     if (p) {
@@ -1188,6 +1201,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     return changed || active || armyChanged
   }
   return {group, labelAt, destinationAt, warningAt, interceptAt, predictIntercept, interceptWindow,
+    showWarningCue(show:boolean) {
+      const warning=show && warningOrder()
+      warningHit.visible=warningRing.visible=!!warning
+      warningSpan.visible=!!warning && timber.spans.some(span=>span.id===warning.id && span.deck)
+    },
     army,recruit,recruitIssue,
     useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,

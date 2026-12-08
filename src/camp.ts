@@ -145,7 +145,6 @@ function play() {
   let keepClear:Vector3[]=[], gateClear:Vector3|undefined
   let refresh=0, hudDirty=false, markerKey='', phase='', watchElapsed=0
   let choiceIndex:number|undefined
-  let highlightedFence:{id:TimberSpan;selected:boolean}|undefined
   let alert: {order:WallOrder;destination:Destination;at:Vector3;deadline:number;covered:boolean}|undefined
   const active = () => site.raid.phase==='approach' || site.raid.phase==='withdraw'
   const placing = () => !!building || choosingFence || !!choosingSpan
@@ -674,11 +673,7 @@ function play() {
     markObject(editing()?undefined:inspected??keyboardTarget)
     const focused=inspected??keyboardTarget
     const wall=!placing() && (hovered?.kind==='wall' ? hovered : focused?.kind==='wall' ? focused : undefined)
-    const rail=wall ? {id:wall.id as TimberSpan,selected:wall.id===focused?.id} : undefined
-    if (rail?.id!==highlightedFence?.id || rail?.selected!==highlightedFence?.selected) {
-      site.highlightSpan(rail?.id,rail?.selected)
-      highlightedFence=rail
-    }
+    site.highlightSpan(wall ? wall.id as TimberSpan : undefined)
     keepClear=site.residents.map(id=>personAnchor(id)).filter((_,i)=>site.state(site.residents[i]).visible)
     gateClear=gate ? at(spanPoint(plan!,gate),stoneGate?2.25:1.7) : undefined
     if (refuge.built) keepClear.push(anchor('hold',2.35))
@@ -959,6 +954,7 @@ function play() {
         hudDirty=false
         refreshHud()
       }
+      site.showWarningCue(canAnswerAlert())
       return changed
     },
   })
@@ -1036,9 +1032,8 @@ function play() {
   view.canvas.addEventListener('pointermove',event=>{
     if (pointer && Math.hypot(event.clientX-pointer.clientX,event.clientY-pointer.clientY)>6) pointer=undefined
     if (event.buttons || event.pointerType==='touch') return
-    const picked=view.pointer(event.clientX,event.clientY)
-    const rail=!placing() && !picked.target && picked.point ? site.lowFenceAt(picked.point) : undefined
-    const target=picked.target ?? (rail ? {kind:'wall',id:rail} : undefined)
+    const picked=view.pointer(event.clientX,event.clientY,false,false,{fence:!placing(),warning:canAnswerAlert()})
+    const target=picked.target
     const nextHover=!placing() && (target?.kind==='plot'||target?.kind==='wall') ? {kind:target.kind,id:target.id} as Inspection : undefined
     view.canvas.classList.toggle('pick',!!nextHover || target?.kind==='person')
     if (hovered?.id!==nextHover?.id) { hovered=nextHover; refreshHud() }
@@ -1059,10 +1054,8 @@ function play() {
     pointer=undefined
     if (!click || (event.button!==0 && event.button!==2)) return
     const touch=event.pointerType==='touch', secondary=event.button===2
-    const {target:picked,point,surface}=view.pointer(event.clientX,event.clientY,touch && !building?.locked,!editing() && secondary)
-    const rail=!picked && (!placing() || building?.locked) && !secondary && (quote || inspected || !touch || !site.selected) && point
-      ? site.lowFenceAt(point) : undefined
-    const target:Target|undefined=picked ?? (rail ? {kind:'wall',id:rail} : undefined)
+    const {target,point,surface}=view.pointer(event.clientX,event.clientY,touch && !building?.locked,!editing() && secondary,
+      secondary ? undefined : {fence:!placing() && (!!inspected || !!quote || !touch || !site.selected),warning:canAnswerAlert()})
     const existing=target?.kind==='person' || target?.kind==='wall' || target?.kind==='plot' &&
       !target.id.startsWith('site-') && !['build-guides','refuge-shelf'].includes(target.id)
     const switching=!secondary && (placing() ? !!building?.locked && existing : !!(quote || inspected))

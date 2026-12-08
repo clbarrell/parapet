@@ -783,19 +783,26 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       return !hit || postRay.ray.direction.dot(at.sub(postRay.ray.origin)) <= hit.distance + .15
     })).map(p => p.id)
   }
-  function pointer(x: number, y: number, touch = false, ordering = false) {
+  function pointer(x: number, y: number, touch = false, ordering = false, assist?:{fence?:boolean;warning?:boolean}) {
     const { left, top, width, height } = renderer.domElement.getBoundingClientRect()
     const pos = new T.Vector2(x - left, y - top)
     ray.setFromCamera(new T.Vector2(2 * pos.x / width - 1, 1 - 2 * pos.y / height), camera)
     const world = ray.ray.intersectPlane(groundPlane, new T.Vector3())
     if (camp) {
-      const visible = camp.group.children.filter(o => o.visible && o.userData.target)
+      const visible = camp.group.children.filter(o => o.visible && o.userData.target && !o.userData.pickAssist)
       const hits = (picker:T.Raycaster,objects:T.Object3D[]) => picker.intersectObjects(objects,true).find(({object})=>{
         for (let part:T.Object3D|null=object; part && part!==camp.group; part=part.parent) if (!part.visible) return false
         return true
       })
-      const hit = hits(ray,ordering ? visible.filter(o=>o.userData.target.kind!=='person' && !o.userData.construction) : visible)
+      let hit = hits(ray,ordering ? visible.filter(o=>o.userData.target.kind!=='person' && !o.userData.construction) : visible)
       let obj = hit && targetObject(hit.object)
+      const assistedHit = (kind:'warning'|'fence') => hits(ray,camp.group.children.filter(o=>o.visible && o.userData.pickAssist===kind))
+      if (assist?.warning && (!obj || obj.userData.target.kind==='wall')) {
+        const cue=assistedHit('warning')
+        if (cue && (!hit || cue.distance<hit.distance+.18)) {
+          hit=cue; obj=targetObject(cue.object)
+        }
+      }
       // A touch can reach a nearby resident or stake from open ground, with the same occlusion as a direct hit.
       if (!obj && touch && !ordering) {
         for (const peopleFirst of [true,false]) {
@@ -814,6 +821,10 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
           }
           if (obj) break
         }
+      }
+      if (!obj && assist?.fence) {
+        hit=assistedHit('fence')
+        obj=hit && targetObject(hit.object)
       }
       const target=hit?.instanceId!==undefined && obj?.userData.instanceTargets ? obj.userData.instanceTargets[hit.instanceId] : obj?.userData.target
       return { point: world ? { x: world.x, z: world.z } : undefined, surface:hit?.point, target: target as Target | undefined }

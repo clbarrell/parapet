@@ -405,6 +405,35 @@ test('the low fence directs traffic toward its opening and raises on the same li
   ok(camp.order('Maud',meadow)); camp.update(0); equal(camp.state('Maud').goal.y,1.85)
 })
 
+test('fence hover tints the hovered timber and its invisible pick area leaves the Track opening free', () => {
+  const camp=createCamp(false,'campaign',true)
+  equal(camp.buyPlan('track'),undefined)
+  const track=camp.group.children.find(o=>o.userData.target?.id==='track')!
+  const meadow=camp.group.children.find(o=>o.userData.target?.id==='meadow')!
+  const trackMesh=track.children[0].children[0] as Mesh
+  const meadowMesh=meadow.children[0].children[0] as Mesh
+  const original=trackMesh.material
+  equal(meadowMesh.material,original)
+  camp.highlightSpan('track')
+  ok(trackMesh.material!==original)
+  equal(meadowMesh.material,original)
+  camp.highlightSpan()
+  equal(trackMesh.material,original)
+
+  const picker=camp.group.children.find(o=>o.userData.pickAssist==='fence' &&
+    o.children[0]?.userData.target.id==='track')!
+  camp.group.updateMatrixWorld(true)
+  const ray=new Raycaster(new Vector3(0,1.1,12),new Vector3(0,0,-1))
+  equal(ray.intersectObject(track,true).length,0)
+  const hits=ray.intersectObject(picker,true)
+  ok(hits.length>0)
+  const material=(hits[0].object as Mesh).material
+  ok(!Array.isArray(material))
+  equal(material.visible,false)
+  ray.ray.origin.x=6.65
+  equal(ray.intersectObject(picker,true).length,0)
+})
+
 test('the authored campaign shows sight at the selected resident’s current position', () => {
   const camp=createCamp(false,'campaign',true)
   const maud=camp.group.children.find(o=>o.userData.target?.id==='Maud')!
