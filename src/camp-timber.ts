@@ -13,11 +13,11 @@ export type TimberPlan = keyof typeof timberPlans
 export const spanNames = {west:'River span', track:'Track span', meadow:'Meadow span', back:'Back span'} as const
 export type TimberSpan = keyof typeof spanNames
 export const spanIds = Object.keys(spanNames) as TimberSpan[]
-export const gatePrice = 1
+export const gatePrice = 4
 export const repairPrice = 1
-export const palisadePrice = 2
-export const stoneGatePrice = 4
-export const stoneSpanPrice = 3
+export const palisadePrice = 7
+export const stoneGatePrice = 15
+export const stoneSpanPrice = 11
 export type Masonry = 'stonegate'|'stonewall'
 
 export function timberCorners(id: TimberPlan): Point[] {

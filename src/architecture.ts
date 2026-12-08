@@ -741,10 +741,10 @@ function barrel(m: Model, x: number, z: number, diameter: number, h: number) {
 
 // Both tents share a cut of canvas. Bow the ridge and pull out the toes of
 // the fly instead of using a solid triangular prism for the roof.
-export function canvasTent(common: boolean, roofedHall = false) {
+export function canvasTent(common: boolean, roofedHall = false, guard = false) {
   const m = new Model(), w = common ? 2.12 : 1.48, d = common ? 2.62 : 1.8, h = roofedHall ? 3.36 : common ? 2.95 : 2.05;
   const eave = roofedHall ? 1.45 : .12;
-  const colors = common ? [0xd8b16f, 0xd0a365, 0xe0ba7c] : [0xa95437, 0xb66442, 0xac5a39];
+  const colors = guard ? [0x6c8677, 0x91a28d, 0xa9b39a] : common ? [0xd8b16f, 0xd0a365, 0xe0ba7c] : [0xa95437, 0xb66442, 0xac5a39];
   const xyz: number[] = [], rgb: number[] = [];
   function panel(a: Point, b: Point, c: Point, tint: number) {
     const color = new THREE.Color(tint);
@@ -799,7 +799,8 @@ export function canvasTent(common: boolean, roofedHall = false) {
   }
   for (const end of [-1, 1]) {
     const z = end * d;
-    m.part(triangle, end === 1 ? 0x48362a : colors[1], 0, .08, z * .86, w * 1.87, h * .88, 1, 0, 0, 0, true, flat);
+    if (!guard || end<0)
+      m.part(triangle, end === 1 ? 0x48362a : colors[1], 0, .08, z * .86, w * 1.87, h * .88, 1, 0, 0, 0, true, flat);
     m.log(bark, 0, h / 2, z, .1, h + .16);
     for (const s of [-1, 1]) {
       m.beam(colors[2], [0,h,z], [s*w,.12,z*.965], .086);
@@ -808,7 +809,32 @@ export function canvasTent(common: boolean, roofedHall = false) {
       m.log(oak, peg[0], .11, peg[2], .085, .25);
     }
   }
-  return m.finish();
+  if (guard) for (const side of [-1,1]) {
+    const x=side*.59;
+    for (const offset of [-.26,.26]) for (const z of [-.16,1.12])
+      m.log(oak,x+offset,.13,z,.095,.26);
+    m.box(bark,x,.26,.48,.63,.13,1.48);
+    m.box(side<0?0xb79868:0xa07953,x,.36,.48,.54,.12,1.36);
+    m.box(0xdcc3a0,x,.43,1.01,.46,.13,.28);
+  }
+  const tent=m.finish();
+  if (guard) {
+    tent.scale.set(.83,.91,.74);
+    tent.name='Two-bunk canvas guard tent';
+  }
+  return tent;
+}
+
+export function guardTent() {
+  const m = new Model();
+  m.log(oak,-1.11,.9,1.38,.10,1.80);
+  m.beam(oak,[-1.44,1.41,1.42],[-.78,1.41,1.42],.072);
+  m.part(swallowtail,0x275b54,-1.11,1.41,1.45,.58,.63,1,0,0,0,true,flat);
+  m.box(0xe0bf77,-1.11,1.12,1.466,.27,.055,.022);
+  m.box(0xe0bf77,-1.11,1.12,1.466,.055,.27,.022);
+  const group=m.finish();
+  group.add(canvasTent(false,false,true));
+  return group;
 }
 
 export function campHearth() {

@@ -6,7 +6,8 @@ import { spanIds, type TimberContact, type TimberPlan, type TimberSpan } from '.
 import { meadowY } from './landscape.ts'
 import type { Point } from './model.ts'
 
-export type WatchResult = Camper | 'stolen' | 'empty' | 'damaged' | 'blocked'
+export type WatchObserver = Camper | 'Guard'
+export type WatchResult = WatchObserver | 'stolen' | 'empty' | 'damaged' | 'blocked'
 const exposedWatch = 6
 
 export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reducedMotion: boolean, timber: {
@@ -63,12 +64,12 @@ armyDue:(nextEncounter:number)=>boolean) {
   let gateWatch = 0, speed = 1.65, lookoutStaffed = false
   let target: {id:TimberSpan; at:T.Vector3; distance:number} | undefined
   let phase: 'ready' | 'approach' | 'withdraw' | 'finished' = 'ready'
-  let result: WatchResult | undefined, witness: Camper | undefined, distance = 0, opacity = 0, spottedFor = 0
+  let result: WatchResult | undefined, witness: WatchObserver | undefined, distance = 0, opacity = 0, spottedFor = 0
   let stolen:T.Group[] = []
   let obstacle: (TimberContact & {distance:number}) | undefined, contactFor = 0
   let contact: TimberContact | undefined
   let fenceCrossed: (TimberContact & {distance:number}) | undefined
-  let response: Camper | undefined
+  let response: WatchObserver | undefined
   let retreatFrom = 0
   let entryDistance:number|undefined, yardExposed = false, forced = false
 
@@ -211,7 +212,7 @@ armyDue:(nextEncounter:number)=>boolean) {
     }
     return first && {...first,canTurn:!obstacle}
   }
-  function tick(dt: number, sees: (p: T.Vector3) => Camper | undefined, staffed:boolean) {
+  function tick(dt: number, sees: (p: T.Vector3) => WatchObserver | undefined, staffed:boolean) {
     if (phase !== 'approach' && phase !== 'withdraw') return false
     const battle=army.battle
     if (battle) {

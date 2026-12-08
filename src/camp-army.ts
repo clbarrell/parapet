@@ -12,6 +12,7 @@ export const muster = {
 } as const
 export type MusterHall = keyof typeof muster
 export const musterHalls = Object.keys(muster) as MusterHall[]
+export const tentGuardCapacity = 2
 export const reinforcing = [8,14,24,40,64,100] as const
 const victoryGold = [3,5,7,10,14,20]
 const siegeLanes:TimberSpan[][] = [
@@ -27,7 +28,7 @@ type Role = keyof typeof stats
 type Timber = ReturnType<typeof createCampTimber>
 type Troop = {
   id:string; squad:string; role:Role; hall:MusterHall; hp:number; at:T.Vector3; home:T.Vector3; yaw:number; stride:number
-  path:T.Vector3[]; deck?:WalkDeck; post?:TimberSpan; order?:TimberSpan; cooldown:number
+  path:T.Vector3[]; deck?:WalkDeck; post?:TimberSpan; order?:TimberSpan; groundPost?:boolean; cooldown:number
 }
 type Engine = 'ram'|'thrower'
 type Enemy = {
@@ -144,7 +145,8 @@ function miniatures(group:T.Group) {
   }
 }
 
-export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obstacles:()=>Footprint[],occupied:()=>T.Vector3[], maud:()=>{at:T.Vector3;span?:TimberSpan}|undefined) {
+export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obstacles:()=>Footprint[],occupied:()=>T.Vector3[],
+  maud:()=>{at:T.Vector3;span?:TimberSpan}|undefined, guardCapacity=()=>muster.garrison.capacity as number) {
   const group=new T.Group()
   group.name='Alder Bend garrison and siege formations'
   scene.add(group)
@@ -170,11 +172,13 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   const stage = () => Math.min(victories,reinforcing.length-1)
 
   function quote(hall:MusterHall) {
-    const spec=muster[hall], free=spec.capacity-count(hall)
-    return {...spec,count:Math.min(free,spec.count),price:Math.ceil(spec.price*Math.min(free,spec.count)/spec.count)}
+    const spec=muster[hall], capacity=hall==='garrison'?guardCapacity():spec.capacity
+    const available=Math.max(0,Math.min(capacity-count(hall),spec.count))
+    return {...spec,capacity,count:available,price:Math.ceil(spec.price*available/spec.count)}
   }
   function recruit(hall:MusterHall,door:T.Vector3) {
     const order=quote(hall)
+    if (!order.count) return 'This roster is full.'
     const near = [...alive().map(p=>p.at),...occupied()]
     const props=obstacles()
     const slots:T.Vector3[]=[]
@@ -255,7 +259,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       const path=pathTo(person,slot,post.deck,cache)
       if (!path) continue
       taken.push(slot); assigned++
-      person.path=path; person.order=id; person.post=undefined
+      person.path=path; person.order=id; person.post=undefined; person.groundPost=false
       if (!person.deck || person.at.y<.06) person.deck=post.deck
     }
     dirty=true
@@ -272,7 +276,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         if (taken.includes(point) || alive().some(p=>!chosen.has(p.squad) && (p.path.at(-1)??p.at).distanceToSquared(point)<.5)) continue
         const path=pathTo(person,point)
         if (!path) continue
-        person.path=path; person.post=person.order=undefined; taken.push(point); moved++
+        person.path=path; person.post=person.order=undefined; person.groundPost=true; taken.push(point); moved++
         break
       }
     }
@@ -530,6 +534,11 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     victories=serial=serialTroop=0
   }
   return {count,quote,recruit,choose,selectAll,order,moveGround,begin,update,reset,clearBattle,
+    watchGuard(point:T.Vector3, canSee:(from:T.Vector3,deck?:WalkDeck)=>boolean) {
+      const guard=alive().find(p=>p.role==='Guard' && (p.groundPost || p.post) && !p.path.length &&
+        flatDistance(point,p.at)<=stats.Guard.range && canSee(p.at,p.deck))
+      if (guard) return guard.at
+    },
     intersectsOrder(draft:Footprint) {
       return alive().some(p=>draft.crosses(p.home,p.home,.36) ||
         [p.at,...p.path].some((at,i,route)=>{

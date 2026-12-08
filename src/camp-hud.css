@@ -217,7 +217,9 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   font-size: 11px;
   text-shadow: 0 1px 3px #121f17, 0 0 8px #121f17;
 }
-.alder-watch {
+.alder-commands { display: flex; gap: 6px; justify-content: center }
+.alder-watch,
+.alder-build {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -231,8 +233,87 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
   font: 700 15px/1.1 var(--serif);
   pointer-events: auto;
 }
-.alder-watch svg { width: 17px; height: 17px; color: var(--gilt) }
+.alder-watch svg, .alder-build svg { width: 17px; height: 17px; color: var(--gilt) }
 .alder-watch:hover { background: #385163 }
+.alder-build { background: #263a35; border-color: #c7a672 }
+.alder-build:hover, .alder-build[aria-expanded="true"] { background: #3c5245; border-color: var(--gilt) }
+.alder-build-menu {
+  width: min(584px, calc(100% - 16px));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: min(440px, 56dvh);
+  overflow: hidden;
+  text-align: left;
+  background: var(--slate);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  box-shadow: 0 8px 22px #17261978;
+  pointer-events: auto;
+}
+.alder-build-categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  padding: 4px 5px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.alder-build-categories button,
+.alder-build-projects button {
+  border: 0;
+  color: var(--pale);
+  background: transparent;
+  font: inherit;
+}
+.alder-build-categories button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 3px;
+  border-bottom: 2px solid transparent;
+}
+.alder-build-categories button[aria-pressed="true"] {
+  border-color: var(--gilt);
+  color: var(--gilt);
+  background: #f6cf8f14;
+}
+.alder-build-menu button:hover { background: #f6cf8f19 }
+.alder-build:focus-visible, .alder-build-menu button:focus-visible {
+  outline: 2px solid var(--gilt);
+  outline-offset: -3px;
+}
+.alder-build-menu svg { width: 15px; height: 15px; color: var(--gilt); flex: none }
+.alder-build-projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-content: start;
+  padding: 4px 5px 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.alder-build-projects button {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-content: center;
+  gap: 3px 6px;
+  min-height: 53px;
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid #f6cf8f34;
+}
+.alder-project-name { font-weight: 750 }
+.alder-build-projects strong { color: var(--gilt); font-size: 11px }
+.alder-build-projects small { grid-column: 2 / -1; color: #e8d7b8; font-size: 11px; line-height: 1.3 }
+.alder-build-projects button[aria-disabled="true"] { color: #d4c8ab; cursor: default }
+.alder-build-projects button[aria-disabled="true"] svg,
+.alder-build-projects button[aria-disabled="true"] strong { color: #d5bc94 }
+@media (max-width: 460px) {
+  .alder-build-projects { grid-template-columns: minmax(0,1fr) }
+  .alder-build-projects button { min-height: 44px }
+  .alder-build-categories button { min-height: 44px; font-size: 12px }
+  .alder-build-categories svg { width: 13px; height: 13px }
+  .alder-watch, .alder-build { padding-inline: 11px }
+}
 @media (max-width: 570px) {
   .alder-hud { padding-inline: 8px; column-gap: 5px; flex-wrap: wrap }
   .alder-identity { height: 36px; padding: 0 7px 0 4px; gap: 3px }

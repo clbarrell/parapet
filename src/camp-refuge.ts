@@ -1,9 +1,9 @@
 import tree from '../docs/parapet-tech-tree.json' with { type:'json' }
 
 export const refugeWorks = {
-  tower:{name:'Great tower',price:5},
-  shell:{name:'Shell keep',price:5},
-  ready:{name:'Fit out inner refuge',price:3},
+  tower:{name:'Great tower',price:12},
+  shell:{name:'Shell keep',price:13},
+  ready:{name:'Fit out inner refuge',price:5},
 } as const
 export type RefugeWork = keyof typeof refugeWorks
 export type RefugeStage = 'hold'|'tower'|'shell'

@@ -48,13 +48,30 @@
       "historicalNote": "Framlingham: repairs and provisioning appear together in the accounts."
     },
     {
+      "id": "fence",
+      "stage": 0,
+      "title": "Low fence",
+      "action": "Build new",
+      "requires": {"all": ["camp"], "any": []},
+      "effect": "Lay low wooden rails around the camp, keeping the track opening clear."
+    },
+    {
+      "id": "guard-tent",
+      "stage": 0,
+      "title": "Guard tent",
+      "action": "Build new",
+      "requires": {"all": ["fence"], "any": []},
+      "effect": "Provide two military berths for individual paid guards."
+    },
+    {
       "id": "wall",
       "stage": 1,
       "title": "Bank and palisade",
       "action": "Build new",
       "requires": {
         "all": [
-          "yard"
+          "yard",
+          "fence"
         ],
         "any": []
       },
@@ -223,7 +240,7 @@
         ],
         "any": []
       },
-      "effect": "Open paid recruitment for up to four individual guards.",
+      "effect": "Raise the settlement's shared guard capacity to four.",
       "historicalNote": "Castle Acre had a guardroom; the roster model is invention."
     },
     {
@@ -232,10 +249,8 @@
       "title": "Recruit a defender",
       "action": "Recruit unit",
       "requires": {
-        "all": [
-          "garrison"
-        ],
-        "any": []
+        "all": [],
+        "any": ["guard-tent", "garrison"]
       },
       "effect": "Recruit to fill a new post. Recruiting is optional and never gates masonry or the end state.",
       "historicalNote": "Garrisons varied by site and time."

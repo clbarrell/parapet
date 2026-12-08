@@ -794,7 +794,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
         for (let part:T.Object3D|null=object; part && part!==camp.group; part=part.parent) if (!part.visible) return false
         return true
       })
-      let hit = hits(ray,ordering ? visible.filter(o=>o.userData.target.kind!=='person' && !o.userData.construction) : visible)
+      let hit = hits(ray,ordering ? visible.filter(o=>o.userData.target.kind!=='person') : visible)
       let obj = hit && targetObject(hit.object)
       const assistedHit = (kind:'warning'|'fence') => hits(ray,camp.group.children.filter(o=>o.visible && o.userData.pickAssist===kind))
       if (assist?.warning && (!obj || obj.userData.target.kind==='wall')) {
@@ -803,23 +803,20 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
           hit=cue; obj=targetObject(cue.object)
         }
       }
-      // A touch can reach a nearby resident or stake from open ground, with the same occlusion as a direct hit.
+      // A touch can reach a nearby resident from open ground, with the same occlusion as a direct hit.
       if (!obj && touch && !ordering) {
-        for (const peopleFirst of [true,false]) {
-          let nearest = peopleFirst ? 22 : 24
-          const candidates=visible.filter(o=>peopleFirst?o.userData.target.kind==='person'&&!o.userData.instanceTargets:o.userData.construction)
-          for (const candidate of candidates) {
-            const center = candidate.position.clone()
-            center.y += peopleFirst ? 1 : .9
-            const p = center.clone().project(camera)
-            const d = Math.hypot(pos.x - (1+p.x)*width/2, pos.y - (1-p.y)*height/2)
-            if (d >= nearest) continue
-            postRay.setFromCamera(new T.Vector2(p.x, p.y), camera)
-            const obstruction = hits(postRay,visible.filter(o => o !== candidate))
-            if (obstruction && obstruction.distance < center.distanceTo(postRay.ray.origin)) continue
-            obj = candidate; nearest = d
-          }
-          if (obj) break
+        let nearest = 22
+        const candidates=visible.filter(o=>o.userData.target.kind==='person' && !o.userData.instanceTargets)
+        for (const candidate of candidates) {
+          const center = candidate.position.clone()
+          center.y += 1
+          const p = center.clone().project(camera)
+          const d = Math.hypot(pos.x - (1+p.x)*width/2, pos.y - (1-p.y)*height/2)
+          if (d >= nearest) continue
+          postRay.setFromCamera(new T.Vector2(p.x, p.y), camera)
+          const obstruction = hits(postRay,visible.filter(o => o !== candidate))
+          if (obstruction && obstruction.distance < center.distanceTo(postRay.ray.origin)) continue
+          obj = candidate; nearest = d
         }
       }
       if (!obj && assist?.fence) {
