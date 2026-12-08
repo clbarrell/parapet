@@ -612,6 +612,23 @@ test('a new gate changes the next watch at fixed time, population and funds on e
   }
 })
 
+test('selected guards answer a night warning from the threatened raised span', () => {
+  const camp=readyYard('meadow',true,false,false)
+  const tent=camp.projectSites('guard-tent',1)[0]
+  equal(camp.buyProject('guard-tent',tent),undefined)
+  equal(camp.recruit('garrison'),undefined)
+  ok(camp.order('Maud',westOfFire)); camp.update(0)
+  ok(camp.startNightWatch())
+  for (let i=0;i<700 && !camp.warningOrder;i++) camp.update(.05)
+  const warning=camp.warningOrder!
+  ok(warning)
+  deepEqual(camp.orderNightGuards(),{soldiers:1,span:warning.id,resident:undefined,joined:false})
+  ok(camp.army.squads[0].moving)
+  finishWatch(camp)
+  equal(camp.army.squads[0].post,warning.id)
+  ok(camp.state('Maud').goal.distanceTo(new Vector3(westOfFire.x,0,westOfFire.z))<.001)
+})
+
 function fixedFirstLight(gate:TimberSpan='track',open=false,extraProbes=0,minGold=0) {
   const camp=readyYard()
   ok(camp.order('Bram','yard')); camp.update(5)

@@ -88,6 +88,34 @@ test('a two-berth guard tent hires paid soldiers without changing beds or income
   }
 })
 
+test('the night warning posts selected guards beside the grain with or without Maud',()=>{
+  for (const maud of ['away','already guarding','selected'] as const) {
+    const camp=createCamp(true)
+    equal(camp.buyPlan('track'),undefined)
+    build(camp,'guard-tent')
+    equal(camp.recruit('garrison'),undefined)
+    ok(camp.order('Maud',maud==='already guarding'?'cart':{x:-3,z:.65}))
+    if (maud==='selected') camp.select('Maud')
+    camp.update(0)
+    equal(camp.orderNightGuards(),undefined)
+    equal(camp.army.squads[0].moving,false)
+    const origin=camp.state('Maud').goal.clone()
+    ok(camp.beginWatch())
+    for (let i=0;i<60 && !camp.warningOrder;i++) camp.update(.05)
+    equal(camp.raid.warning,'track')
+    equal(camp.coversApproach(),maud==='already guarding')
+    const selected=maud==='selected'?'Maud':undefined
+    deepEqual(camp.orderNightGuards(),{soldiers:1,span:undefined,resident:selected,joined:!!selected})
+    equal(camp.army.selected,1); equal(camp.selected,selected)
+    equal(camp.army.squads[0].moving,true)
+    if (selected) equal(camp.state('Maud').station,'cart')
+    else ok(camp.state('Maud').goal.equals(origin))
+    for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.1)
+    equal(camp.raid.sacks,3)
+    equal(camp.raid.result,maud==='away'?'Guard':'Maud')
+  }
+})
+
 test('the Guardroom expands the tent roster to four and preserves its existing guards',()=>{
   const camp=village()
   build(camp,'guard-tent')

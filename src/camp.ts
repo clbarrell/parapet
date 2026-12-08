@@ -137,7 +137,7 @@ function play() {
   let keepClear:Vector3[]=[], gateClear:Vector3|undefined
   let refresh=0, hudDirty=false, phase='', watchElapsed=0
   let choiceIndex:number|undefined
-  let alert: {order:WallOrder;destination:Destination;at:Vector3;deadline:number;covered:boolean}|undefined
+  let alert: {order:WallOrder;destination:Destination;at:Vector3;deadline:number;covered:boolean;guardsOrdered?:boolean}|undefined
   const active = () => site.raid.phase==='approach' || site.raid.phase==='withdraw'
   const placing = () => !!building || choosingFence || !!choosingSpan
   const editing = () => !!quote || placing()
@@ -426,6 +426,22 @@ function play() {
       else send({kind:'wall',id:front.id,at:front.at},'Maud')
     } else if (alert && canAnswerAlert()) send(alert.destination,'Maud')
   }
+  function postNightGuards() {
+    const post=site.orderNightGuards()
+    if (!post) { announce('No active warning · Choose a post on the map.'); return }
+    const {soldiers:number,span,resident,joined}=post
+    const destination=span?spanNames[span]:'the grain'
+    const ordered=[number?soldiers(number):undefined,joined?resident:undefined].filter(Boolean).join(' and ')
+    const issue=!number?`No reachable soldier post ${span?'on this span':'beside the grain'}.`
+      : resident && !joined?`${resident} could not reach the post.`:''
+    announce([ordered?`${ordered} ordered to guard ${destination}`:'',issue].filter(Boolean).join(' · '))
+    if (joined && resident==='Maud') readAlert()
+    if (number) {
+      if (!alert) startAlert()
+      if (alert) alert.guardsOrdered=true
+    }
+    refreshHud()
+  }
   function recruitArmy(hall:MusterHall,atTent=false) {
     const {price,role,count,plural}=site.army.quote(hall)
     const issue=site.recruit(hall,atTent)
@@ -477,7 +493,7 @@ function play() {
     alert.deadline=watchElapsed+(alert.covered ? 0 : site.interceptWindow(alert.destination).latest)
   }
   function canAnswerAlert() {
-    return !!alert && !alert.covered && !!site.raid.warning && alert.deadline>watchElapsed
+    return !!alert && !alert.covered && !alert.guardsOrdered && !!site.raid.warning && alert.deadline>watchElapsed
   }
   function send(where:Destination,id=site.selected,secondJob=false) {
     if (!id) { announce('Select a resident first.'); return }
@@ -716,8 +732,10 @@ function play() {
     updateResources()
     updateRoster()
     updateBuildMenu()
-    const tip = editing() ? !quote ? 'Choose marked ground or open ground · [ / ] cycles targets' : ''
-      : site.army.selected ? 'Right-click a wall or ground · Shift adds a squad or resident · F posts to warning'
+    const warningShortcut=site.raid.siege?'F posts to the siege threat'
+      : warning?'F posts selected guards':'F posts selected guards when a warning appears'
+    const tip = editing() ? !quote && !coarse ? '[ / ] cycles marked targets · Enter selects' : ''
+      : site.army.selected ? `${coarse?'Tap':'Right-click'} a wall or ground · ${warningShortcut}`
       : selected ? coarse ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection' : ''
     if (keys.textContent!==tip) keys.textContent=tip
 
@@ -726,7 +744,7 @@ function play() {
       if (!quote) {
         const choice=choiceIndex===undefined?undefined:buildChoices()[choiceIndex]
         const spec=building && campProjects[building.id]
-        const title=choice?.name ?? (building ? building.sites.length?'Choose a footprint':'Clear ground or move a resident’s order'
+        const title=choice?.name ?? (building ? building.sites.length?'Choose marked or open ground':'Choose open ground or move a resident’s order'
           : choosingFence?'Choose an illuminated fence line':'Choose an illuminated span')
         if (choice) {
           focusRing.visible=true
@@ -1191,7 +1209,14 @@ function play() {
       return
     }
     if (!editing() && key==='m' && !event.repeat && site.army.soldiers) { musterAll(); event.preventDefault(); return }
-    if (!editing() && key==='f' && site.raid.siege && !event.repeat) { postWarning(); event.preventDefault(); return }
+    if (!editing() && key==='f' && (site.raid.siege || site.army.selected || event.target===view.canvas && canAnswerAlert())) {
+      event.preventDefault()
+      if (!event.repeat) {
+        if (!site.raid.siege && site.army.selected) postNightGuards()
+        else postWarning()
+      }
+      return
+    }
     if (event.target!==view.canvas) return
     if (key==='arrowleft' || key==='arrowright') view.turn(key==='arrowleft'?-.25:.25)
     else if (key==='+' || key==='=' || key==='-') view.zoom(key==='-'?1/1.15:1.15)
@@ -1232,8 +1257,7 @@ function play() {
     else if (key==='r' && site.refuge.built) {
       if (event.shiftKey) shelterAll()
       else send('refuge')
-    } else if (key==='f' && canAnswerAlert()) postWarning()
-    else if (site.selected && ['w','a','s','d'].includes(key)) {
+    } else if (site.selected && ['w','a','s','d'].includes(key)) {
       const {x,z}=site.state(site.selected).goal
       send({x:x+Number(key==='d')-Number(key==='a'),z:z+Number(key==='s')-Number(key==='w')})
     } else return

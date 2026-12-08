@@ -1045,6 +1045,16 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     const id = raid.warning
     return id ? {kind:'wall',id,at:raid.target?.at} : undefined
   }
+  function orderNightGuards() {
+    const warning=warningOrder()
+    if (!warning || !army.selected) return
+    const span=timber.raised?warning.id:undefined
+    // Give the guards room beside the resident's cart post.
+    const soldiers=span?army.order(span,warning.at):army.moveGround({x:cartPost.x+.84,z:cartPost.z})
+    const resident=selected
+    const joined=!!resident && order(resident,span?warning:'cart')
+    return {soldiers,span,resident,joined}
+  }
   function predictIntercept(id:Camper, where?:Destination, wait=0) {
     if (study || !raid.warning || raid.response) return
     const p = people[id]
@@ -1226,7 +1236,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       warningSpan.visible=!!warning && timber.spans.some(span=>span.id===warning.id && span.deck)
       warningRing.material.opacity=actionable ? 1 : .32
     },
-    army,recruit,recruitIssue,
+    army,recruit,recruitIssue,orderNightGuards,
     useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
     buildingLock, projectSites, markSites,
