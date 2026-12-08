@@ -1,5 +1,9 @@
 # Alder Bend campaign progress
 
+## Round thirty-one reviewed · Reading the hire on a narrow screen
+
+On `49ce4ba` a fresh portrait player turned the four starting gold into a fence, tent and guard, chose **Guard grain**, and posted Maud at the rear fence. Dawn credited the hired guard, paid two gold and showed three sacks. A separate live warning replay sent him with less than a second left; waiting cost a sack. The blind critic preferred the clean handoff from tent to guard with and without money for a second recruit. The clock appeared at nightfall, advanced in darkness and disappeared at sunrise. All 90 tests, the ordinary castle and the missed-defense recovery passed. The player would continue, although the prowler turning away was harder to see than the sunrise verdict. Both reviews went to the builder. This slice is ready for owner review; human sign-off is open. [Play](http://127.0.0.1:17643/) · [Unaided play](evidence/camp-to-castle/round-31/player/critique.md) · [Blind verdict](evidence/camp-to-castle/round-31/critic.md) · [Clock and replay evidence](evidence/camp-to-castle/round-31/README.md)
+
 ## Round thirty reviewed · The first tap and the grain post
 
 The fresh landscape touch player recruited with the starting four gold, sent the hire to **Guard grain**, and posted Maud inside the rear fence. Dawn credited the guard for driving off the prowler and paid two gold with all three grain intact. The blind critic preferred the first-tap purchase and named assignment. A portrait comparison still showed transaction feedback overlapping the selected soldier's controls. [Player's recording](evidence/camp-to-castle/round-30/player/critique.md) · [Blind review](evidence/camp-to-castle/round-30/critic.md) · [Matched controls and castle replays](evidence/camp-to-castle/round-30/README.md)

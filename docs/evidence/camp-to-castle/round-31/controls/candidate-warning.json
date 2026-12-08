@@ -1,0 +1,3925 @@
+{
+  "url": "http://127.0.0.1:17677/",
+  "method": "warning",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "bundle": "/assets/index-BmpwiyR7.js",
+  "errors": [],
+  "failure": null,
+  "records": [
+    {
+      "step": "01-pitched-tent",
+      "time": 9300,
+      "phase": {
+        "text": "Watch 1",
+        "box": [
+          323.17,
+          59.42,
+          50.83,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Watch 1",
+        "box": [
+          315.17,
+          52,
+          66.83,
+          29
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": null,
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin night watch 1",
+        "box": [
+          145.31,
+          786,
+          192.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "1",
+        "box": [
+          205.63,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          274.42,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "",
+        "box": [
+          316.44,
+          25,
+          0,
+          0
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "receipt": {
+        "text": "Guard tent built · −2 gold",
+        "box": [
+          120,
+          460,
+          181.88,
+          30
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "tent": {
+        "text": "Guard tent\n0/2 shared military berths",
+        "box": [
+          127,
+          292,
+          168.03,
+          36.59
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "hire": {
+        "text": "Hire guard\n1 gold",
+        "box": [
+          12,
+          730,
+          179.31,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "resident": null,
+      "notice": {
+        "text": "Track yard · 1 gold spent",
+        "box": [
+          112.89,
+          697,
+          164.22,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": null,
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "construction-receipt",
+          "text": "Guard tent built · −2 gold",
+          "box": [
+            120,
+            460,
+            181.88,
+            30
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "object-name",
+          "text": "Guard tent\n0/2 shared military berths",
+          "box": [
+            127,
+            292,
+            168.03,
+            36.59
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "hire-guard",
+          "text": "Hire guard\n1 gold",
+          "box": [
+            12,
+            730,
+            179.31,
+            44
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "layout": {
+        "viewport": [
+          390,
+          844
+        ],
+        "elements": [
+          {
+            "name": "tent",
+            "text": "Guard tent\n0/2 shared military berths",
+            "box": [
+              127,
+              292,
+              168.03,
+              36.59
+            ],
+            "lines": [
+              {
+                "text": "Guard tent",
+                "box": [
+                  153,
+                  292,
+                  79.39,
+                  21
+                ]
+              },
+              {
+                "text": "0/2 shared military berths",
+                "box": [
+                  153,
+                  312.8,
+                  134.03,
+                  12
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "hire",
+            "text": "Hire guard\n1 gold",
+            "box": [
+              12,
+              730,
+              179.31,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Hire guard",
+                "box": [
+                  43,
+                  741.95,
+                  73.41,
+                  20
+                ]
+              },
+              {
+                "text": "1 gold",
+                "box": [
+                  144.41,
+                  744.73,
+                  36.91,
+                  13
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "B",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "B",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "STRONG",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "hire-guard",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "hire-guard",
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "receipt",
+            "text": "Guard tent built · −2 gold",
+            "box": [
+              120,
+              460,
+              181.88,
+              30
+            ],
+            "lines": [
+              {
+                "text": "Guard tent built · −2 gold",
+                "box": [
+                  148,
+                  467.73,
+                  144.88,
+                  13
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "notice",
+            "text": "Track yard · 1 gold spent",
+            "box": [
+              112.89,
+              697,
+              164.22,
+              25
+            ],
+            "lines": [
+              {
+                "text": "Track yard · 1 gold spent",
+                "box": [
+                  121.89,
+                  702,
+                  146.22,
+                  15
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "P",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "watch",
+            "text": "Begin night watch 1",
+            "box": [
+              145.31,
+              786,
+              192.56,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Begin night watch 1",
+                "box": [
+                  182.31,
+                  796.75,
+                  143.56,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "build",
+            "text": "Build",
+            "box": [
+              52.13,
+              786,
+              87.19,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Build",
+                "box": [
+                  89.13,
+                  796.75,
+                  38.19,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "svg",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "balance",
+            "text": "1\n+2\n3\n3/3",
+            "box": [
+              173.63,
+              8,
+              208.38,
+              34
+            ],
+            "lines": [
+              {
+                "text": "1",
+                "box": [
+                  205.63,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "+2",
+                "box": [
+                  224.64,
+                  17.5,
+                  16.78,
+                  15
+                ]
+              },
+              {
+                "text": "3",
+                "box": [
+                  274.42,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "3/3",
+                "box": [
+                  349.44,
+                  17,
+                  22.56,
+                  16
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "B",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "clock",
+            "text": "Watch 1",
+            "box": [
+              315.17,
+              52,
+              66.83,
+              29
+            ],
+            "lines": [
+              {
+                "text": "Watch 1",
+                "box": [
+                  323.17,
+                  58.42,
+                  50.83,
+                  15
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          }
+        ],
+        "overlaps": []
+      }
+    },
+    {
+      "step": "02-immediate-hire",
+      "time": 9300,
+      "phase": {
+        "text": "Watch 1",
+        "box": [
+          323.17,
+          59.42,
+          50.83,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Watch 1",
+        "box": [
+          315.17,
+          52,
+          66.83,
+          29
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": null,
+      "stage": null,
+      "dawn": null,
+      "watching": {
+        "text": "Begin night watch 1",
+        "box": [
+          145.31,
+          786,
+          192.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "0",
+        "box": [
+          196.61,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          265.41,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          307.42,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": {
+        "text": "Guard recruited · 1 gold spent",
+        "box": [
+          97.47,
+          755,
+          195.05,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": null,
+      "roster": null,
+      "clockClasses": "alder-clock",
+      "clockGlyphs": [],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "selected-soldiers",
+          "text": "Hired guard · 1 soldier\nAwaiting orders",
+          "box": [
+            85,
+            309,
+            210,
+            45.98
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "guard-grain",
+          "text": "Guard grain",
+          "box": [
+            248,
+            433,
+            122.44,
+            43
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "layout": {
+        "viewport": [
+          390,
+          844
+        ],
+        "elements": [
+          {
+            "name": "soldier",
+            "text": "Hired guard · 1 soldier\nAwaiting orders",
+            "box": [
+              85,
+              309,
+              210,
+              45.98
+            ],
+            "lines": [
+              {
+                "text": "Hired guard · 1 soldier",
+                "box": [
+                  119,
+                  314,
+                  165,
+                  21
+                ]
+              },
+              {
+                "text": "Awaiting orders",
+                "box": [
+                  119,
+                  334.19,
+                  80.63,
+                  12
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "grain",
+            "text": "Guard grain",
+            "box": [
+              248,
+              433,
+              122.44,
+              43
+            ],
+            "lines": [
+              {
+                "text": "Guard grain",
+                "box": [
+                  279,
+                  444.45,
+                  81.44,
+                  20
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "B",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "B",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "guard-grain",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "guard-grain",
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "notice",
+            "text": "Guard recruited · 1 gold spent",
+            "box": [
+              97.47,
+              755,
+              195.05,
+              25
+            ],
+            "lines": [
+              {
+                "text": "Guard recruited · 1 gold spent",
+                "box": [
+                  106.47,
+                  760,
+                  177.05,
+                  15
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "P",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "watch",
+            "text": "Begin night watch 1",
+            "box": [
+              145.31,
+              786,
+              192.56,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Begin night watch 1",
+                "box": [
+                  182.31,
+                  796.75,
+                  143.56,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "build",
+            "text": "Build",
+            "box": [
+              52.13,
+              786,
+              87.19,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Build",
+                "box": [
+                  89.13,
+                  796.75,
+                  38.19,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "svg",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "balance",
+            "text": "0\n+2\n3\n1\n3/3",
+            "box": [
+              164.61,
+              8,
+              217.39,
+              34
+            ],
+            "lines": [
+              {
+                "text": "0",
+                "box": [
+                  196.61,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "+2",
+                "box": [
+                  215.63,
+                  17.5,
+                  16.78,
+                  15
+                ]
+              },
+              {
+                "text": "3",
+                "box": [
+                  265.41,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "1",
+                "box": [
+                  307.42,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "3/3",
+                "box": [
+                  349.44,
+                  17,
+                  22.56,
+                  16
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "B",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "clock",
+            "text": "Watch 1",
+            "box": [
+              315.17,
+              52,
+              66.83,
+              29
+            ],
+            "lines": [
+              {
+                "text": "Watch 1",
+                "box": [
+                  323.17,
+                  58.42,
+                  50.83,
+                  15
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          }
+        ],
+        "overlaps": []
+      },
+      "tap": {
+        "point": [
+          102,
+          752
+        ],
+        "hit": {
+          "tag": "B",
+          "key": "hire-guard"
+        }
+      },
+      "nativeEvents": [
+        {
+          "type": "pointerdown",
+          "key": "confirm",
+          "detail": 0,
+          "repeated": null,
+          "x": 89,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "pointerup",
+          "key": "confirm",
+          "detail": 0,
+          "repeated": null,
+          "x": 89,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "click",
+          "key": "confirm",
+          "detail": 1,
+          "repeated": null,
+          "x": 89,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "pointerdown",
+          "key": "hire-guard",
+          "detail": 0,
+          "repeated": null,
+          "x": 102,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "pointerup",
+          "key": "hire-guard",
+          "detail": 0,
+          "repeated": null,
+          "x": 102,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "click",
+          "key": "hire-guard",
+          "detail": 2,
+          "repeated": null,
+          "x": 102,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        }
+      ]
+    },
+    {
+      "step": "03-first-live-warning",
+      "time": 13150,
+      "phase": {
+        "text": "On watch 1",
+        "box": [
+          190,
+          59.42,
+          70.13,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "On watch 1\nNightfall\nNight\nDawn",
+        "box": [
+          163,
+          52,
+          219,
+          50
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": {
+        "text": "",
+        "box": [
+          171,
+          58,
+          13,
+          17
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "stage": {
+        "text": "Nightfall",
+        "box": [
+          318.61,
+          60,
+          55.39,
+          13
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "dawn": null,
+      "watching": null,
+      "gold": {
+        "text": "0",
+        "box": [
+          196.61,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          265.41,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          307.42,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": null,
+      "keys": {
+        "text": "Tap a wall or ground to post",
+        "box": [
+          119.22,
+          767,
+          151.56,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": null,
+      "clockClasses": "alder-clock at-nightfall",
+      "clockGlyphs": [
+        "moon"
+      ],
+      "meter": {
+        "value": "3",
+        "text": "Nightfall"
+      },
+      "warnings": [
+        {
+          "key": "threat",
+          "text": "Track rails\nGuard grain with selected guard · 20s left",
+          "box": [
+            128,
+            502,
+            253.53,
+            44
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "warningRelatedText": [
+        "Guard grain with selected guard · 20s left"
+      ],
+      "squads": [],
+      "identity": [
+        {
+          "key": "selected-soldiers",
+          "text": "Hired guard · 1 soldier\nAwaiting orders",
+          "box": [
+            85,
+            309,
+            210,
+            45.98
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "threat",
+          "text": "Track rails\nGuard grain with selected guard · 20s left",
+          "box": [
+            128,
+            502,
+            253.53,
+            44
+          ],
+          "tag": "BUTTON",
+          "enabled": true,
+          "receivesPointer": true,
+          "label": null
+        }
+      ],
+      "layout": {
+        "viewport": [
+          390,
+          844
+        ],
+        "elements": [
+          {
+            "name": "soldier",
+            "text": "Hired guard · 1 soldier\nAwaiting orders",
+            "box": [
+              85,
+              309,
+              210,
+              45.98
+            ],
+            "lines": [
+              {
+                "text": "Hired guard · 1 soldier",
+                "box": [
+                  119,
+                  314,
+                  165,
+                  21
+                ]
+              },
+              {
+                "text": "Awaiting orders",
+                "box": [
+                  119,
+                  334.19,
+                  80.63,
+                  12
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "warning",
+            "text": "Track rails\nGuard grain with selected guard · 20s left",
+            "box": [
+              128,
+              502,
+              253.53,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Track rails",
+                "box": [
+                  158,
+                  509.83,
+                  60.53,
+                  13
+                ]
+              },
+              {
+                "text": "Guard grain with selected guard · 20s left",
+                "box": [
+                  158,
+                  524.36,
+                  214.53,
+                  12
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "B",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "B",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "B",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "SMALL",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "SMALL",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "SMALL",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "threat",
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": "threat",
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "build",
+            "text": "Build",
+            "box": [
+              151.41,
+              786,
+              87.19,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Build",
+                "box": [
+                  188.41,
+                  796.75,
+                  38.19,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "svg",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "balance",
+            "text": "0\n+2\n3\n1\n3/3",
+            "box": [
+              164.61,
+              8,
+              217.39,
+              34
+            ],
+            "lines": [
+              {
+                "text": "0",
+                "box": [
+                  196.61,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "+2",
+                "box": [
+                  215.63,
+                  17.5,
+                  16.78,
+                  15
+                ]
+              },
+              {
+                "text": "3",
+                "box": [
+                  265.41,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "1",
+                "box": [
+                  307.42,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "3/3",
+                "box": [
+                  349.44,
+                  17,
+                  22.56,
+                  16
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "B",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "clock",
+            "text": "On watch 1\nNightfall\nNight\nDawn",
+            "box": [
+              163,
+              52,
+              219,
+              50
+            ],
+            "lines": [
+              {
+                "text": "On watch 1",
+                "box": [
+                  190,
+                  58.42,
+                  70.13,
+                  15
+                ]
+              },
+              {
+                "text": "Nightfall",
+                "box": [
+                  318.61,
+                  58,
+                  55.39,
+                  17
+                ]
+              },
+              {
+                "text": "Night",
+                "box": [
+                  190,
+                  79,
+                  32.17,
+                  15
+                ]
+              },
+              {
+                "text": "Dawn",
+                "box": [
+                  341.23,
+                  79,
+                  32.77,
+                  15
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "keys",
+            "text": "Tap a wall or ground to post",
+            "box": [
+              119.22,
+              767,
+              151.56,
+              13
+            ],
+            "lines": [
+              {
+                "text": "Tap a wall or ground to post",
+                "box": [
+                  119.22,
+                  767,
+                  151.56,
+                  13
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "P",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          }
+        ],
+        "overlaps": []
+      }
+    },
+    {
+      "step": "04-first-warning-order",
+      "time": 13270,
+      "phase": {
+        "text": "On watch 1",
+        "box": [
+          190,
+          59.42,
+          70.13,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "On watch 1\nNightfall\nNight\nDawn",
+        "box": [
+          163,
+          52,
+          219,
+          50
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": {
+        "text": "",
+        "box": [
+          171,
+          58,
+          13,
+          17
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "stage": {
+        "text": "Nightfall",
+        "box": [
+          318.61,
+          60,
+          55.39,
+          13
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "dawn": null,
+      "watching": null,
+      "gold": {
+        "text": "0",
+        "box": [
+          196.61,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          265.41,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          307.42,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": {
+        "text": "1 soldier ordered to guard the grain",
+        "box": [
+          81.16,
+          736,
+          227.67,
+          25
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "keys": {
+        "text": "Tap a wall or ground to post",
+        "box": [
+          119.22,
+          767,
+          151.56,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": null,
+      "clockClasses": "alder-clock at-nightfall",
+      "clockGlyphs": [
+        "moon"
+      ],
+      "meter": {
+        "value": "3",
+        "text": "Nightfall"
+      },
+      "warnings": [
+        {
+          "key": "threat",
+          "text": "Track rails\nGuard ordered",
+          "box": [
+            270,
+            418,
+            111.55,
+            36.33
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        }
+      ],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "selected-soldiers",
+          "text": "Hired guard · 1 soldier\nMarching to Grain cart",
+          "box": [
+            85,
+            309,
+            210,
+            45.98
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        },
+        {
+          "key": "threat",
+          "text": "Track rails\nGuard ordered",
+          "box": [
+            270,
+            418,
+            111.55,
+            36.33
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        }
+      ],
+      "layout": {
+        "viewport": [
+          390,
+          844
+        ],
+        "elements": [
+          {
+            "name": "soldier",
+            "text": "Hired guard · 1 soldier\nMarching to Grain cart",
+            "box": [
+              85,
+              309,
+              210,
+              45.98
+            ],
+            "lines": [
+              {
+                "text": "Hired guard · 1 soldier",
+                "box": [
+                  119,
+                  314,
+                  165,
+                  21
+                ]
+              },
+              {
+                "text": "Marching to Grain cart",
+                "box": [
+                  119,
+                  334.19,
+                  115.45,
+                  12
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "notice",
+            "text": "1 soldier ordered to guard the grain",
+            "box": [
+              81.16,
+              736,
+              227.67,
+              25
+            ],
+            "lines": [
+              {
+                "text": "1 soldier ordered to guard the grain",
+                "box": [
+                  90.16,
+                  741,
+                  209.67,
+                  15
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "P",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "warning",
+            "text": "Track rails\nGuard ordered",
+            "box": [
+              270,
+              418,
+              111.55,
+              36.33
+            ],
+            "lines": [
+              {
+                "text": "Track rails",
+                "box": [
+                  298,
+                  422,
+                  60.53,
+                  13
+                ]
+              },
+              {
+                "text": "Guard ordered",
+                "box": [
+                  298,
+                  436.53,
+                  74.55,
+                  12
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "build",
+            "text": "Build",
+            "box": [
+              151.41,
+              786,
+              87.19,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Build",
+                "box": [
+                  188.41,
+                  796.75,
+                  38.19,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "svg",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "balance",
+            "text": "0\n+2\n3\n1\n3/3",
+            "box": [
+              164.61,
+              8,
+              217.39,
+              34
+            ],
+            "lines": [
+              {
+                "text": "0",
+                "box": [
+                  196.61,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "+2",
+                "box": [
+                  215.63,
+                  17.5,
+                  16.78,
+                  15
+                ]
+              },
+              {
+                "text": "3",
+                "box": [
+                  265.41,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "1",
+                "box": [
+                  307.42,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "3/3",
+                "box": [
+                  349.44,
+                  17,
+                  22.56,
+                  16
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "B",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "clock",
+            "text": "On watch 1\nNightfall\nNight\nDawn",
+            "box": [
+              163,
+              52,
+              219,
+              50
+            ],
+            "lines": [
+              {
+                "text": "On watch 1",
+                "box": [
+                  190,
+                  58.42,
+                  70.13,
+                  15
+                ]
+              },
+              {
+                "text": "Nightfall",
+                "box": [
+                  318.61,
+                  58,
+                  55.39,
+                  17
+                ]
+              },
+              {
+                "text": "Night",
+                "box": [
+                  190,
+                  79,
+                  32.17,
+                  15
+                ]
+              },
+              {
+                "text": "Dawn",
+                "box": [
+                  341.23,
+                  79,
+                  32.77,
+                  15
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "keys",
+            "text": "Tap a wall or ground to post",
+            "box": [
+              119.22,
+              767,
+              151.56,
+              13
+            ],
+            "lines": [
+              {
+                "text": "Tap a wall or ground to post",
+                "box": [
+                  119.22,
+                  767,
+                  151.56,
+                  13
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "P",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          }
+        ],
+        "overlaps": []
+      },
+      "tap": {
+        "point": [
+          255,
+          524
+        ],
+        "hit": {
+          "tag": "SMALL",
+          "key": "threat"
+        }
+      },
+      "nativeEvents": [
+        {
+          "type": "pointerdown",
+          "key": "confirm",
+          "detail": 0,
+          "repeated": null,
+          "x": 89,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "pointerup",
+          "key": "confirm",
+          "detail": 0,
+          "repeated": null,
+          "x": 89,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "click",
+          "key": "confirm",
+          "detail": 1,
+          "repeated": null,
+          "x": 89,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "pointerdown",
+          "key": "hire-guard",
+          "detail": 0,
+          "repeated": null,
+          "x": 102,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "pointerup",
+          "key": "hire-guard",
+          "detail": 0,
+          "repeated": null,
+          "x": 102,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "click",
+          "key": "hire-guard",
+          "detail": 2,
+          "repeated": null,
+          "x": 102,
+          "y": 752,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 9300
+        },
+        {
+          "type": "pointerdown",
+          "key": "threat",
+          "detail": 0,
+          "repeated": null,
+          "x": 255,
+          "y": 524,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 13150
+        },
+        {
+          "type": "pointerup",
+          "key": "threat",
+          "detail": 0,
+          "repeated": null,
+          "x": 255,
+          "y": 524,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 13150
+        },
+        {
+          "type": "click",
+          "key": "threat",
+          "detail": 1,
+          "repeated": null,
+          "x": 255,
+          "y": 524,
+          "pointer": "touch",
+          "keyboardKey": null,
+          "timeStamp": 13150
+        }
+      ]
+    },
+    {
+      "step": "05-first-warning-dawn",
+      "time": 39270,
+      "phase": {
+        "text": "Dawn · 1",
+        "box": [
+          252.69,
+          59.42,
+          53.67,
+          14.16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "clock": {
+        "text": "Dawn · 1\nFirst light",
+        "box": [
+          225.69,
+          52,
+          156.31,
+          29
+        ],
+        "tag": "DIV",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "icon": {
+        "text": "",
+        "box": [
+          233.69,
+          58,
+          13,
+          17
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "stage": {
+        "text": "First light",
+        "box": [
+          312.36,
+          60,
+          61.64,
+          13
+        ],
+        "tag": "SPAN",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "dawn": {
+        "text": "Sunrise · +2 gold · Grain safe",
+        "box": [
+          208.09,
+          87,
+          173.91,
+          23
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "watching": {
+        "text": "Begin night watch 2",
+        "box": [
+          145.31,
+          786,
+          192.56,
+          44
+        ],
+        "tag": "BUTTON",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "gold": {
+        "text": "2",
+        "box": [
+          196.61,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "grain": {
+        "text": "3",
+        "box": [
+          265.41,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "army": {
+        "text": "1",
+        "box": [
+          307.42,
+          17,
+          9.02,
+          16
+        ],
+        "tag": "B",
+        "enabled": true,
+        "receivesPointer": true,
+        "label": null
+      },
+      "receipt": null,
+      "tent": null,
+      "hire": null,
+      "resident": null,
+      "notice": null,
+      "keys": {
+        "text": "Tap a wall or ground to post",
+        "box": [
+          119.22,
+          767,
+          151.56,
+          13
+        ],
+        "tag": "P",
+        "enabled": true,
+        "receivesPointer": false,
+        "label": null
+      },
+      "roster": null,
+      "clockClasses": "alder-clock at-first-light",
+      "clockGlyphs": [
+        "sunrise"
+      ],
+      "meter": null,
+      "warnings": [],
+      "warningRelatedText": [],
+      "squads": [],
+      "identity": [
+        {
+          "key": "selected-soldiers",
+          "text": "Hired guard · 1 soldier\nPosted at Grain cart",
+          "box": [
+            172,
+            316,
+            210,
+            45.98
+          ],
+          "tag": "DIV",
+          "enabled": true,
+          "receivesPointer": false,
+          "label": null
+        }
+      ],
+      "layout": {
+        "viewport": [
+          390,
+          844
+        ],
+        "elements": [
+          {
+            "name": "soldier",
+            "text": "Hired guard · 1 soldier\nPosted at Grain cart",
+            "box": [
+              172,
+              316,
+              210,
+              45.98
+            ],
+            "lines": [
+              {
+                "text": "Hired guard · 1 soldier",
+                "box": [
+                  206,
+                  321,
+                  165,
+                  21
+                ]
+              },
+              {
+                "text": "Posted at Grain cart",
+                "box": [
+                  206,
+                  341.19,
+                  103.02,
+                  12
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "dawn",
+            "text": "Sunrise · +2 gold · Grain safe",
+            "box": [
+              208.09,
+              87,
+              173.91,
+              23
+            ],
+            "lines": [
+              {
+                "text": "Sunrise · +2 gold · Grain safe",
+                "box": [
+                  216.09,
+                  92,
+                  157.91,
+                  13
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "P",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "watch",
+            "text": "Begin night watch 2",
+            "box": [
+              145.31,
+              786,
+              192.56,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Begin night watch 2",
+                "box": [
+                  182.31,
+                  796.75,
+                  143.56,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "build",
+            "text": "Build",
+            "box": [
+              52.13,
+              786,
+              87.19,
+              44
+            ],
+            "lines": [
+              {
+                "text": "Build",
+                "box": [
+                  89.13,
+                  796.75,
+                  38.19,
+                  21
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "svg",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "SPAN",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              }
+            ],
+            "tag": "BUTTON",
+            "enabled": true,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "balance",
+            "text": "2\n+2\n3\n1\n3/3",
+            "box": [
+              164.61,
+              8,
+              217.39,
+              34
+            ],
+            "lines": [
+              {
+                "text": "2",
+                "box": [
+                  196.61,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "+2",
+                "box": [
+                  215.63,
+                  17.5,
+                  16.78,
+                  15
+                ]
+              },
+              {
+                "text": "3",
+                "box": [
+                  265.41,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "1",
+                "box": [
+                  307.42,
+                  17,
+                  9.02,
+                  16
+                ]
+              },
+              {
+                "text": "3/3",
+                "box": [
+                  349.44,
+                  17,
+                  22.56,
+                  16
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "B",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "BUTTON",
+                "key": null,
+                "onTarget": true
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "clock",
+            "text": "Dawn · 1\nFirst light",
+            "box": [
+              225.69,
+              52,
+              156.31,
+              29
+            ],
+            "lines": [
+              {
+                "text": "Dawn · 1",
+                "box": [
+                  252.69,
+                  58.42,
+                  53.67,
+                  15
+                ]
+              },
+              {
+                "text": "First light",
+                "box": [
+                  312.36,
+                  58,
+                  61.64,
+                  17
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "DIV",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          },
+          {
+            "name": "keys",
+            "text": "Tap a wall or ground to post",
+            "box": [
+              119.22,
+              767,
+              151.56,
+              13
+            ],
+            "lines": [
+              {
+                "text": "Tap a wall or ground to post",
+                "box": [
+                  119.22,
+                  767,
+                  151.56,
+                  13
+                ]
+              }
+            ],
+            "hits": [
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              },
+              {
+                "tag": "CANVAS",
+                "key": null,
+                "onTarget": false
+              }
+            ],
+            "tag": "P",
+            "enabled": false,
+            "insideViewport": true,
+            "opacity": 1
+          }
+        ],
+        "overlaps": []
+      }
+    }
+  ]
+}

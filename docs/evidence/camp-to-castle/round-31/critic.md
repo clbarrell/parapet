@@ -1,0 +1,7 @@
+# Blind verdict on narrow-screen guard selection
+
+A fresh GPT-6.2 Sol high critic chose **B**. After the final affordable hire, B gives the selected guard, **Guard grain** and the recruitment receipt separate space. In A, the tent and soldier labels overlap, and the disabled hire button covers the receipt. Both versions identify the guard's march and arrival. [A after hiring](controls/blind/A/opening/02-immediate-hire.jpg) · [B after hiring](controls/blind/B/opening/02-immediate-hire.jpg) · [Key](controls/key.json)
+
+When a second hire is affordable, B keeps the fixed control active below the receipt. After the next purchase the HUD shows two soldiers and one selected. B stops showing the reason the next hire is unavailable until the player inspects the tent again. The critic also noted that the generic single-guard label does little to distinguish two recruits standing together. [Funded second hire](controls/blind/B/funded/03-funded-second-hire-option.jpg)
+
+The critic found the live warning, order and dawn frames identical across the two builds. Both show the 20-second warning, confirm the guard's order and then show him posted at the cart with the grain safe. The scripted captures demonstrate the screen states. The fresh portrait session provides the separate unaided evidence. [Warning](controls/blind/B/warning/03-first-live-warning.jpg) · [Order](controls/blind/B/warning/04-first-warning-order.jpg)

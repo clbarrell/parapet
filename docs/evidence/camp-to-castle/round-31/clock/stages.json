@@ -1,0 +1,47 @@
+{
+  "entry": "/assets/index-BmpwiyR7.js",
+  "stages": [
+    {
+      "moment": "Daytime preparations",
+      "phase": "Watch 1",
+      "clockVisible": false,
+      "nightStage": null,
+      "progress": null
+    },
+    {
+      "moment": "Nightfall",
+      "phase": "On watch 1",
+      "clockVisible": true,
+      "nightStage": "Nightfall",
+      "progress": 0
+    },
+    {
+      "moment": "Midwatch",
+      "phase": "On watch 1",
+      "clockVisible": true,
+      "nightStage": "Midwatch",
+      "progress": 11
+    },
+    {
+      "moment": "Near dawn",
+      "phase": "On watch 1",
+      "clockVisible": true,
+      "nightStage": "Near dawn",
+      "progress": 76
+    },
+    {
+      "moment": "First light",
+      "phase": "Dawn \u00b7 1",
+      "clockVisible": false,
+      "nightStage": "First light",
+      "progress": null
+    },
+    {
+      "moment": "Settled daylight",
+      "phase": "Dawn \u00b7 1",
+      "clockVisible": false,
+      "nightStage": null,
+      "progress": null
+    }
+  ]
+}

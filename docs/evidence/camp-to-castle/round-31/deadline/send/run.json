@@ -1,0 +1,104 @@
+{
+  "url": "http://127.0.0.1:17677/",
+  "bundle": "/assets/index-BmpwiyR7.js",
+  "input": "Click during final displayed second",
+  "samples": [
+    {
+      "elapsed_ms": 100,
+      "cue": ""
+    },
+    {
+      "elapsed_ms": 1100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 19s left"
+    },
+    {
+      "elapsed_ms": 2100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 18s left"
+    },
+    {
+      "elapsed_ms": 3100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 17s left"
+    },
+    {
+      "elapsed_ms": 4100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 16s left"
+    },
+    {
+      "elapsed_ms": 5100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 15s left"
+    },
+    {
+      "elapsed_ms": 6100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 14s left"
+    },
+    {
+      "elapsed_ms": 7100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 13s left"
+    },
+    {
+      "elapsed_ms": 8100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 12s left"
+    },
+    {
+      "elapsed_ms": 9100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 11s left"
+    },
+    {
+      "elapsed_ms": 10100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 10s left"
+    },
+    {
+      "elapsed_ms": 11100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 9s left"
+    },
+    {
+      "elapsed_ms": 12100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 8s left"
+    },
+    {
+      "elapsed_ms": 13100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 7s left"
+    },
+    {
+      "elapsed_ms": 14100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 6s left"
+    },
+    {
+      "elapsed_ms": 15100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 5s left"
+    },
+    {
+      "elapsed_ms": 16100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 4s left"
+    },
+    {
+      "elapsed_ms": 17100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 3s left"
+    },
+    {
+      "elapsed_ms": 18100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 2s left"
+    },
+    {
+      "elapsed_ms": 19100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 1s left"
+    },
+    {
+      "elapsed_ms": 20100,
+      "cue": "Track rails\nGuard grain with selected guard (F) \u00b7 <1s left"
+    },
+    {
+      "order": "1 soldier ordered to guard the grain"
+    },
+    {
+      "elapsed_ms": 20200,
+      "cue": "Track rails\nGuard ordered"
+    },
+    {
+      "elapsed_ms": 24700,
+      "cue": ""
+    }
+  ],
+  "hud": "Hired guard \u00b7 1 soldier\nPosted at Grain cart\nAlder Bend\nFenced camp\n2\nGold\n+2\nDawn\n3\nGrain\n1\nGarrison\n3/3\nBeds\nDawn \u00b7 1\nFirst light\n\nSunrise \u00b7 +2 gold \u00b7 Guard drove off the prowler\n\n1 soldier ordered to guard the grain\n\nRight-click a wall or ground to post\n\nBuild\nBegin night watch 2",
+  "errors": []
+}
