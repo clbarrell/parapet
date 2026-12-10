@@ -1,5 +1,9 @@
 # Alder Bend campaign progress
 
+## Round thirty-two follow-up reviewed · Through the fence opening
+
+On `5fd0516` a fresh player chose **Guard grain**. At 90 percent of the watch, before any sunrise message, they described the raised lantern, prowler turning and running through the opening, and guard holding his post. They were sure about the retreat and missed the entry. The blind critic chose the longer visible escape. The uncovered game still lost one sack. All 91 tests, the ordinary castle campaign and paid recovery passed. The next slice applies the same ground-level readability to the earned fifty-versus-one-hundred first-light battle. [Player's account](evidence/camp-to-castle/round-32b/player/critique.md) · [Blind comparison](evidence/camp-to-castle/round-32b/critic.md) · [Default-camera clip](evidence/camp-to-castle/round-32b/controls/blind/B/grain-post.mp4)
+
 ## Round thirty-two reviewed · The guard’s lantern
 
 On `3fcad3a` a fresh player built the fence and tent, hired a guard and kept Maud at the rear. Held at 82 percent of the first watch, they could identify the red hood and the guard's lantern but missed how the figure left. Dawn confirmed all three sacks were safe. The blind critic preferred B and could follow the brief retreat frame by frame. Both observations went back to the builder for a longer visible withdrawal. The next army trial will begin at an earned first-light siege with fifty defenders and a hundred attackers. [Played account](evidence/camp-to-castle/round-32/player/critique.md) · [Blind verdict](evidence/camp-to-castle/round-32/critic.md) · [Replays](evidence/camp-to-castle/round-32/README.md)

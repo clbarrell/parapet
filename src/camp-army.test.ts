@@ -211,22 +211,63 @@ test('a paid guard can take the named grain post before the watch and drive off 
   const sceneContact=prowler.position.clone(), approachYaw=prowler.rotation.y
   camp.update(.25)
   ok(prowler.userData.figure.rotation.x<-.32)
-  ok(prowler.position.equals(sceneContact))
+  ok(prowler.position.distanceTo(sceneContact)>.3 && prowler.position.distanceTo(sceneContact)<.45)
   for (let i=0;i<9;i++) camp.update(.05)
   ok(prowler.visible && Math.cos(prowler.rotation.y-approachYaw)<-.5)
-  let visibleRun=0
-  for (let i=0;i<100 && prowler.visible;i++) {
+  const crossing=camp.raid.target!.at.clone()
+  let visibleRun=0, crossedOpening=false, beyondOpening=0
+  let previous=prowler.position.clone()
+  for (let i=0;i<150 && prowler.visible;i++) {
     camp.update(.05)
-    if (prowler.visible) visibleRun=Math.max(visibleRun,prowler.position.distanceTo(sceneContact))
+    if (prowler.visible) {
+      if (prowler.position.distanceTo(previous)>.08) visibleRun+=.05
+      if (prowler.position.distanceTo(crossing)<.16) crossedOpening=true
+      beyondOpening=Math.max(beyondOpening,prowler.position.z-crossing.z)
+      ok(lantern.visible)
+      previous.copy(prowler.position)
+    }
   }
-  ok(visibleRun>3.9)
+  ok(crossedOpening)
+  ok(beyondOpening>5)
+  ok(visibleRun>5.5 && visibleRun<6.5)
   equal(prowler.visible,false)
   equal(camp.account.gold,gold)
   for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.05)
   equal(lantern.visible,false)
   equal(camp.raid.result,'Guard')
   equal(camp.raid.sacks,3)
+  equal(camp.account.gold,gold+2)
   ok(camp.state('Maud').goal.equals(maudGoal))
+})
+
+test('reduced motion shows the escape through the opening only for a guard who sees it',()=>{
+  for (const atGrain of [true,false]) {
+    const camp=createCamp(true)
+    equal(camp.buyPlan('track'),undefined)
+    build(camp,'guard-tent')
+    equal(camp.recruit('garrison',true),undefined)
+    ok(camp.order('Maud',{x:-3,z:.65}))
+    equal(atGrain ? camp.orderGrainGuards() : camp.army.moveGround({x:-9,z:2}),1)
+    camp.update(0)
+    ok(camp.beginWatch())
+    const lantern=camp.group.getObjectByName('Guard lantern')!
+    const prowler=camp.group.getObjectByName('Prowler')!
+    let seenOutside=false
+    for (let i=0;i<900 && camp.raid.phase!=='finished';i++) {
+      equal(camp.account.gold,0)
+      camp.update(.05)
+      if (!atGrain) equal(lantern.visible || prowler.visible,false)
+      if (!prowler.visible) continue
+      if (camp.raid.phase==='withdraw' && prowler.position.z>camp.raid.target!.at.z+5) seenOutside=true
+      equal(prowler.userData.legs[0].rotation.x,0)
+      equal(prowler.userData.figure.rotation.x,0)
+    }
+    equal(camp.raid.phase,'finished')
+    equal(seenOutside,atGrain)
+    equal(camp.raid.result,atGrain?'Guard':'stolen')
+    equal(camp.raid.sacks,atGrain?3:2)
+    equal(camp.account.gold,2)
+  }
 })
 
 test('the Guardroom expands the tent roster to four and preserves its existing guards',()=>{
