@@ -348,10 +348,11 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     group.add(ghost); ghosts.set(id,ghost)
     return ghost
   }
+  const buildingComplete = (id:CampProject) => id==='cottage' ? occupiedHouses().length===householdNames.length : hasProject(id)
   function buildingLock(id:CampProject) {
     if (study || activeWatch()) return 'Build between watches.'
     const {name,price} = campProjects[id]
-    if (id==='cottage' ? occupiedHouses().length===householdNames.length : hasProject(id))
+    if (buildingComplete(id))
       return id==='cottage'?'Both cottages are built.':`${name} already built.`
     if (id==='hall' && shelterStage!=='rough') return 'Raise a rough hall from the main tent first.'
     if (id==='stores' && shelterStage!=='hall') return 'Needs the timber hall.'
@@ -1266,7 +1267,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     army,recruit,recruitIssue,nightGuardPost,orderNightGuards,orderGrainGuards,
     useArt(art:CampArt) { if (!study) for (const [key,model] of art) pendingArt.set(key,model) },
     coversApproach:()=>people.Maud.assigned && !!predictIntercept('Maud')?.canTurn, build, restart, role, order, state, update, beginWatch, startNightWatch, nextWatch, previewProject, buyProject,
-    buildingLock, projectSites, markSites,
+    buildingLock, buildingComplete, projectSites, markSites,
     playConstruction() {
       // Assembly saves the finished materials before replacing them with temporary render copies.
       timber.highlightSpan()

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Render the Alder Bend project atlas</title>
+<p>Run the Vite dev server, open this page, and save the WebP to <code>src/art/build-projects.webp</code>.</p>
+<button type="button" disabled>Download atlas</button>
+<p><canvas style="max-width: 100%; height: auto" aria-label="Build project portraits in catalogue order"></canvas></p>
+<script type="module">
+  import * as T from 'three'
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+  import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+  import { campStores, guardTent, lowRails, musterBuilding, protectedSupplies, wall } from '../src/architecture.ts'
+  import { readCampArt } from '../src/camp-art.ts'
+  import { buildCategories } from '../src/camp-build-projects.ts'
+
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const [settlement, rough] = await Promise.all([
+    loader.loadAsync(new URL('./alder-bend/settlement.glb',import.meta.url).href),
+    loader.loadAsync(new URL('./rough-hall/rough-hall.glb',import.meta.url).href),
+  ])
+  const art = new Map([...readCampArt(settlement.scene), ...readCampArt(rough.scene,'Rough')])
+  const authored = name => {
+    const model = art.get(name)
+    if (!model) throw new Error(`Missing ${name} in the settlement artwork`)
+    return model.clone()
+  }
+  const fence = new T.Group()
+  const corner = lowRails(2.9)
+  corner.rotation.y = Math.PI/2
+  corner.position.set(-2.1,0,-1.45)
+  fence.add(lowRails(4.2,'right'),corner)
+  const hall = authored('Hall')
+  hall.scale.x = .93
+  const lookout = authored('Watch')
+  lookout.scale.set(.46,2.03,1)
+  lookout.rotation.y = Math.PI
+  const stores = authored('Stores')
+  stores.add(...campStores().sacks)
+  const shell = authored('Shell')
+  shell.scale.x = .78
+
+  const models = {
+    cottage:authored('Cottage'),rough:authored('Rough'),hall,yard:authored('Yard'),stores,
+    fence,palisade:wall(4.7,false,false),gate:wall(4.5,false,true,false,undefined,false,authored('GateTimber')),
+    lookout,hold:authored('Hold'),
+    'guard-tent':guardTent(),garrison:musterBuilding('garrison'),barracks:musterBuilding('barracks'),
+    range:musterBuilding('range'),stable:musterBuilding('stable'),
+    mason:authored('Mason'),stonewall:wall(4.8,true,false),
+    stonegate:wall(4.6,false,true,false,undefined,true,authored('GateStone')),
+    tower:authored('Tower'),shell,ready:protectedSupplies(false),
+  }
+
+  const cell = 192
+  const categories = Object.values(buildCategories)
+  const columns = Math.max(...categories.map(({projects})=>projects.length))
+  const atlas = document.querySelector('canvas')
+  atlas.width = cell*columns
+  atlas.height = cell*categories.length
+  const context = atlas.getContext('2d')
+  const renderer = new T.WebGLRenderer({alpha:true,antialias:true})
+  renderer.setSize(cell,cell,false)
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.14
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  const scene = new T.Scene()
+  const camera = new T.OrthographicCamera(-1,1,1,-1,.1,60)
+  scene.add(new T.HemisphereLight(0xe6f0fc,0xb5a086,1.58))
+  const key = new T.DirectionalLight(0xffe1b5,3.2)
+  key.position.set(-5,8,6)
+  key.castShadow = true
+  key.shadow.mapSize.set(1024,1024)
+  key.shadow.normalBias = .025
+  key.shadow.bias = -.00015
+  Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,far:24})
+  scene.add(key)
+  const rim = new T.DirectionalLight(0xc2dfe7,1.25)
+  rim.position.set(5,4,-5)
+  scene.add(rim)
+  const floor = new T.Mesh(new T.PlaneGeometry(26,26),new T.ShadowMaterial({color:0x253a32,opacity:.28}))
+  floor.rotation.x = -Math.PI/2
+  floor.position.y = -.032
+  floor.receiveShadow = true
+  scene.add(floor)
+
+  // Bring the defining features forward in each miniature's frame.
+  const views = {
+    rough:[-.64,.44],yard:[.63,.53],stores:[-.57,.49],fence:[.56,.55],palisade:[-2.62,.63],
+    gate:[.41,.36],lookout:[.69,.30],'guard-tent':[-.45,.38],barracks:[.49,.34],range:[.34,.38],
+    stonewall:[.68,.48],stonegate:[-.36,.42],tower:[.49,.33],shell:[.54,.59],ready:[.5,.46],
+  }
+  const backdrops = ['#9dac8c','#a5b18c','#a5b09c','#9eafa8']
+  categories.forEach(({projects},row)=>projects.forEach((id,column)=>{
+    const model = models[id]
+    if (!model) throw new Error(`Missing project portrait for ${id}`)
+    const [bearing,elevation] = views[id] ?? [-.55,.43]
+    camera.position.setFromSphericalCoords(21,Math.PI/2-elevation,bearing)
+    camera.lookAt(0,0,0)
+    camera.updateMatrixWorld(true)
+    const bounds = new T.Box3().setFromObject(model).applyMatrix4(camera.matrixWorldInverse)
+    const {x,y} = bounds.getCenter(new T.Vector3())
+    const {x:width,y:height} = bounds.getSize(new T.Vector3())
+    const frame = Math.max(width,height)*.59
+    Object.assign(camera,{left:x-frame,right:x+frame,top:y+frame,bottom:y-frame})
+    camera.updateProjectionMatrix()
+    scene.add(model)
+    renderer.render(scene,camera)
+
+    const left = column*cell, top = row*cell
+    const ground = context.createRadialGradient(left+cell*.44,top+cell*.68,cell*.14,left+cell*.52,top+cell*.51,cell*.7)
+    ground.addColorStop(0,backdrops[row])
+    ground.addColorStop(.62,'#758a75')
+    ground.addColorStop(1,'#425c51')
+    context.fillStyle = ground
+    context.fillRect(left,top,cell,cell)
+    context.drawImage(renderer.domElement,left,top)
+    model.removeFromParent()
+  }))
+  renderer.dispose()
+
+  const download = document.querySelector('button')
+  download.disabled = false
+  download.onclick = () => atlas.toBlob(blob=>{
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = 'build-projects.webp'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  },'image/webp',.88)
+</script>
+</html>

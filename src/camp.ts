@@ -9,6 +9,7 @@ import type { Point } from './model.ts'
 import { glyph, type HudIcon } from './camp-hud-icons.ts'
 import { musterHalls, type MusterHall } from './camp-army.ts'
 import { loadCampArt } from './camp-art.ts'
+import { buildCategories, type BuildCategory, type BuildProject } from './camp-build-projects.ts'
 
 type Pin = {key:string; at:Vector3; icon:HudIcon; text:string; action?:()=>void; tone?:'work'|'warning'|'order'; detail?:string; near?:'above'|'below'; dock?:boolean; fixed?:boolean; disabled?:boolean; cost?:number; label?:string}
 type Quote = {name:string; at:Vector3; icon:HudIcon; text:string; price?:number; issue?:string; buy?:()=>string|undefined}
@@ -16,14 +17,13 @@ type Building = {id:Exclude<CampProject,'rough'|'hall'>; sites:ProjectSite[]; cu
 type Inspection = {kind:'plot'|'wall';id:string;at?:Point;followUpHire?:true}
 const plotSigns = {cottage:'house',rough:'house',hall:'house',yard:'hammer',stores:'stores',lookout:'eye',mason:'stone',hold:'tower',
   'guard-tent':'people',garrison:'gate',barracks:'people',range:'post',stable:'people'} as const
-const buildCategories = {
-  camp:{label:'Camp',icon:'house',projects:['cottage','rough','hall','yard','stores']},
-  timber:{label:'Timber',icon:'fence',projects:['fence','palisade','gate','lookout','hold']},
-  military:{label:'Military',icon:'people',projects:['guard-tent','garrison','barracks','range','stable']},
-  stone:{label:'Stone',icon:'stone',projects:['mason','stonewall','stonegate','tower','shell','ready']},
+type BuildOffer = {name:string;price:string;detail:string;issue?:string;complete?:boolean;action:string;start:()=>void}
+const buildStates = {
+  ready:{label:'Available',icon:undefined},
+  short:{label:'Short on gold',icon:'gold'},
+  locked:{label:'Unavailable',icon:'lock'},
+  complete:{label:'Built',icon:'check'},
 } as const
-type BuildCategory = keyof typeof buildCategories
-type BuildProject = (typeof buildCategories)[BuildCategory]['projects'][number]
 const planIds = ['track','meadow'] as const
 const at = (point:Point,y=0) => new Vector3(point.x,y,point.z)
 const midpoint = (a:Point,b:Point) => ({x:(a.x+b.x)/2,z:(a.z+b.z)/2})
@@ -43,6 +43,7 @@ const wages = (payment:Income) => [
   ...(payment.defence?[{label:'Siege won',amount:`+${payment.defence}`}]:[]),
 ]
 const railName = (id:TimberSpan) => spanNames[id].replace(' span',' rails')
+const mapLabel = (canBuild:boolean) => `Alder Bend map.${canBuild?' B opens Build.':''} Bracket keys cycle targets and Enter inspects. Q and E select residents. Space starts the encounter. M selects all soldiers and F posts to the warning. Arrow keys orbit. Escape clears the inspection or cancels placement.`
 const app = document.querySelector<HTMLElement>('#app')!
 
 app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
@@ -89,6 +90,14 @@ app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
         ${Object.entries(buildCategories).map(([id,{icon,label}])=>`<button type="button" data-build-category="${id}" aria-pressed="false" aria-controls="alder-build-projects">${glyph(icon)}${label}</button>`).join('')}
       </div>
       <div class="alder-build-projects" id="alder-build-projects"></div>
+      <div class="alder-build-preview" hidden>
+        <div class="alder-build-tooltip" role="tooltip" id="alder-build-tooltip">
+          <div class="alder-project-heading"><b data-project-name></b><strong data-project-price></strong></div>
+          <p data-project-effect></p>
+          <p data-project-status></p>
+        </div>
+        <button type="button" class="alder-project-action" data-build-action hidden></button>
+      </div>
     </section>
     <div class="alder-commands">
       <button class="alder-build" type="button" data-build aria-controls="alder-build-menu" aria-expanded="false" aria-keyshortcuts="B">${glyph('hammer')}<span>Build</span></button>
@@ -113,7 +122,10 @@ function play() {
   const buildButton = app.querySelector<HTMLButtonElement>('[data-build]')!
   const buildMenu = app.querySelector<HTMLElement>('#alder-build-menu')!
   const buildList = app.querySelector<HTMLElement>('#alder-build-projects')!
+  const buildPreview = buildMenu.querySelector<HTMLElement>('.alder-build-preview')!
+  const buildAction = buildMenu.querySelector<HTMLButtonElement>('[data-build-action]')!
   let buildOpen=false, buildCategory:BuildCategory='camp', buildKey=''
+  let previewed:BuildProject|undefined, touchPreview=false, pointerPreview=false
   const receipt = app.querySelector<HTMLElement>('[data-receipt]')!
   const garrisonButton=app.querySelector<HTMLButtonElement>('[data-garrison]')!
   const roster=app.querySelector<HTMLElement>('.alder-garrison')!
@@ -652,50 +664,98 @@ function play() {
     refreshHud()
   }
 
-  function buildOffer(id:BuildProject):{name:string;icon:HudIcon;price:string;detail:string;issue?:string;start:()=>void} {
+  function buildOffer(id:BuildProject):BuildOffer {
     if (id==='fence') {
       const issues=planIds.map(plan=>site.planIssue(plan))
-      const available=issues.some(issue=>!issue)
-      return {name:'Low fence',icon:'rails',price:`${timberPlans.track.cost}–${money(timberPlans.meadow.cost)}`,
-        detail:'Choose a yard line · Leave the track open',issue:available?undefined:issues[0],start:beginFence}
+      const detail=planIds.map(plan=>`${timberPlans[plan].name} ${money(timberPlans[plan].cost)}`).join(' · ')
+      return {name:'Low fence',price:`${timberPlans.track.cost}–${money(timberPlans.meadow.cost)}`,
+        detail:`Leave the track open. ${detail}.`,issue:issues.every(Boolean)?lock(issues[0],timberPlans.track.cost):undefined,
+        complete:!!site.yard.plan,action:'Choose a yard line',start:beginFence}
     }
-    if (id==='palisade') return {name:'Bank and palisade',icon:'raise',price:money(palisadePrice),
+    if (id==='palisade') return {name:'Bank and palisade',price:money(palisadePrice),complete:site.yard.raised,
       detail:'Raise the whole fence with stairs and a walk',issue:lock(site.raiseIssue(),palisadePrice),
-      start:()=>raise(site.yard.lastFenceApproach??'track')}
+      action:'Raise palisade',start:()=>raise(site.yard.lastFenceApproach??'track')}
     if (id==='gate' || id==='stonewall' || id==='stonegate') {
       const name=id==='gate'?'Timber gate':id==='stonegate'?'Stone gatehouse':'Stone curtain'
       const price=id==='gate'?gatePrice:id==='stonegate'?stoneGatePrice:stoneSpanPrice
-      const issues=spanIds.map(span=>id==='gate'?site.gateIssue(span):site.stoneIssue(id,span))
-      const complete=id==='gate'?!!site.yard.gate:id==='stonegate'?site.yard.stoneGate:site.yard.stone.length===spanIds.length
-      const issue=complete?'Already built.':issues.every(Boolean)
-        ? lock(id==='stonegate' && site.yard.gate?site.stoneIssue(id,site.yard.gate):issues[0],price) : undefined
+      const {gate,stone,stoneGate}=site.yard
+      const complete=id==='gate'?!!gate:id==='stonegate'?stoneGate:stone.length===spanIds.length
+      const candidates=id==='stonegate' && gate?[gate]:id==='stonewall'?spanIds.filter(span=>!stone.includes(span)):spanIds
+      const issues=candidates.map(span=>id==='gate'?site.gateIssue(span):site.stoneIssue(id,span))
+      const issue=issues.every(Boolean)?lock(issues.find(value=>value?.startsWith('Earn '))??issues[0],price):undefined
       const detail=id==='stonewall'?'Rebuild one palisade span in stone':id==='stonegate'?'Rebuild the timber gate in place':'Convert a palisade span into a gate'
-      return {name,icon:id==='stonewall'?'stone':'gate',price:money(price)+(id==='stonewall'?' / span':''),detail,issue,
-        start:()=>id==='stonegate'?chooseSpan(id,site.yard.gate!):beginSpanChoice(id)}
+      return {name,price:money(price)+(id==='stonewall'?' per span':''),detail,issue,complete,
+        action:id==='stonegate'?'Upgrade gate':'Choose a span',start:()=>id==='stonegate'?chooseSpan(id,gate!):beginSpanChoice(id)}
     }
     if (id==='tower' || id==='shell' || id==='ready') {
       const {name,price}=refugeWorks[id]
-      return {name,icon:id==='ready'?'water':'tower',price:money(price),issue:lock(site.refugeIssue(id),price),
+      return {name,price:money(price),issue:lock(site.refugeIssue(id),price),complete:id==='ready'?site.refuge.fitted:site.refuge.stage===id,
         detail:id==='ready'?'Protect water and a reserve sack':id==='tower'?'Convert the strongpoint into a stone tower':'Convert a raised strongpoint into a shell keep',
-        start:()=>refugeWork(id)}
+        action:id==='ready'?'Fit out refuge':'Upgrade strongpoint',start:()=>refugeWork(id)}
     }
     const {price,effect}=campProjects[id]
-    return {name:projectName(id),icon:plotSigns[id],price:money(price),detail:effect,issue:lock(site.buildingLock(id),price),start:()=>beginBuilding(id)}
+    return {name:projectName(id),price:money(price),detail:effect,issue:lock(site.buildingLock(id),price),
+      complete:site.buildingComplete(id),action:shelterUpgrade(id)?'Upgrade hall':'Choose a site',start:()=>beginBuilding(id)}
+  }
+
+  const buildState = (offer:BuildOffer) => offer.complete ? 'complete' : !offer.issue ? 'ready' : offer.issue.startsWith('Short ') ? 'short' : 'locked'
+  const buildStatus = (offer:BuildOffer) => offer.complete ? 'Already built.' : offer.issue ?? 'Available.'
+
+  function showBuildPreview(id?:BuildProject,touch=false,pointer=false) {
+    buildList.querySelector('[aria-describedby]')?.removeAttribute('aria-describedby')
+    previewed=id; touchPreview=touch; pointerPreview=pointer
+    if (id) {
+      updateBuildPreview(buildOffer(id))
+      buildList.querySelector(`[data-build-project="${id}"]`)?.setAttribute('aria-describedby','alder-build-tooltip')
+    }
+    else buildPreview.hidden=true
+  }
+  function updateBuildPreview(offer:BuildOffer) {
+    const state=buildState(offer)
+    buildPreview.hidden=false
+    buildPreview.dataset.state=state
+    text('[data-project-name]',offer.name)
+    text('[data-project-price]',offer.price)
+    text('[data-project-effect]',offer.detail)
+    text('[data-project-status]',buildStatus(offer))
+    buildAction.hidden=!touchPreview || state!=='ready'
+    buildAction.textContent=offer.action
   }
   function updateBuildMenu() {
+    const battle=active()
+    if (buildButton.hidden!==battle) {
+      buildButton.hidden=battle
+      view.canvas.setAttribute('aria-label',mapLabel(!battle))
+    }
+    if (battle) buildOpen=false
     buildMenu.hidden=!buildOpen
     buildButton.setAttribute('aria-expanded',String(buildOpen))
-    if (!buildOpen) return
+    if (!buildOpen) { if (previewed) showBuildPreview(); return }
     const offers=buildCategories[buildCategory].projects.map(id=>({id,...buildOffer(id)}))
     const key=JSON.stringify(offers)
     if (buildKey===key) return
     buildKey=key
-    for (const tab of buildMenu.querySelectorAll<HTMLButtonElement>('[data-build-category]'))
-      tab.setAttribute('aria-pressed',String(tab.dataset.buildCategory===buildCategory))
-    const focused=(document.activeElement as HTMLElement|null)?.dataset.buildProject
-    buildList.innerHTML=offers.map(({id,name,icon,price,detail,issue})=>`<button type="button" data-build-project="${id}" aria-disabled="${!!issue}">
-      ${glyph(icon)}<span class="alder-project-name">${name}</span><strong>${price}</strong><small>${issue??detail}</small></button>`).join('')
-    if (focused) buildList.querySelector<HTMLButtonElement>(`[data-build-project="${focused}"]`)?.focus({preventScroll:true})
+    if (buildList.dataset.category!==buildCategory) {
+      buildList.dataset.category=buildCategory
+      const row=Object.keys(buildCategories).indexOf(buildCategory)
+      buildList.innerHTML=offers.map(({id},col)=>`<button class="alder-project" type="button" data-build-project="${id}">
+        <span class="alder-project-picture" style="background-position:${col*20}% ${row*100/3}%" aria-hidden="true"></span>
+        <span class="alder-project-mark" aria-hidden="true"></span></button>`).join('')
+      for (const tab of buildMenu.querySelectorAll<HTMLButtonElement>('[data-build-category]'))
+        tab.setAttribute('aria-pressed',String(tab.dataset.buildCategory===buildCategory))
+    }
+    offers.forEach((offer,i)=>{
+      const tile=buildList.children[i] as HTMLButtonElement
+      const state=buildState(offer), {label,icon}=buildStates[state]
+      if (tile.dataset.state!==state) {
+        tile.dataset.state=state
+        tile.lastElementChild!.innerHTML=icon?glyph(icon):''
+      }
+      tile.setAttribute('aria-label',offer.name)
+      tile.setAttribute('aria-disabled',String(state!=='ready'))
+      tile.setAttribute('aria-description',[offer.price,offer.detail,label,offer.issue && !offer.complete ? offer.issue : undefined].filter(Boolean).join(' · '))
+      if (previewed===offer.id) updateBuildPreview(offer)
+    })
   }
 
   function buildChoices() {
@@ -1049,7 +1109,8 @@ function play() {
     }
     if (buildOpen) {
       const panel=buildMenu.getBoundingClientRect(), field=world.getBoundingClientRect()
-      bounds.push({left:panel.left-field.left,right:panel.right-field.left,top:panel.top-field.top,bottom:panel.bottom-field.top})
+      const top=buildPreview.hidden?panel.top:buildPreview.getBoundingClientRect().top
+      bounds.push({left:panel.left-field.left,right:panel.right-field.left,top:top-field.top,bottom:panel.bottom-field.top})
     }
     if (tentControls.firstElementChild) {
       const button=tentControls.firstElementChild.getBoundingClientRect(), field=world.getBoundingClientRect()
@@ -1119,9 +1180,10 @@ function play() {
   void loadCampArt(art=>{ site.useArt(art); view.useArt(art) }).catch(error=>console.warn('Alder Bend is using fallback art.',error))
   if (world.clientWidth<650) view.focus({x:-2.6,z:3.8},1.31)
   view.canvas.tabIndex=0
-  view.canvas.setAttribute('aria-label','Alder Bend map. B opens Build. Bracket keys cycle targets and Enter inspects. Q and E select residents. Space starts the encounter. M selects all soldiers and F posts to the warning. Arrow keys orbit. Escape clears the inspection or cancels placement.')
+  view.canvas.setAttribute('aria-label',mapLabel(true))
   watchButton.addEventListener('click',event=>{ if (event.detail<=1) watch() })
   function toggleBuild(keyboard:boolean) {
+    if (active()) return
     buildOpen=!buildOpen
     if (buildOpen) {
       inspected=keyboardTarget=undefined
@@ -1135,23 +1197,48 @@ function play() {
     else buildButton.focus({preventScroll:true})
   }
   buildButton.addEventListener('click',event=>toggleBuild(event.detail===0))
+  const projectTile = (target:EventTarget|null) => (target as Element|null)?.closest<HTMLButtonElement>('[data-build-project]')
+  const tileProject = (tile?:HTMLButtonElement|null) => tile?.dataset.buildProject as BuildProject|undefined
+  buildMenu.addEventListener('pointerover',event=>{
+    const id=tileProject(projectTile(event.target))
+    if (id && event.pointerType!=='touch' && (id!==previewed || !pointerPreview)) showBuildPreview(id,false,true)
+  })
+  buildMenu.addEventListener('pointerleave',()=>{
+    if (pointerPreview) showBuildPreview(tileProject(buildList.querySelector<HTMLButtonElement>(':focus-visible')))
+  })
+  buildMenu.addEventListener('focusin',event=>{
+    const tile=projectTile(event.target)
+    if (tile?.matches(':focus-visible')) showBuildPreview(tileProject(tile))
+    else if (!tile && event.target!==buildAction && !pointerPreview) showBuildPreview()
+  })
+  buildMenu.addEventListener('focusout',event=>{
+    if (!pointerPreview && !buildMenu.contains(event.relatedTarget as Node|null)) showBuildPreview()
+  })
+  function startBuild(id:BuildProject,keyboard:boolean) {
+    const offer=buildOffer(id)
+    if (!buildOpen || active() || buildState(offer)!=='ready') return
+    buildOpen=false
+    clearPreview()
+    actionKey='build-menu'
+    focusKey=keyboard?'build-menu':undefined
+    offer.start()
+    if (!quote || !keyboard) view.canvas.focus({preventScroll:true})
+    focusKey=undefined
+  }
   buildMenu.addEventListener('click',event=>{
-    const button=(event.target as HTMLElement).closest('button')
-    if (!button) return
+    const button=(event.target as Element).closest('button')
+    if (!button || !buildOpen || active()) return
     if (button.dataset.buildCategory) {
+      showBuildPreview()
       buildCategory=button.dataset.buildCategory as BuildCategory
       updateBuildMenu()
     } else if (button.dataset.buildProject) {
-      const offer=buildOffer(button.dataset.buildProject as BuildProject)
-      if (offer.issue) return
-      buildOpen=false
-      clearPreview()
-      actionKey='build-menu'
-      focusKey=event.detail===0?'build-menu':undefined
-      offer.start()
-      if (!quote || event.detail>0) view.canvas.focus({preventScroll:true})
-      focusKey=undefined
+      const id=button.dataset.buildProject as BuildProject
+      const pointer=event instanceof PointerEvent?event.pointerType:''
+      if (event.detail>0 && (pointer==='touch' || !pointer && coarse)) showBuildPreview(id,true)
+      else startBuild(id,event.detail===0)
     }
+    else if (button===buildAction && previewed && touchPreview) startBuild(previewed,event.detail===0)
   })
   garrisonButton.addEventListener('click',()=>{
     buildOpen=false
@@ -1316,7 +1403,8 @@ function play() {
       return
     }
     if (key==='escape') {
-      if (buildOpen) toggleBuild(false)
+      if (buildOpen && previewed) showBuildPreview()
+      else if (buildOpen) toggleBuild(false)
       else if (editing()) back()
       else if (!receipt.hidden) { receipt.hidden=true; goldButton.setAttribute('aria-expanded','false'); updateResources(); goldButton.focus() }
       else if (inspected || keyboardTarget) { inspected=undefined; keyboardTarget=undefined; refreshHud() }

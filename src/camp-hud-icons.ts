@@ -21,6 +21,7 @@ const paths = {
   post:'<circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>',
   eye:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
   close:'<path d="m6 6 12 12m0-12L6 18"/>',
   peg:'<path d="M12 22v-8M5 4l7-2 7 2v7l-7 4-7-4zM9 8h6m-3-3v6"/>',
 } as const
