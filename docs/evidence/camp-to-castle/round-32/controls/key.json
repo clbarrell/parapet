@@ -1,0 +1,24 @@
+{
+  "A": {
+    "build": "baseline",
+    "posted": {
+      "url": "http://127.0.0.1:17643/",
+      "bundle": "/assets/index-BmpwiyR7.js"
+    },
+    "miss": {
+      "url": "http://127.0.0.1:17643/",
+      "bundle": "/assets/index-BmpwiyR7.js"
+    }
+  },
+  "B": {
+    "build": "candidate",
+    "posted": {
+      "url": "http://127.0.0.1:17679/",
+      "bundle": "/assets/index-BRoYv4VO.js"
+    },
+    "miss": {
+      "url": "http://127.0.0.1:17679/",
+      "bundle": "/assets/index-BRoYv4VO.js"
+    }
+  }
+}

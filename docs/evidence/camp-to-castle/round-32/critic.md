@@ -1,0 +1,5 @@
+# Blind pre-sunrise comparison
+
+The independent GPT-6.2 Sol high critic chose **B**. In the default 1280 × 720 view, the rising lantern drew their eye to the right of the cart about three seconds into the clip. They saw the red hood by the logs, saw it check and recoil around seconds four to five, then turn toward the gate. The guard held position. The critic could follow the encounter in B before the later sight marker appeared. They sampled full-resolution frames at half-second intervals. [A, guard at the grain](controls/blind/A/grain-post.mp4) · [B, guard at the grain](controls/blind/B/grain-post.mp4)
+
+With the guard at the rear, both runs showed the guard and Maud staying at their posts and the warning expiring. The critic could see why the post was too far away, but could not make out the theft itself or the prowler's precise entry and exit. The review clips end before either sunrise verdict. B was the candidate. [Rear-post comparison](controls/blind/README.md) · [Key](controls/key.json)

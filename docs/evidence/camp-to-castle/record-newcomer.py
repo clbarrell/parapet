@@ -5,6 +5,7 @@ Requires Google Chrome and Python Playwright with its video encoder.
 """
 import argparse
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -12,7 +13,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error, sync_playwright
 
 
-def record(url, revision, folder, agent_port=None, touch=None):
+def record(url, revision, folder, agent_port=None, touch=None, hold_night_at=None):
     address = urlsplit(url)
     if address.scheme != "http" or address.hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise ValueError("Use the local playtest build")
@@ -61,6 +62,33 @@ def record(url, revision, folder, agent_port=None, touch=None):
                 }, 400);
             });
         })();""")
+        if hold_night_at is not None:
+            # Hold the next rendered frame after the visible clock reaches the observation mark.
+            # The player sees their own live game; the next morning cannot reveal the answer.
+            def note_hold(source, reading):
+                (folder / "observation.json").write_text(json.dumps({
+                    "at": datetime.now(timezone.utc).isoformat(), **reading
+                }, indent=2) + "\n")
+            context.expose_binding("recordWatchHold", note_hold)
+            context.add_init_script("""(() => {
+                const request = window.requestAnimationFrame.bind(window);
+                let held = false, released = false;
+                window.releaseWatchObservation = () => { released = true; };
+                window.requestAnimationFrame = callback => request(function frame(time) {
+                    const meter = document.querySelector('[aria-label="Night to dawn"]');
+                    if (!released && !held && meter && !meter.hidden &&
+                        Number(meter.getAttribute('aria-valuenow')) >= MARK) {
+                        held = true;
+                        window.recordWatchHold({
+                            phase: document.querySelector('[data-phase]')?.innerText,
+                            clock: meter.getAttribute('aria-valuenow'),
+                            elapsed: Math.round(performance.now())
+                        });
+                    }
+                    if (held && !released) request(frame);
+                    else callback(time);
+                });
+            })();""".replace("MARK", str(hold_night_at)))
         page = context.new_page()
         video = Path(page.video.path())
         page.goto(url)
@@ -75,7 +103,26 @@ def record(url, revision, folder, agent_port=None, touch=None):
         }, indent=2) + "\n")
         print("Recording this game window. Close the game window when the participant finishes.", flush=True)
         try:
-            page.wait_for_event("close", timeout=0)
+            if hold_night_at is not None:
+                frames = folder / "view"
+                frames.mkdir()
+                start = None
+                while not page.is_closed() and not (folder / "release").exists():
+                    # A remote participant can view successive frames of their own watch while it
+                    # runs. Keep the production camera and time scale, including at the hold.
+                    if not (folder / "observation.json").exists() and page.locator('[aria-label="Night to dawn"]').is_visible():
+                        now = time.monotonic()
+                        if start is None:
+                            start = now
+                        page.screenshot(path=frames / f"{round((now-start)*1000):06}.jpg", quality=84)
+                    page.wait_for_timeout(250)
+                if not page.is_closed():
+                    page.evaluate("window.releaseWatchObservation()")
+            if not page.is_closed():
+                page.wait_for_event("close", timeout=0)
+        except Error:
+            if not page.is_closed():
+                raise
         finally:
             try:
                 context.close()
@@ -95,5 +142,7 @@ if __name__ == "__main__":
     parser.add_argument("--agent-port", type=int, help="Record a fresh headless player session on this local CDP port")
     parser.add_argument("--touch", choices=("landscape","portrait"), nargs="?", const="landscape",
                         help="Use a phone viewport and native touch input")
+    parser.add_argument("--hold-night-at", type=int, choices=range(1,100), metavar="PERCENT",
+                        help="Hold the visible watch for an observation until OUTPUT/release exists")
     args = parser.parse_args()
-    record(args.url, args.revision, args.folder, args.agent_port, args.touch)
+    record(args.url, args.revision, args.folder, args.agent_port, args.touch, args.hold_night_at)

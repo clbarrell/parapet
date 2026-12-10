@@ -1,5 +1,9 @@
 # Alder Bend campaign progress
 
+## Round thirty-two reviewed · The guard’s lantern
+
+On `3fcad3a` a fresh player built the fence and tent, hired a guard and kept Maud at the rear. Held at 82 percent of the first watch, they could identify the red hood and the guard's lantern but missed how the figure left. Dawn confirmed all three sacks were safe. The blind critic preferred B and could follow the brief retreat frame by frame. Both observations went back to the builder for a longer visible withdrawal. The next army trial will begin at an earned first-light siege with fifty defenders and a hundred attackers. [Played account](evidence/camp-to-castle/round-32/player/critique.md) · [Blind verdict](evidence/camp-to-castle/round-32/critic.md) · [Replays](evidence/camp-to-castle/round-32/README.md)
+
 ## Round thirty-one reviewed · Reading the hire on a narrow screen
 
 On `49ce4ba` a fresh portrait player turned the four starting gold into a fence, tent and guard, chose **Guard grain**, and posted Maud at the rear fence. Dawn credited the hired guard, paid two gold and showed three sacks. A separate live warning replay sent him with less than a second left; waiting cost a sack. The blind critic preferred the clean handoff from tent to guard with and without money for a second recruit. The clock appeared at nightfall, advanced in darkness and disappeared at sunrise. All 90 tests, the ordinary castle and the missed-defense recovery passed. The player would continue, although the prowler turning away was harder to see than the sunrise verdict. Both reviews went to the builder. This slice is ready for owner review; human sign-off is open. [Play](http://127.0.0.1:17643/) · [Unaided play](evidence/camp-to-castle/round-31/player/critique.md) · [Blind verdict](evidence/camp-to-castle/round-31/critic.md) · [Clock and replay evidence](evidence/camp-to-castle/round-31/README.md)

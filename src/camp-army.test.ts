@@ -1,5 +1,6 @@
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { test } from 'node:test'
+import { InstancedMesh, Matrix4, Vector3 } from 'three'
 import { musterHalls } from './camp-army.ts'
 import { campProjects, commonSite, createCamp, earnings, projectYawStep, type CampProject } from './camp-site.ts'
 import type { TimberSpan } from './camp-timber.ts'
@@ -191,7 +192,38 @@ test('a paid guard can take the named grain post before the watch and drive off 
   for (let i=0;i<60 && !camp.warningOrder;i++) camp.update(.05)
   equal(camp.nightGuardPost()?.status,'covering')
   equal(camp.orderGrainGuards(),0)
+  const guard=camp.army.selectedTroops[0].at.clone()
+  camp.army.choose()
+  const lantern=camp.group.getObjectByName('Guard lantern')!
+  const prowler=camp.group.getObjectByName('Prowler')!
+  equal(lantern.visible,false)
+  for (let i=0;i<900 && !lantern.visible;i++) camp.update(.05)
+  ok(lantern.visible && prowler.visible)
+  const lowered=lantern.position.y
+  for (let i=0;i<900 && camp.raid.phase==='approach';i++) camp.update(.05)
+  equal(camp.raid.phase,'withdraw')
+  ok(lantern.position.y>lowered+.6)
+  ok(lantern.position.clone().setY(0).distanceTo(guard)<1)
+  const soldiers=camp.group.children.find(o=>o.userData.instanceTargets) as InstancedMesh
+  const pose=new Matrix4()
+  soldiers.getMatrixAt(0,pose)
+  ok(new Vector3(0,0,1).transformDirection(pose).dot(prowler.position.clone().sub(guard).normalize())>.99)
+  const sceneContact=prowler.position.clone(), approachYaw=prowler.rotation.y
+  camp.update(.25)
+  ok(prowler.userData.figure.rotation.x<-.32)
+  ok(prowler.position.equals(sceneContact))
+  for (let i=0;i<9;i++) camp.update(.05)
+  ok(prowler.visible && Math.cos(prowler.rotation.y-approachYaw)<-.5)
+  let visibleRun=0
+  for (let i=0;i<100 && prowler.visible;i++) {
+    camp.update(.05)
+    if (prowler.visible) visibleRun=Math.max(visibleRun,prowler.position.distanceTo(sceneContact))
+  }
+  ok(visibleRun>3.9)
+  equal(prowler.visible,false)
+  equal(camp.account.gold,gold)
   for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.05)
+  equal(lantern.visible,false)
   equal(camp.raid.result,'Guard')
   equal(camp.raid.sacks,3)
   ok(camp.state('Maud').goal.equals(maudGoal))

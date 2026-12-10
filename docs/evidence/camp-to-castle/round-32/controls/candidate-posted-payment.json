@@ -1,0 +1,24 @@
+[
+  {
+    "phase": "Watch 1",
+    "action": "fence",
+    "price": 1,
+    "site": "Track yard",
+    "quote": "Track yard · 1 gold",
+    "gold": 3
+  },
+  {
+    "phase": "Watch 1",
+    "action": "guard-tent",
+    "price": 2,
+    "site": "Plot 1",
+    "quote": "Guard tent · 2 gold",
+    "gold": 1
+  },
+  {
+    "phase": "Watch 1",
+    "action": "Hire guard",
+    "price": 1,
+    "gold": 0
+  }
+]
