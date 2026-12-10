@@ -905,7 +905,7 @@ function play() {
         ? units.length===1?'Hired guard':'Hired guards' : roles.join(', ')
       const destination=units.every(unit=>unit.destination===leader.destination) ? leader.destination : undefined
       const moving=units.some(unit=>unit.moving)
-      push({key:'selected-soldiers',at:at(leader.at,leader.at.y+1.65),icon:'crest',tone:'order',
+      if (!site.army.challenging) push({key:'selected-soldiers',at:at(leader.at,leader.at.y+1.65),icon:'crest',tone:'order',
         text:`${role} · ${soldiers(units.length)}`,detail:destination?`${moving?'Marching to':'Posted at'} ${postName(destination)}`
           : moving?'Marching':units.some(unit=>unit.destination)?'Holding separate posts':'Awaiting orders'})
       keepClear.push(...units.map(unit=>at(unit.at,unit.at.y+1)))
@@ -933,7 +933,7 @@ function play() {
           action:()=>postWarning(),tone:'warning'})
       }
       const actual=site.firstSight
-      if (actual) {
+      if (actual && !site.army.challenging) {
         push({key:'first-sight',at:at(actual.at,actual.at.y+.55),icon:'eye',text:'',
           label:`${actual.id} spotted the approach${actual.moving?' en route':''}`,tone:'order'})
       } else if (witness && witness!=='Guard' && watchPhase==='approach') {

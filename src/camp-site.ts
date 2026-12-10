@@ -1139,11 +1139,15 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       }
     }
     const before = raid.phase
+    const guardSees = (at:T.Vector3,point:T.Vector3,deck?:WalkDeck) => sees(at,point,sightRays(at,deck))
     let guardAt:T.Vector3|undefined
     const active = raid.tick(delta,point=>{
-      guardAt=army.watchGuard(point,(at,deck)=>sees(at,point,sightRays(at,deck)))
-      return guardAt?'Guard':observer(point)
-    },!!staffed())
+      const guard=army.watchGuard(point,(at,deck)=>guardSees(at,point,deck))
+      guardAt=guard?.at
+      return guard ?? observer(point)
+    },!!staffed(),(id,point)=>!!army.watchGuard(point,(at,deck)=>guardSees(at,point,deck),id))
+    const challengeChanged=army.watchChallenge(raid.guardChallenge,delta)
+    if (armyChanged || challengeChanged) army.draw()
     if (approaches) {
       if (!warned) {
         const trace=raid.warningTrace()

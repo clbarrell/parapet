@@ -33,6 +33,9 @@ type Troop = {
 }
 type Posting = {person:Troop; path:T.Vector3[]; span?:TimberSpan; deck?:WalkDeck}
 type Sentry = {at:T.Vector3; deck?:WalkDeck; range:number; travel:number}
+export type WatchingGuard = {id:string; at:T.Vector3}
+export type GuardChallenge = {guard:WatchingGuard; toward:T.Vector3; reach:number}
+const lanternRange = 6.8
 const troopDestination = (person:Troop):TimberSpan|'grain'|'ground'|undefined =>
   person.order ?? person.nightPost ?? (person.groundPost?'ground':undefined)
 type Engine = 'ram'|'thrower'
@@ -54,7 +57,7 @@ const flatDistance = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.z-b.z)
 const tickRate = .1
 const cart = ground(5.55,-3.72)
 const colors = {Guard:0x24675d,Infantry:0x317d76,Archer:0x4b7652,Knight:0x365980,enemy:0x984f3c}
-type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean}
+type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean; challenge?:number}
 
 function miniatures(group:T.Group) {
   const material = new T.MeshStandardMaterial({roughness:.8})
@@ -79,6 +82,21 @@ function miniatures(group:T.Group) {
   picks.userData.target={kind:'person',id:'garrison'}
   const targets:{kind:'person';id:string}[]=[]
   picks.userData.instanceTargets=targets
+  const lantern=new T.Group()
+  lantern.name='Guard lantern'; lantern.visible=false
+  group.add(lantern)
+  const iron=new T.MeshStandardMaterial({color:0x423129,roughness:.8})
+  const amber=new T.MeshStandardMaterial({color:0xffb650,emissive:0xff9833,roughness:.7})
+  function lanternPart(x:number,y:number,z:number,w:number,h:number,d:number,material:T.Material) {
+    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material)
+    mesh.position.set(x,y,z); lantern.add(mesh)
+  }
+  lanternPart(0,-.24,0,.29,.36,.29,amber)
+  for (const y of [-.42,-.055]) lanternPart(0,y,0,.36,.075,.36,iron)
+  for (const x of [-.15,.15]) for (const z of [-.15,.15]) lanternPart(x,-.24,z,.045,.37,.045,iron)
+  lanternPart(0,-.008,0,.14,.1,.07,iron)
+  const light=new T.PointLight(0xffae63,0,lanternRange,1.55)
+  light.position.y=-.2; lantern.add(light)
   const pose=new T.Object3D(), base=new T.Object3D(), matrix=new T.Matrix4(), color=new T.Color()
   const batch=[blocks,heads,helms,shields,inks,picks]
   function part(mesh:T.InstancedMesh,tint:number,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,rz=0) {
@@ -90,6 +108,7 @@ function miniatures(group:T.Group) {
   }
   return (figures:Figure[])=>{
     targets.length=0
+    lantern.visible=false
     for (const mesh of batch) mesh.count=0
     for (const f of figures) {
       base.position.copy(f.at); base.rotation.y=f.yaw; base.updateMatrix()
@@ -122,7 +141,8 @@ function miniatures(group:T.Group) {
       }
       for (const x of [-.13,.13]) {
         part(blocks,0x483932,x,.31+lift,0,.17,.51,.19,gait*Math.sign(x))
-        part(blocks,cloth,x*1.95,.91+lift,.04,.15,.37,.17,.31-gait*Math.sign(x)*.34)
+        if (f.challenge===undefined || x<0)
+          part(blocks,cloth,x*1.95,.91+lift,.04+(f.challenge??0)*.12,.15,.37,.17,.31-gait*Math.sign(x)*.34)
       }
       part(blocks,cloth,0,.83+lift,0,.44,.60,.32)
       part(blocks,0xa4895d,0,.69+lift,.01,.46,.08,.34)
@@ -133,8 +153,20 @@ function miniatures(group:T.Group) {
           part(blocks,0xc3a36b,.34,1.02+sign*.23+lift,.22,.067,.51,.065,0,-sign*.43)
         part(blocks,0x8a7355,.24,1.03+lift,.22,.025,.72,.024)
       } else {
-        part(shields,f.role==='enemy'?0xb78258:0x9cbbb0,-.31,.89+lift,.21,.44,.11,.48,Math.PI/2)
-        part(blocks,f.role==='Guard'||f.role==='Infantry'?0xbfa675:0xbdc8be,.34,.98+lift,.15,.055,f.role==='Knight'?1.24:.9,.061,0,-.28)
+        const reach=f.challenge
+        part(shields,f.role==='enemy'?0xb78258:0x9cbbb0,-.31,.89+lift+(reach??0)*.15,.21+(reach??0)*.2,.44,.11,.48,Math.PI/2)
+        if (reach===undefined) part(blocks,f.role==='Guard'||f.role==='Infantry'?0xbfa675:0xbdc8be,.34,.98+lift,.15,.055,f.role==='Knight'?1.24:.9,.061,0,-.28)
+        else {
+          const y=.91+.67*reach, z=.17+.48*reach
+          const dy=y-1.07, length=Math.hypot(dy,z)
+          part(blocks,cloth,.27,(y+1.07)/2,z/2,.17,length+.09,.18,Math.atan2(z,dy))
+          part(blocks,0xc6a181,.27,y,z,.17,.18,.16)
+          lantern.visible=true
+          lantern.position.set(.27,y,z+.08).applyMatrix4(base.matrix)
+          lantern.rotation.y=f.yaw
+          amber.emissiveIntensity=.2+2.4*reach
+          light.intensity=5+37*reach
+        }
       }
       if (f.selected) part(inks,0xffffff,0,.055,0,1.14,1,1.14)
       if (f.pick) {
@@ -170,6 +202,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   const troops:Troop[]=[]
   const chosen=new Set<string>()
   let current:Battle|undefined, victories=0, serial=0, serialTroop=0, fraction=0, dirty=true, maudArrow=0
+  let challenge: {id:string; reach:number} | undefined
   const previousSiege = new Set<TimberSpan>()
   const alive = () => troops.filter(p=>p.hp>0)
   const selected = () => alive().filter(p=>chosen.has(p.squad))
@@ -526,8 +559,13 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         mark.visible=!current.result
       }
     }
+    dirty=false
+    return true
+  }
+  function draw() {
     const figures:Figure[]=alive().map(p=>({role:p.role,at:p.at,yaw:p.yaw,stride:!reduced && p.path.length?p.stride:0,
-      mounted:p.role==='Knight' && p.at.y<.08,pick:p.id,selected:chosen.has(p.squad)}))
+      mounted:p.role==='Knight' && p.at.y<.08,pick:p.id,selected:chosen.has(p.squad),
+      challenge:challenge?.id===p.id?challenge.reach:undefined}))
     for (const front of current && (!current.result || current.elapsed<current.end) ? current.fronts : []) for (const enemy of front.units) if (enemy.hp>0) {
       const at=enemy.at.clone()
       at.y=meadowY(at.x,at.z)
@@ -543,22 +581,33 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       fireBuffer.setXYZ(i*2+1,to.x,to.y,to.z)
     })
     fireBuffer.needsUpdate=true
-    dirty=false
-    return true
   }
-  function clearBattle() { current=undefined; shots.length=0; clearGuides(); dirty=true }
+  function watchChallenge(cue:GuardChallenge|undefined,dt:number) {
+    const previous=challenge
+    challenge=undefined
+    const guard=cue && troops.find(p=>p.id===cue.guard.id && p.hp>0 && !p.path.length && (p.groundPost || p.post))
+    if (cue && guard) {
+      const yaw=Math.atan2(cue.toward.x-guard.at.x,cue.toward.z-guard.at.z)
+      const turn=yaw-guard.yaw
+      guard.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(reduced?1:1-Math.exp(-10*dt))
+      challenge={id:guard.id,reach:cue.reach}
+    }
+    return !!(previous || challenge)
+  }
+  function clearBattle() { current=undefined; challenge=undefined; shots.length=0; clearGuides(); dirty=true }
   function reset() {
     clearBattle()
     troops.length=0; chosen.clear(); previousSiege.clear()
     victories=serial=serialTroop=0
   }
-  return {count,quote,recruit,choose,selectAll,planGuardPost,begin,update,reset,clearBattle,
+  return {count,quote,recruit,choose,selectAll,planGuardPost,begin,update,draw,watchChallenge,reset,clearBattle,
     order:(id:TimberSpan,at?:Point)=>send(wallPosts(selected(),id,at)),
     moveGround:(at:Point)=>send(groundPosts(selected(),at)),
-    watchGuard(point:T.Vector3, canSee:(from:T.Vector3,deck?:WalkDeck)=>boolean) {
+    watchGuard(point:T.Vector3, canSee:(from:T.Vector3,deck?:WalkDeck)=>boolean, lanternGuard?:string):WatchingGuard|undefined {
       const guard=alive().find(p=>p.role==='Guard' && (p.groundPost || p.post) && !p.path.length &&
-        flatDistance(point,p.at)<=stats.Guard.range && canSee(p.at,p.deck))
-      if (guard) return guard.at
+        (!lanternGuard || p.id===lanternGuard) &&
+        flatDistance(point,p.at)<=(lanternGuard?lanternRange:stats.Guard.range) && canSee(p.at,p.deck))
+      if (guard) return {id:guard.id,at:guard.at}
     },
     intersectsOrder(draft:Footprint) {
       return alive().some(p=>draft.crosses(p.home,p.home,.36) ||
@@ -575,6 +624,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     get forecast() { return {count:reinforcing[stage()],fronts:frontPlans()} },
 
     get battle() { return current },
+    get challenging() { return !!challenge },
     get soldiers() { return alive().length },
     get selected() { return selected().length },
     get selectedTroops() { return selected().map(p=>({role:p.role,at:p.at,

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { provisionCart, resident } from './architecture.ts'
-import type { createCampArmy } from './camp-army.ts'
+import type { createCampArmy, GuardChallenge, WatchingGuard } from './camp-army.ts'
 import type { Camper } from './camp-site.ts'
 import { spanIds, type TimberContact, type TimberPlan, type TimberSpan } from './camp-timber.ts'
 import { meadowY } from './landscape.ts'
@@ -10,6 +10,7 @@ export type WatchObserver = Camper | 'Guard'
 export type WatchResult = WatchObserver | 'stolen' | 'empty' | 'damaged' | 'blocked'
 const exposedWatch = 6
 const turnTime = 1.25
+const recoilTime = .85
 
 export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reducedMotion: boolean, timber: {
   barrier(from:Point,to:Point):TimberContact | undefined; hit(contact:TimberContact):boolean
@@ -21,8 +22,9 @@ export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reduc
 armyDue:(nextEncounter:number)=>boolean) {
   const cart = provisionCart(), stowed = cart.sacks.map(s => s.position.clone())
   cart.position.set(2.95, 0, -2.6); cart.rotation.y = -.36; group.add(cart)
-  const visitor = resident('Prowler', 3, true)
+  const visitor = resident('Prowler', 3, true, true)
   visitor.name = 'Prowler'; visitor.scale.setScalar(1.24)
+  const {figure,legs:[leftLeg,rightLeg],leftArm,rightArm}=visitor.userData
   const fades = new Map<T.Material,T.Material>()
   function dress(model: T.Group, fading: boolean) {
     model.traverse(o => {
@@ -72,6 +74,7 @@ armyDue:(nextEncounter:number)=>boolean) {
   let fenceCrossed: (TimberContact & {distance:number}) | undefined
   let response: WatchObserver | undefined
   let retreatFrom = 0
+  let encounter: {guard:WatchingGuard; toward:T.Vector3; turned:boolean; elapsed:number} | undefined
   let entryDistance:number|undefined, yardExposed = false, forced = false, signsRaised = false
 
   const exposed = () => cart.sacks.filter(s=>s.parent===cart)
@@ -86,7 +89,7 @@ armyDue:(nextEncounter:number)=>boolean) {
   function reset() {
     army.reset(); night = 1; day = 0; route = path; phase = 'ready'; result = undefined
     visitor.removeFromParent(); prints.removeFromParent(); stolen = []; witness = undefined
-    contact = fenceCrossed = target = response = undefined
+    contact = fenceCrossed = target = response = encounter = undefined
     cart.sacks.forEach((s,i) => { dress(s,false); cart.add(s); s.position.copy(stowed[i]) })
   }
   const hasTrackOpening = () => !timber.raised && !!timber.plan
@@ -158,7 +161,7 @@ armyDue:(nextEncounter:number)=>boolean) {
     if (phase === 'finished' && replay) reset()
     if (phase !== 'ready') return false
     phase = 'approach'; retreatFrom = distance = opacity = spottedFor = 0; witness = undefined; stolen = []
-    obstacle = undefined; contact = fenceCrossed = target = response = entryDistance = undefined
+    obstacle = undefined; contact = fenceCrossed = target = response = entryDistance = encounter = undefined
     contactFor = 0; lookoutStaffed = false; yardExposed = forced = signsRaised = false
     if (day) {
       army.begin()
@@ -248,7 +251,8 @@ armyDue:(nextEncounter:number)=>boolean) {
     }
     return Math.max(0,Math.max(0,...deadlines)-step)
   }
-  function tick(dt: number, sees: (p: T.Vector3) => WatchObserver | undefined, staffed:boolean) {
+  function tick(dt:number, sees:(point:T.Vector3)=>Camper|WatchingGuard|undefined, staffed:boolean,
+    lanternSight:(id:string,point:T.Vector3)=>boolean) {
     if (phase !== 'approach' && phase !== 'withdraw') return false
     const battle=army.battle
     if (battle) {
@@ -270,20 +274,41 @@ armyDue:(nextEncounter:number)=>boolean) {
     const advancing = phase==='approach'
     const pace = paceAt(yardExposed,length)
     const advance = advancing ? Math.max(0,dt-(stop-distance)/pace) : 0
-    distance = T.MathUtils.clamp(distance + dt * (advancing ? pace : -3),0,stop)
+    const turnDuration = encounter?.turned && !reducedMotion ? recoilTime : 0
+    const previousRun = Math.max(0,(encounter?.elapsed??0)-turnDuration)
+    if (!advancing && encounter) encounter.elapsed+=dt
+    const runTime = Math.max(0,(encounter?.elapsed??0)-turnDuration)
+    const retreat = turnDuration ? runTime-previousRun : dt
+    distance = T.MathUtils.clamp(distance + (advancing ? dt*pace : -3*retreat),0,stop)
     if (advancing && enteringYard(distance,timber.open)) yardExposed = true
     approachPoint(actual,distance,length)
-    const lookout = sees(actual)
+    const sight = sees(actual)
+    const guard = typeof sight==='object' ? sight : undefined
+    const lookout = typeof sight==='object' ? 'Guard' : sight
+    if (night===1 && advancing && !witness && guard)
+      encounter={guard,toward:actual.clone(),turned:false,elapsed:0}
     witness ??= lookout
-    if (lookout) {
+    const lit = encounter && lanternSight(encounter.guard.id,actual)
+    if (lit) encounter!.toward.copy(actual)
+    const seen = !!lookout || !!(lit && encounter?.turned && !advancing)
+    if (seen) {
       // Fade the last seen pose when sight breaks instead of exposing the retreat.
       visitor.position.copy(actual)
       const dir = route.getTangentAt(distance/length)
-      visitor.rotation.y = Math.atan2(dir.x,dir.z) + (advancing ? 0 : Math.PI)
-      const swing = reducedMotion ? 0 : Math.sin(distance*4.8)*.66
-      const [l,r] = visitor.userData.legs; l.rotation.x = swing; r.rotation.x = -swing
+      const time = encounter?.elapsed??0
+      const pivot = turnDuration ? T.MathUtils.smoothstep(time,.24,turnDuration) : Number(!advancing)
+      const recoil = turnDuration ? T.MathUtils.smoothstep(time,0,.25)*(1-T.MathUtils.smoothstep(time,.3,.74)) : 0
+      const run = turnDuration ? T.MathUtils.smoothstep(runTime,0,.2) : 0
+      visitor.rotation.y = Math.atan2(dir.x,dir.z) + Math.PI*pivot
+      const swing = reducedMotion ? 0 : turnDuration ? run*Math.sin((retreatFrom-distance)*5.2)*.95 : Math.sin(distance*4.8)*.66
+      leftLeg.rotation.x = swing+.28*recoil
+      rightLeg.rotation.x = -swing-.54*recoil
+      leftArm.rotation.x = -.95*recoil-.68*swing*run
+      rightArm.rotation.x = -1.12*recoil+.72*swing*run
+      figure.rotation.x = -.4*recoil+.24*run
+      figure.position.y = -.13*recoil + Math.abs(swing)*run*.065
     }
-    opacity = reducedMotion ? Number(!!lookout) : T.MathUtils.clamp(opacity + dt*(lookout ? 2.5 : -1.8),0,1)
+    opacity = reducedMotion ? Number(seen) : T.MathUtils.clamp(opacity + dt*(seen ? 2.5 : -1.8),0,1)
     visitor.visible = opacity > 0
     if (advancing) {
       if (witness) { response ??= witness; spottedFor += dt }
@@ -302,6 +327,7 @@ armyDue:(nextEncounter:number)=>boolean) {
           result = stolen.length ? 'stolen' : 'empty'
         }
         retreatFrom = distance
+        if (encounter && result==='Guard') encounter.turned=!!lit
         phase = 'withdraw'
       }
     } else {
@@ -314,7 +340,7 @@ armyDue:(nextEncounter:number)=>boolean) {
       }
     }
     for (const m of fades.values()) m.opacity = opacity
-    seenMark.material.opacity = .84*opacity
+    seenMark.material.opacity = encounter ? 0 : .84*opacity
     lookoutStaffed = staffed
     signsRaised ||= !!warning()
     return true
@@ -334,6 +360,12 @@ armyDue:(nextEncounter:number)=>boolean) {
   }
   cart.userData.target = {kind:'plot',id:'cart'}
   return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight, guardWarning, guardDeadline,
+    get guardChallenge():GuardChallenge|undefined {
+      if (!encounter || (phase!=='approach' && phase!=='withdraw') || encounter.elapsed>=3.1) return
+      const reach = reducedMotion ? 1
+        : T.MathUtils.smoothstep(spottedFor,.08,.68) * (1-T.MathUtils.smoothstep(encounter.elapsed,2.05,3.1))
+      return {guard:encounter.guard,toward:encounter.toward,reach}
+    },
     warningTrace() {
       if (!target || !warning()) return
       const end = target.distance-1.9, length = route.getLength()
