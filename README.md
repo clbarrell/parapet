@@ -8,7 +8,9 @@ The same settlement carries through dawn. Housing makes room for Rowan, working 
 
 ### Raise a garrison
 
-Fit a timber gate in the palisade and build Stores after the timber hall. Open **Garrison** in the top HUD to place a Guardroom for four gold. Each guard costs one gold. Recruits appear at their building and stay with the settlement between watches.
+At a wooden fence, a two-gold Guard tent gives you room for two one-gold hires. Select a hire and choose **Guard grain** to watch the cart. On the first watch, a guard who catches the prowler raises his lantern as the figure turns and runs for the opening.
+
+Fit a timber gate in the palisade and build Stores after the timber hall. In **Build → Military**, place a Guardroom for four gold to expand the roster to four guards. Open **Garrison** in the top HUD to hire. Recruits appear at their building and stay with the settlement between watches.
 
 | Building | Opens after | Building cost | Recruitment |
 | --- | --- | --- | --- |
@@ -22,6 +24,8 @@ Select a soldier on the map or a company in the roster. Right-click a wall to se
 Once the timber hall stands behind a gated palisade, the next army arrives at first light. A Guardroom or stone gatehouse also qualifies, and Day 7 is the latest the first army can arrive. From then on, attacks take place on successive days. **Prepare Day** shows the threatened spans. Click a warning to post Maud or the garrison. Take as much time as you like to build, repair and recruit before choosing **Begin siege**.
 
 The treasury settles once after each siege. Daytime supply work earns two gold alongside the usual work and any victory reward. The first army has eight attackers. As the settlement wins, the army grows to 14, 24, 40, 64 and eventually 100. After a breach, the same size army returns the next day. Recruits, grain losses and damaged walls carry over. Later armies press several spans and bring siege engines. Wall damage and masonry can change where they attack.
+
+When the first-light army approaches your gate, choose **Form battle line** to march companies outside. To bring all your infantry and mounted knights into the field, open **Garrison** and choose **Field infantry and knights**. Archers can support them from the wall. Watch the other threatened spans when committing troops to the gate.
 
 The optional `?camp=study` compares a cottage and a watch post in a separate session.
 

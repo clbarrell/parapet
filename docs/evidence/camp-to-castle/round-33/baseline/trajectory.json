@@ -1,0 +1,608 @@
+[
+  {
+    "phase": "Watch 1",
+    "action": "fresh ordinary game",
+    "stage": "Canvas camp",
+    "gold": 4
+  },
+  {
+    "phase": "Watch 1",
+    "action": "yard",
+    "price": 2,
+    "site": "Plot 1",
+    "quote": "Work yard · 2 gold",
+    "gold": 2
+  },
+  {
+    "phase": "Watch 1",
+    "action": "rough",
+    "price": 2,
+    "site": null,
+    "quote": "Rough hall · 2 gold",
+    "gold": 0
+  },
+  {
+    "phase": "Dawn · 1",
+    "action": "night settled",
+    "income": 3,
+    "receipt": "Sunrise · +3 gold · Grain safe",
+    "gold": 3
+  },
+  {
+    "phase": "Dawn · 1",
+    "action": "hall",
+    "price": 2,
+    "site": null,
+    "quote": "Timber hall · 2 gold",
+    "gold": 1
+  },
+  {
+    "phase": "Dawn · 2",
+    "action": "night settled",
+    "income": 4,
+    "receipt": "Sunrise · +4 gold · Grain safe",
+    "gold": 5
+  },
+  {
+    "phase": "Dawn · 2",
+    "action": "fence",
+    "price": 2,
+    "site": "Wide meadow yard",
+    "quote": "Wide meadow yard · 2 gold",
+    "gold": 3
+  },
+  {
+    "phase": "Dawn · 2",
+    "action": "guard-tent",
+    "price": 2,
+    "site": "Plot 1",
+    "quote": "Guard tent · 2 gold",
+    "gold": 1
+  },
+  {
+    "phase": "Dawn · 2",
+    "action": "Hire guard",
+    "price": 1,
+    "gold": 0
+  },
+  {
+    "phase": "Dawn · 3",
+    "action": "night settled",
+    "income": 4,
+    "receipt": "Sunrise · +4 gold · Grain safe",
+    "gold": 4
+  },
+  {
+    "phase": "Dawn · 3",
+    "action": "Hire guard",
+    "price": 1,
+    "gold": 3
+  },
+  {
+    "phase": "Dawn · 3",
+    "action": "tent-full",
+    "guards": 2,
+    "facility": "Guard tent\n2/2 military berths · This roster is full.\nHire guard",
+    "gold": 3
+  },
+  {
+    "phase": "Dawn · 4",
+    "action": "night settled",
+    "income": 4,
+    "receipt": "Sunrise · +4 gold · Grain safe",
+    "gold": 7
+  },
+  {
+    "phase": "Dawn · 4",
+    "action": "palisade",
+    "price": 7,
+    "site": null,
+    "quote": "Bank and palisade · 7 gold",
+    "gold": 0
+  },
+  {
+    "phase": "Dawn · 5",
+    "action": "night settled",
+    "income": 4,
+    "receipt": "Sunrise · +4 gold · Meadow span damaged",
+    "gold": 4
+  },
+  {
+    "phase": "Dawn · 6",
+    "action": "night settled",
+    "income": 4,
+    "receipt": "Sunrise · +4 gold · The yard held",
+    "gold": 8
+  },
+  {
+    "phase": "Dawn · 6",
+    "action": "gate",
+    "price": 4,
+    "site": "Track span",
+    "quote": "Timber gate · 4 gold",
+    "gold": 4
+  },
+  {
+    "phase": "Day 7 · First light",
+    "action": "prepare",
+    "attackers": 8,
+    "idle_ms_checked": 40000,
+    "gold": 4
+  },
+  {
+    "phase": "Day 7 · First light",
+    "action": "repair",
+    "price": 1,
+    "span": "Meadow span",
+    "quote": "Repair · Meadow span · 1 gold",
+    "gold": 3
+  },
+  {
+    "phase": "Day 7 · First light",
+    "action": "posted",
+    "forecast": [
+      "Track span · 8 attackers"
+    ],
+    "roster": [
+      "Guards · 1 · Posted at Track span",
+      "Guards · 1 · Posted at Track span"
+    ],
+    "gold": 3
+  },
+  {
+    "phase": "Day 7 · Held",
+    "action": "siege settled",
+    "stage": "Timber yard",
+    "attackers": 8,
+    "defenders": 2,
+    "receipt": "Paid · +9 gold · Siege held · 8 attackers stopped",
+    "income": 9,
+    "grain": "3\nGrain",
+    "reserve": null,
+    "gold": 12
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "prepare",
+    "attackers": 14,
+    "idle_ms_checked": 40000,
+    "gold": 12
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "stores",
+    "price": 5,
+    "site": "Plot 1",
+    "quote": "Stores · 5 gold",
+    "gold": 7
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "garrison",
+    "price": 4,
+    "site": "Plot 1",
+    "quote": "Guardroom · 4 gold",
+    "gold": 3
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "Recruit guard",
+    "price": 1,
+    "gold": 2
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "Recruit guard",
+    "price": 1,
+    "gold": 1
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "guardroom-full",
+    "guards": 4,
+    "facility": "Guardroom\n4/4 military berths · This roster is full.\nRecruit guard",
+    "gold": 1
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "project deferred",
+    "project": "barracks",
+    "catalogue": "Barracks · 6 gold · Short 5 gold · Have 1 gold",
+    "gold": 1
+  },
+  {
+    "phase": "Day 8 · First light",
+    "action": "posted",
+    "forecast": [
+      "Track span · 9 attackers",
+      "Meadow span · 5 attackers"
+    ],
+    "roster": [
+      "Guards · 1 · Posted at Track span",
+      "Guards · 1 · Posted at Meadow span",
+      "Guards · 1 · Posted at Track span",
+      "Guards · 1 · Posted at Track span"
+    ],
+    "gold": 1
+  },
+  {
+    "phase": "Day 8 · Held",
+    "action": "siege settled",
+    "stage": "Timber yard",
+    "attackers": 14,
+    "defenders": 4,
+    "receipt": "Paid · +11 gold · Siege held · 14 attackers stopped",
+    "income": 11,
+    "grain": "3\nGrain",
+    "reserve": "0\nReserve",
+    "gold": 12
+  },
+  {
+    "phase": "Day 9 · First light",
+    "action": "prepare",
+    "attackers": 24,
+    "idle_ms_checked": 0,
+    "gold": 12
+  },
+  {
+    "phase": "Day 9 · First light",
+    "action": "barracks",
+    "price": 6,
+    "site": "Plot 1",
+    "quote": "Barracks · 6 gold",
+    "gold": 6
+  },
+  {
+    "phase": "Day 9 · First light",
+    "action": "Recruit infantry",
+    "price": 3,
+    "gold": 3
+  },
+  {
+    "phase": "Day 9 · First light",
+    "action": "Recruit infantry",
+    "price": 3,
+    "gold": 0
+  },
+  {
+    "phase": "Day 9 · First light",
+    "action": "project deferred",
+    "project": "range",
+    "catalogue": "Archery range · 6 gold · Short 6 gold · Have 0 gold",
+    "gold": 0
+  },
+  {
+    "phase": "Day 9 · First light",
+    "action": "posted",
+    "forecast": [
+      "River span · 15 attackers",
+      "Track span · 9 attackers"
+    ],
+    "roster": [
+      "Guards · 1 · Posted at River span",
+      "Guards · 1 · Posted at River span",
+      "Guards · 1 · Posted at River span",
+      "Guards · 1 · Posted at River span",
+      "Infantry · 4 · Posted at River span",
+      "Infantry · 4 · Posted at Track span"
+    ],
+    "gold": 0
+  },
+  {
+    "phase": "Day 9 · Held",
+    "action": "siege settled",
+    "stage": "Timber yard",
+    "attackers": 24,
+    "defenders": 12,
+    "receipt": "Paid · +13 gold · Siege held · 24 attackers stopped",
+    "income": 13,
+    "grain": "3\nGrain",
+    "reserve": "0\nReserve",
+    "gold": 13
+  },
+  {
+    "phase": "Day 10 · First light",
+    "action": "prepare",
+    "attackers": 40,
+    "idle_ms_checked": 0,
+    "gold": 13
+  },
+  {
+    "phase": "Day 10 · First light",
+    "action": "range",
+    "price": 6,
+    "site": "Plot 2",
+    "quote": "Archery range · 6 gold",
+    "gold": 7
+  },
+  {
+    "phase": "Day 10 · First light",
+    "action": "Recruit archers",
+    "price": 4,
+    "gold": 3
+  },
+  {
+    "phase": "Day 10 · First light",
+    "action": "project deferred",
+    "project": "stable",
+    "catalogue": "Stable · 7 gold · Short 4 gold · Have 3 gold",
+    "gold": 3
+  },
+  {
+    "phase": "Day 10 · First light",
+    "action": "Recruit infantry",
+    "price": 3,
+    "gold": 0
+  },
+  {
+    "phase": "Day 10 · First light",
+    "action": "posted",
+    "forecast": [
+      "Back span · 24 attackers + 1 engine",
+      "Track span · 16 attackers"
+    ],
+    "roster": [
+      "Guards · 1 · Posted at Back span",
+      "Guards · 1 · Posted at Back span",
+      "Guards · 1 · Posted at Back span",
+      "Guards · 1 · Posted at Track span",
+      "Infantry · 4 · Posted at Track span",
+      "Infantry · 4 · Posted at Back span",
+      "Archers · 6 · Posted at Back span",
+      "Infantry · 4 · Posted at Track span"
+    ],
+    "gold": 0
+  },
+  {
+    "phase": "Day 10 · Held",
+    "action": "siege settled",
+    "stage": "Timber yard",
+    "attackers": 40,
+    "defenders": 22,
+    "receipt": "Paid · +16 gold · Siege held · 40 attackers stopped",
+    "income": 16,
+    "grain": "3\nGrain",
+    "reserve": "0\nReserve",
+    "gold": 16
+  },
+  {
+    "phase": "Day 11 · First light",
+    "action": "prepare",
+    "attackers": 64,
+    "idle_ms_checked": 0,
+    "gold": 16
+  },
+  {
+    "phase": "Day 11 · First light",
+    "action": "stable",
+    "price": 7,
+    "site": "Plot 1",
+    "quote": "Stable · 7 gold",
+    "gold": 9
+  },
+  {
+    "phase": "Day 11 · First light",
+    "action": "Recruit knights",
+    "price": 5,
+    "gold": 4
+  },
+  {
+    "phase": "Day 11 · First light",
+    "action": "Recruit infantry",
+    "price": 3,
+    "gold": 1
+  },
+  {
+    "phase": "Day 11 · First light",
+    "action": "posted",
+    "forecast": [
+      "Meadow span · 31 attackers + 1 engine",
+      "Track span · 17 attackers + 1 engine",
+      "River span · 16 attackers"
+    ],
+    "roster": [
+      "Guards · 1 · Posted at Track span",
+      "Guards · 1 · Posted at Track span",
+      "Guards · 1 · Posted at Meadow span",
+      "Guards · 1 · Posted at Meadow span",
+      "Infantry · 4 · Posted at River span",
+      "Infantry · 4 · Posted at Meadow span",
+      "Archers · 6 · Posted at Meadow span",
+      "Infantry · 4 · Posted at Meadow span",
+      "Knights · 6 · Posted at Track span",
+      "Infantry · 4 · Posted at River span"
+    ],
+    "gold": 1
+  },
+  {
+    "phase": "Day 11 · Held",
+    "action": "siege settled",
+    "stage": "Timber yard",
+    "attackers": 64,
+    "defenders": 32,
+    "receipt": "Paid · +20 gold · Siege held · 64 attackers stopped",
+    "income": 20,
+    "grain": "3\nGrain",
+    "reserve": "0\nReserve",
+    "gold": 21
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "prepare",
+    "attackers": 100,
+    "idle_ms_checked": 0,
+    "gold": 21
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "Recruit archers",
+    "price": 4,
+    "gold": 17
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "Recruit archers",
+    "price": 4,
+    "gold": 13
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "Recruit knights",
+    "price": 5,
+    "gold": 8
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "mason",
+    "price": 3,
+    "site": "Plot 1",
+    "quote": "Mason’s yard · 3 gold",
+    "gold": 5
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "project deferred",
+    "project": "stonegate",
+    "catalogue": "Stone gatehouse · 15 gold · Short 10 gold · Have 5 gold",
+    "gold": 5
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "earned full-scale siege",
+    "day": 12,
+    "attackers": 100,
+    "defenders": 50,
+    "composition": {
+      "Guards": 4,
+      "Infantry": 16,
+      "Archers": 18,
+      "Knights": 12
+    },
+    "roster": [
+      [
+        "1",
+        1,
+        "Guards · 1\nPosted at Track span"
+      ],
+      [
+        "2",
+        1,
+        "Guards · 1\nPosted at Track span"
+      ],
+      [
+        "3",
+        1,
+        "Guards · 1\nPosted at Meadow span"
+      ],
+      [
+        "4",
+        1,
+        "Guards · 1\nPosted at Meadow span"
+      ],
+      [
+        "5",
+        4,
+        "Infantry · 4\nPosted at River span"
+      ],
+      [
+        "6",
+        4,
+        "Infantry · 4\nPosted at Meadow span"
+      ],
+      [
+        "7",
+        6,
+        "Archers · 6\nPosted at Meadow span"
+      ],
+      [
+        "8",
+        4,
+        "Infantry · 4\nPosted at Meadow span"
+      ],
+      [
+        "9",
+        6,
+        "Knights · 6\nPosted at Track span"
+      ],
+      [
+        "10",
+        4,
+        "Infantry · 4\nPosted at River span"
+      ],
+      [
+        "11",
+        6,
+        "Archers · 6\nIn the yard"
+      ],
+      [
+        "12",
+        6,
+        "Archers · 6\nIn the yard"
+      ],
+      [
+        "13",
+        6,
+        "Knights · 6\nIn the yard"
+      ]
+    ],
+    "stage": "Timber yard",
+    "forecast": [
+      "Track span · 48 attackers + 2 engines",
+      "Back span · 26 attackers + 1 engine",
+      "Meadow span · 26 attackers"
+    ],
+    "gold": 5
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "posted",
+    "forecast": [
+      "Track span · 48 attackers + 2 engines",
+      "Back span · 26 attackers + 1 engine",
+      "Meadow span · 26 attackers"
+    ],
+    "roster": [
+      "Guards · 1 · Posted at Meadow span",
+      "Guards · 1 · Posted at Meadow span",
+      "Guards · 1 · Posted at Track span",
+      "Guards · 1 · Posted at Track span",
+      "Infantry · 4 · Posted at Back span",
+      "Infantry · 4 · Posted at Meadow span",
+      "Archers · 6 · Posted at Track span",
+      "Infantry · 4 · Posted at Track span",
+      "Knights · 6 · Posted at Back span",
+      "Infantry · 4 · Posted at Back span",
+      "Archers · 6 · Posted at Meadow span",
+      "Archers · 6 · Posted at Track span",
+      "Knights · 6 · Posted at Track span"
+    ],
+    "gold": 5
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "primary-front order",
+    "mode": "matched",
+    "soldiers": 10,
+    "command": "Track span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers",
+    "notice": "10 soldiers ordered to Track span",
+    "gold": 5
+  },
+  {
+    "phase": "Day 12 · First light",
+    "action": "companies reached the front",
+    "roster": [
+      "Infantry · 4\nPosted at Track span",
+      "Knights · 6\nPosted at Track span"
+    ],
+    "gold": 5
+  },
+  {
+    "phase": "Day 12 · Held",
+    "action": "target battle settled",
+    "mode": "matched",
+    "income": 26,
+    "receipt": "Paid · +26 gold · Siege held · 100 attackers stopped",
+    "survivors": 50,
+    "gold": 31
+  }
+]

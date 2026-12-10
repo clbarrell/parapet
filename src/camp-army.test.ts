@@ -4,6 +4,7 @@ import { InstancedMesh, Matrix4, Vector3 } from 'three'
 import { musterHalls } from './camp-army.ts'
 import { campProjects, commonSite, createCamp, earnings, projectYawStep, type CampProject } from './camp-site.ts'
 import type { TimberSpan } from './camp-timber.ts'
+import { bluffClearance, meadowY } from './landscape.ts'
 
 Object.defineProperty(globalThis,'matchMedia',{value:()=>({matches:true}),configurable:true})
 
@@ -375,7 +376,7 @@ test('moving the paid gate changes the forecast, and recruitment remains optiona
   equal(track.army.forecast.count,8)
 })
 
-test('the ordinary campaign funds 50 varied defenders against 100 attackers and three real engines',()=>{
+function fullCampaign(deployment?:'companies'|'all infantry and knights') {
   const camp=village()
   build(camp,'garrison')
   const openingDay=camp.raid.day
@@ -391,7 +392,7 @@ test('the ordinary campaign funds 50 varied defenders against 100 attackers and 
       while (!camp.recruitIssue(id)) equal(camp.recruit(id),undefined)
     }
     if (camp.raid.siege) {
-      if (camp.army.forecast.count===100) {
+      if (camp.army.forecast.count===100 && !deployment) {
         build(camp,'mason')
         if (!camp.stoneIssue('stonegate','track')) equal(camp.buyStone('stonegate','track'),undefined)
         for (const front of camp.army.forecast.fronts)
@@ -411,18 +412,71 @@ test('the ordinary campaign funds 50 varied defenders against 100 attackers and 
         equal(camp.army.soldiers,50)
         deepEqual(musterHalls.map(id=>camp.army.count(id)),[4,16,18,12])
         equal(camp.residents.length,3)
+        const gate=forecast.fronts.find(front=>front.id===camp.yard.gate)!
+        if (deployment) {
+          camp.army.choose()
+          const posts=camp.army.squads
+          const all=deployment==='all infantry and knights'
+          if (!all) for (const role of ['Infantry','Knights']) {
+            const squad=posts.find(p=>p.name===role && p.post===gate.id) ?? posts.find(p=>p.name===role)!
+            camp.army.choose(squad.id,true)
+          }
+          const offer=camp.army.fieldOffer(all)!
+          deepEqual([gate.id,gate.initial,offer.infantry,offer.knights,offer.archers],
+            ['track',48,all?16:4,all?12:6,0])
+          const gold=camp.account.gold
+          equal(camp.army.fieldArmy(all),all?28:10)
+          equal(camp.account.gold,gold)
+          deepEqual(camp.army.squads.filter(p=>p.name==='Archers'||p.name==='Guards'),
+            posts.filter(p=>p.name==='Archers'||p.name==='Guards'))
+          camp.update(1.2)
+          equal(camp.army.fielded,all?28:10)
+        }
         ok(camp.beginWatch())
         const battle=camp.army.battle!
         equal(battle.engines,3)
         equal(battle.fronts.flatMap(front=>front.units).filter(unit=>!unit.engine).length,100)
-        const pick=camp.group.children.find(o=>o.userData.instanceTargets)!
+        const pick=camp.group.children.find(o=>o.userData.instanceTargets) as InstancedMesh
         equal(pick.userData.instanceTargets.length,50)
-        for (let i=0;i<900 && camp.raid.phase!=='finished';i++) camp.update(.1)
+        const front=battle.fronts.find(f=>f.id===gate.id)!
+        const crossing=new Set<string>(), positions=new Map<string,Vector3>(), matrix=new Matrix4()
+        let engagedWidth=0
+        for (let i=0;i<900 && camp.raid.phase!=='finished';i++) {
+          camp.update(.1)
+          if (!deployment) continue
+          for (const [index,{id}] of pick.userData.instanceTargets.entries()) {
+            pick.getMatrixAt(index,matrix)
+            const here=new Vector3().setFromMatrixPosition(matrix), before=positions.get(id)
+            if (before && before.z<gate.at.z && here.z>=gate.at.z && here.y<.5) {
+              const x=before.clone().lerp(here,(gate.at.z-before.z)/(here.z-before.z)).x
+              ok(Math.abs(x-gate.at.x)<.7)
+              crossing.add(id)
+            }
+            if (here.z>gate.at.z+1 && here.y<1.5) {
+              ok(bluffClearance(here.x,here.z)>1)
+              ok(Math.abs(here.y-meadowY(here.x,here.z))<.5)
+            }
+            positions.set(id,here)
+          }
+          const striking=front.units.filter(e=>!e.engine && e.at.z>gate.at.z+1 && battle.elapsed-(e.swingAt??-Infinity)<.43)
+          if (striking.length>1) {
+            const x=striking.map(e=>e.at.x)
+            engagedWidth=Math.max(engagedWidth,Math.max(...x)-Math.min(...x))
+          }
+        }
         equal(camp.raid.phase,'finished')
         equal(battle.result,'held',JSON.stringify(battle.fronts.map(({id,hp,breached})=>({id,hp,breached}))))
         equal(camp.account.income?.defence,20)
         ok(battle.fronts.some(front=>front.units.some(unit=>unit.engine==='ram' && unit.stride>0)))
         ok(battle.fronts.some(front=>front.units.some(unit=>unit.engine==='thrower' && unit.stride>0)))
+        if (deployment) {
+          ok(crossing.size>= (deployment==='companies'?9:25))
+          ok(engagedWidth>(deployment==='companies'?1.5:3.5), `field contact spans ${engagedWidth}m`)
+          ok(front.field?.clash && front.field.stopped>8 && front.field.lost>0)
+          ok(front.field.routed && front.units.some(unit=>unit.departed))
+          equal(camp.army.enemyRemaining,0)
+          equal(camp.army.soldiers,50-battle.lost)
+        }
       } else {
         watch(camp)
         equal(camp.army.battle?.result,'held',`Day ${day}, ${forecast.count} attackers, ${camp.army.soldiers} soldiers, ${camp.account.gold} gold`)
@@ -434,4 +488,13 @@ test('the ordinary campaign funds 50 varied defenders against 100 attackers and 
   }
   deepEqual(siegeSizes,[8,14,24,40,64,100])
   ok(distinctFronts.size>=3)
+}
+
+test('the ordinary campaign funds 50 varied defenders against 100 attackers and three real engines',()=>{
+  fullCampaign()
+})
+
+test('paid companies march through the gate, meet the first-light army and rout the survivors',()=>{
+  fullCampaign('companies')
+  fullCampaign('all infantry and knights')
 })

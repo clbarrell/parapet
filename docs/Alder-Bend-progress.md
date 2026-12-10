@@ -1,5 +1,9 @@
 # Alder Bend campaign progress
 
+## Round thirty-three reviewed · Armies at first light
+
+On `64bf4d0` a fresh player fielded six knights and twelve archers, reinforced the rear with eight infantry and held Day 12 with all fifty defenders and three sacks. The gate order worked at the first click, but the player missed the acknowledgement. A separate all-melee deployment won at Track and lost two sacks at Back. The blind critic chose B and could see mounted and foot troops engage, a cart fall and the attackers retreat. The contact was small and low in the frame. Both reviews went back to the builder for a broader front and clearer camera framing. All 92 tests, the ordinary castle and recovery branches passed. [Player's account](evidence/camp-to-castle/round-33/player/critique.md) · [Blind verdict](evidence/camp-to-castle/round-33/critic.md) · [Full formation](evidence/camp-to-castle/round-33/formation/siege-04s-to-24s.mp4)
+
 ## Round thirty-two follow-up reviewed · Through the fence opening
 
 On `5fd0516` a fresh player chose **Guard grain**. At 90 percent of the watch, before any sunrise message, they described the raised lantern, prowler turning and running through the opening, and guard holding his post. They were sure about the retreat and missed the entry. The blind critic chose the longer visible escape. The uncovered game still lost one sack. All 91 tests, the ordinary castle campaign and paid recovery passed. The next slice applies the same ground-level readability to the earned fifty-versus-one-hundred first-light battle. [Player's account](evidence/camp-to-castle/round-32b/player/critique.md) · [Blind comparison](evidence/camp-to-castle/round-32b/critic.md) · [Default-camera clip](evidence/camp-to-castle/round-32b/controls/blind/B/grain-post.mp4)

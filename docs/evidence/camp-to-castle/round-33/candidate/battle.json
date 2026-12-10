@@ -1,0 +1,62 @@
+{
+  "url": "http://127.0.0.1:17681/",
+  "bundle": "/assets/index-D9Qp8J5-.js",
+  "errors": [],
+  "frames": [
+    {
+      "frame": "01-first-light",
+      "elapsed_ms": null,
+      "hud": "Form battle line\n6 knights · 12 archers · Outside Track span\nTrack span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n6 knights recruited · 5 gold spent\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "02-ordered",
+      "elapsed_ms": null,
+      "hud": "Track span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nInfantry, Knight · 10 soldiers\nPosted at Battle line\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n10 soldiers ordered outside Track span\n\nRight-click a wall or ground to post · F posts to the siege threat\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "03-siege-start",
+      "elapsed_ms": 0,
+      "hud": "Track span · 48 attackers + 2 engines\nContact in 11s · Post soldiers\nBack span · 26 attackers + 1 engine\nContact in 10s · Post soldiers\nMeadow span · 26 attackers\nContact in 11s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 100/100 attackers + 3 engines\nFirst light\n\nBuild"
+    },
+    {
+      "frame": "field-04s",
+      "elapsed_ms": 4000,
+      "hud": "Track span · 45 attackers + 2 engines\nContact in 7s · Post soldiers\nBack span · 26 attackers + 1 engine\nContact in 7s · Post soldiers\nMeadow span · 25 attackers\nContact in 7s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 96/100 attackers + 3 engines\nFirst light\n\nBuild"
+    },
+    {
+      "frame": "field-08s",
+      "elapsed_ms": 8000,
+      "hud": "Back span · 17 attackers + 1 engine\nContact in 3s · Post soldiers\nMeadow span · 19 attackers\nContact in 3s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 69/100 attackers + 3 engines\n\nBuild"
+    },
+    {
+      "frame": "field-10s",
+      "elapsed_ms": 10000,
+      "hud": "Back span · 7 attackers + 1 engine\nContact in 1s · Post soldiers\nMeadow span · 14 attackers\nContact in 1s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 47/100 attackers + 1 engine\n\nBuild"
+    },
+    {
+      "frame": "field-12s",
+      "elapsed_ms": 12000,
+      "hud": "Meadow span · 6 attackers\nWall 96% · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n48\nGarrison\n3/3\nBeds\nDay 12 · 25/100 attackers\n\nBuild"
+    },
+    {
+      "frame": "field-14s",
+      "elapsed_ms": 14000,
+      "hud": "Alder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n48\nGarrison\n3/3\nBeds\nDay 12 · 14/100 attackers\n\nBuild"
+    },
+    {
+      "frame": "field-18s",
+      "elapsed_ms": 18000,
+      "hud": "Alder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n48\nGarrison\n3/3\nBeds\nDay 12 · Held\n\nBuild"
+    },
+    {
+      "frame": "field-24s",
+      "elapsed_ms": 24000,
+      "hud": "Alder Bend\nTimber yard\n31\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n48\nGarrison\n3/3\nBeds\nDay 12 · Held\n\nPaid · +26 gold · Siege held · 100 attackers stopped · 2 defenders lost\n\nBuild\nPrepare Day 13"
+    },
+    {
+      "frame": "04-result",
+      "elapsed_ms": null,
+      "hud": "Alder Bend\nTimber yard\n31\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n48\nGarrison\n3/3\nBeds\nDay 12 · Held\n\nPaid · +26 gold · Siege held · 100 attackers stopped · 2 defenders lost\n\nBuild\nPrepare Day 13"
+    }
+  ]
+}

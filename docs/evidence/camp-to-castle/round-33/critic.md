@@ -1,0 +1,5 @@
+# Blind daylight battle comparison
+
+The fresh GPT-6.2 Sol high critic chose **B**. In the wide view they could see where the riders and infantry had been posted and saw them intercept the attackers while the archers fired from the walls. In A, the infantry advanced under wall fire to the palisade. In B, a cart tipped around siege second eight, a mounted defender fell around second twelve and the red survivors began retreating around seconds fourteen to fifteen. Both runs held, and the result in B reported two defenders lost. The reviewer could see one fall and distinguished that observation from the exact HUD count. [A](baseline/siege-04s-to-24s.mp4) · [B](candidate/siege-04s-to-24s.mp4)
+
+At ordinary scale the contact compressed into a small group near the bottom of the frame. The reviewer could follow the companies into action but had difficulty identifying individual blows or the cause of the retreat. B was the candidate. Full-frame videos start four seconds after the siege begins. [Native Track detail](candidate/track-06s-to-14s.webp)
