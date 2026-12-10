@@ -1,0 +1,82 @@
+{
+  "url": "http://127.0.0.1:17681/",
+  "bundle": "/assets/index-D9Qp8J5-.js",
+  "errors": [],
+  "frames": [
+    {
+      "frame": "01-first-light",
+      "elapsed_ms": null,
+      "hud": "Form battle line\n6 knights · 12 archers · Outside Track span\nTrack span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n6 knights recruited · 5 gold spent\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "click-before",
+      "elapsed_ms": null,
+      "hud": "Track span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nInfantry, Knight · 28 soldiers\nHolding separate posts\nForm battle line\n16 infantry · 12 knights · Outside Track span\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n12 soldiers ordered to Meadow span\n\nRight-click a wall or ground to post · F posts to the siege threat\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "click-first-response",
+      "elapsed_ms": null,
+      "hud": "Track span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nInfantry, Knight · 28 soldiers\nMarching to Battle line\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n28 soldiers ordered outside Track span\n\nRight-click a wall or ground to post · F posts to the siege threat\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "click-0100ms",
+      "elapsed_ms": null,
+      "hud": "Track span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nInfantry, Knight · 28 soldiers\nMarching to Battle line\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n28 soldiers ordered outside Track span\n\nRight-click a wall or ground to post · F posts to the siege threat\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "click-0600ms",
+      "elapsed_ms": null,
+      "hud": "Track span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nInfantry, Knight · 28 soldiers\nMarching to Battle line\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n28 soldiers ordered outside Track span\n\nRight-click a wall or ground to post · F posts to the siege threat\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "02-ordered",
+      "elapsed_ms": null,
+      "hud": "Track span · 48 attackers + 2 engines\nFirst light forecast · Post soldiers\nBack span · 26 attackers + 1 engine\nFirst light forecast · Post soldiers\nMeadow span · 26 attackers\nFirst light forecast · Post soldiers\nInfantry, Knight · 28 soldiers\nPosted at Battle line\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · First light\n\n28 soldiers ordered outside Track span\n\nRight-click a wall or ground to post · F posts to the siege threat\n\nBuild\nBegin siege · 100 attackers"
+    },
+    {
+      "frame": "03-siege-start",
+      "elapsed_ms": 0,
+      "hud": "Track span · 48 attackers + 2 engines\nContact in 11s · Post soldiers\nBack span · 26 attackers + 1 engine\nContact in 10s · Post soldiers\nMeadow span · 26 attackers\nContact in 11s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 100/100 attackers + 3 engines\nFirst light\n\nBuild"
+    },
+    {
+      "frame": "field-04s",
+      "elapsed_ms": 4000,
+      "hud": "Back span · 26 attackers + 1 engine\nContact in 7s · Post soldiers\nMeadow span · 25 attackers\nContact in 7s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 96/100 attackers + 3 engines\nFirst light\n\nBuild"
+    },
+    {
+      "frame": "field-08s",
+      "elapsed_ms": 8000,
+      "hud": "Back span · 26 attackers + 1 engine\nContact in 3s · Post soldiers\nMeadow span · 19 attackers\nContact in 3s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 78/100 attackers + 2 engines\n\nBuild"
+    },
+    {
+      "frame": "field-10s",
+      "elapsed_ms": 10000,
+      "hud": "Back span · 26 attackers + 1 engine\nContact in 1s · Post soldiers\nMeadow span · 16 attackers\nContact in 1s · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 68/100 attackers + 1 engine\n\nBuild"
+    },
+    {
+      "frame": "field-12s",
+      "elapsed_ms": 12000,
+      "hud": "Back span · 26 attackers + 1 engine\nWall 61% · Post soldiers\nMeadow span · 10 attackers\nWall 92% · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 55/100 attackers + 1 engine\n\nBuild"
+    },
+    {
+      "frame": "field-14s",
+      "elapsed_ms": 14000,
+      "hud": "Back span · 26 attackers + 1 engine\nWall 14% · Post soldiers\nMeadow span · 6 attackers\nWall 80% · Post soldiers\nTrack span · 14 attackers\nWall 100% · Post soldiers\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 46/100 attackers + 1 engine\n\nBuild"
+    },
+    {
+      "frame": "field-18s",
+      "elapsed_ms": 18000,
+      "hud": "Back span · 26 attackers + 1 engine\nBreached · Rally in the yard\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 26/100 attackers + 1 engine\n\nBuild"
+    },
+    {
+      "frame": "field-24s",
+      "elapsed_ms": 24000,
+      "hud": "Back span · 20 attackers + 1 engine\nBreached · Rally in the yard\nAlder Bend\nTimber yard\n5\nGold\n+6\nAfter battle\n3\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · 20/100 attackers + 1 engine\n\nBuild"
+    },
+    {
+      "frame": "04-result",
+      "elapsed_ms": null,
+      "hud": "Alder Bend\nTimber yard\n11\nGold\n+4\nAfter battle\n1\nGrain\n0\nReserve\n50\nGarrison\n3/3\nBeds\nDay 12 · Breached\n\nPaid · +6 gold · Yard breached · 2 sacks lost\n\nBuild\nPrepare Day 13"
+    }
+  ]
+}

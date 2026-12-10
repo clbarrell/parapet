@@ -429,6 +429,13 @@ function fullCampaign(deployment?:'companies'|'all infantry and knights') {
           equal(camp.account.gold,gold)
           deepEqual(camp.army.squads.filter(p=>p.name==='Archers'||p.name==='Guards'),
             posts.filter(p=>p.name==='Archers'||p.name==='Guards'))
+          if (all) {
+            camp.update(0)
+            const armyView=camp.group.getObjectByName('Alder Bend garrison and siege formations')!
+            const rings=armyView.children.find(o=>o instanceof InstancedMesh && o.geometry.type==='RingGeometry') as InstancedMesh
+            equal(camp.army.selected,0)
+            equal(rings.count,28)
+          }
           camp.update(1.2)
           equal(camp.army.fielded,all?28:10)
         }
@@ -439,6 +446,11 @@ function fullCampaign(deployment?:'companies'|'all infantry and knights') {
         const pick=camp.group.children.find(o=>o.userData.instanceTargets) as InstancedMesh
         equal(pick.userData.instanceTargets.length,50)
         const front=battle.fronts.find(f=>f.id===gate.id)!
+        if (deployment) {
+          const ranks=front.units.filter(enemy=>!enemy.engine)
+          equal(ranks.filter(enemy=>enemy.file).length,48)
+          ok(ranks.every(enemy=>bluffClearance(enemy.at.x,enemy.at.z)>3.4))
+        }
         const crossing=new Set<string>(), positions=new Map<string,Vector3>(), matrix=new Matrix4()
         let engagedWidth=0
         for (let i=0;i<900 && camp.raid.phase!=='finished';i++) {
@@ -471,7 +483,7 @@ function fullCampaign(deployment?:'companies'|'all infantry and knights') {
         ok(battle.fronts.some(front=>front.units.some(unit=>unit.engine==='thrower' && unit.stride>0)))
         if (deployment) {
           ok(crossing.size>= (deployment==='companies'?9:25))
-          ok(engagedWidth>(deployment==='companies'?1.5:3.5), `field contact spans ${engagedWidth}m`)
+          ok(engagedWidth>(deployment==='companies'?1.8:4.5), `field contact spans ${engagedWidth}m`)
           ok(front.field?.clash && front.field.stopped>8 && front.field.lost>0)
           ok(front.field.routed && front.units.some(unit=>unit.departed))
           equal(camp.army.enemyRemaining,0)
