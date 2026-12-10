@@ -32,7 +32,7 @@ type Troop = CombatPose & {
   id:string; squad:string; role:Role; hall:MusterHall; hp:number; at:T.Vector3; home:T.Vector3; yaw:number; stride:number
   path:T.Vector3[]; deck?:WalkDeck; post?:TimberSpan; order?:TimberSpan; groundPost?:boolean; cooldown:number
   nightPost?:TimberSpan|'grain'
-  field?:T.Vector3; transit?:FieldGate; wait?:number; stepped?:boolean
+  field?:T.Vector3; transit?:FieldGate; wait?:number; stepped?:boolean; orderedFor?:number
 }
 type Posting = {person:Troop; path:T.Vector3[]; span?:TimberSpan; deck?:WalkDeck}
 type Sentry = {at:T.Vector3; deck?:WalkDeck; range:number; travel:number}
@@ -45,7 +45,7 @@ type Engine = 'ram'|'thrower'
 type Enemy = CombatPose & {
   hp:number; at:T.Vector3; yaw:number; stride:number; path:T.Vector3[]; engine?:Engine
   contact:boolean; stopped:boolean; cooldown:number
-  fleeing?:boolean; departed?:boolean; stepped?:boolean
+  fleeing?:boolean; departed?:boolean; stepped?:boolean; file?:T.Vector3; escape?:T.Vector3[]
 }
 type Front = {
   id:TimberSpan; at:T.Vector3; entry:T.Vector3; units:Enemy[]; hp:number; maxHP:number; breached:boolean;
@@ -66,7 +66,7 @@ const groundAt = (point:T.Vector3) => point.clone().setY(meadowY(point.x,point.z
 const tickRate = .1
 const cart = ground(5.55,-3.72)
 const colors = {Guard:0x24675d,Infantry:0x328f87,Archer:0x547750,Knight:0x386aa2,enemy:0xad5137}
-type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean; challenge?:GuardChallenge;
+type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean; ordered?:number; challenge?:GuardChallenge;
   swing?:number; recoil?:number; fall?:number}
 
 function miniatures(group:T.Group) {
@@ -195,7 +195,10 @@ function miniatures(group:T.Group) {
           beam.intensity=f.challenge!.beam*3.8*lantern.position.distanceTo(beam.target.position)
         }
       }
-      if (f.selected) part(inks,0xffffff,0,.055,0,1.14,1,1.14)
+      if (f.selected || f.ordered) {
+        const ringScale=1.14+(f.ordered??0)*.53
+        part(inks,0xffffff,0,.075,0,ringScale,1,ringScale)
+      }
       if (f.pick) {
         targets.push({kind:'person',id:f.pick})
         part(picks,0xffffff,0,0,0,1,1+lift*.5,1)
@@ -359,7 +362,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     if (!id || !route) return
     const at=route.at(-2)!, entry=route.at(-1)!
     const axis=at.clone().sub(entry).normalize(), wing=v(axis.z,0,-axis.x)
-    const bias=T.MathUtils.clamp(route.at(-4)!.clone().sub(at).dot(wing)*.68,-4.1,4.1)
+    const bias=T.MathUtils.clamp(route.at(-4)!.clone().sub(at).dot(wing)*1.18,-7.3,7.3)
     return {id,at,entry,axis,wing,bias,outside:at.clone().addScaledVector(axis,2.05)}
   }
   function fieldCompany(allMelee=false) {
@@ -375,6 +378,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     if (!gate || current?.result || !(current?.fronts??frontPlans()).some(f=>f.id===gate.id)) return
     const company=fieldCompany(allMelee)
     if (company.length) return {at:gate.entry,id:gate.id,count:company.length,
+      focus:gate.at.clone().addScaledVector(gate.axis,-2.65).addScaledVector(gate.wing,gate.bias*.81),
       infantry:company.filter(p=>p.role==='Infantry').length,
       knights:company.filter(p=>p.role==='Knight').length,
       archers:company.filter(p=>p.role==='Archer').length}
@@ -384,7 +388,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     const gate=fieldGate()!, taken=alive().flatMap(p=>p.field ? [p.field] : [])
     const slots=Array.from({length:7*17},(_,i)=>{
       const lateral=(i%17-8)*1.06, depth=2.65+Math.floor(i/17)*1.06
-      const shift=gate.bias*T.MathUtils.smoothstep(depth,2.15,5.25)
+      const shift=gate.bias*T.MathUtils.smoothstep(depth,1.5,4.77)
       return {lateral,depth,at:gate.at.clone().addScaledVector(gate.axis,depth).addScaledVector(gate.wing,lateral+shift)}
     }).filter(({at})=>bluffClearance(at.x,at.z)>1.75 && !timber.inside(at))
     const orders=fieldCompany(allMelee).flatMap(person=>{
@@ -408,11 +412,14 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       taken.push(slot.at)
       const alreadyOut=person.transit && sideOf(gate,person.at)>.9
       person.field=slot.at; person.transit=gate
+      person.orderedFor=1.35
       person.order=person.post=person.nightPost=undefined; person.groundPost=false
       const flank=added%2 ? .37 : -.37
       const portal=gate.at.clone().addScaledVector(gate.wing,flank)
       const outside=gate.outside.clone().addScaledVector(gate.wing,flank)
       person.path=alreadyOut ? [slot.at] : [...path,portal,outside,slot.at]
+      const first=person.path.find(point=>flatDistance(point,person.at)>.15)
+      if (first) face(person,first)
       if (!alreadyOut) {
         const eta=travel(order)
         const crossing=Math.max(lastCross+.32,eta)
@@ -529,30 +536,39 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     current={stage:rank,fronts,count:reinforcing[rank],engines:forecast.reduce((n,f)=>n+f.engines,0),lost:0,elapsed:0,end:0,exposed:false}
     const gate=alive().find(p=>p.field)?.transit
     const field=gate && fronts.find(f=>f.id===gate.id)
-    if (field) spreadFieldFront(field,gate!)
+    if (field) spreadFieldFront(field,gate!,true)
     clearGuides(); addGuides(fronts); dirty=true
   }
 
-  function spreadFieldFront(front:Front,gate:FieldGate) {
+  function spreadFieldFront(front:Front,gate:FieldGate,initial=false) {
     if (front.spread) return
     front.spread=true
     const company=front.units.filter(e=>!e.engine && !e.contact && e.hp>0 && sideOf(gate,e.at)>5.3)
     const width=Math.min(10,Math.max(4,Math.ceil(company.length/4)))
+    const half=(width-1)*.53
+    // Follow the dry shoulder of the approach, giving each rank its own file before it turns toward the wall.
+    function row(depth:number) {
+      const center=gate.at.clone().addScaledVector(gate.axis,depth).addScaledVector(gate.wing,gate.bias)
+      if (gate.id!=='track') return center
+      const bank=center.clone().addScaledVector(gate.wing,-half)
+      const clearance=bluffClearance(bank.x,bank.z)
+      return center.addScaledVector(gate.wing,Math.max(0,3.5-clearance))
+    }
     const lanes=Array.from({length:width*9},(_,i)=>{
-      const column=i%width, rank=Math.floor(i/width), depth=7.35+rank*.91
-      const lateral=gate.bias+(column-(width-1)/2)*1.03
-      const assemble=gate.at.clone().addScaledVector(gate.axis,depth).addScaledVector(gate.wing,lateral)
-      const advance=gate.at.clone().addScaledVector(gate.axis,3.05+rank*.33).addScaledVector(gate.wing,lateral)
-      return {assemble,advance}
-    }).filter(({assemble,advance})=>bluffClearance(assemble.x,assemble.z)>1.15 && bluffClearance(advance.x,advance.z)>1.15)
+      const column=i%width, rank=Math.floor(i/width), lateral=(column-(width-1)/2)*1.06
+      return [12.1+rank*.85,9.65+rank*.68,6.85+rank*.48,3.45+rank*.25]
+        .map(depth=>row(depth).addScaledVector(gate.wing,lateral))
+    }).filter(path=>path.every(p=>bluffClearance(p.x,p.z)>1.35))
     for (const enemy of company) {
       const lane=lanes.shift()
       if (!lane) break
       const stop=enemy.path.at(-1)
-      const ahead=enemy.at.clone().sub(lane.assemble).dot(gate.axis)
-      const position=ahead>.55 ? [lane.assemble] : []
-      const marchIn=enemy.path.slice(0,-1).filter(p=>sideOf(gate,p)>sideOf(gate,lane.assemble)+.75)
-      enemy.path=[...marchIn,...position,lane.advance,...(stop?[stop]:[])]
+      enemy.file=lane.at(-1)!
+      enemy.escape=lane.slice().reverse()
+      if (initial) enemy.at.copy(lane.shift()!)
+      const marchIn=initial ? lane : lane.filter(p=>sideOf(gate,p)<sideOf(gate,enemy.at)-.45)
+      enemy.path=[...marchIn,...(stop?[stop]:[])]
+      if (enemy.path[0]) face(enemy,enemy.path[0])
     }
   }
 
@@ -579,6 +595,8 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   }
   function flight(front:Front,enemy:Enemy) {
     const axis=front.at.clone().sub(front.entry).normalize(), wing=v(axis.z,0,-axis.x)
+    const files=enemy.escape?.filter(p=>p.clone().sub(enemy.at).dot(axis)>.45)
+    if (files?.length) return files
     const offset=T.MathUtils.clamp(enemy.at.clone().sub(front.at).dot(wing)*.46,-3.8,3.8)
     const route=front.trace.slice(0,-2).filter(p=>p.clone().sub(enemy.at).dot(axis)>.45)
       .reverse().map(p=>{
@@ -603,14 +621,23 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         enemy.path=flight(front,enemy)
       }
     }
-    const reachable=(a:T.Vector3,b:T.Vector3,range:number) =>
-      sideOf(gate,b)>.91 && flatDistance(a,b)<=range
-    function nearest<U extends Troop|Enemy>(from:T.Vector3,others:U[],range:number) {
+    const lateral=(at:T.Vector3)=>(at.x-gate.at.x)*gate.wing.x+(at.z-gate.at.z)*gate.wing.z
+    const pressure=new Map<Troop|Enemy,number>()
+    function nearest<U extends Troop|Enemy>(from:T.Vector3,others:U[],range:number,slot?:T.Vector3) {
       let chosen:U|undefined
+      let best=Infinity
       for (const other of others) {
-        if (other.hp<=0 || !reachable(from,other.at,range)) continue
-        chosen=other; range=flatDistance(from,other.at)
+        if (other.hp<=0 || sideOf(gate,other.at)<.91) continue
+        const distance=flatDistance(from,other.at)
+        if (distance>range) continue
+        const across=slot ? Math.abs(lateral(slot)-lateral(other.at)) : 0
+        if (across>3.3 && distance>1.65) continue
+        const occupied=slot ? pressure.get(other)??0 : 0
+        if (occupied>=2 && distance>1.68) continue
+        const score=distance+across*.26+occupied*.79
+        if (score<best) { chosen=other; best=score }
       }
+      if (chosen && slot) pressure.set(chosen,(pressure.get(chosen)??0)+1)
       return chosen
     }
     function advance(person:Troop|Enemy,toward:T.Vector3,touch:number,allies:(Troop|Enemy)[],speed:number) {
@@ -627,19 +654,20 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       return distance-step<=touch+.02
     }
     const enemies=ranks.filter(e=>!e.fleeing)
-    for (const soldier of company) {
+    const outside=company.filter(p=>sideOf(gate,p.at)>1.45)
+    for (const soldier of outside) {
       if (sideOf(gate,soldier.at)<1.5) continue
       const spec=stats[soldier.role], ranged=soldier.role==='Archer'
-      const target=nearest(soldier.at,enemies,ranged ? spec.range : 4.8)
+      if (ranged ? soldier.path.length>0 : soldier.path.length>1) continue
+      const forming=soldier.path.length>0 && flatDistance(soldier.at,soldier.field!)>1.8
+      const target=nearest(soldier.at,enemies,ranged ? spec.range : forming ? 1.8 : 4.55,ranged?undefined:soldier.field)
       if (!target) {
         if (!soldier.path.length && flatDistance(soldier.at,soldier.field!)>.5)
           advance(soldier,soldier.field!,.32,company,2)
         continue
       }
       face(soldier,target.at)
-      if (ranged && soldier.path.length) continue
       if (!ranged) {
-        if (soldier.path.length>1) continue
         soldier.path=[]
         if (!advance(soldier,target.at,soldier.role==='Knight'?1.51:1.24,company,soldier.role==='Knight'?2.9:2.1)) continue
         field.clash=true
@@ -652,7 +680,8 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     const engaged=new Set<Enemy>()
     for (const enemy of enemies) {
       if (enemy.hp<=0 || enemy.engine || sideOf(gate,enemy.at)<.91) continue
-      const target=nearest(enemy.at,company.filter(p=>sideOf(gate,p.at)>1.45),2.65)
+      const forming=enemy.file && Math.abs(lateral(enemy.at)-lateral(enemy.file))>1.35
+      const target=nearest(enemy.at,outside,forming?1.7:enemy.file?3.2:2.65,enemy.file)
       if (!target) continue
       face(enemy,target.at)
       engaged.add(enemy)
@@ -781,6 +810,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
 
   function marchTroops(dt:number,fighting:boolean) {
     for (const person of alive()) {
+      person.orderedFor=Math.max(0,(person.orderedFor??0)-dt)
       if (!person.path.length) continue
       const wait=Math.min(person.wait??0,dt)
       person.wait=(person.wait??0)-wait
@@ -798,7 +828,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   }
   function update(dt:number,watching=false) {
     const fighting=current && (!current.result || current.elapsed<current.end)
-    if (!fighting && !dirty && !troops.some(p=>p.hp>0 && p.path.length)) return false
+    if (!fighting && !dirty && !troops.some(p=>p.hp>0 && (p.path.length || p.orderedFor))) return false
     if (!fighting) marchTroops(dt,watching)
     if (current) {
       if (fighting) fraction+=dt
@@ -834,6 +864,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     const figures:Figure[]=troops.filter(p=>p.hp>0 || fallen(p)).map(p=>({role:p.role,at:p.at.y ? p.at : groundAt(p.at),
       yaw:p.yaw,stride:!reduced && (p.path.length && !p.wait || p.stepped)?p.stride:0,
       mounted:p.role==='Knight' && p.at.y<.08,pick:p.hp>0?p.id:undefined,selected:p.hp>0 && chosen.has(p.squad),
+      ordered:p.hp>0 && p.orderedFor ? (reduced ? .6 : T.MathUtils.smoothstep(p.orderedFor,0,.5)) : undefined,
       challenge:challenge?.guard.id===p.id?challenge:undefined,...pose(p)}))
     for (const front of current && (!current.result || current.elapsed<current.end) ? current.fronts : []) for (const enemy of front.units) {
       if (enemy.departed || enemy.hp<=0 && !fallen(enemy)) continue

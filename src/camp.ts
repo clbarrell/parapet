@@ -438,7 +438,7 @@ function play() {
     if (!offer || !number) { announce('No companies can reach the field through this gate.'); return }
     inspected=undefined; rosterOpen=false
     announce(`${soldiers(number)} ordered outside ${spanNames[offer.id]}`)
-    view.focus({x:offer.at.x*.35,z:offer.at.z*.4},world.clientWidth<650?1.15:1.13)
+    view.focus(offer.focus,world.clientWidth<650?1.36:1.19)
     refreshHud()
     view.canvas.focus({preventScroll:true})
   }
