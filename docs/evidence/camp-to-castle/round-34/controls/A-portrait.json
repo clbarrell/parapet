@@ -1,0 +1,939 @@
+{
+  "url": "http://127.0.0.1:17687/",
+  "viewport": [
+    390,
+    844
+  ],
+  "touch": true,
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "assets": [
+    {
+      "url": "http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp",
+      "status": 200,
+      "type": "image"
+    }
+  ],
+  "bundle": "/assets/index-D6JR-xfO.js",
+  "checks": {
+    "02-cottage": {
+      "text": "",
+      "label": "Cottage",
+      "title": "",
+      "disabled": false,
+      "focus": true,
+      "description": "Cottage\n4 gold\n\n+1 bed · New resident can earn +1 at dawn\n\nAvailable.",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+          "position": "0% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Cottage\n4 gold\n\n+1 bed · New resident can earn +1 at dawn\n\nAvailable.",
+          "rect": [
+            20,
+            451,
+            232,
+            71
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 4
+    },
+    "03-prerequisite": {
+      "text": "",
+      "label": "Timber hall",
+      "title": "",
+      "disabled": true,
+      "focus": true,
+      "description": "Timber hall\n2 gold\n\nOpens a second work yard job\n\nRaise a rough hall from the main tent first.",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+          "position": "40% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Timber hall\n2 gold\n\nOpens a second work yard job\n\nRaise a rough hall from the main tent first.",
+          "rect": [
+            20,
+            466,
+            350,
+            56
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 4
+    },
+    "inventory": {
+      "camp": {
+        "cottage": {
+          "text": "",
+          "label": "Cottage",
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "0% 0%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            57,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "rough": {
+          "text": "",
+          "label": "Rough hall",
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "20% 0%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            151,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "hall": {
+          "text": "",
+          "label": "Timber hall",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "40% 0%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            245,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "yard": {
+          "text": "",
+          "label": "Work yard",
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "60% 0%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            104,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "stores": {
+          "text": "",
+          "label": "Stores",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "80% 0%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            198,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        }
+      },
+      "timber": {
+        "fence": {
+          "text": "",
+          "label": "Low fence",
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "0% 33.3333%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            57,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "palisade": {
+          "text": "",
+          "label": "Bank and palisade",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "20% 33.3333%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            151,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "gate": {
+          "text": "",
+          "label": "Timber gate",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "40% 33.3333%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            245,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "lookout": {
+          "text": "",
+          "label": "Lookout platform",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "60% 33.3333%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            104,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "hold": {
+          "text": "",
+          "label": "Timber strongpoint",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "80% 33.3333%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            198,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        }
+      },
+      "military": {
+        "guard-tent": {
+          "text": "",
+          "label": "Guard tent",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "0% 66.6667%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            57,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "garrison": {
+          "text": "",
+          "label": "Guardroom",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "20% 66.6667%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            151,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "barracks": {
+          "text": "",
+          "label": "Barracks",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "40% 66.6667%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            245,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "range": {
+          "text": "",
+          "label": "Archery range",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "60% 66.6667%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            104,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "stable": {
+          "text": "",
+          "label": "Stable",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "80% 66.6667%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            198,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        }
+      },
+      "stone": {
+        "mason": {
+          "text": "",
+          "label": "Mason’s yard",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "0% 100%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            57,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "stonewall": {
+          "text": "",
+          "label": "Stone curtain",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "20% 100%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            151,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "stonegate": {
+          "text": "",
+          "label": "Stone gatehouse",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "40% 100%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            245,
+            589,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "tower": {
+          "text": "",
+          "label": "Great tower",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "60% 100%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            57,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "shell": {
+          "text": "",
+          "label": "Shell keep",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "80% 100%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            151,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        },
+        "ready": {
+          "text": "",
+          "label": "Fit out inner refuge",
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [
+            {
+              "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+              "position": "100% 100%",
+              "size": "600% 400%"
+            }
+          ],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": null,
+          "label_scroll_width": null,
+          "label_height": null,
+          "label_scroll_height": null,
+          "rect": [
+            245,
+            683,
+            88,
+            88
+          ],
+          "ancestors": []
+        }
+      }
+    },
+    "first-taps": [
+      {
+        "tile": "rough",
+        "quote": false,
+        "gold": 4,
+        "action": "Upgrade hall"
+      },
+      {
+        "tile": "rough",
+        "quote": false,
+        "gold": 4,
+        "action": "Upgrade hall"
+      }
+    ],
+    "declined-rough-hall": {
+      "gold": 4,
+      "rough": {
+        "text": "",
+        "label": "Rough hall",
+        "title": "",
+        "disabled": false,
+        "focus": false,
+        "description": "",
+        "image": [],
+        "background": [
+          {
+            "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+            "position": "20% 0%",
+            "size": "600% 400%"
+          }
+        ],
+        "tooltip": [],
+        "quote": "",
+        "gold": 4
+      }
+    },
+    "04-unaffordable": {
+      "text": "",
+      "label": "Cottage",
+      "title": "",
+      "disabled": true,
+      "focus": true,
+      "description": "Cottage\n4 gold\n\n+1 bed · New resident can earn +1 at dawn\n\nShort 2 gold · Have 2 gold",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+          "position": "0% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Cottage\n4 gold\n\n+1 bed · New resident can earn +1 at dawn\n\nShort 2 gold · Have 2 gold",
+          "rect": [
+            20,
+            466,
+            350,
+            56
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 2
+    },
+    "05-owned": {
+      "text": "",
+      "label": "Rough hall",
+      "title": "",
+      "disabled": true,
+      "focus": true,
+      "description": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAlready built.",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+          "position": "20% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAlready built.",
+          "rect": [
+            20,
+            466,
+            350,
+            56
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 2
+    },
+    "confirmed-rough-hall": {
+      "gold": 2,
+      "timber_hall_now_enabled": {
+        "text": "",
+        "label": "Timber hall",
+        "title": "",
+        "disabled": false,
+        "focus": false,
+        "description": "",
+        "image": [],
+        "background": [
+          {
+            "image": "url(\"http://127.0.0.1:17687/assets/build-projects-D594cvBn.webp\")",
+            "position": "40% 0%",
+            "size": "600% 400%"
+          }
+        ],
+        "tooltip": [
+          {
+            "text": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAlready built.",
+            "rect": [
+              20,
+              466,
+              350,
+              56
+            ],
+            "fits": true
+          }
+        ],
+        "quote": "",
+        "gold": 2
+      }
+    },
+    "before-night": {
+      "phase": "Watch 1",
+      "hammer": true,
+      "hammer_dom_count": 1,
+      "menu": true,
+      "menu_dom_count": 1,
+      "tooltip": true,
+      "tooltip_dom_count": 1
+    },
+    "night": {
+      "immediate": {
+        "phase": "On watch 1",
+        "hammer": false,
+        "hammer_dom_count": 1,
+        "menu": false,
+        "menu_dom_count": 1,
+        "tooltip": false,
+        "tooltip_dom_count": 1
+      },
+      "after_b": {
+        "phase": "On watch 1",
+        "hammer": false,
+        "hammer_dom_count": 1,
+        "menu": false,
+        "menu_dom_count": 1,
+        "tooltip": false,
+        "tooltip_dom_count": 1
+      }
+    },
+    "dawn-closed": {
+      "phase": "Dawn · 1",
+      "hammer": true,
+      "hammer_dom_count": 1,
+      "menu": false,
+      "menu_dom_count": 1,
+      "tooltip": false,
+      "tooltip_dom_count": 1
+    },
+    "dawn": {
+      "phase": "Dawn · 1",
+      "hammer": true,
+      "hammer_dom_count": 1,
+      "menu": true,
+      "menu_dom_count": 1,
+      "tooltip": false,
+      "tooltip_dom_count": 1
+    }
+  }
+}

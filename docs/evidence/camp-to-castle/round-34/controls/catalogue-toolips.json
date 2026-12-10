@@ -1,0 +1,662 @@
+{
+  "desktop": {
+    "camp": {
+      "cottage": {
+        "text": "Cottage\n4 gold\n\n+1 bed · New resident can earn +1 at dawn\n\nAvailable.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "rough": {
+        "text": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAvailable.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "hall": {
+        "text": "Timber hall\n2 gold\n\nOpens a second work yard job\n\nRaise a rough hall from the main tent first.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "yard": {
+        "text": "Work yard\n2 gold\n\n+1 gold with a worker\n\nAvailable.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "stores": {
+        "text": "Stores\n5 gold\n\nKeep up to 2 sacks in reserve\n\nNeeds the timber hall.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "timber": {
+      "fence": {
+        "text": "Low fence\n1–2 gold\n\nLeave the track open. Track yard 1 gold · Wide meadow yard 2 gold.\n\nAvailable.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "palisade": {
+        "text": "Bank and palisade\n7 gold\n\nRaise the whole fence with stairs and a walk\n\nChoose a low fence line first.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "gate": {
+        "text": "Timber gate\n4 gold\n\nConvert a palisade span into a gate\n\nRaise the bank and palisade first.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "lookout": {
+        "text": "Lookout platform\n8 gold\n\nStaff it for earlier warning\n\nNeeds the bank and palisade.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "hold": {
+        "text": "Timber strongpoint\n4 gold\n\nSeparate fallback for the residents\n\nNeeds Timber hall and Bank and palisade.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "military": {
+      "guard-tent": {
+        "text": "Guard tent\n2 gold\n\nTwo military berths · Hire guards for 1 gold each\n\nNeeds Low fence.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "garrison": {
+        "text": "Guardroom\n4 gold\n\nExpand the shared guard roster to 4\n\nNeeds Timber gate and Stores.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "barracks": {
+        "text": "Barracks\n6 gold\n\nTrain up to 16 infantry\n\nNeeds Guardroom.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "range": {
+        "text": "Archery range\n6 gold\n\nTrain up to 18 archers\n\nNeeds Guardroom.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "stable": {
+        "text": "Stable\n7 gold\n\nTrain up to 12 mounted knights\n\nNeeds Barracks and Archery range.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "stone": {
+      "mason": {
+        "text": "Mason’s yard\n3 gold\n\nCommission the gatehouse and stone curtain\n\nNeeds the work yard.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "stonewall": {
+        "text": "Stone curtain\n11 gold per span\n\nRebuild one palisade span in stone\n\nNeeds the mason’s yard.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "stonegate": {
+        "text": "Stone gatehouse\n15 gold\n\nRebuild the timber gate in place\n\nNeeds the mason’s yard.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "tower": {
+        "text": "Great tower\n12 gold\n\nConvert the strongpoint into a stone tower\n\nNeeds Mason’s yard and Timber strongpoint.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "shell": {
+        "text": "Shell keep\n13 gold\n\nConvert a raised strongpoint into a shell keep\n\nNeeds Mason’s yard and Timber strongpoint.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "ready": {
+        "text": "Fit out inner refuge\n5 gold\n\nProtect water and a reserve sack\n\nNeeds Stores and Great tower or Shell keep.",
+        "rect": [
+          374,
+          444,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    }
+  },
+  "portrait": {
+    "camp": {
+      "cottage": {
+        "text": "Cottage\n4 gold\n\n+1 bed · New resident can earn +1 at dawn\n\nAvailable.",
+        "rect": [
+          20,
+          451,
+          232,
+          71
+        ],
+        "fits": true
+      },
+      "rough": {
+        "text": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAvailable.",
+        "rect": [
+          20,
+          466,
+          237,
+          56
+        ],
+        "fits": true
+      },
+      "hall": {
+        "text": "Timber hall\n2 gold\n\nOpens a second work yard job\n\nRaise a rough hall from the main tent first.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "yard": {
+        "text": "Work yard\n2 gold\n\n+1 gold with a worker\n\nAvailable.",
+        "rect": [
+          20,
+          466,
+          232,
+          56
+        ],
+        "fits": true
+      },
+      "stores": {
+        "text": "Stores\n5 gold\n\nKeep up to 2 sacks in reserve\n\nNeeds the timber hall.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "timber": {
+      "fence": {
+        "text": "Low fence\n1–2 gold\n\nLeave the track open. Track yard 1 gold · Wide meadow yard 2 gold.\n\nAvailable.",
+        "rect": [
+          20,
+          435,
+          201,
+          87
+        ],
+        "fits": true
+      },
+      "palisade": {
+        "text": "Bank and palisade\n7 gold\n\nRaise the whole fence with stairs and a walk\n\nChoose a low fence line first.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "gate": {
+        "text": "Timber gate\n4 gold\n\nConvert a palisade span into a gate\n\nRaise the bank and palisade first.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "lookout": {
+        "text": "Lookout platform\n8 gold\n\nStaff it for earlier warning\n\nNeeds the bank and palisade.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "hold": {
+        "text": "Timber strongpoint\n4 gold\n\nSeparate fallback for the residents\n\nNeeds Timber hall and Bank and palisade.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "military": {
+      "guard-tent": {
+        "text": "Guard tent\n2 gold\n\nTwo military berths · Hire guards for 1 gold each\n\nNeeds Low fence.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "garrison": {
+        "text": "Guardroom\n4 gold\n\nExpand the shared guard roster to 4\n\nNeeds Timber gate and Stores.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "barracks": {
+        "text": "Barracks\n6 gold\n\nTrain up to 16 infantry\n\nNeeds Guardroom.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "range": {
+        "text": "Archery range\n6 gold\n\nTrain up to 18 archers\n\nNeeds Guardroom.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "stable": {
+        "text": "Stable\n7 gold\n\nTrain up to 12 mounted knights\n\nNeeds Barracks and Archery range.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "stone": {
+      "mason": {
+        "text": "Mason’s yard\n3 gold\n\nCommission the gatehouse and stone curtain\n\nNeeds the work yard.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "stonewall": {
+        "text": "Stone curtain\n11 gold per span\n\nRebuild one palisade span in stone\n\nNeeds the mason’s yard.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "stonegate": {
+        "text": "Stone gatehouse\n15 gold\n\nRebuild the timber gate in place\n\nNeeds the mason’s yard.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "tower": {
+        "text": "Great tower\n12 gold\n\nConvert the strongpoint into a stone tower\n\nNeeds Mason’s yard and Timber strongpoint.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "shell": {
+        "text": "Shell keep\n13 gold\n\nConvert a raised strongpoint into a shell keep\n\nNeeds Mason’s yard and Timber strongpoint.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      },
+      "ready": {
+        "text": "Fit out inner refuge\n5 gold\n\nProtect water and a reserve sack\n\nNeeds Stores and Great tower or Shell keep.",
+        "rect": [
+          20,
+          466,
+          350,
+          56
+        ],
+        "fits": true
+      }
+    }
+  },
+  "landscape": {
+    "camp": {
+      "cottage": {
+        "text": "Cottage\n4 gold\n\n+1 bed · New resident can earn +1 at dawn\n\nAvailable.",
+        "rect": [
+          156,
+          114,
+          414,
+          56
+        ],
+        "fits": true
+      },
+      "rough": {
+        "text": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAvailable.",
+        "rect": [
+          156,
+          114,
+          419,
+          56
+        ],
+        "fits": true
+      },
+      "hall": {
+        "text": "Timber hall\n2 gold\n\nOpens a second work yard job\n\nRaise a rough hall from the main tent first.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "yard": {
+        "text": "Work yard\n2 gold\n\n+1 gold with a worker\n\nAvailable.",
+        "rect": [
+          156,
+          114,
+          414,
+          56
+        ],
+        "fits": true
+      },
+      "stores": {
+        "text": "Stores\n5 gold\n\nKeep up to 2 sacks in reserve\n\nNeeds the timber hall.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "timber": {
+      "fence": {
+        "text": "Low fence\n1–2 gold\n\nLeave the track open. Track yard 1 gold · Wide meadow yard 2 gold.\n\nAvailable.",
+        "rect": [
+          156,
+          99,
+          383,
+          71
+        ],
+        "fits": true
+      },
+      "palisade": {
+        "text": "Bank and palisade\n7 gold\n\nRaise the whole fence with stairs and a walk\n\nChoose a low fence line first.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "gate": {
+        "text": "Timber gate\n4 gold\n\nConvert a palisade span into a gate\n\nRaise the bank and palisade first.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "lookout": {
+        "text": "Lookout platform\n8 gold\n\nStaff it for earlier warning\n\nNeeds the bank and palisade.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "hold": {
+        "text": "Timber strongpoint\n4 gold\n\nSeparate fallback for the residents\n\nNeeds Timber hall and Bank and palisade.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "military": {
+      "guard-tent": {
+        "text": "Guard tent\n2 gold\n\nTwo military berths · Hire guards for 1 gold each\n\nNeeds Low fence.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "garrison": {
+        "text": "Guardroom\n4 gold\n\nExpand the shared guard roster to 4\n\nNeeds Timber gate and Stores.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "barracks": {
+        "text": "Barracks\n6 gold\n\nTrain up to 16 infantry\n\nNeeds Guardroom.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "range": {
+        "text": "Archery range\n6 gold\n\nTrain up to 18 archers\n\nNeeds Guardroom.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "stable": {
+        "text": "Stable\n7 gold\n\nTrain up to 12 mounted knights\n\nNeeds Barracks and Archery range.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    },
+    "stone": {
+      "mason": {
+        "text": "Mason’s yard\n3 gold\n\nCommission the gatehouse and stone curtain\n\nNeeds the work yard.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "stonewall": {
+        "text": "Stone curtain\n11 gold per span\n\nRebuild one palisade span in stone\n\nNeeds the mason’s yard.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "stonegate": {
+        "text": "Stone gatehouse\n15 gold\n\nRebuild the timber gate in place\n\nNeeds the mason’s yard.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "tower": {
+        "text": "Great tower\n12 gold\n\nConvert the strongpoint into a stone tower\n\nNeeds Mason’s yard and Timber strongpoint.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "shell": {
+        "text": "Shell keep\n13 gold\n\nConvert a raised strongpoint into a shell keep\n\nNeeds Mason’s yard and Timber strongpoint.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      },
+      "ready": {
+        "text": "Fit out inner refuge\n5 gold\n\nProtect water and a reserve sack\n\nNeeds Stores and Great tower or Shell keep.",
+        "rect": [
+          156,
+          114,
+          532,
+          56
+        ],
+        "fits": true
+      }
+    }
+  }
+}

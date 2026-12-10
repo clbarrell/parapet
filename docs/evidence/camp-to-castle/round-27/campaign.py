@@ -81,8 +81,13 @@ class Campaign(previous.DaylightReplay):
     def build(self, project, choice=None, *, optional=False):
         row = self.catalogue(project)
         label = row.inner_text()
+        if not re.search(r'\d+\s*gold\b', label, re.I):
+            row.hover()
+            details = self.page.get_by_role('tooltip')
+            expect(details).to_be_visible()
+            label = details.inner_text()
         if not row.is_enabled() or row.get_attribute('aria-disabled') == 'true':
-            self.canvas.press('Escape')
+            self.hammer.click()
             assert optional, (project, label, self.gold())
             self.entry('project deferred', project=project, catalogue=label.replace('\n', ' · '))
             return False

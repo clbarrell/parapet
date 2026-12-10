@@ -1,0 +1,650 @@
+{
+  "url": "http://127.0.0.1:17643/",
+  "viewport": [
+    390,
+    844
+  ],
+  "touch": true,
+  "errors": [],
+  "assets": [],
+  "bundle": "/assets/index-D33__wgU.js",
+  "checks": {
+    "02-cottage": {
+      "quote": "",
+      "gold": 4,
+      "hud": "Choose marked or open ground\nCottage · 4 gold\nAlder Bend\nCanvas camp\n4\n+2\n3\n3/3\nWatch 1\n\nCancel\nBuild"
+    },
+    "03-prerequisite": {
+      "text": "Timber hall\n2 gold\nRaise a rough hall from the main tent first.",
+      "label": null,
+      "title": "",
+      "disabled": true,
+      "focus": true,
+      "description": "",
+      "image": [],
+      "background": [],
+      "tooltip": [],
+      "quote": "",
+      "gold": 4
+    },
+    "inventory": {
+      "camp": {
+        "cottage": {
+          "text": "Cottage\n4 gold\n+1 bed · New resident can earn +1 at dawn",
+          "label": null,
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            543,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "rough": {
+          "text": "Rough hall\n2 gold\nRaise the main tent on log walls",
+          "label": null,
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            589,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "hall": {
+          "text": "Timber hall\n2 gold\nRaise a rough hall from the main tent first.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            635,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "yard": {
+          "text": "Work yard\n2 gold\n+1 gold with a worker",
+          "label": null,
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            681,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "stores": {
+          "text": "Stores\n5 gold\nNeeds the timber hall.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            728,
+            362,
+            46
+          ],
+          "ancestors": []
+        }
+      },
+      "timber": {
+        "fence": {
+          "text": "Low fence\n1–2 gold\nChoose a yard line · Leave the track open",
+          "label": null,
+          "title": "",
+          "disabled": false,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 268,
+          "label_scroll_width": 268,
+          "rect": [
+            14,
+            543,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "palisade": {
+          "text": "Bank and palisade\n7 gold\nChoose a low fence line first.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            589,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "gate": {
+          "text": "Timber gate\n4 gold\nRaise the bank and palisade first.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            635,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "lookout": {
+          "text": "Lookout platform\n8 gold\nNeeds the bank and palisade.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            681,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "hold": {
+          "text": "Timber strongpoint\n4 gold\nNeeds Timber hall and Bank and palisade.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            728,
+            362,
+            46
+          ],
+          "ancestors": []
+        }
+      },
+      "military": {
+        "guard-tent": {
+          "text": "Guard tent\n2 gold\nNeeds Low fence.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            543,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "garrison": {
+          "text": "Guardroom\n4 gold\nNeeds Timber gate and Stores.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            589,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "barracks": {
+          "text": "Barracks\n6 gold\nNeeds Guardroom.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            635,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "range": {
+          "text": "Archery range\n6 gold\nNeeds Guardroom.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            681,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "stable": {
+          "text": "Stable\n7 gold\nNeeds Barracks and Archery range.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            728,
+            362,
+            46
+          ],
+          "ancestors": []
+        }
+      },
+      "stone": {
+        "mason": {
+          "text": "Mason’s yard\n3 gold\nNeeds the work yard.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            496,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "stonewall": {
+          "text": "Stone curtain\n11 gold / span\nNeeds the mason’s yard.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 238,
+          "label_scroll_width": 238,
+          "rect": [
+            14,
+            543,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "stonegate": {
+          "text": "Stone gatehouse\n15 gold\nNeeds the mason’s yard.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 275,
+          "label_scroll_width": 275,
+          "rect": [
+            14,
+            589,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "tower": {
+          "text": "Great tower\n12 gold\nNeeds Mason’s yard and Timber strongpoint.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 275,
+          "label_scroll_width": 275,
+          "rect": [
+            14,
+            635,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "shell": {
+          "text": "Shell keep\n13 gold\nNeeds Mason’s yard and Timber strongpoint.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 275,
+          "label_scroll_width": 275,
+          "rect": [
+            14,
+            681,
+            362,
+            46
+          ],
+          "ancestors": []
+        },
+        "ready": {
+          "text": "Fit out inner refuge\n5 gold\nNeeds Stores and Great tower or Shell keep.",
+          "label": null,
+          "title": "",
+          "disabled": true,
+          "focus": false,
+          "description": "",
+          "image": [],
+          "background": [],
+          "tooltip": [],
+          "quote": "",
+          "gold": 4,
+          "visible": true,
+          "label_visible": true,
+          "label_width": 283,
+          "label_scroll_width": 283,
+          "rect": [
+            14,
+            728,
+            362,
+            46
+          ],
+          "ancestors": []
+        }
+      }
+    },
+    "declined-rough-hall": {
+      "gold": 4,
+      "rough": {
+        "text": "Rough hall\n2 gold\nRaise the main tent on log walls",
+        "label": null,
+        "title": "",
+        "disabled": false,
+        "focus": false,
+        "description": "",
+        "image": [],
+        "background": [],
+        "tooltip": [],
+        "quote": "",
+        "gold": 4
+      }
+    },
+    "04-unaffordable": {
+      "text": "Cottage\n4 gold\nShort 2 gold · Have 2 gold",
+      "label": null,
+      "title": "",
+      "disabled": true,
+      "focus": true,
+      "description": "",
+      "image": [],
+      "background": [],
+      "tooltip": [],
+      "quote": "",
+      "gold": 2
+    },
+    "05-owned": {
+      "text": "Rough hall\n2 gold\nRough hall already built.",
+      "label": null,
+      "title": "",
+      "disabled": true,
+      "focus": true,
+      "description": "",
+      "image": [],
+      "background": [],
+      "tooltip": [],
+      "quote": "",
+      "gold": 2
+    },
+    "confirmed-rough-hall": {
+      "gold": 2,
+      "timber_hall_now_enabled": {
+        "text": "Timber hall\n2 gold\nOpens a second work yard job",
+        "label": null,
+        "title": "",
+        "disabled": false,
+        "focus": false,
+        "description": "",
+        "image": [],
+        "background": [],
+        "tooltip": [],
+        "quote": "",
+        "gold": 2
+      }
+    },
+    "before-night": {
+      "phase": "Watch 1",
+      "hammer": true,
+      "hammer_dom_count": 1,
+      "menu": true,
+      "menu_dom_count": 1,
+      "tooltip": false,
+      "tooltip_dom_count": 0
+    },
+    "night": {
+      "immediate": {
+        "phase": "On watch 1",
+        "hammer": true,
+        "hammer_dom_count": 1,
+        "menu": false,
+        "menu_dom_count": 1,
+        "tooltip": false,
+        "tooltip_dom_count": 0
+      },
+      "after_b": {
+        "phase": "On watch 1",
+        "hammer": true,
+        "hammer_dom_count": 1,
+        "menu": true,
+        "menu_dom_count": 1,
+        "tooltip": false,
+        "tooltip_dom_count": 0
+      }
+    },
+    "dawn-closed": {
+      "phase": "Dawn · 1",
+      "hammer": true,
+      "hammer_dom_count": 1,
+      "menu": true,
+      "menu_dom_count": 1,
+      "tooltip": false,
+      "tooltip_dom_count": 0
+    },
+    "dawn": {
+      "phase": "Dawn · 1",
+      "hammer": true,
+      "hammer_dom_count": 1,
+      "menu": true,
+      "menu_dom_count": 1,
+      "tooltip": false,
+      "tooltip_dom_count": 0
+    }
+  }
+}

@@ -1,5 +1,13 @@
 # Alder Bend campaign progress
 
+## Round thirty-four follow-up in progress · Comparing project prices
+
+The first player could price a cottage and choose a work yard at dawn. The first blind reviewer preferred seeing all the prices at once in the previous catalogue. The follow-up keeps the project portraits and puts a coin price on each unbuilt tile. It also answers the player's question about the low fence in its tooltip. [First playtest](evidence/camp-to-castle/round-34/player/critique.md) · [First comparison](evidence/camp-to-castle/round-34/critic.md)
+
+## Round thirty-four reviewed · Choosing what to build
+
+On `66a6bc8` the fresh player set their cottage entrance toward the path, saw Rowan fill the fourth bed and could explain the extra gold expected next dawn. The open menu, tooltip and hammer disappeared on the first night and at the start of the Day 7 siege. The ordinary campaign held Day 16 with 50 defenders against 100 attackers. The recovery replay repaired the Day 7 breach and held Day 8. [Results and recording](evidence/camp-to-castle/round-34/README.md) · [Menu at the tents](evidence/camp-to-castle/round-34/controls/blind/A/desktop/02-cottage.jpg) · [First-light check](evidence/camp-to-castle/round-34/controls/A-first-light/phases.json)
+
 ## Round thirty-three follow-up reviewed · Seeing the two lines meet
 
 On `99c7024` the fresh player recognized the field order immediately, watched six knights ride into the attackers while twelve archers fired, and held Track at full strength. Their next order moved 32 defenders to Track, exposing the flanks. They lost two sacks and three soldiers and wanted to try Day 13. The blind critic preferred B for showing the broader contact, individual losses and retreat in the ordinary camera. The exposed Back wall was easier to see in the previous wider view. In the matched 28-soldier deployment, six defenders fell. The ten-soldier field deployment held all three sacks with four casualties. All 92 tests, the ordinary Day 16 castle and the paid recovery passed. The earlier fresh watch observation and its final-build replay remain linked below. The owner can review both encounters now. Next feedback for the builder concerns showing the size of a wall order before committing it and keeping the threatened rear in view. [Play](http://127.0.0.1:17643/) · [Army film](evidence/camp-to-castle/round-33b/candidate/siege-04s-to-24s.mp4) · [Fresh battle](evidence/camp-to-castle/round-33b/player/critique.md) · [Blind verdict](evidence/camp-to-castle/round-33b/critic.md) · [Fresh pre-dawn observation](evidence/camp-to-castle/round-32b/player/critique.md) · [First watch on this build](evidence/camp-to-castle/round-33b/first-watch/watch.mp4)

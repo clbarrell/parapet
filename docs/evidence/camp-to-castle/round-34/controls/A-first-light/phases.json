@@ -1,0 +1,31 @@
+{
+  "first-light": {
+    "phase": "Day 7 · First light",
+    "hammer": true,
+    "hammer_dom_count": 1,
+    "menu": true,
+    "menu_dom_count": 1,
+    "tooltip": true,
+    "tooltip_dom_count": 1
+  },
+  "siege": {
+    "immediate": {
+      "phase": "Day 7 · 8/8 attackers",
+      "hammer": false,
+      "hammer_dom_count": 1,
+      "menu": false,
+      "menu_dom_count": 1,
+      "tooltip": false,
+      "tooltip_dom_count": 1
+    },
+    "after_b": {
+      "phase": "Day 7 · 8/8 attackers",
+      "hammer": false,
+      "hammer_dom_count": 1,
+      "menu": false,
+      "menu_dom_count": 1,
+      "tooltip": false,
+      "tooltip_dom_count": 1
+    }
+  }
+}
