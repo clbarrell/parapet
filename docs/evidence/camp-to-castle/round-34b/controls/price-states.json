@@ -1,0 +1,202 @@
+{
+  "desktop": {
+    "fence_chip": {
+      "text": "1–2",
+      "label": "Low fence",
+      "title": "",
+      "disabled": false,
+      "focus": false,
+      "description": "",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "0% 33.3333%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [],
+      "quote": "",
+      "gold": 4
+    },
+    "fence_tooltip": {
+      "text": "1–2",
+      "label": "Low fence",
+      "title": "",
+      "disabled": false,
+      "focus": false,
+      "description": "Low fence\n1–2 gold\n\nDelays prowlers who climb the rails, giving guards more time to protect the grain. The track stays open. Track yard 1 gold · Wide meadow yard 2 gold.\n\nAvailable.",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "0% 33.3333%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Low fence\n1–2 gold\n\nDelays prowlers who climb the rails, giving guards more time to protect the grain. The track stays open. Track yard 1 gold · Wide meadow yard 2 gold.\n\nAvailable.",
+          "rect": [
+            374,
+            429,
+            532,
+            71
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 4
+    },
+    "completed_tile": {
+      "text": "",
+      "label": "Rough hall",
+      "title": "",
+      "disabled": true,
+      "focus": false,
+      "description": "",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "20% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [],
+      "quote": "",
+      "gold": 2
+    },
+    "completed_tooltip": {
+      "text": "",
+      "label": "Rough hall",
+      "title": "",
+      "disabled": true,
+      "focus": false,
+      "description": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAlready built.",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "20% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAlready built.",
+          "rect": [
+            374,
+            444,
+            532,
+            56
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 2
+    }
+  },
+  "portrait": {
+    "fence_chip": {
+      "text": "1–2",
+      "label": "Low fence",
+      "title": "",
+      "disabled": false,
+      "focus": false,
+      "description": "",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "0% 33.3333%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [],
+      "quote": "",
+      "gold": 4
+    },
+    "fence_tooltip": {
+      "text": "1–2",
+      "label": "Low fence",
+      "title": "",
+      "disabled": false,
+      "focus": true,
+      "description": "Low fence\n1–2 gold\n\nDelays prowlers who climb the rails, giving guards more time to protect the grain. The track stays open. Track yard 1 gold · Wide meadow yard 2 gold.\n\nAvailable.",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "0% 33.3333%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Low fence\n1–2 gold\n\nDelays prowlers who climb the rails, giving guards more time to protect the grain. The track stays open. Track yard 1 gold · Wide meadow yard 2 gold.\n\nAvailable.",
+          "rect": [
+            20,
+            404,
+            201,
+            118
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 4
+    },
+    "completed_tile": {
+      "text": "",
+      "label": "Rough hall",
+      "title": "",
+      "disabled": true,
+      "focus": false,
+      "description": "",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "20% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [],
+      "quote": "",
+      "gold": 2
+    },
+    "completed_tooltip": {
+      "text": "",
+      "label": "Rough hall",
+      "title": "",
+      "disabled": true,
+      "focus": true,
+      "description": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAlready built.",
+      "image": [],
+      "background": [
+        {
+          "image": "url(\"http://127.0.0.1:17689/assets/build-projects-D594cvBn.webp\")",
+          "position": "20% 0%",
+          "size": "600% 400%"
+        }
+      ],
+      "tooltip": [
+        {
+          "text": "Rough hall\n2 gold\n\nRaise the main tent on log walls\n\nAlready built.",
+          "rect": [
+            20,
+            466,
+            350,
+            56
+          ],
+          "fits": true
+        }
+      ],
+      "quote": "",
+      "gold": 2
+    }
+  }
+}

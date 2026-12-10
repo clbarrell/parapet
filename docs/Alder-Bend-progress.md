@@ -1,8 +1,8 @@
 # Alder Bend campaign progress
 
-## Round thirty-four follow-up in progress · Comparing project prices
+## Round thirty-four follow-up reviewed · Comparing project prices
 
-The first player could price a cottage and choose a work yard at dawn. The first blind reviewer preferred seeing all the prices at once in the previous catalogue. The follow-up keeps the project portraits and puts a coin price on each unbuilt tile. It also answers the player's question about the low fence in its tooltip. [First playtest](evidence/camp-to-castle/round-34/player/critique.md) · [First comparison](evidence/camp-to-castle/round-34/critic.md)
+On `4a75d0a` the fresh portrait player used their four starting gold to build a Track fence, pitch a guard tent and hire the guard. They posted the guard to the cart. At night the construction controls disappeared, the player read the coverage cue, and all three sacks survived. The blind reviewer preferred the priced portraits on desktop and phone. The player wanted names and prices on both fence outlines before choosing a line, and saw two tent placement controls overlap on their phone. All 92 tests, the ordinary Day 16 castle and the Day 8 recovery passed. The build is ready for owner review. [Play](http://127.0.0.1:17643/) · [Recorded session](evidence/camp-to-castle/round-34b/player/session.mp4) · [Blind verdict](evidence/camp-to-castle/round-34b/critic.md) · [Checks and replays](evidence/camp-to-castle/round-34b/README.md)
 
 ## Round thirty-four reviewed · Choosing what to build
 

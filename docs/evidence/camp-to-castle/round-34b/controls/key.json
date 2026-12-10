@@ -1,0 +1,11 @@
+{
+  "initial_tiles": {
+    "alias": "A",
+    "bundle": "index-D6JR-xfO.js"
+  },
+  "price_refinement": {
+    "alias": "B",
+    "bundle": "index-DxdGpMA2.js",
+    "commit": "4a75d0a0ab77352962b897555054381f7b288735"
+  }
+}
