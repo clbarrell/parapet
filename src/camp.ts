@@ -17,10 +17,10 @@ type Building = {id:Exclude<CampProject,'rough'|'hall'>; sites:ProjectSite[]; cu
 type Inspection = {kind:'plot'|'wall';id:string;at?:Point;followUpHire?:true}
 const plotSigns = {cottage:'house',rough:'house',hall:'house',yard:'hammer',stores:'stores',lookout:'eye',mason:'stone',hold:'tower',
   'guard-tent':'people',garrison:'gate',barracks:'people',range:'post',stable:'people'} as const
-type BuildOffer = {name:string;price:string;detail:string;issue?:string;complete?:boolean;action:string;start:()=>void}
+type BuildOffer = {name:string;price:number|string;perSpan?:boolean;detail:string;issue?:string;complete?:boolean;action:string;start:()=>void}
 const buildStates = {
   ready:{label:'Available',icon:undefined},
-  short:{label:'Short on gold',icon:'gold'},
+  short:{label:'Short on gold',icon:undefined},
   locked:{label:'Unavailable',icon:'lock'},
   complete:{label:'Built',icon:'check'},
 } as const
@@ -668,11 +668,12 @@ function play() {
     if (id==='fence') {
       const issues=planIds.map(plan=>site.planIssue(plan))
       const detail=planIds.map(plan=>`${timberPlans[plan].name} ${money(timberPlans[plan].cost)}`).join(' · ')
-      return {name:'Low fence',price:`${timberPlans.track.cost}–${money(timberPlans.meadow.cost)}`,
-        detail:`Leave the track open. ${detail}.`,issue:issues.every(Boolean)?lock(issues[0],timberPlans.track.cost):undefined,
+      return {name:'Low fence',price:`${timberPlans.track.cost}–${timberPlans.meadow.cost}`,
+        detail:`Delays prowlers who climb the rails, giving guards more time to protect the grain. The track stays open. ${detail}.`,
+        issue:issues.every(Boolean)?lock(issues[0],timberPlans.track.cost):undefined,
         complete:!!site.yard.plan,action:'Choose a yard line',start:beginFence}
     }
-    if (id==='palisade') return {name:'Bank and palisade',price:money(palisadePrice),complete:site.yard.raised,
+    if (id==='palisade') return {name:'Bank and palisade',price:palisadePrice,complete:site.yard.raised,
       detail:'Raise the whole fence with stairs and a walk',issue:lock(site.raiseIssue(),palisadePrice),
       action:'Raise palisade',start:()=>raise(site.yard.lastFenceApproach??'track')}
     if (id==='gate' || id==='stonewall' || id==='stonegate') {
@@ -684,22 +685,23 @@ function play() {
       const issues=candidates.map(span=>id==='gate'?site.gateIssue(span):site.stoneIssue(id,span))
       const issue=issues.every(Boolean)?lock(issues.find(value=>value?.startsWith('Earn '))??issues[0],price):undefined
       const detail=id==='stonewall'?'Rebuild one palisade span in stone':id==='stonegate'?'Rebuild the timber gate in place':'Convert a palisade span into a gate'
-      return {name,price:money(price)+(id==='stonewall'?' per span':''),detail,issue,complete,
+      return {name,price,perSpan:id==='stonewall',detail,issue,complete,
         action:id==='stonegate'?'Upgrade gate':'Choose a span',start:()=>id==='stonegate'?chooseSpan(id,gate!):beginSpanChoice(id)}
     }
     if (id==='tower' || id==='shell' || id==='ready') {
       const {name,price}=refugeWorks[id]
-      return {name,price:money(price),issue:lock(site.refugeIssue(id),price),complete:id==='ready'?site.refuge.fitted:site.refuge.stage===id,
+      return {name,price,issue:lock(site.refugeIssue(id),price),complete:id==='ready'?site.refuge.fitted:site.refuge.stage===id,
         detail:id==='ready'?'Protect water and a reserve sack':id==='tower'?'Convert the strongpoint into a stone tower':'Convert a raised strongpoint into a shell keep',
         action:id==='ready'?'Fit out refuge':'Upgrade strongpoint',start:()=>refugeWork(id)}
     }
     const {price,effect}=campProjects[id]
-    return {name:projectName(id),price:money(price),detail:effect,issue:lock(site.buildingLock(id),price),
+    return {name:projectName(id),price,detail:effect,issue:lock(site.buildingLock(id),price),
       complete:site.buildingComplete(id),action:shelterUpgrade(id)?'Upgrade hall':'Choose a site',start:()=>beginBuilding(id)}
   }
 
   const buildState = (offer:BuildOffer) => offer.complete ? 'complete' : !offer.issue ? 'ready' : offer.issue.startsWith('Short ') ? 'short' : 'locked'
   const buildStatus = (offer:BuildOffer) => offer.complete ? 'Already built.' : offer.issue ?? 'Available.'
+  const buildPrice = ({price,perSpan}:BuildOffer) => `${price} gold${perSpan?' per span':''}`
 
   function showBuildPreview(id?:BuildProject,touch=false,pointer=false) {
     buildList.querySelector('[aria-describedby]')?.removeAttribute('aria-describedby')
@@ -715,7 +717,7 @@ function play() {
     buildPreview.hidden=false
     buildPreview.dataset.state=state
     text('[data-project-name]',offer.name)
-    text('[data-project-price]',offer.price)
+    text('[data-project-price]',buildPrice(offer))
     text('[data-project-effect]',offer.detail)
     text('[data-project-status]',buildStatus(offer))
     buildAction.hidden=!touchPreview || state!=='ready'
@@ -740,6 +742,7 @@ function play() {
       const row=Object.keys(buildCategories).indexOf(buildCategory)
       buildList.innerHTML=offers.map(({id},col)=>`<button class="alder-project" type="button" data-build-project="${id}">
         <span class="alder-project-picture" style="background-position:${col*20}% ${row*100/3}%" aria-hidden="true"></span>
+        <span class="alder-project-price" aria-hidden="true">${glyph('gold')}<b></b></span>
         <span class="alder-project-mark" aria-hidden="true"></span></button>`).join('')
       for (const tab of buildMenu.querySelectorAll<HTMLButtonElement>('[data-build-category]'))
         tab.setAttribute('aria-pressed',String(tab.dataset.buildCategory===buildCategory))
@@ -747,13 +750,16 @@ function play() {
     offers.forEach((offer,i)=>{
       const tile=buildList.children[i] as HTMLButtonElement
       const state=buildState(offer), {label,icon}=buildStates[state]
+      const price=tile.querySelector<HTMLElement>('.alder-project-price')!
+      price.hidden=state==='complete'
+      price.querySelector('b')!.textContent=String(offer.price)
       if (tile.dataset.state!==state) {
         tile.dataset.state=state
         tile.lastElementChild!.innerHTML=icon?glyph(icon):''
       }
       tile.setAttribute('aria-label',offer.name)
       tile.setAttribute('aria-disabled',String(state!=='ready'))
-      tile.setAttribute('aria-description',[offer.price,offer.detail,label,offer.issue && !offer.complete ? offer.issue : undefined].filter(Boolean).join(' · '))
+      tile.setAttribute('aria-description',[buildPrice(offer),offer.detail,label,offer.issue && !offer.complete ? offer.issue : undefined].filter(Boolean).join(' · '))
       if (previewed===offer.id) updateBuildPreview(offer)
     })
   }

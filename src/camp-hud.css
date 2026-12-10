@@ -316,6 +316,25 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 .alder-project[data-state="locked"] { border-color: #89968e }
 .alder-project[data-state="locked"] .alder-project-picture { filter: saturate(.32) brightness(.80) }
 .alder-project[data-state="complete"] { border-color: #9cc3a7 }
+.alder-project-price {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 19px;
+  padding: 0 4px;
+  border: 1px solid #a98e5f;
+  border-radius: 4px;
+  color: #ffe1a9;
+  background: #26352c;
+  font: 750 12px/1 system-ui, sans-serif;
+}
+.alder-project-price svg { width: 12px; height: 12px; color: inherit }
+[data-state="short"] .alder-project-price { color: #ffdbc5; background: #572e25; border-color: #de9d7a }
+[data-state="short"] .alder-project-price::after { content: '!'; padding-left: 3px; border-left: 1px solid #de9d7a }
+[data-state="locked"] .alder-project-price { color: #e1ded0; background: #263535; border-color: #81908a }
 .alder-project-mark {
   position: absolute;
   right: 3px;
@@ -331,7 +350,7 @@ button.alder-pin:hover, button.alder-pin:focus-visible {
 }
 .alder-project-mark:empty { display: none }
 .alder-project-mark svg { width: 14px; height: 14px; color: inherit }
-[data-state="short"] .alder-project-mark { color: #ffdc9d; background: #503322; border-radius: 50% }
+[data-state="locked"] .alder-project-mark { top: 3px; bottom: auto }
 [data-state="complete"] .alder-project-mark { color: #d6f4db; background: #284e3c; border-radius: 50% }
 .alder-project[aria-disabled="true"] { cursor: default }
 .alder-project:hover, .alder-project[aria-describedby] { box-shadow: 0 0 0 1px var(--gilt) }
