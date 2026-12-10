@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { groundRoute, onTerrace, type Footprint } from './camp-ground.ts'
 import { spanIds, type createCampTimber, type TimberSpan, type WalkDeck } from './camp-timber.ts'
-import { meadowY } from './landscape.ts'
+import { bluffClearance, meadowY } from './landscape.ts'
 import type { Point } from './model.ts'
 
 export const muster = {
@@ -26,26 +26,32 @@ const stats = {
 }
 type Role = keyof typeof stats
 type Timber = ReturnType<typeof createCampTimber>
-type Troop = {
+type CombatPose = {swingAt?:number; hitAt?:number; fallAt?:number}
+type FieldGate = {id:TimberSpan; at:T.Vector3; entry:T.Vector3; outside:T.Vector3; axis:T.Vector3; wing:T.Vector3; bias:number}
+type Troop = CombatPose & {
   id:string; squad:string; role:Role; hall:MusterHall; hp:number; at:T.Vector3; home:T.Vector3; yaw:number; stride:number
   path:T.Vector3[]; deck?:WalkDeck; post?:TimberSpan; order?:TimberSpan; groundPost?:boolean; cooldown:number
   nightPost?:TimberSpan|'grain'
+  field?:T.Vector3; transit?:FieldGate; wait?:number; stepped?:boolean
 }
 type Posting = {person:Troop; path:T.Vector3[]; span?:TimberSpan; deck?:WalkDeck}
 type Sentry = {at:T.Vector3; deck?:WalkDeck; range:number; travel:number}
 export type WatchingGuard = {id:string; at:T.Vector3}
 export type GuardChallenge = {guard:WatchingGuard; toward:T.Vector3; reach:number; beam:number}
 const lanternRange = 20
-const troopDestination = (person:Troop):TimberSpan|'grain'|'ground'|undefined =>
-  person.order ?? person.nightPost ?? (person.groundPost?'ground':undefined)
+const troopDestination = (person:Troop):TimberSpan|'grain'|'ground'|'field'|undefined =>
+  person.field ? 'field' : person.order ?? person.nightPost ?? (person.groundPost?'ground':undefined)
 type Engine = 'ram'|'thrower'
-type Enemy = {
+type Enemy = CombatPose & {
   hp:number; at:T.Vector3; yaw:number; stride:number; path:T.Vector3[]; engine?:Engine
   contact:boolean; stopped:boolean; cooldown:number
+  fleeing?:boolean; departed?:boolean; stepped?:boolean
 }
 type Front = {
   id:TimberSpan; at:T.Vector3; entry:T.Vector3; units:Enemy[]; hp:number; maxHP:number; breached:boolean;
   captured:boolean; initial:number; trace:T.Vector3[]
+  field?:{deployed:number; lost:number; stopped:number; clash:boolean; withdrawn:boolean; routed:boolean}
+  spread?:boolean
 }
 type Battle = {
   stage:number; fronts:Front[]; count:number; engines:number; lost:number; elapsed:number; end:number
@@ -54,10 +60,14 @@ type Battle = {
 const v = (x:number,y:number,z:number) => new T.Vector3(x,y,z)
 const ground = (x:number,z:number) => v(x,0,z)
 const flatDistance = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.z-b.z)
+const face = (person:Troop|Enemy,point:T.Vector3) => { person.yaw=Math.atan2(point.x-person.at.x,point.z-person.at.z) }
+const sideOf = (gate:FieldGate,point:T.Vector3) => (point.x-gate.at.x)*gate.axis.x+(point.z-gate.at.z)*gate.axis.z
+const groundAt = (point:T.Vector3) => point.clone().setY(meadowY(point.x,point.z))
 const tickRate = .1
 const cart = ground(5.55,-3.72)
-const colors = {Guard:0x24675d,Infantry:0x317d76,Archer:0x4b7652,Knight:0x365980,enemy:0x984f3c}
-type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean; challenge?:GuardChallenge}
+const colors = {Guard:0x24675d,Infantry:0x328f87,Archer:0x547750,Knight:0x386aa2,enemy:0xad5137}
+type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean; challenge?:GuardChallenge;
+  swing?:number; recoil?:number; fall?:number}
 
 function miniatures(group:T.Group) {
   const material = new T.MeshStandardMaterial({roughness:.8})
@@ -113,7 +123,11 @@ function miniatures(group:T.Group) {
     lantern.visible=false
     for (const mesh of batch) mesh.count=0
     for (const f of figures) {
-      base.position.copy(f.at); base.rotation.y=f.yaw; base.updateMatrix()
+      const swing=f.swing??0, recoil=f.recoil??0, fall=f.fall??0
+      const drive=.26*swing-.18*recoil
+      base.position.copy(f.at); base.position.x+=Math.sin(f.yaw)*drive; base.position.z+=Math.cos(f.yaw)*drive
+      base.rotation.set(.35*swing-.35*recoil,f.yaw,1.48*fall,'YXZ')
+      base.scale.setScalar(1-.27*fall**4); base.updateMatrix()
       if (f.engine) {
         const ram=f.engine==='ram'
         for (const x of [-.66,.66]) for (const z of [-.68,.68]) {
@@ -123,11 +137,11 @@ function miniatures(group:T.Group) {
         part(blocks,0x603b2b,0,.52,0,1.38,.2,1.8)
         if (ram) {
           part(blocks,0x9b6f48,0,1.58,0,1.64,.25,1.99)
-          part(blocks,0x665144,0,.97,.23,.36,.35,2.16)
-          part(blocks,0x685d56,0,.97,1.36,.41,.38,.27)
+          part(blocks,0x665144,0,.97,.23+.46*swing,.36,.35,2.16)
+          part(blocks,0x685d56,0,.97,1.36+.46*swing,.41,.38,.27)
         } else {
           for (const x of [-.54,.54]) part(blocks,0x9d7250,x,1.16,0,.16,1.43,.17,-.5)
-          part(blocks,0xc09565,0,1.58,.18,.21,.2,2.67,-.27)
+          part(blocks,0xc09565,0,1.58,.18,.21,.2,2.67,-.27-.73*swing)
           part(blocks,0x473835,0,1.58,-1.12,.68,.52,.49)
         }
         continue
@@ -135,16 +149,21 @@ function miniatures(group:T.Group) {
       const cloth=colors[f.role], helmet=f.role==='enemy'?0x544543:0x58676b
       const gait=Math.sin(f.stride*5.2)*.64, lift=f.mounted?.69:0
       if (f.mounted) {
-        part(blocks,0x674a37,0,.75,0,.53,.43,1.3)
-        part(blocks,0x77553e,0,1.00,.54,.36,.60,.33,-.30)
-        part(blocks,0x75533c,0,1.23,.73,.33,.27,.52,.25)
+        part(blocks,0x674a37,0,.75,0,.6,.49,1.38)
+        part(blocks,0x77553e,0,1.00,.56,.37,.66,.37,.30)
+        part(blocks,0x75533c,0,1.29,.79,.35,.28,.56,.30)
+        part(blocks,0x4f372c,0,1.32,.55,.21,.46,.16,-.22)
+        part(blocks,0x54362c,0,.62,-.78,.14,.64,.18,.52)
+        part(blocks,0x658eb0,0,.79,-.14,.64,.32,.66)
         for (const x of [-.17,.17]) for (const z of [-.44,.43])
           part(blocks,0x5b4131,x,.34,z,.15,.50,.15,gait*Math.sign(x*z)*.55)
       }
       for (const x of [-.13,.13]) {
         part(blocks,0x483932,x,.31+lift,0,.17,.51,.19,gait*Math.sign(x))
-        if (f.challenge===undefined || x<0)
-          part(blocks,cloth,x*1.95,.91+lift,.04+(f.challenge?.reach??0)*.12,.15,.37,.17,.31-gait*Math.sign(x)*.34)
+        if (f.challenge===undefined || x<0) {
+          const arm=x>0?swing:recoil*.5
+          part(blocks,cloth,x*1.95,.91+lift+.12*arm,.04+(f.challenge?.reach??0)*.12+arm*.26,.15,.37,.17,.31-gait*Math.sign(x)*.34-arm*1.5)
+        }
       }
       part(blocks,cloth,0,.83+lift,0,.44,.60,.32)
       part(blocks,0xa4895d,0,.69+lift,.01,.46,.08,.34)
@@ -156,8 +175,12 @@ function miniatures(group:T.Group) {
         part(blocks,0x8a7355,.24,1.03+lift,.22,.025,.72,.024)
       } else {
         const reach=f.challenge?.reach
-        part(shields,f.role==='enemy'?0xb78258:0x9cbbb0,-.31,.89+lift+(reach??0)*.15,.21+(reach??0)*.2,.44,.11,.48,Math.PI/2)
-        if (reach===undefined) part(blocks,f.role==='Guard'||f.role==='Infantry'?0xbfa675:0xbdc8be,.34,.98+lift,.15,.055,f.role==='Knight'?1.24:.9,.061,0,-.28)
+        part(shields,f.role==='enemy'?0xbb7849:0xa4c7c1,-.31,.89+lift+(reach??0)*.15+recoil*.22,.21+(reach??0)*.2,.44,.11,.48,Math.PI/2-recoil*.5)
+        if (reach===undefined) {
+          const shaft=f.role==='Guard'||f.role==='Infantry'
+          part(blocks,shaft?0xcdb486:0xd8ddd1,.34+.2*swing,.98+lift+.21*swing,.15+.42*swing,.055,
+            f.role==='Knight'?1.24:.9,.061,1.36*swing,-.28-.55*swing)
+        }
         else {
           const y=.91+.67*reach, z=.17+.48*reach
           const dy=y-1.07, length=Math.hypot(dy,z)
@@ -202,7 +225,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   const fire=new T.LineSegments(new T.BufferGeometry().setAttribute('position',fireBuffer),
     new T.LineBasicMaterial({color:0xffdc97,toneMapped:false,transparent:true,opacity:.85}))
   fire.frustumCulled=false; group.add(fire)
-  const shots:{from:T.Vector3;to:T.Vector3;remaining:number}[]=[]
+  const shots:{from:T.Vector3;to:T.Vector3;remaining:number;duration:number;arc:number}[]=[]
   const troops:Troop[]=[]
   const chosen=new Set<string>()
   let current:Battle|undefined, victories=0, serial=0, serialTroop=0, fraction=0, dirty=true, maudArrow=0
@@ -259,12 +282,15 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     const same=troop.deck && troop.deck===deck
     if (same && troop.at.y>deck!.landing.y-.15) return [point]
     const on=troop.deck && troop.at.y>.06 ? troop.deck : undefined
-    const from=on ? on.entry : troop.at.clone().setY(0)
+    const gate=troop.transit
+    const returning=gate && sideOf(gate,troop.at)>-1.1
+    const from=returning ? gate.entry : on ? on.entry : troop.at.clone().setY(0)
     const to=deck?.entry ?? point
     const path=on && deck && known?.get(on) || groundRoute(from,to,obstacles())
     if (!path) return
     if (on && deck) known?.set(on,path)
-    const down=on ? [...on.walkway].reverse().concat([on.landing,on.foot,on.entry]) : []
+    const down=returning ? [...(sideOf(gate,troop.at)>1.5?[gate.outside]:[]),gate.at,gate.entry]
+      : on ? [...(troop.at.y>on.landing.y-.06?[...on.walkway].reverse().concat(on.landing):[]),on.foot,on.entry] : []
     const up=deck ? [deck.foot,deck.landing,...deck.walkway,point] : []
     return [...down,...path,...up]
   }
@@ -321,10 +347,83 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   function send(posts:Posting[],nightPost?:Troop['nightPost']) {
     for (const {person,path,span,deck} of posts) {
       person.path=path; person.order=span; person.post=undefined; person.groundPost=!span; person.nightPost=nightPost
+      person.field=undefined; person.wait=0
       if (deck && (!person.deck || person.at.y<.06)) person.deck=deck
     }
     dirty ||= !!posts.length
     return posts.length
+  }
+  function fieldGate() {
+    const id=timber.gate
+    const route=id && timber.approach(id)
+    if (!id || !route) return
+    const at=route.at(-2)!, entry=route.at(-1)!
+    const axis=at.clone().sub(entry).normalize(), wing=v(axis.z,0,-axis.x)
+    const bias=T.MathUtils.clamp(route.at(-4)!.clone().sub(at).dot(wing)*.68,-4.1,4.1)
+    return {id,at,entry,axis,wing,bias,outside:at.clone().addScaledVector(axis,2.05)}
+  }
+  function fieldCompany(allMelee=false) {
+    const available=alive().filter(p=>p.role!=='Guard' && !p.field)
+    if (allMelee) return available.filter(p=>p.role!=='Archer')
+    const picked=available.filter(p=>chosen.has(p.squad))
+    if (picked.some(p=>p.role!=='Archer') || picked.length && alive().some(p=>p.field && p.role!=='Archer')) return picked
+    const free=available.filter(p=>!p.order && !p.post)
+    return free.some(p=>p.role!=='Archer') ? free : []
+  }
+  function fieldOffer(allMelee=false) {
+    const gate=fieldGate()
+    if (!gate || current?.result || !(current?.fronts??frontPlans()).some(f=>f.id===gate.id)) return
+    const company=fieldCompany(allMelee)
+    if (company.length) return {at:gate.entry,id:gate.id,count:company.length,
+      infantry:company.filter(p=>p.role==='Infantry').length,
+      knights:company.filter(p=>p.role==='Knight').length,
+      archers:company.filter(p=>p.role==='Archer').length}
+  }
+  function fieldArmy(allMelee=false) {
+    if (!fieldOffer(allMelee)) return 0
+    const gate=fieldGate()!, taken=alive().flatMap(p=>p.field ? [p.field] : [])
+    const slots=Array.from({length:7*17},(_,i)=>{
+      const lateral=(i%17-8)*1.06, depth=2.65+Math.floor(i/17)*1.06
+      const shift=gate.bias*T.MathUtils.smoothstep(depth,2.15,5.25)
+      return {lateral,depth,at:gate.at.clone().addScaledVector(gate.axis,depth).addScaledVector(gate.wing,lateral+shift)}
+    }).filter(({at})=>bluffClearance(at.x,at.z)>1.75 && !timber.inside(at))
+    const orders=fieldCompany(allMelee).flatMap(person=>{
+      const path=person.transit && sideOf(gate,person.at)>.9 ? [] : pathTo(person,gate.entry)
+      return path ? [{person,path}] : []
+    })
+    let lastCross=-1
+    const travel=({person,path}:typeof orders[number])=>path.reduce((sum,to,i)=>sum+to.distanceTo(path[i-1]??person.at),0)/stats[person.role].speed
+    orders.sort((a,b)=>travel(a)-travel(b))
+    let added=0
+    for (const order of orders) {
+      const {person,path}=order
+      const score=({lateral,depth}:typeof slots[number])=>{
+        const flank=Math.abs(lateral)
+        return person.role==='Archer' ? 3*Math.abs(depth-2.65)+flank*.34
+          : person.role==='Knight' ? 2*Math.abs(depth-4.77)+Math.abs(flank-4.1)
+          : 2.2*Math.abs(depth-5.83)+flank*.63
+      }
+      const slot=slots.filter(({at})=>taken.every(p=>flatDistance(p,at)>.98)).sort((a,b)=>score(a)-score(b))[0]
+      if (!slot) continue
+      taken.push(slot.at)
+      const alreadyOut=person.transit && sideOf(gate,person.at)>.9
+      person.field=slot.at; person.transit=gate
+      person.order=person.post=person.nightPost=undefined; person.groundPost=false
+      const flank=added%2 ? .37 : -.37
+      const portal=gate.at.clone().addScaledVector(gate.wing,flank)
+      const outside=gate.outside.clone().addScaledVector(gate.wing,flank)
+      person.path=alreadyOut ? [slot.at] : [...path,portal,outside,slot.at]
+      if (!alreadyOut) {
+        const eta=travel(order)
+        const crossing=Math.max(lastCross+.32,eta)
+        person.wait=crossing-eta; lastCross=crossing
+      }
+      added++
+    }
+    const front=current?.fronts.find(front=>front.id===gate.id)
+    if (added && front) spreadFieldFront(front,gate)
+    dirty ||= added>0
+    return added
   }
   function planGuardPost(at:Point,span?:TimberSpan,securesApproach?:(guard:Sentry)=>boolean) {
     const target=span ?? 'grain'
@@ -428,16 +527,158 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         trace:route}
     })
     current={stage:rank,fronts,count:reinforcing[rank],engines:forecast.reduce((n,f)=>n+f.engines,0),lost:0,elapsed:0,end:0,exposed:false}
+    const gate=alive().find(p=>p.field)?.transit
+    const field=gate && fronts.find(f=>f.id===gate.id)
+    if (field) spreadFieldFront(field,gate!)
     clearGuides(); addGuides(fronts); dirty=true
+  }
+
+  function spreadFieldFront(front:Front,gate:FieldGate) {
+    if (front.spread) return
+    front.spread=true
+    const company=front.units.filter(e=>!e.engine && !e.contact && e.hp>0 && sideOf(gate,e.at)>5.3)
+    const width=Math.min(10,Math.max(4,Math.ceil(company.length/4)))
+    const lanes=Array.from({length:width*9},(_,i)=>{
+      const column=i%width, rank=Math.floor(i/width), depth=7.35+rank*.91
+      const lateral=gate.bias+(column-(width-1)/2)*1.03
+      const assemble=gate.at.clone().addScaledVector(gate.axis,depth).addScaledVector(gate.wing,lateral)
+      const advance=gate.at.clone().addScaledVector(gate.axis,3.05+rank*.33).addScaledVector(gate.wing,lateral)
+      return {assemble,advance}
+    }).filter(({assemble,advance})=>bluffClearance(assemble.x,assemble.z)>1.15 && bluffClearance(advance.x,advance.z)>1.15)
+    for (const enemy of company) {
+      const lane=lanes.shift()
+      if (!lane) break
+      const stop=enemy.path.at(-1)
+      const ahead=enemy.at.clone().sub(lane.assemble).dot(gate.axis)
+      const position=ahead>.55 ? [lane.assemble] : []
+      const marchIn=enemy.path.slice(0,-1).filter(p=>sideOf(gate,p)>sideOf(gate,lane.assemble)+.75)
+      enemy.path=[...marchIn,...position,lane.advance,...(stop?[stop]:[])]
+    }
+  }
+
+  function wound(target:Troop|Enemy,damage:number,battle:Battle) {
+    target.hp-=damage
+    target.hitAt=battle.elapsed
+    if (target.hp>0) return false
+    target.fallAt=battle.elapsed
+    if ('role' in target) battle.lost++
+    return true
+  }
+  function arrow(from:T.Vector3,to:T.Vector3,remaining=.32) {
+    shots.push({from:groundAt(from).setY((from.y || meadowY(from.x,from.z))+1.2),
+      to:groundAt(to).add(v(0,.83,0)),remaining,duration:remaining,arc:.85})
+  }
+  function returnField(company:Troop[]) {
+    const orders=company.flatMap(person=>{
+      const path=pathTo(person,person.home)
+      return path ? [{person,path}] : []
+    })
+    send(orders)
+    orders.sort((a,b)=>a.person.at.distanceTo(a.person.transit!.at)-b.person.at.distanceTo(b.person.transit!.at))
+    orders.forEach(({person},i)=>{ person.groundPost=false; person.wait=i*.2 })
+  }
+  function flight(front:Front,enemy:Enemy) {
+    const axis=front.at.clone().sub(front.entry).normalize(), wing=v(axis.z,0,-axis.x)
+    const offset=T.MathUtils.clamp(enemy.at.clone().sub(front.at).dot(wing)*.46,-3.8,3.8)
+    const route=front.trace.slice(0,-2).filter(p=>p.clone().sub(enemy.at).dot(axis)>.45)
+      .reverse().map(p=>{
+        const lane=p.clone().addScaledVector(wing,offset)
+        return bluffClearance(lane.x,lane.z)>1.15 ? lane : p
+      })
+    return route.length ? route : [enemy.at.clone().addScaledVector(wing,offset || 1.3)]
+  }
+  function fieldFight(front:Front,battle:Battle,defenders:Troop[]) {
+    const company=defenders.filter(p=>p.field && p.transit?.id===front.id)
+    if (!company.length) return
+    const field=front.field ??= {deployed:0,lost:0,stopped:0,clash:false,withdrawn:false,routed:false}
+    field.deployed=Math.max(field.deployed,company.filter(p=>p.role!=='Archer').length+field.lost)
+    const gate=company[0].transit!
+    const line=company.filter(p=>p.hp>0 && p.role!=='Archer' && sideOf(gate,p.at)>1.5)
+    const ranks=front.units.filter(e=>e.hp>0 && !e.departed && !e.stopped)
+    const retreaters=ranks.filter(e=>!e.engine)
+    if (field.clash && !field.routed && line.length>=3 && retreaters.length>0 && retreaters.length<=Math.ceil(front.initial*.28)) {
+      field.routed=true
+      for (const enemy of retreaters) {
+        enemy.fleeing=true
+        enemy.path=flight(front,enemy)
+      }
+    }
+    const reachable=(a:T.Vector3,b:T.Vector3,range:number) =>
+      sideOf(gate,b)>.91 && flatDistance(a,b)<=range
+    function nearest<U extends Troop|Enemy>(from:T.Vector3,others:U[],range:number) {
+      let chosen:U|undefined
+      for (const other of others) {
+        if (other.hp<=0 || !reachable(from,other.at,range)) continue
+        chosen=other; range=flatDistance(from,other.at)
+      }
+      return chosen
+    }
+    function advance(person:Troop|Enemy,toward:T.Vector3,touch:number,allies:(Troop|Enemy)[],speed:number) {
+      const distance=flatDistance(person.at,toward)
+      if (distance<=touch) return true
+      const step=Math.min(speed*tickRate,distance-touch)
+      const direct=person.at.clone().lerp(toward,step/distance)
+      const cross=v((toward.z-person.at.z)/distance,0,(person.at.x-toward.x)/distance)
+      const next=[direct,direct.clone().addScaledVector(cross,step*.9),direct.clone().addScaledVector(cross,-step*.9)]
+        .find(p=>sideOf(gate,p)>=1.01 && bluffClearance(p.x,p.z)>=1.23 &&
+          allies.every(ally=>ally===person || ally.hp<=0 || flatDistance(ally.at,p)>=.63))
+      if (!next) return false
+      person.at.copy(next); person.stride+=step; person.stepped=true
+      return distance-step<=touch+.02
+    }
+    const enemies=ranks.filter(e=>!e.fleeing)
+    for (const soldier of company) {
+      if (sideOf(gate,soldier.at)<1.5) continue
+      const spec=stats[soldier.role], ranged=soldier.role==='Archer'
+      const target=nearest(soldier.at,enemies,ranged ? spec.range : 4.8)
+      if (!target) {
+        if (!soldier.path.length && flatDistance(soldier.at,soldier.field!)>.5)
+          advance(soldier,soldier.field!,.32,company,2)
+        continue
+      }
+      face(soldier,target.at)
+      if (ranged && soldier.path.length) continue
+      if (!ranged) {
+        if (soldier.path.length>1) continue
+        soldier.path=[]
+        if (!advance(soldier,target.at,soldier.role==='Knight'?1.51:1.24,company,soldier.role==='Knight'?2.9:2.1)) continue
+        field.clash=true
+      }
+      if (soldier.cooldown>.0001) continue
+      soldier.cooldown=spec.cooldown; soldier.swingAt=battle.elapsed
+      if (wound(target,spec.damage,battle) && !target.engine) field.stopped++
+      if (ranged) arrow(soldier.at,target.at)
+    }
+    const engaged=new Set<Enemy>()
+    for (const enemy of enemies) {
+      if (enemy.hp<=0 || enemy.engine || sideOf(gate,enemy.at)<.91) continue
+      const target=nearest(enemy.at,company.filter(p=>sideOf(gate,p.at)>1.45),2.65)
+      if (!target) continue
+      face(enemy,target.at)
+      engaged.add(enemy)
+      if (!advance(enemy,target.at,target.role==='Knight'?1.56:1.24,enemies,1.78)) continue
+      field.clash=true
+      enemy.cooldown-=tickRate
+      if (enemy.cooldown>.0001) continue
+      enemy.cooldown=.88; enemy.swingAt=battle.elapsed
+      if (wound(target,1.45,battle) && target.role!=='Archer') field.lost++
+    }
+    const remaining=company.filter(p=>p.hp>0 && p.role!=='Archer').length
+    if (!field.withdrawn && field.lost>0 && remaining<=Math.max(1,Math.floor(field.deployed*.23)) && retreaters.length>remaining*2+2) {
+      field.withdrawn=true
+      returnField(company.filter(p=>p.hp>0))
+    }
+    return engaged
   }
 
   function fight(battle:Battle) {
     battle.elapsed+=tickRate
     const defenders=alive()
-    const targets=battle.fronts.flatMap(front=>front.units.filter(enemy=>enemy.hp>0 && !enemy.stopped).map(enemy=>({enemy,front})))
+    const targets=battle.fronts.flatMap(front=>front.units.filter(enemy=>enemy.hp>0 && !enemy.stopped && !enemy.fleeing).map(enemy=>({enemy,front})))
     for (const soldier of defenders) {
+      soldier.stepped=false
       soldier.cooldown-=tickRate
-      if (soldier.cooldown>.0001 || soldier.path.length) continue
+      if (soldier.field || soldier.cooldown>.0001 || soldier.path.length) continue
       const statsForRole=stats[soldier.role]
       let target:Enemy|undefined
       let nearest=statsForRole.range
@@ -450,9 +691,10 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       }
       if (!target) continue
       soldier.cooldown=statsForRole.cooldown
-      soldier.yaw=Math.atan2(target.at.x-soldier.at.x,target.at.z-soldier.at.z)
-      target.hp-=statsForRole.damage
-      shots.push({from:soldier.at.clone().add(v(0,.98,0)),to:target.at.clone().add(v(0,.8,0)),remaining:soldier.role==='Archer'?.24:.13})
+      face(soldier,target.at)
+      soldier.swingAt=battle.elapsed
+      wound(target,statsForRole.damage,battle)
+      if (soldier.role==='Archer') arrow(soldier.at,target.at)
     }
     const archer=maud()
     maudArrow-=tickRate
@@ -460,13 +702,21 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       const aim=targets.find(({enemy,front})=>enemy.hp>0 && front.id===archer.span && flatDistance(archer.at,enemy.at)<11)
       if (aim) {
         maudArrow=1.25
-        aim.enemy.hp-=battle.stage===0 ? 4.6 : 1.5
-        shots.push({from:archer.at.clone().add(v(0,1.3,0)),to:aim.enemy.at.clone().add(v(0,.8,0)),remaining:.22})
+        wound(aim.enemy,battle.stage===0 ? 4.6 : 1.5,battle)
+        arrow(archer.at,aim.enemy.at)
       }
     }
     for (const front of battle.fronts) {
+      for (const enemy of front.units) enemy.stepped=false
+      const engaged=fieldFight(front,battle,defenders)
       for (const enemy of front.units) {
-        if (enemy.hp<=0 || enemy.stopped) continue
+        if (enemy.hp<=0 || enemy.stopped || enemy.departed) continue
+        if (enemy.fleeing) {
+          march(enemy,3.45*tickRate)
+          enemy.departed=!enemy.path.length
+          continue
+        }
+        if (engaged?.has(enemy)) continue
         if (enemy.path.length) {
           march(enemy,(enemy.engine?1.3:1.75)*tickRate)
           if (enemy.path.length) continue
@@ -491,18 +741,19 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         if (front.breached) {
           const target=defenders.find(p=>p.hp>0 && flatDistance(p.at,enemy.at)<2.4)
           if (target) {
-            target.hp-=enemy.engine?2:1.3
-            if (target.hp<=0) battle.lost++
+            enemy.swingAt=battle.elapsed
+            wound(target,enemy.engine?2:1.3,battle)
           }
           continue
         }
         const power=enemy.engine ? enemy.engine==='ram'?7.8:5.2 : .98
+        enemy.swingAt=battle.elapsed
         front.hp=Math.max(0,front.hp-power)
-        if (enemy.engine) shots.push({from:enemy.at.clone().add(v(0,1.1,0)),to:front.at.clone().add(v(0,1.5,0)),remaining:.25})
+        if (enemy.engine==='thrower') shots.push({from:groundAt(enemy.at).add(v(0,1.1,0)),
+          to:front.at.clone().add(v(0,1.5,0)),remaining:.42,duration:.42,arc:2.15})
         const target=defenders.find(p=>p.hp>0 && p.post===front.id && flatDistance(p.at,enemy.at)<2.4)
         if (target && enemy.engine!=='thrower') {
-          target.hp-=enemy.engine?.55:.24
-          if (target.hp<=0) battle.lost++
+          wound(target,enemy.engine?.55:.24,battle)
         }
         if (!front.hp) {
           front.breached=true
@@ -514,13 +765,14 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         }
       }
     }
-    const holding = battle.fronts.every(front=>front.units.every(enemy=>enemy.hp<=0 || enemy.engine && front.breached))
+    const holding = battle.fronts.every(front=>front.units.every(enemy=>enemy.hp<=0 || enemy.departed || enemy.engine && front.breached))
     if (holding || battle.fronts.some(front=>front.captured) || battle.elapsed>76) {
       battle.result=holding ? 'held':'breached'
-      battle.end=battle.elapsed+2.6
+      battle.end=battle.elapsed+(battle.fronts.some(front=>front.field)?4:2.6)
       if (holding) victories++
       for (const troop of alive()) troop.hp=stats[troop.role].health
-      for (const front of battle.fronts) for (const enemy of front.units) if (enemy.hp>0) {
+      returnField(alive().filter(person=>person.field))
+      for (const front of battle.fronts) for (const enemy of front.units) if (enemy.hp>0 && !enemy.departed) {
         enemy.path=[...front.trace].reverse().slice(2).map(p=>p.clone())
         enemy.stopped=false
       }
@@ -530,13 +782,19 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   function marchTroops(dt:number,fighting:boolean) {
     for (const person of alive()) {
       if (!person.path.length) continue
+      const wait=Math.min(person.wait??0,dt)
+      person.wait=(person.wait??0)-wait
       const speed=person.role==='Knight' && person.at.y>.01?4.6:stats[person.role].speed
-      march(person,reduced && !fighting ? Infinity:dt*speed)
+      march(person,reduced && !fighting && !person.transit ? Infinity:(dt-wait)*speed)
       if (!person.path.length) {
         person.post=person.order
         person.deck=person.post ? timber.post(person.post)?.deck : undefined
+        if (!person.field) person.transit=undefined
+        else face(person,person.at.clone().add(person.transit!.axis))
       }
     }
+    timber.showSally(alive().some(p=>p.transit && p.path.length && Math.abs(sideOf(p.transit,p.at))<2.45
+      && Math.abs(p.at.clone().sub(p.transit.at).dot(p.transit.wing))<1.55))
   }
   function update(dt:number,watching=false) {
     const fighting=current && (!current.result || current.elapsed<current.end)
@@ -551,7 +809,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         for (let i=shots.length-1;i>=0;i--) if (shots[i].remaining<=0) shots.splice(i,1)
         if (current.result) {
           current.elapsed+=tickRate
-          for (const front of current.fronts) for (const enemy of front.units) if (enemy.hp>0) march(enemy,3*tickRate)
+          for (const front of current.fronts) for (const enemy of front.units) if (enemy.hp>0 && !enemy.departed) march(enemy,3*tickRate)
         } else fight(current)
       }
       for (const mark of scene.children) {
@@ -567,22 +825,33 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     return true
   }
   function draw() {
-    const figures:Figure[]=alive().map(p=>({role:p.role,at:p.at,yaw:p.yaw,stride:!reduced && p.path.length?p.stride:0,
-      mounted:p.role==='Knight' && p.at.y<.08,pick:p.id,selected:chosen.has(p.squad),
-      challenge:challenge?.guard.id===p.id?challenge:undefined}))
-    for (const front of current && (!current.result || current.elapsed<current.end) ? current.fronts : []) for (const enemy of front.units) if (enemy.hp>0) {
-      const at=enemy.at.clone()
-      at.y=meadowY(at.x,at.z)
-      figures.push({role:'enemy',at,yaw:enemy.yaw,stride:!reduced && enemy.path.length?enemy.stride:0,engine:enemy.engine})
+    const time=(current?.elapsed??0)+Math.max(0,fraction)
+    const pulse=(at:number|undefined,length:number)=>at===undefined || reduced ? 0
+      : Math.sin(Math.PI*T.MathUtils.clamp((time-at)/length,0,1))
+    const pose=(f:CombatPose)=>({swing:pulse(f.swingAt,.43),recoil:pulse(f.hitAt,.3),
+      fall:f.fallAt===undefined ? 0 : reduced ? .99:T.MathUtils.smoothstep(time-f.fallAt,0,.45)})
+    const fallen=(f:CombatPose)=>!!current && !reduced && f.fallAt!==undefined && time-f.fallAt<1.52
+    const figures:Figure[]=troops.filter(p=>p.hp>0 || fallen(p)).map(p=>({role:p.role,at:p.at.y ? p.at : groundAt(p.at),
+      yaw:p.yaw,stride:!reduced && (p.path.length && !p.wait || p.stepped)?p.stride:0,
+      mounted:p.role==='Knight' && p.at.y<.08,pick:p.hp>0?p.id:undefined,selected:p.hp>0 && chosen.has(p.squad),
+      challenge:challenge?.guard.id===p.id?challenge:undefined,...pose(p)}))
+    for (const front of current && (!current.result || current.elapsed<current.end) ? current.fronts : []) for (const enemy of front.units) {
+      if (enemy.departed || enemy.hp<=0 && !fallen(enemy)) continue
+      figures.push({role:'enemy',at:groundAt(enemy.at),yaw:enemy.yaw,stride:!reduced && (enemy.path.length || enemy.stepped)?enemy.stride:0,
+        engine:enemy.engine,...pose(enemy)})
     }
     if (troops.some(p=>p.hp>0)) {
       if (!pickMesh.parent) scene.add(pickMesh)
     } else pickMesh.removeFromParent()
     redraw(figures)
     fire.geometry.setDrawRange(0,Math.min(64,shots.length)*2)
-    shots.slice(-64).forEach(({from,to},i)=>{
-      fireBuffer.setXYZ(i*2,from.x,from.y,from.z)
-      fireBuffer.setXYZ(i*2+1,to.x,to.y,to.z)
+    const streak=new T.Vector3()
+    shots.slice(-64).forEach(({from,to,duration,remaining,arc},i)=>{
+      const head=T.MathUtils.clamp(1-(remaining-fraction)/duration+.09,.1,1), tail=Math.max(0,head-.23)
+      for (const [j,t] of [tail,head].entries()) {
+        streak.lerpVectors(from,to,t); streak.y+=Math.sin(t*Math.PI)*arc
+        fireBuffer.setXYZ(i*2+j,streak.x,streak.y,streak.z)
+      }
     })
     fireBuffer.needsUpdate=true
   }
@@ -598,14 +867,18 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     }
     return !!(previous || challenge)
   }
-  function clearBattle() { current=undefined; challenge=undefined; shots.length=0; clearGuides(); dirty=true }
+  function clearBattle() {
+    current=undefined; challenge=undefined; shots.length=0; clearGuides(); dirty=true
+    for (const troop of troops) troop.swingAt=troop.hitAt=troop.fallAt=undefined
+  }
   function reset() {
     clearBattle()
+    timber.showSally(false)
     troops.length=0; chosen.clear(); previousSiege.clear()
     victories=serial=serialTroop=0
   }
-  return {count,quote,recruit,choose,selectAll,planGuardPost,begin,update,draw,watchChallenge,reset,clearBattle,
-    order:(id:TimberSpan,at?:Point)=>send(wallPosts(selected(),id,at)),
+  return {count,quote,recruit,choose,selectAll,planGuardPost,begin,update,draw,watchChallenge,reset,clearBattle,fieldOffer,fieldArmy,
+    order:(id:TimberSpan,at?:Point)=>send(wallPosts(chosen.size?selected():alive().filter(p=>!p.field),id,at)),
     moveGround:(at:Point)=>send(groundPosts(selected(),at)),
     watchGuard(point:T.Vector3, canSee:(from:T.Vector3,deck?:WalkDeck)=>boolean, lanternGuard?:string):WatchingGuard|undefined {
       const guard=alive().find(p=>p.role==='Guard' && (p.groundPost || p.post) && !p.path.length &&
@@ -621,7 +894,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
         }))
     },
     secondsToContact(front:Front) {
-      const approaching=front.units.filter(e=>e.hp>0&&!e.engine)
+      const approaching=front.units.filter(e=>e.hp>0 && !e.engine && !e.fleeing && !e.departed)
       if (!approaching.length || approaching.some(e=>e.contact)) return 0
       return Math.ceil(Math.min(...approaching.map(e=>e.path.reduce((d,p,i)=>d+p.distanceTo(e.path[i-1]??e.at),0)))/1.75)
     },
@@ -631,7 +904,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
     get challenging() { return !!challenge },
     get soldiers() { return alive().length },
     get selected() { return selected().length },
-    get selectedTroops() { return selected().map(p=>({role:p.role,at:p.at,
+    get selectedTroops() { return selected().map(p=>({role:p.role,at:p.at.y?p.at:groundAt(p.at),
       moving:!!p.path.length,destination:troopDestination(p)})) },
     get squads() {
       return [...new Set(alive().map(p=>p.squad))].map(id=>{
@@ -641,9 +914,11 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
           post:members.every(p=>p.post===members[0].post)?members[0].post:undefined,moving:members.some(p=>p.path.length),destination}
       })
     },
+    get fielded() { return alive().filter(p=>p.field).length },
     get finished() { return !!current?.result && current.elapsed>=current.end },
     get reward() { return current?.result==='held'? victoryGold[current.stage]:0 },
-    get enemyRemaining() { return current?.fronts.reduce((sum,f)=>sum+f.units.filter(e=>e.hp>0 && !e.engine).length,0)??0 },
+    get enemyRemaining() { return current?.fronts.reduce((sum,f)=>sum+f.units.filter(e=>e.hp>0 && !e.engine && !e.departed).length,0)??0 },
+    get engineRemaining() { return current?.fronts.reduce((sum,f)=>sum+f.units.filter(e=>e.hp>0 && e.engine && !e.departed).length,0)??0 },
     get damaged() { return current?.fronts.filter(f=>f.breached).map(f=>f.id)??[] },
   }
 }

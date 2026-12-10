@@ -79,6 +79,7 @@ export function createCampTimber(group:T.Group) {
   let highlighted:Span|undefined
   let plan:TimberPlan | undefined, spans:Span[] = []
   let raised = false, gate:TimberSpan | undefined, open = false, stoneGate = false, forcedOpen = false
+  let sallyOpen = false
   const gateOpen = () => open || forcedOpen
   let masonryGhost:T.Group | undefined
   let masonryPreview:Parameters<typeof previewStone> | undefined
@@ -100,10 +101,10 @@ export function createCampTimber(group:T.Group) {
     const middle = timberPlans[id].entryX-span.pivot.position.x
     return [[-end,middle-1.12],[middle+1.12,end]]
   }
-  function runs(span:Span) {
+  function runs(span:Span,showSally=false) {
     const end = span.len/2
     if (!raised && plan) return fenceRuns(span,plan)
-    if (span.id===gate && gateOpen()) return [[-end,-opening],[opening,end]]
+    if (span.id===gate && (gateOpen() || showSally && sallyOpen)) return [[-end,-opening],[opening,end]]
     if (span.breach!==undefined) return [[-end,span.breach-1.04],[span.breach+1.04,end]]
     return [[-end,end]]
   }
@@ -120,9 +121,9 @@ export function createCampTimber(group:T.Group) {
   function redraw(span:Span) {
     for (const child of [...span.pivot.children]) release(child)
     span.picker.clear()
-    if (raised) span.pivot.add(wall(span.len,span.stone,span.id===gate,!gateOpen(),span.hit,stoneGate,
+    if (raised) span.pivot.add(wall(span.len,span.stone,span.id===gate,!(gateOpen() || sallyOpen),span.hit,stoneGate,
       span.id===gate ? (stoneGate ? stoneFront : timberFront)?.clone() : undefined,span.breach))
-    for (const [a,b] of runs(span)) {
+    for (const [a,b] of runs(span,true)) {
       const jamb = span.id==='track' && !raised ? a===-span.len/2 ? 'right' : 'left' : undefined
       const piece = raised ? groundStrip(b-a) : lowRails(b-a,jamb)
       piece.position.set((a+b)/2,raised ? .09 : 0,0); span.pivot.add(piece)
@@ -231,6 +232,7 @@ export function createCampTimber(group:T.Group) {
 
   function convert(id:TimberSpan) {
     const span = section(id)!
+    sallyOpen = false
     gate = id; open = false
     setupDeck(span); redraw(span); syncObstacles()
   }
@@ -238,6 +240,12 @@ export function createCampTimber(group:T.Group) {
   function setGateOpen(value:boolean) {
     open = value
     redraw(section(gate!)!); syncObstacles()
+  }
+  function showSally(value:boolean) {
+    if (sallyOpen===value) return
+    sallyOpen=value
+    const span=gate && section(gate)
+    if (span && !gateOpen()) redraw(span)
   }
 
   function hit({id,along}:TimberContact) {
@@ -401,7 +409,7 @@ export function createCampTimber(group:T.Group) {
   const gateJambGeometry = new T.BoxGeometry(.13,2.8,.13)
   const gateLintelGeometry = new T.BoxGeometry(2*opening+.13,.13,.13)
   const gatePrintGeometry = new T.BoxGeometry(.23,.045,.37)
-  return {buildFence,raise,convert,hit,breach,repair,barrier,setGateOpen,vulnerableGate,canForceGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,highlightSpan,
+  return {buildFence,raise,convert,hit,breach,repair,barrier,setGateOpen,showSally,vulnerableGate,canForceGate,forceGate,markPlans,markSpans,markRaise,post,gatePostAt,approach,clearGuide,lowFenceAt,highlightSpan,
     buildStone,previewStone,stoneEntry,
     useArt(art:CampArt) {
       const timber = art.get('GateTimber'), stone = art.get('GateStone')

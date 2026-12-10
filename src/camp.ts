@@ -31,8 +31,10 @@ const trackOpening = new Vector3(7.5,0,7.65)
 const cart = new Vector3(2.95,1.32,-2.6)
 const money = (n:number) => `${n} gold`
 const soldiers = (n:number) => `${n} ${n===1?'soldier':'soldiers'}`
-const postName = (post:TimberSpan|'grain'|'ground') =>
-  post==='grain'?'Grain cart':post==='ground'?'Yard ground':spanNames[post]
+const postName = (post:TimberSpan|'grain'|'ground'|'field') =>
+  post==='grain'?'Grain cart':post==='ground'?'Yard ground':post==='field'?'Battle line':spanNames[post]
+const fieldRoles = (offer: {infantry:number;knights:number;archers:number}) =>
+  [offer.infantry&&`${offer.infantry} infantry`,offer.knights&&`${offer.knights} knights`,offer.archers&&`${offer.archers} archers`].filter(Boolean).join(' · ')
 const wages = (payment:Income) => [
   {label:'Camp work',amount:`+${payment.camp}`},
   ...payment.yard.map(id=>({label:`${id} · Work yard`,amount:'+1'})),
@@ -220,7 +222,7 @@ function play() {
     } else if (atFirstLight && nightStage.textContent!=='First light') nightStage.textContent='First light'
     const battle=site.army.battle
     text('[data-phase]',day ? `Day ${day} · ${battle?.result==='held'?'Held':battle?.result==='breached'?'Breached':battle
-      ? `${site.army.enemyRemaining}/${battle.count} attackers${battle.engines?` + ${battle.engines} engines`:''}` : 'First light'}`
+      ? `${site.army.enemyRemaining}/${battle.count} attackers${site.army.engineRemaining?` + ${site.army.engineRemaining} ${site.army.engineRemaining===1?'engine':'engines'}`:''}` : 'First light'}`
       : watchPhase==='finished' ? `Dawn · ${night}` : active() ? `On watch ${night}` : `Watch ${night}`)
     if (watchPhase==='finished' && income && settledNight!==night) {
       settledNight=night
@@ -421,13 +423,24 @@ function play() {
   }
   function postArmy(id:TimberSpan,point?:Point) {
     const army=site.army
-    if (!army.selected) army.selectAll()
+    if (!army.selected && !army.fielded) army.selectAll()
     const number=army.order(id,point)
     const resident=site.selected
     const joined=resident && site.yard.raised && site.order(resident,{kind:'wall',id,at:point})
     if (number || joined) announce(`${number?soldiers(number):''}${joined?(number?' and ':'')+resident:''} ordered to ${spanNames[id]}`)
     else announce('No reachable posts on this span.')
     refreshHud()
+  }
+  function formBattleLine(allMelee=false) {
+    if (!site.raid.siege || editing()) return
+    const offer=site.army.fieldOffer(allMelee)
+    const number=site.army.fieldArmy(allMelee)
+    if (!offer || !number) { announce('No companies can reach the field through this gate.'); return }
+    inspected=undefined; rosterOpen=false
+    announce(`${soldiers(number)} ordered outside ${spanNames[offer.id]}`)
+    view.focus({x:offer.at.x*.35,z:offer.at.z*.4},world.clientWidth<650?1.15:1.13)
+    refreshHud()
+    view.canvas.focus({preventScroll:true})
   }
   function postWarning(id?:TimberSpan) {
     if (site.raid.siege) {
@@ -498,7 +511,14 @@ function play() {
       const ready=site.completed.includes(building)
       return {hall,building,ready,issue:ready?site.recruitIssue(hall):undefined,...site.army.quote(hall)}
     })
-    const key=JSON.stringify([count,selected,squads,recruitRows,site.selected])
+    const battle=site.army.battle
+    const firstLight=site.raid.siege && !battle?.result
+    const field=firstLight && site.army.fieldOffer(true)
+    const gate=site.yard.gate
+    const gateThreat=gate && (battle?.fronts??site.army.forecast.fronts).some(f=>f.id===gate)
+    const fieldDetail=field ? `${fieldRoles(field)} · Outside ${spanNames[field.id]}`
+      : !gate ? 'Build a gate to reach the field.' : !gateThreat ? 'Attackers are approaching other spans.' : 'No infantry or knights available to field.'
+    const key=JSON.stringify([count,selected,squads,recruitRows,site.selected,firstLight,fieldDetail])
     if (key===rosterKey) return
     rosterKey=key
     const current=document.activeElement instanceof HTMLElement ? document.activeElement : undefined
@@ -506,6 +526,7 @@ function play() {
     const roleName={garrison:room?'Recruit guard':'Hire guard',barracks:'Recruit infantry',range:'Recruit archers',stable:'Recruit knights'}
     roster.innerHTML=`<header><div><h2>Garrison</h2><p>${count}/50 soldiers${selected?` · ${selected} selected`:''}</p></div><button data-close-garrison aria-label="Close garrison">${glyph('close')}</button></header>
       ${count?`<div class="garrison-orders"><button data-muster-all>Muster all</button><button data-escort aria-pressed="${site.selected==='Maud'}">Add Maud</button></div>
+      ${firstLight?`<div class="garrison-facility"><div><b>Field army</b><small>${fieldDetail}</small></div>${field?'<button data-field-all>Field infantry and knights</button>':''}</div>`:''}
       <div class="garrison-squads">${squads.map(({id,name,count,selected,destination,moving})=>`<button data-squad="${id}" aria-label="${name} company ${id}, ${soldiers(count)}" aria-pressed="${selected}"><b>${name} · ${count}</b><small>${destination ? `${moving?'Marching to':'Posted at'} ${postName(destination)}` : 'In the yard'}</small></button>`).join('')}</div>` : ''}
       ${recruitRows.map(({hall,building,ready,issue,count,price,capacity})=>`<div class="garrison-facility">
         <div><b>${campProjects[building].name}</b><small>${ready
@@ -747,10 +768,15 @@ function play() {
     if (!editing() && site.raid.siege && !finished && !battle?.result) {
       const fronts=battle?.fronts ?? site.army.forecast.fronts
       const maud=site.state('Maud')
+      const field=site.army.fieldOffer()
+      if (field) push({key:'field-army',at:at(field.at,1.1),icon:'crest',tone:'order',text:'Form battle line',
+        detail:`${fieldRoles(field)} · Outside ${spanNames[field.id]}`,action:()=>formBattleLine()})
       for (const front of fronts) {
+        if ('field' in front && front.field?.clash && !front.field.withdrawn && !front.field.routed) continue
         const anchored=raised ? at(front.at,spanAnchor(front.id).y+.4) : at(front.at,1.5)
-        const remaining='units' in front ? front.units.filter(e=>e.hp>0&&!e.engine).length : front.initial
-        const engines='units' in front ? front.units.filter(e=>e.hp>0&&e.engine).length : front.engines
+        const remaining='units' in front ? front.units.filter(e=>e.hp>0 && !e.engine && !e.departed).length : front.initial
+        const engines='units' in front ? front.units.filter(e=>e.hp>0 && e.engine && !e.departed).length : front.engines
+        if ('units' in front && !remaining && !engines) continue
         const title=`${spanNames[front.id]} · ${remaining} attackers${engines?` + ${engines} ${engines===1?'engine':'engines'}`:''}`
         const seconds='units' in front ? site.army.secondsToContact(front) : 0
         const post=site.army.soldiers ? 'Post soldiers' : maud.span===front.id ? maud.moving ? 'Maud en route' : 'Maud posted'
@@ -906,7 +932,7 @@ function play() {
         ? units.length===1?'Hired guard':'Hired guards' : roles.join(', ')
       const destination=units.every(unit=>unit.destination===leader.destination) ? leader.destination : undefined
       const moving=units.some(unit=>unit.moving)
-      push({key:'selected-soldiers',at:at(leader.at,leader.at.y+1.65),icon:'crest',tone:'order',
+      if (!active() || destination!=='field') push({key:'selected-soldiers',at:at(leader.at,leader.at.y+1.65),icon:'crest',tone:'order',
         text:`${role} · ${soldiers(units.length)}`,detail:destination?`${moving?'Marching to':'Posted at'} ${postName(destination)}`
           : moving?'Marching':units.some(unit=>unit.destination)?'Holding separate posts':'Awaiting orders'})
       keepClear.push(...units.map(unit=>at(unit.at,unit.at.y+1)))
@@ -950,7 +976,8 @@ function play() {
           text:`Protected ${refuge.reserve}/1 sack`,detail:`Outer Stores ${site.account.reserve}/2`})
       }
     }
-    pins=site.army.challenging && !editing() ? [] : next.sort((a,b)=>Number(b.key==='threat'||b.key.startsWith('siege-'))-Number(a.key==='threat'||a.key.startsWith('siege-')))
+    const priority=(pin:Pin)=>pin.key==='field-army'?2:Number(pin.key==='threat'||pin.key.startsWith('siege-'))
+    pins=site.army.challenging && !editing() ? [] : next.sort((a,b)=>priority(b)-priority(a))
     syncPins()
     if (layout) hud(layout.project,layout.width,layout.height)
   }
@@ -1139,6 +1166,7 @@ function play() {
     const {squad,recruit}=button.dataset
     if (button.hasAttribute('data-close-garrison')) { rosterOpen=false; updateRoster(); garrisonButton.focus() }
     else if (button.hasAttribute('data-muster-all')) musterAll()
+    else if (button.hasAttribute('data-field-all')) formBattleLine(true)
     else if (button.hasAttribute('data-escort')) select(site.selected==='Maud'?undefined:'Maud',true)
     else if (squad) selectSquad(squad,event.shiftKey)
     else if (recruit) recruitArmy(recruit as MusterHall)
