@@ -34,8 +34,8 @@ type Troop = {
 type Posting = {person:Troop; path:T.Vector3[]; span?:TimberSpan; deck?:WalkDeck}
 type Sentry = {at:T.Vector3; deck?:WalkDeck; range:number; travel:number}
 export type WatchingGuard = {id:string; at:T.Vector3}
-export type GuardChallenge = {guard:WatchingGuard; toward:T.Vector3; reach:number}
-const lanternRange = 6.8
+export type GuardChallenge = {guard:WatchingGuard; toward:T.Vector3; reach:number; beam:number}
+const lanternRange = 20
 const troopDestination = (person:Troop):TimberSpan|'grain'|'ground'|undefined =>
   person.order ?? person.nightPost ?? (person.groundPost?'ground':undefined)
 type Engine = 'ram'|'thrower'
@@ -57,7 +57,7 @@ const flatDistance = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.z-b.z)
 const tickRate = .1
 const cart = ground(5.55,-3.72)
 const colors = {Guard:0x24675d,Infantry:0x317d76,Archer:0x4b7652,Knight:0x365980,enemy:0x984f3c}
-type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean; challenge?:number}
+type Figure = {role:Role|'enemy'; at:T.Vector3; yaw:number; stride:number; mounted?:boolean; engine?:Engine; pick?:string; selected?:boolean; challenge?:GuardChallenge}
 
 function miniatures(group:T.Group) {
   const material = new T.MeshStandardMaterial({roughness:.8})
@@ -95,8 +95,10 @@ function miniatures(group:T.Group) {
   for (const y of [-.42,-.055]) lanternPart(0,y,0,.36,.075,.36,iron)
   for (const x of [-.15,.15]) for (const z of [-.15,.15]) lanternPart(x,-.24,z,.045,.37,.045,iron)
   lanternPart(0,-.008,0,.14,.1,.07,iron)
-  const light=new T.PointLight(0xffae63,0,lanternRange,1.55)
+  const light=new T.PointLight(0xffae63,0,6.8,1.55)
   light.position.y=-.2; lantern.add(light)
+  const beam=new T.SpotLight(0xffbf89,0,lanternRange+8,.28,.74,1)
+  beam.position.copy(light.position); lantern.add(beam); group.add(beam.target)
   const pose=new T.Object3D(), base=new T.Object3D(), matrix=new T.Matrix4(), color=new T.Color()
   const batch=[blocks,heads,helms,shields,inks,picks]
   function part(mesh:T.InstancedMesh,tint:number,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,rz=0) {
@@ -142,7 +144,7 @@ function miniatures(group:T.Group) {
       for (const x of [-.13,.13]) {
         part(blocks,0x483932,x,.31+lift,0,.17,.51,.19,gait*Math.sign(x))
         if (f.challenge===undefined || x<0)
-          part(blocks,cloth,x*1.95,.91+lift,.04+(f.challenge??0)*.12,.15,.37,.17,.31-gait*Math.sign(x)*.34)
+          part(blocks,cloth,x*1.95,.91+lift,.04+(f.challenge?.reach??0)*.12,.15,.37,.17,.31-gait*Math.sign(x)*.34)
       }
       part(blocks,cloth,0,.83+lift,0,.44,.60,.32)
       part(blocks,0xa4895d,0,.69+lift,.01,.46,.08,.34)
@@ -153,7 +155,7 @@ function miniatures(group:T.Group) {
           part(blocks,0xc3a36b,.34,1.02+sign*.23+lift,.22,.067,.51,.065,0,-sign*.43)
         part(blocks,0x8a7355,.24,1.03+lift,.22,.025,.72,.024)
       } else {
-        const reach=f.challenge
+        const reach=f.challenge?.reach
         part(shields,f.role==='enemy'?0xb78258:0x9cbbb0,-.31,.89+lift+(reach??0)*.15,.21+(reach??0)*.2,.44,.11,.48,Math.PI/2)
         if (reach===undefined) part(blocks,f.role==='Guard'||f.role==='Infantry'?0xbfa675:0xbdc8be,.34,.98+lift,.15,.055,f.role==='Knight'?1.24:.9,.061,0,-.28)
         else {
@@ -166,6 +168,8 @@ function miniatures(group:T.Group) {
           lantern.rotation.y=f.yaw
           amber.emissiveIntensity=.2+2.4*reach
           light.intensity=5+37*reach
+          beam.target.position.copy(f.challenge!.toward).y+=.62
+          beam.intensity=f.challenge!.beam*3.8*lantern.position.distanceTo(beam.target.position)
         }
       }
       if (f.selected) part(inks,0xffffff,0,.055,0,1.14,1,1.14)
@@ -202,7 +206,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   const troops:Troop[]=[]
   const chosen=new Set<string>()
   let current:Battle|undefined, victories=0, serial=0, serialTroop=0, fraction=0, dirty=true, maudArrow=0
-  let challenge: {id:string; reach:number} | undefined
+  let challenge: GuardChallenge|undefined
   const previousSiege = new Set<TimberSpan>()
   const alive = () => troops.filter(p=>p.hp>0)
   const selected = () => alive().filter(p=>chosen.has(p.squad))
@@ -565,7 +569,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
   function draw() {
     const figures:Figure[]=alive().map(p=>({role:p.role,at:p.at,yaw:p.yaw,stride:!reduced && p.path.length?p.stride:0,
       mounted:p.role==='Knight' && p.at.y<.08,pick:p.id,selected:chosen.has(p.squad),
-      challenge:challenge?.id===p.id?challenge.reach:undefined}))
+      challenge:challenge?.guard.id===p.id?challenge:undefined}))
     for (const front of current && (!current.result || current.elapsed<current.end) ? current.fronts : []) for (const enemy of front.units) if (enemy.hp>0) {
       const at=enemy.at.clone()
       at.y=meadowY(at.x,at.z)
@@ -590,7 +594,7 @@ export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obsta
       const yaw=Math.atan2(cue.toward.x-guard.at.x,cue.toward.z-guard.at.z)
       const turn=yaw-guard.yaw
       guard.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(reduced?1:1-Math.exp(-10*dt))
-      challenge={id:guard.id,reach:cue.reach}
+      challenge=cue
     }
     return !!(previous || challenge)
   }

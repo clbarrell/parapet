@@ -992,8 +992,9 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
     ...timber.obstacles.filter(w=>w.footprint.opaque && (w.id!==deck?.span || !deck || at.y<deck.landing.y-.05)).map(w=>w.footprint),
   ]
   const range = (at:T.Vector3) => 7+2.9*at.y
+  const clearSight = (at:T.Vector3,point:T.Vector3,blockers:Footprint[]) => !blockers.some(b=>b.crosses(at,point,-.15))
   function sees(at:T.Vector3,point:T.Vector3,blockers:Footprint[]) {
-    return at.distanceToSquared(point)<=range(at)**2 && !blockers.some(b=>b.crosses(at,point,-.15))
+    return at.distanceToSquared(point)<=range(at)**2 && clearSight(at,point,blockers)
   }
   function drawSight(at:T.Vector3,blockers:Footprint[]) {
     const reach = Math.sqrt(range(at)**2-at.y**2)
@@ -1145,7 +1146,7 @@ export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = '
       const guard=army.watchGuard(point,(at,deck)=>guardSees(at,point,deck))
       guardAt=guard?.at
       return guard ?? observer(point)
-    },!!staffed(),(id,point)=>!!army.watchGuard(point,(at,deck)=>guardSees(at,point,deck),id))
+    },!!staffed(),(id,point)=>!!army.watchGuard(point,(at,deck)=>clearSight(at,point,sightRays(at,deck)),id))
     const challengeChanged=army.watchChallenge(raid.guardChallenge,delta)
     if (armyChanged || challengeChanged) army.draw()
     if (approaches) {

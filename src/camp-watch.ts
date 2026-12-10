@@ -11,6 +11,8 @@ export type WatchResult = WatchObserver | 'stolen' | 'empty' | 'damaged' | 'bloc
 const exposedWatch = 6
 const turnTime = 1.25
 const recoilTime = .85
+const recoilStep = .38
+const lowerTime = .55
 
 export function createCampWatch(group: T.Group, track: T.CatmullRomCurve3, reducedMotion: boolean, timber: {
   barrier(from:Point,to:Point):TimberContact | undefined; hit(contact:TimberContact):boolean
@@ -74,7 +76,7 @@ armyDue:(nextEncounter:number)=>boolean) {
   let fenceCrossed: (TimberContact & {distance:number}) | undefined
   let response: WatchObserver | undefined
   let retreatFrom = 0
-  let encounter: {guard:WatchingGuard; toward:T.Vector3; turned:boolean; elapsed:number} | undefined
+  let encounter: {guard:WatchingGuard; toward:T.Vector3; elapsed:number; lowerFor:number; escapeEnd?:number} | undefined
   let entryDistance:number|undefined, yardExposed = false, forced = false, signsRaised = false
 
   const exposed = () => cart.sacks.filter(s=>s.parent===cart)
@@ -97,7 +99,7 @@ armyDue:(nextEncounter:number)=>boolean) {
     if (phase !== 'finished') return false
     day = nextDay()
     army.clearBattle(); night++; route = meadow; phase = 'ready'; result = undefined; witness = undefined; stolen = []
-    contact = fenceCrossed = target = response = undefined
+    contact = fenceCrossed = target = response = encounter = undefined
     entryDistance = undefined; yardExposed = forced = false
     if (!day && !timber.gate && !hasTrackOpening() && !timber.pressure('meadow')?.stone) group.add(prints)
     else prints.removeFromParent()
@@ -274,33 +276,43 @@ armyDue:(nextEncounter:number)=>boolean) {
     const advancing = phase==='approach'
     const pace = paceAt(yardExposed,length)
     const advance = advancing ? Math.max(0,dt-(stop-distance)/pace) : 0
-    const turnDuration = encounter?.turned && !reducedMotion ? recoilTime : 0
-    const previousRun = Math.max(0,(encounter?.elapsed??0)-turnDuration)
+    const escapeEnd = encounter?.escapeEnd
+    const turnDuration = escapeEnd!==undefined && !reducedMotion ? recoilTime : 0
+    const previousTurn = encounter?.elapsed??0
+    const previousRun = Math.max(0,previousTurn-turnDuration)
     if (!advancing && encounter) encounter.elapsed+=dt
-    const runTime = Math.max(0,(encounter?.elapsed??0)-turnDuration)
-    const retreat = turnDuration ? runTime-previousRun : dt
-    distance = T.MathUtils.clamp(distance + (advancing ? dt*pace : -3*retreat),0,stop)
+    const time = encounter?.elapsed??0
+    const runTime = Math.max(0,time-turnDuration)
+    const backstep = recoilStep*(T.MathUtils.smoothstep(time,0,.27)-T.MathUtils.smoothstep(previousTurn,0,.27))
+    const retreat = turnDuration ? 3*(runTime-previousRun)+backstep : 3*dt
+    distance = T.MathUtils.clamp(distance + (advancing ? dt*pace : -retreat),0,stop)
     if (advancing && enteringYard(distance,timber.open)) yardExposed = true
     approachPoint(actual,distance,length)
     const sight = sees(actual)
     const guard = typeof sight==='object' ? sight : undefined
     const lookout = typeof sight==='object' ? 'Guard' : sight
     if (night===1 && advancing && !witness && guard)
-      encounter={guard,toward:actual.clone(),turned:false,elapsed:0}
+      encounter={guard,toward:actual.clone(),elapsed:0,lowerFor:0}
     witness ??= lookout
-    const lit = encounter && lanternSight(encounter.guard.id,actual)
-    if (lit) encounter!.toward.copy(actual)
-    const seen = !!lookout || !!(lit && encounter?.turned && !advancing)
+    const fadeAtExit = escapeEnd===undefined ? 1 : reducedMotion ? Number(distance>escapeEnd)
+      : T.MathUtils.smoothstep(distance,escapeEnd,escapeEnd+2.4)
+    const lit = !!encounter && !encounter.lowerFor && fadeAtExit>0 &&
+      (guard?.id===encounter.guard.id || lanternSight(encounter.guard.id,actual))
+    if (encounter) {
+      if (lit) encounter.toward.copy(actual)
+      else encounter.lowerFor+=dt
+    }
+    // Extended lamplight only reveals the flight. The normal sighting still decides the watch.
+    const seen = !!lookout || lit && escapeEnd!==undefined
     if (seen) {
       // Fade the last seen pose when sight breaks instead of exposing the retreat.
       visitor.position.copy(actual)
       const dir = route.getTangentAt(distance/length)
-      const time = encounter?.elapsed??0
       const pivot = turnDuration ? T.MathUtils.smoothstep(time,.24,turnDuration) : Number(!advancing)
       const recoil = turnDuration ? T.MathUtils.smoothstep(time,0,.25)*(1-T.MathUtils.smoothstep(time,.3,.74)) : 0
       const run = turnDuration ? T.MathUtils.smoothstep(runTime,0,.2) : 0
       visitor.rotation.y = Math.atan2(dir.x,dir.z) + Math.PI*pivot
-      const swing = reducedMotion ? 0 : turnDuration ? run*Math.sin((retreatFrom-distance)*5.2)*.95 : Math.sin(distance*4.8)*.66
+      const swing = reducedMotion ? 0 : turnDuration ? run*Math.sin((retreatFrom-distance-recoilStep)*5.2)*.95 : Math.sin(distance*4.8)*.66
       leftLeg.rotation.x = swing+.28*recoil
       rightLeg.rotation.x = -swing-.54*recoil
       leftArm.rotation.x = -.95*recoil-.68*swing*run
@@ -308,7 +320,7 @@ armyDue:(nextEncounter:number)=>boolean) {
       figure.rotation.x = -.4*recoil+.24*run
       figure.position.y = -.13*recoil + Math.abs(swing)*run*.065
     }
-    opacity = reducedMotion ? Number(seen) : T.MathUtils.clamp(opacity + dt*(seen ? 2.5 : -1.8),0,1)
+    opacity = reducedMotion ? Number(seen) : T.MathUtils.clamp(opacity + dt*(seen ? 2.5 : -1.8),0,lookout ? 1 : fadeAtExit)
     visitor.visible = opacity > 0
     if (advancing) {
       if (witness) { response ??= witness; spottedFor += dt }
@@ -327,7 +339,10 @@ armyDue:(nextEncounter:number)=>boolean) {
           result = stolen.length ? 'stolen' : 'empty'
         }
         retreatFrom = distance
-        if (encounter && result==='Guard') encounter.turned=!!lit
+        if (encounter && result==='Guard' && lit) {
+          const beyondOpening = target?.id==='track' && hasTrackOpening() ? target.distance-5 : distance
+          encounter.escapeEnd=Math.max(0,Math.min(distance-18,beyondOpening))
+        }
         phase = 'withdraw'
       }
     } else {
@@ -361,10 +376,12 @@ armyDue:(nextEncounter:number)=>boolean) {
   cart.userData.target = {kind:'plot',id:'cart'}
   return {cart, begin, tick, reset, nextNight, gatePlaced, restoreSack, crossesApproach, predictSight, guardWarning, guardDeadline,
     get guardChallenge():GuardChallenge|undefined {
-      if (!encounter || (phase!=='approach' && phase!=='withdraw') || encounter.elapsed>=3.1) return
-      const reach = reducedMotion ? 1
-        : T.MathUtils.smoothstep(spottedFor,.08,.68) * (1-T.MathUtils.smoothstep(encounter.elapsed,2.05,3.1))
-      return {guard:encounter.guard,toward:encounter.toward,reach}
+      if (!encounter || (phase!=='approach' && phase!=='withdraw') || encounter.lowerFor>=(reducedMotion ? .001 : lowerTime)) return
+      const lower = 1-T.MathUtils.smoothstep(encounter.lowerFor,0,lowerTime)
+      const reach = reducedMotion ? 1 : T.MathUtils.smoothstep(spottedFor,.08,.68)*lower
+      const beam = encounter.escapeEnd===undefined ? 0 : T.MathUtils.smoothstep(retreatFrom-distance,.8,3.2)
+        * T.MathUtils.smoothstep(distance,encounter.escapeEnd,encounter.escapeEnd+2.4)*lower
+      return {guard:encounter.guard,toward:encounter.toward,reach,beam}
     },
     warningTrace() {
       if (!target || !warning()) return

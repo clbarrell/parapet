@@ -775,7 +775,8 @@ function play() {
     const tip = editing() ? !quote && !coarse ? '[ / ] cycles marked targets · Enter selects' : ''
       : units.length ? offerGrain && !warningShortcut ? '' : `${coarse?'Tap':'Right-click'} a wall or ground to post${warningShortcut}`
       : selected ? coarse ? 'Tap a place to post · Tap resident to clear' : 'Right-click to post · Esc clears selection' : ''
-    if (keys.textContent!==tip) keys.textContent=tip
+    const commandTip=site.army.challenging ? '' : tip
+    if (keys.textContent!==commandTip) keys.textContent=commandTip
 
     if (editing() && !buildOpen) {
       const center=quote?.at ?? (building ? at(campProjects[building.id].preferred) : trackOpening)
@@ -905,7 +906,7 @@ function play() {
         ? units.length===1?'Hired guard':'Hired guards' : roles.join(', ')
       const destination=units.every(unit=>unit.destination===leader.destination) ? leader.destination : undefined
       const moving=units.some(unit=>unit.moving)
-      if (!site.army.challenging) push({key:'selected-soldiers',at:at(leader.at,leader.at.y+1.65),icon:'crest',tone:'order',
+      push({key:'selected-soldiers',at:at(leader.at,leader.at.y+1.65),icon:'crest',tone:'order',
         text:`${role} · ${soldiers(units.length)}`,detail:destination?`${moving?'Marching to':'Posted at'} ${postName(destination)}`
           : moving?'Marching':units.some(unit=>unit.destination)?'Holding separate posts':'Awaiting orders'})
       keepClear.push(...units.map(unit=>at(unit.at,unit.at.y+1)))
@@ -933,7 +934,7 @@ function play() {
           action:()=>postWarning(),tone:'warning'})
       }
       const actual=site.firstSight
-      if (actual && !site.army.challenging) {
+      if (actual) {
         push({key:'first-sight',at:at(actual.at,actual.at.y+.55),icon:'eye',text:'',
           label:`${actual.id} spotted the approach${actual.moving?' en route':''}`,tone:'order'})
       } else if (witness && witness!=='Guard' && watchPhase==='approach') {
@@ -949,7 +950,7 @@ function play() {
           text:`Protected ${refuge.reserve}/1 sack`,detail:`Outer Stores ${site.account.reserve}/2`})
       }
     }
-    pins=next.sort((a,b)=>Number(b.key==='threat'||b.key.startsWith('siege-'))-Number(a.key==='threat'||a.key.startsWith('siege-')))
+    pins=site.army.challenging && !editing() ? [] : next.sort((a,b)=>Number(b.key==='threat'||b.key.startsWith('siege-'))-Number(a.key==='threat'||a.key.startsWith('siege-')))
     syncPins()
     if (layout) hud(layout.project,layout.width,layout.height)
   }
