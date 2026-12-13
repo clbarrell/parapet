@@ -18,6 +18,7 @@ const round = new THREE.CylinderGeometry(.5, .5, 1, 12);
 const tapered = new THREE.CylinderGeometry(.34, .5, 1, 12);
 const cone = new THREE.ConeGeometry(.5, 1, 12);
 const sphere = new THREE.SphereGeometry(.5, 12, 8);
+for (const geometry of [cube,round,tapered,cone,sphere]) geometry.userData.architectureShared = true
 const matte = new THREE.MeshStandardMaterial({ roughness: .94 });
 const flat = new THREE.MeshStandardMaterial({ roughness: .96, side: THREE.DoubleSide });
 
@@ -213,11 +214,34 @@ export function wallStairs(length: number, stone: boolean, gate: boolean) {
   return length >= 5.4 ? { start: Math.max(gate ? gateDeckHalfWidth + .13 : 0, end - (stone ? 2.83 : 2.25)), end: end - .015, z: -.98 } : undefined;
 }
 
-export function wall(length: number, stone: boolean, gate: boolean, closed = false): THREE.Group {
+export function lowRails(length:number, jamb?:'left'|'right') {
+  const m = new Model(), bays = Math.max(1,Math.ceil(length/1.55)), first = -length/2
+  for (let i=0; i<=bays; i++) {
+    const x = first+length*i/bays, height = .73+sample(i+length)*.14
+    m.log(bark,x,height/2,0,.23,height)
+    m.part(cone,edge,x,height+.025,0,.24,.08,.24,0,.24)
+    if ((i===0 && jamb==='left') || (i===bays && jamb==='right')) {
+      m.log(oak,x,height/2,0,.31,height)
+      m.log(linen,x,height-.17,0,.319,.12)
+    }
+    if (i===bays) continue
+    const next = first+length*(i+1)/bays
+    for (const y of [.30,.58]) m.beam(y>.5 ? edge : oak,[x,y,.067],[next,y+(sample(i+y)-.5)*.084,.067],.165,.15,round)
+  }
+  m.group.name = 'Low timber rails'
+  return m.finish()
+}
+
+export function wall(length: number, stone: boolean, gate: boolean, closed = false, hit?: number, stoneGate = stone, gateFront?: THREE.Group, breach?:number): THREE.Group {
   const m = new Model();
-  const end = length / 2, deck = wallHeight(stone ? 'stone' : 'timber');
-  const opening = gate ? (stone ? 1.03 : .99) : 0;
-  const runs: [number, number][] = gate ? [[-end, -opening], [opening, end]] : [[-end, end]];
+  const highDeck = stone || gate && stoneGate
+  const end = length / 2, deck = wallHeight(highDeck ? 'stone' : 'timber');
+  const rise = deck-wallHeight('timber')
+  const opening = gate ? (stoneGate ? 1.03 : .99) : 0;
+  const stoneHit = gate && hit!==undefined && Math.abs(hit)<1.1 ? stoneGate : stone
+  const segments: [number,number][] = gate ? [[-end,-opening],[opening,end]] : [[-end,end]];
+  const runs = breach===undefined || gate && Math.abs(breach)<1.1 ? segments :
+    segments.flatMap(([a,b])=>[[a,Math.min(b,breach-1.04)],[Math.max(a,breach+1.04),b]].filter(([from,to])=>to-from>.15));
   for (const [a, b] of runs) {
     if (stone) {
       masonry(m, a, b, 0, deck - .12, 0, 1.12, 100 + a * 8);
@@ -231,24 +255,39 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       m.box(mortar, (a + b) / 2, .11, 0, b - a, .22, .9);
       const n = Math.ceil((b - a) / .235), gap = (b - a) / n;
       for (let i = 0; i < n; i++) {
-        const x = a + (i + .5) * gap, h = 2.12 + sample(i + a) * .12;
+        const x = a + (i + .5) * gap, damaged = hit !== undefined && Math.abs(x - hit) < .74;
+        const h = (damaged ? 1.41 : 2.12) + sample(i + a) * .12 + rise;
         m.box(pick(wood, i + a), x, (h + .15) / 2, .42, gap - .017, h - .15, .24);
-        m.part(cone, pick(wood, i + a), x, h + .105, .42, gap * 1.08, .22, .25, 0, Math.PI / 12);
+        if (damaged) m.box(pale, x, h, .42, gap - .024, .044, .23, 0, 0, (i % 2 ? 1 : -1) * .17);
+        else m.part(cone, pick(wood, i + a), x, h + .105, .42, gap * 1.08, .22, .25, 0, Math.PI / 12);
         timberGrain(m, x - gap * .24, h * .61, .545, .32 + sample(i) * .57, i);
       }
-      for (const y of [.36, 1.57]) m.box(oak, (a + b) / 2, y, .549, b - a, .14, .10);
+      for (const y of [.36, 1.57+rise]) m.box(oak, (a + b) / 2, y, .549, b - a, .14, .10);
       const spans = Math.max(1, Math.round((b - a) / 1.65));
       for (let i = 0; i <= spans; i++) {
         const x = THREE.MathUtils.lerp(a + .09, b - .09, i / spans);
-        m.box(bark, x, .99, .605, .18, 1.98, .16);
+        m.box(bark, x, .99+rise/2, .605, .18, 1.98+rise, .16);
         m.box(edge, x, 1.19, .697, .21, .065, .025);
-        m.beam(oak, [x, .22, -.55], [x, 1.68, -.215], .14);
+        m.beam(oak, [x, .22, -.55], [x, 1.68+rise, -.215], .14);
       }
-      m.box(bark, (a + b) / 2, 1.68, -.19, b - a, .19, .86);
+      m.box(bark, (a + b) / 2, 1.68+rise, -.19, b - a, .19, .86);
+    }
+  }
+  if (hit !== undefined) {
+    const x = THREE.MathUtils.clamp(hit, -end + .5, end - .5);
+    if (stoneHit) {
+      const scar = gate && Math.abs(x)<1.1 ? 1.14 : x
+      m.beam(dark,[scar-.19,.16,.72],[scar+.12,.61,.72],.079)
+      m.beam(dark,[scar+.12,.61,.72],[scar-.11,1.07,.72],.066)
+      for (let i=0;i<4;i++) m.box(pick(sand,i),scar+.39*(i-1.5),.16,.86+.12*(i%2),.31,.25,.27,.26*i,.55*i)
+    } else {
+      m.beam(pale, [x - .65, .13, 1.48], [x + .40, .92, .72], .17);
+      m.beam(wood[1], [x + .78, .13, 1.18], [x + .23, .48, .72], .18);
     }
   }
   if (gate) {
-    if (stone) {
+    if (gateFront) m.group.add(gateFront);
+    else if (stoneGate) {
       const spring = 1.38, inner = .86, outer = 1.09;
       for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
         m.box(pick(sand, i + s), s * .946, spring * (i + .5) / 4, .16, .2, spring / 4 - .012, 1.6);
@@ -317,25 +356,25 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       for (const s of [-1, 1]) {
         for (let i = 0; i < 5; i++) {
           const x = (i + .5) * .18;
-          const h = stone ? 1.38 + Math.sqrt(.86 ** 2 - x ** 2) : 1.65;
+          const h = stoneGate ? 1.38 + Math.sqrt(.86 ** 2 - x ** 2) : 1.65;
           m.box(wood[i], s * x, h / 2, .47, .174, h, .13);
         }
         for (const y of [.34, 1.23]) m.box(iron, s * .48, y, .55, .81, .09, .055);
         m.oval(iron, s * .12, .84, .57, .10, .12, .095);
       }
-    } else for (const s of [-1, 1]) gateLeaf(m, s * (opening - .11), s, stone ? 1.85 : 1.43);
+    } else for (const s of [-1, 1]) gateLeaf(m, s * (opening - .11), s, stoneGate ? 1.85 : 1.43);
     // A covered passage below; a wider, continuous guard deck above it.
     const half = gateDeckHalfWidth, rear = -gatePostDepth - .57;
     for (const s of [-1, 1]) {
       const x = s * (half - .14);
-      if (stone) masonry(m, x - .15, x + .15, 0, deck - .13, rear / 2 - .18, 1.06, 71 + s);
+      if (stoneGate) masonry(m, x - .15, x + .15, 0, deck - .13, rear / 2 - .18, 1.06, 71 + s);
       else {
         m.box(sand[2], x, .105, rear + .16, .37, .21, .38);
         m.box(bark, x, deck / 2, rear + .16, .21, deck, .24);
         m.beam(oak, [x, .87, rear + .16], [x, deck - .08, -.42], .15);
       }
     }
-    if (stone) {
+    if (stoneGate) {
       m.box(sand[2], 0, deck - .22, rear + .16, half * 2, .29, .28);
       m.box(sand[1], 0, deck - .076, (rear - .64) / 2, half * 2, .15, -.64 - rear);
       for (let i = -2; i <= 2; i++) m.box(pick(sand, i + 24), i * .51, deck - .032, -1.08, .5, .07, .94);
@@ -343,7 +382,7 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
       m.box(bark, 0, deck - .21, rear + .15, half * 2, .27, .21);
       boards(m, -half, half, deck, (rear - .64) / 2, -.64 - rear);
     }
-    const rail = stone ? sand[2] : oak;
+    const rail = stoneGate ? sand[2] : oak;
     const access = rear + .06;
     m.box(rail, 0, deck + .37, access, half * 2, .12, .12);
     for (const x of [-half + .06, 0, half - .06]) m.box(rail, x, deck + .17, access, .14, .42, .15);
@@ -370,7 +409,7 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
   } else {
     boards(m, -end, end, deck, -.15, .99);
   }
-  const stair = wallStairs(length, stone, gate);
+  const stair = wallStairs(length, highDeck, gate);
   const railEnd = stair ? end - .62 : end;
   for (const [from, to] of gate ? [[-end, -gateDeckHalfWidth], [gateDeckHalfWidth, railEnd]] : [[-end, railEnd]]) {
     if (to <= from + .1) continue;
@@ -380,10 +419,10 @@ export function wall(length: number, stone: boolean, gate: boolean, closed = fal
     for (let i = 0; i <= n; i++) m.box(color, THREE.MathUtils.lerp(from + .055, to - .05, i / n), deck + .18, -.576, .11, .36, .12);
   }
   if (stair) {
-    stairs(m, stair.start, stair.end, stair.z, deck, stone);
+    stairs(m, stair.start, stair.end, stair.z, deck, highDeck);
     m.box(stone ? sand[1] : oak, end - .22, deck - .065, -.658, .42, .13, .34);
   }
-  m.group.name = `${stone ? 'Sandstone' : 'Timber'} ${gate ? 'gatehouse' : 'rampart'}`;
+  m.group.name = `${(gate ? stoneGate : stone) ? 'Sandstone' : 'Timber'} ${gate ? 'gatehouse' : 'rampart'}`;
   return m.finish();
 }
 
@@ -702,9 +741,10 @@ function barrel(m: Model, x: number, z: number, diameter: number, h: number) {
 
 // Both tents share a cut of canvas. Bow the ridge and pull out the toes of
 // the fly instead of using a solid triangular prism for the roof.
-export function canvasTent(common: boolean) {
-  const m = new Model(), w = common ? 2.12 : 1.48, d = common ? 2.62 : 1.8, h = common ? 2.95 : 2.05;
-  const colors = common ? [0xd8b16f, 0xd0a365, 0xe0ba7c] : [0xa95437, 0xb66442, 0xac5a39];
+export function canvasTent(common: boolean, roofedHall = false, guard = false) {
+  const m = new Model(), w = common ? 2.12 : 1.48, d = common ? 2.62 : 1.8, h = roofedHall ? 3.36 : common ? 2.95 : 2.05;
+  const eave = roofedHall ? 1.45 : .12;
+  const colors = guard ? [0x6c8677, 0x91a28d, 0xa9b39a] : common ? [0xd8b16f, 0xd0a365, 0xe0ba7c] : [0xa95437, 0xb66442, 0xac5a39];
   const xyz: number[] = [], rgb: number[] = [];
   function panel(a: Point, b: Point, c: Point, tint: number) {
     const color = new THREE.Color(tint);
@@ -712,17 +752,23 @@ export function canvasTent(common: boolean) {
   }
   for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
     const cloth = (u: number, t: number): Point => [s * (w * u - .18 * Math.sin(Math.PI * u) * Math.sin(Math.PI * t)),
-      (h - .19 * Math.sin(t * Math.PI)) * (1 - u) + .12 * u, (2 * t - 1) * d * (1 - .035 * u)];
+      (h - .19 * Math.sin(t * Math.PI)) * (1 - u) + eave * u, (2 * t - 1) * d * (1 - .035 * u)];
     for (const [u, v] of [[0, .55], [.55, 1]]) {
       const a = cloth(u,i/5), b = cloth(v,i/5), c = cloth(u,(i+1)/5), e = cloth(v,(i+1)/5);
       panel(a, s < 0 ? b : c, s < 0 ? c : b, colors[i % 3]);
       panel(c, s < 0 ? b : e, s < 0 ? e : b, colors[i % 3]);
     }
   }
-  // Pin the entrance flaps back from the ridge so the doorway isn't a black gable.
-  for (const s of [-1,1]) {
-    const peak: Point = [0,h,d], corner: Point = [s*w,.12,d*.965];
-    const tie: Point = [s*w*.48,h*.32,d*1.035], hem: Point = [s*w*.49,.12,d*.97];
+  if (roofedHall) for (const end of [-1, 1]) {
+    // Close both gables behind the rafters with two seams of the old canvas.
+    const z = end * (d - .22);
+    const peak: Point = [0, h - .01, z], sill: Point = [0, eave, z];
+    panel([-end * w, eave, z], sill, peak, 0xb28c57);
+    panel(sill, [end * w, eave, z], peak, 0xbe9a62);
+  } else for (const s of [-1,1]) {
+    // Pin the tent flaps back from the ridge to frame the entrance.
+    const peak: Point = [0,h,d], corner: Point = [s*w,eave,d*.965];
+    const tie: Point = [s*w*.48,h*.32,d*1.035], hem: Point = [s*w*.49,eave,d*.97];
     panel(peak, s < 0 ? corner : tie, s < 0 ? tie : corner, colors[2]);
     panel(tie, s < 0 ? corner : hem, s < 0 ? hem : corner, colors[0]);
   }
@@ -732,9 +778,29 @@ export function canvasTent(common: boolean) {
   fabric.computeVertexNormals();
   const fly = new THREE.Mesh(fabric, new THREE.MeshStandardMaterial({vertexColors: true, side: THREE.DoubleSide, roughness: 1}));
   fly.castShadow = fly.receiveShadow = true; m.group.add(fly);
+  if (roofedHall) {
+    // The original fly becomes a roof on hand-hewn walls, with the old way in still facing the fire.
+    for (const side of [-1,1]) {
+      const x = side*1.86;
+      for (const z of [-2.34,0,2.34]) m.log(bark,x,.74,z,.17,1.48);
+      for (let i=0; i<6; i++) {
+        const y = .16+i*.21, timber = pick(wood,i+side);
+        m.beam(timber,[x,y,-2.42],[x,y+.035,2.42],.212,.22,round);
+        m.beam(timber,[side*.62,y,2.35],[x,y+.022,2.35],.214,.22,round);
+        if (side===1) m.beam(timber,[-1.86,y,-2.35],[1.86,y+.022,-2.35],.214,.22,round);
+      }
+      m.log(edge,side*.64,.84,2.4,.18,1.68);
+      for (const z of [-2.48,2.48]) m.beam(oak,[0,h,z],[side*1.98,1.43,z],.13,.13,round);
+    }
+    for (const z of [-2.38, 2.38]) m.box(oak,0,1.39,z,3.91,.17,.17);
+    door(m,0,2.30,1.33,1.17,false);
+    m.group.name = 'Rough log-and-canvas hall';
+    return m.finish();
+  }
   for (const end of [-1, 1]) {
     const z = end * d;
-    m.part(triangle, end === 1 ? 0x48362a : colors[1], 0, .08, z * .86, w * 1.87, h * .88, 1, 0, 0, 0, true, flat);
+    if (!guard || end<0)
+      m.part(triangle, end === 1 ? 0x48362a : colors[1], 0, .08, z * .86, w * 1.87, h * .88, 1, 0, 0, 0, true, flat);
     m.log(bark, 0, h / 2, z, .1, h + .16);
     for (const s of [-1, 1]) {
       m.beam(colors[2], [0,h,z], [s*w,.12,z*.965], .086);
@@ -743,7 +809,32 @@ export function canvasTent(common: boolean) {
       m.log(oak, peg[0], .11, peg[2], .085, .25);
     }
   }
-  return m.finish();
+  if (guard) for (const side of [-1,1]) {
+    const x=side*.59;
+    for (const offset of [-.26,.26]) for (const z of [-.16,1.12])
+      m.log(oak,x+offset,.13,z,.095,.26);
+    m.box(bark,x,.26,.48,.63,.13,1.48);
+    m.box(side<0?0xb79868:0xa07953,x,.36,.48,.54,.12,1.36);
+    m.box(0xdcc3a0,x,.43,1.01,.46,.13,.28);
+  }
+  const tent=m.finish();
+  if (guard) {
+    tent.scale.set(.83,.91,.74);
+    tent.name='Two-bunk canvas guard tent';
+  }
+  return tent;
+}
+
+export function guardTent() {
+  const m = new Model();
+  m.log(oak,-1.11,.9,1.38,.10,1.80);
+  m.beam(oak,[-1.44,1.41,1.42],[-.78,1.41,1.42],.072);
+  m.part(swallowtail,0x275b54,-1.11,1.41,1.45,.58,.63,1,0,0,0,true,flat);
+  m.box(0xe0bf77,-1.11,1.12,1.466,.27,.055,.022);
+  m.box(0xe0bf77,-1.11,1.12,1.466,.055,.27,.022);
+  const group=m.finish();
+  group.add(canvasTent(false,false,true));
+  return group;
 }
 
 export function campHearth() {
@@ -798,6 +889,209 @@ function grainSack() {
   m.oval(linen, 0, .31, 0, .56, .68, .63);
   m.log(oak, 0, .61, 0, .12, .065);
   return m.finish();
+}
+
+export function campStores() {
+  const m = new Model()
+  boards(m,-1.13,1.13,.22,0,1.78)
+  for (const x of [-1.03,1.03]) for (const z of [-.72,.73]) m.log(bark,x,.92,z,.19,1.84)
+  m.box(oak,0,1.83,0,2.52,.14,2.1,.19)
+  for (const x of [-1.05,-.7,-.35,0,.35,.7,1.05]) m.box(pick(wood,x*13),x,1.94,0,.36,.105,2.18,.19)
+  m.box(oak,0,1.99,.99,2.57,.14,.1)
+  m.box(wood[2],0,1.12,-.74,2.07,1.34,.13)
+  crate(m,-.71,-.22,.55,.23)
+  const sacks = [-.13,.62].map(x=>{
+    const sack = grainSack(); sack.position.set(x,.22,.28); sack.visible = false; m.group.add(sack)
+    return sack
+  })
+  m.group.name = 'Covered timber stores'
+  return Object.assign(m.finish(),{sacks})
+}
+
+export function musterBuilding(hall:'garrison'|'barracks'|'range'|'stable') {
+  const m = new Model()
+  const width=hall==='garrison'?1.08:hall==='barracks'?1.78:hall==='stable'?1.32:1.55
+  const depth=hall==='garrison'?.80:hall==='stable'?.94:1.13
+  const eave=hall==='barracks'?1.85:hall==='garrison'?1.74:1.43
+  const rise=hall==='stable'?.69:hall==='barracks'?.98:.49
+  const hue=hall==='range'?0x879174:hall==='stable'?0x755746:hall==='garrison'?0x4e7468:0x627581
+  const roof=hall==='stable'?wood[3]:hue
+  const half=width+.14
+  m.box(mortar,0,.14,0,width*2,.27,depth*2)
+  for (const x of [-width,width]) for (const z of [-depth,depth])
+    m.box(bark,x,eave/2,z,.17,eave,.17)
+  for (let x=-width+.1;x<width;x+=.20) {
+    m.box(pick(wood,x*12),x,eave*.52,-depth+.07,.192,eave*.83,.13)
+    if (hall==='garrison'||hall==='barracks') {
+      if (Math.abs(x)>.38) m.box(pick(wood,x*16),x,eave*.49,depth-.08,.192,eave*.8,.13)
+    }
+  }
+  for (const side of [-1,1]) {
+    if (hall!=='range') m.box(side<0?oak:wood[2],side*(width-.09),eave*.48,0,.16,eave*.75,depth*2-.08)
+    m.part(triangle,pick(wood,side+9),0,eave,side*(depth-.06),2*width,rise,1,0,side>0?0:Math.PI,0,true,flat)
+    const slope=Math.atan2(rise,half), near=half/2
+    m.box(roof,side*near,eave+rise/2,0,Math.hypot(half,rise),.12,depth*2+.35,0,0,-side*slope)
+    for (let z=-depth-.1;z<depth+.11;z+=.25)
+      m.beam(pick([roof,hue,edge,hue],z*12+side),[0,eave+rise+.08,z],[side*half,eave+.08,z],.072)
+    m.beam(edge,[0,eave+rise,side*(depth+.17)],[side*half,eave,side*(depth+.17)],.10)
+  }
+  if (hall==='garrison' || hall==='barracks') {
+    for (const sign of [-1,1]) {
+      m.box(oak,sign*.40,.87,depth+.02,.13,1.50,.16)
+      m.box(dark,sign*(width-.33),1.26,depth+.01,.27,.27,.11)
+      m.box(pale,sign*(width-.33),1.28,depth+.078,.04,.28,.03)
+    }
+    m.box(oak,0,1.60,depth+.04,.92,.15,.19)
+    m.part(swallowtail,hue,0,eave+rise-.10,depth+.19,hall==='garrison'?.41:.62,.68,1,0,0,0,true,flat)
+    m.box(brass,0,eave+rise-.32,depth+.21,.17,.14,.03,0,0,Math.PI/4)
+    if (hall==='barracks') {
+      for (const x of [-1.48,-1.08,1.08,1.48]) {
+        m.beam(iron,[x,.48,depth+.18],[x+.06,1.20,depth+.18],.044)
+        m.part(round,hue,x,.66,depth+.23,.28,.065,.34,Math.PI/2)
+      }
+      m.box(bark,0,.35,depth+.19,2.94,.16,.16)
+    }
+  } else if (hall==='range') {
+    for (const x of [-.92,.92]) {
+      m.beam(edge,[x,.14,depth-.33],[x,1.22,depth-.15],.12)
+      for (const [size,tint,z] of [[.80,0xcaac71,0],[.60,bark,.035],[.39,linen,.061],[.17,clay[1],.085]])
+        m.part(round,tint,x,.97,depth-.08+z,size,.06,size,Math.PI/2)
+    }
+  } else {
+    for (const x of [-.90,0,.90]) m.box(edge,x,.72,depth-.28,.12,1.12,.18)
+    m.box(clay[2],0,.68,depth-.28,2.23,.12,.12)
+    m.box(oak,-1.08,.39,depth+.14,.56,.34,.42)
+    for (const x of [.59,.84,1.08]) m.log(0xc0a167,x,.28,depth+.09,.23,.28)
+  }
+  m.group.name={garrison:'Guardroom with shield pennant',barracks:'Infantry barracks and arms rack',
+    range:'Archery range and straw targets',stable:'Stable with stalls and grain trough'}[hall]
+  return m.finish()
+}
+
+export function masonsYard() {
+  const m = new Model()
+  for (const x of [-1.18,1.18]) {
+    for (const z of [-.78,.59]) m.log(bark,x,.99,z,.16,1.98)
+    m.beam(oak,[x,1.42,.61],[x,1.92,.12],.08)
+  }
+  m.box(linen,0,2,-.12,2.65,.10,1.78,.19)
+  m.box(oak,0,2.13,.74,2.66,.09,.12)
+  m.box(bark,0,.56,-.43,2.18,.13,.66)
+  for (const x of [-.88,.88]) m.box(oak,x,.29,-.43,.16,.58,.53)
+  masonry(m,-.48,.35,.64,.94,-.45,.55,26)
+  m.beam(wood[2],[.48,.68,-.47],[.9,.68,-.22],.063)
+  m.box(iron,.91,.7,-.22,.17,.10,.19,0,.4)
+  for (let i=0;i<5;i++) {
+    const x = -.96+(.46*i)%1.88, z = .44+.33*(i%2)
+    m.box(pick(sand,i+9),x,.18,z,.42,.32,.41,.06,.24*i)
+    if (i%2===0) m.box(pick(sand,i+21),x,.43,z,.33,.17,.29,0,-.25)
+  }
+  m.group.name = 'Mason’s yard'
+  return m.finish()
+}
+
+export function refugeShelf(height:number) {
+  const m = new Model()
+  m.part(tapered,0x8c7e62,0,height*.33,0,5.65,height*.66,5.65,Math.PI,Math.PI/12)
+  m.log(0x9ca173,0,height*.72,0,5.18,height*.56)
+  for (let i=0;i<12;i++) {
+    const a = (i+.2)*Math.PI/6
+    const edge = 2.32+sample(i)*.22
+    m.part(cube,pick([0x918679,0xa29782,0xaaa18e],i),Math.sin(a)*edge,.19,Math.cos(a)*edge,.43+sample(i+7)*.22,.35,.61,.14*i,a,.12)
+  }
+  const steps = new Model()
+  for (let i=0;i<5;i++) {
+    const y = height*(5-i)/5
+    steps.box(pick(sand,i),0,y/2,2.15+i*.235,1.12,y,.3)
+  }
+  m.group.name = 'Raised refuge shelf'
+  return Object.assign(m.finish(),{steps:steps.finish()})
+}
+
+export function innerRefuge(stage:'hold'|'tower'|'shell') {
+  const m = new Model()
+  if (stage==='hold') {
+    facade(m,2.77,2.8,2.52,false,true)
+    for (const x of [-1.29,1.29]) for (const z of [-1.06,1.06]) {
+      m.log(bark,x,1.49,z,.28,2.98)
+      m.beam(edge,[x,.22,z],[x*.89,2.16,z*.83],.13)
+    }
+    roof(m,0,2.8,0,3.03,2.74,1.56,clay,plaster)
+    door(m,0,1.34,1.72,.84,false)
+    banner(m,0,2.62,1.44,.61,.69)
+    pennant(m,0,4.41,0)
+  } else if (stage==='tower') {
+    facade(m,2.9,4.43,2.8,true,true)
+    const upperZ=-.27
+    masonry(m,-1.05,1.05,4.16,7.48,upperZ,2.15,167)
+    m.box(sand[3],0,4.43,upperZ,2.56,.22,2.56)
+    m.box(pale,0,7.38,upperZ,2.35,.19,2.46)
+    for (const side of [-1,1]) {
+      const x=side*1.15
+      circularMasonry(m,x,-.85,6.75,.51)
+      m.log(sand[3],x,6.57,-.85,1.17,.17)
+      turretRoof(m,x,6.67,-.85,.59)
+      arrowSlit(m,side*.68,6.58,upperZ+1.10,.69)
+      arrowSlit(m,side*.84,3.35,1.45,.68)
+    }
+    m.box(sand[3],0,5.62,upperZ+1.105,1.73,.09,.15)
+    roof(m,0,7.45,upperZ,2.73,2.77,1.94,slate,sand[1])
+    door(m,0,1.45,1.81,1.05,true)
+    banner(m,0,5.21,upperZ+1.11,.75,1.24)
+    pennant(m,0,9.41,upperZ)
+  } else {
+    const n=16, radius=2.19
+    for (let i=1;i<n-1;i++) {
+      const a = (i+.5)*Math.PI*2/n, x = Math.sin(a)*radius, z = Math.cos(a)*radius
+      const rows=z<-.55?10:z<.65?8:6
+      for (let row=0;row<rows;row++) m.box(pick(sand,i*9+row),x,(row+.5)*.31,z,.925,.303,.40,0,a)
+      const top=rows*.31
+      m.box(sand[3],x,top+.04,z,.92,.10,.49,0,a)
+      m.box(pale,x,top+.22,z,.47,.30,.38,0,a)
+    }
+    for (const side of [-1,1]) {
+      circularMasonry(m,side*.86,1.92,2.62,.37)
+      m.log(pale,side*.86,2.59,1.92,.82,.13)
+      for (let i=0;i<4;i++) {
+        const a=i*Math.PI/2
+        m.box(pale,side*.86+.29*Math.sin(a),2.76,1.92+.29*Math.cos(a),.27,.27,.18,0,a)
+      }
+    }
+    m.box(oak,0,1.65,1.96,1.65,.18,.16)
+    const crownZ=-.96
+    masonry(m,-1.18,1.18,0,3.60,crownZ,1.54,194)
+    masonry(m,-1.63,1.63,3.44,6.16,crownZ,2.04,196)
+    for (const side of [-1,1]) {
+      m.box(sand[2],side*1.29,3.19,crownZ,.36,.84,1.59)
+      m.box(sand[3],side*1.49,3.46,crownZ,.38,.27,1.98)
+      arrowSlit(m,side*.96,5.19,crownZ+1.045,.81)
+    }
+    m.box(sand[3],0,3.78,crownZ,3.42,.17,2.19)
+    m.box(pale,0,6.02,crownZ,3.55,.22,2.30)
+    roof(m,0,6.14,crownZ,3.98,2.65,2.02,slate,sand[1])
+    circularMasonry(m,-1.53,-1.50,6.89,.56)
+    m.log(sand[3],-1.53,6.71,-1.50,1.22,.16)
+    turretRoof(m,-1.53,6.81,-1.50,.58)
+    pennant(m,0,8.17,crownZ)
+    banner(m,0,4.59,crownZ+1.055,.91,1.28)
+    banner(m,.86,1.89,2.29,.34,.74)
+
+  }
+  m.group.name = stage==='hold' ? 'Timber strongpoint' : stage==='tower' ? 'Great tower' : 'Shell keep'
+  return m.finish()
+}
+
+export function protectedSupplies(shell:boolean) {
+  const m = new Model(), x=.87, z=shell ? .43 : 1.54
+  circularMasonry(m,x,z,.53,.34)
+  m.log(0x47888c,x,.545,z,.55,.025)
+  for (const side of [-1,1]) m.log(bark,x+side*.43,.7,z,.10,1.4)
+  m.box(slate[0],x,1.38,z,1.02,.12,.85,.17)
+  m.group.name = 'Covered cistern and protected reserve'
+  const sack = grainSack()
+  sack.position.set(shell ? -.82 : -1.03, 0, shell ? .45 : 1.56)
+  m.group.add(sack)
+  return Object.assign(m.finish(),{sack})
 }
 
 export function provisionCart() {
@@ -976,7 +1270,7 @@ export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
   const hair = pick([0x3e302a, 0x784a34, 0x5a3c31, 0x8c6749], variant + 3);
   const raider = role === 'Raider' || role === 'Prowler';
-  const coat = role === 'Prowler' ? 0xc45e49 : raider ? 0x943d4c : role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
+  const coat = role === 'Prowler' ? 0xe87b61 : raider ? 0x943d4c : role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
     : role === 'Swordsman' ? pick(slate, variant + 5) : pick([0xa6704d, 0x84745e, 0x637a8a], variant + 11);
   const tilt = (sample(variant + 1) - .5) * .11;
   const legs: THREE.Group[] = [];
@@ -1140,7 +1434,7 @@ export function campBench() {
 const carvedHead = new THREE.IcosahedronGeometry(.5, 1);
 carvedHead.userData.architectureShared = true;
 
-export function carvedDefender(role: 'Archer' | 'Swordsman', variant: number) {
+export function carvedDefender(role: 'Archer' | 'Swordsman', variant: number, scarf = false) {
   const m = new Model(), archer = role === 'Archer';
   const blue = 0x174f86, steel = 0xe4f0e7, gold = 0xe8b955;
   const skin = pick([0xd6a177, 0xc8946e, 0xa96e52, 0xe1ae81, 0x95654e], variant);
@@ -1158,6 +1452,10 @@ export function carvedDefender(role: 'Archer' | 'Swordsman', variant: number) {
   if (archer) {
     m.part(carvedHead, blue, 0, 1.48, -.035, .55, .45, .54);
     m.beam(blue, [0, 1.47, -.19], [0, 1.76, -.29], .30, .28);
+    if (scarf) {
+      m.part(tapered, 0xf6d792, 0, 1.17, 0, .55, .12, .46);
+      m.box(0xdcb767,.18,.98,-.21,.14,.42,.075,0,.12,-.16);
+    }
     const hand: Point = [-.86, 1.51, .32];
     m.beam(blue, [-.23, 1.08, 0], hand, .17);
     m.beam(blue, [.21, 1.04, 0], [.26, .8, .21], .15);

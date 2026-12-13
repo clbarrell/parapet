@@ -6,6 +6,7 @@ import { createFortLife, poseDefender } from './fort-life.ts'
 import { clearOfWalls, distance, endpoints, inside, lerp, plotOccupant, plotRadius, positions, resolvePost, samePost, towerHeight, towerYaw, wallFace, wallHeight, type Fort, type Person, type Point, type Post } from './model.ts'
 import { campSite, courtyardObstacles, defenderHealth, defenderRange, gateMarketCost, gateMarketIncome, gateMarketPlot, keepPosts, routePosition, wallIntegrity, type DefenderShot, type Raider, type startDefence } from './defence.ts'
 import { gapEdges, postInGap, walkingRoute } from './travel.ts'
+import type { CampArt } from './camp-art.ts'
 
 export type Target = { kind: 'corner' | 'wall' | 'plot' | 'person'; id: string } | { kind: 'post'; post: Post }
 export type Mode = 'plan' | 'build' | 'people'
@@ -29,13 +30,17 @@ type Move = { person: Person; post: Post; path: T.CurvePath<T.Vector3>; departur
 type Travel = { moves: ReadonlyMap<string, Move>; elapsed: number; civilians: number; phase: 'prep' | 'live' | 'result'; gaps: ReadonlyMap<string, Point>; shelterDrill: boolean }
 const gold = 0xecc981, cream = 0xffedbc, teal = 0x8ee5d6
 
-type CampScene = { group: T.Group; label: { at: T.Vector3; element: HTMLElement }; readonly dusk: boolean; update(delta: number): boolean }
+type CampBadge = {at:T.Vector3; element:HTMLElement}
+type CampProjection = (at: T.Vector3) => {x:number; y:number; visible:boolean}
+type CampScene = { group: T.Group; label?: CampBadge; markers?:CampBadge[]; authored?:boolean; readonly dusk: boolean; readonly firstLight: boolean; update(delta: number): boolean; hud?(project:CampProjection,width:number,height:number):void }
 
 export function createScene(host: HTMLElement, mode: boolean | CampScene = false, commandInput = false) {
   const study = mode === true, camp = typeof mode === 'object' ? mode : undefined
+  const authored = !!camp?.authored
   const scene = new T.Scene()
-  scene.background = new T.Color('#a9b8a3')
-  scene.fog = new T.Fog('#b4c8bb', 84, 152)
+  const background = new T.Color(authored ? 0xaab6a5 : 0xa9b8a3)
+  scene.background = background
+  scene.fog = new T.Fog(authored ? 0xaebdb0 : 0xb4c8bb, authored ? 70 : 84, 152)
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 220)
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
@@ -47,12 +52,14 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the fort at Alder Bend')
   host.append(renderer.domElement)
 
-  const sky = new T.HemisphereLight(0xd8e9ff, 0xbfa58d, 1.58)
+  const dayFill = authored ? 1.38 : 1.58
+  const sky = new T.HemisphereLight(authored ? 0xdfebfb : 0xd8e9ff, authored ? 0xc4a67d : 0xbfa58d, dayFill)
   scene.add(sky)
   const firelight = camp && new T.PointLight(0xffa34d, 0, 12, 1.4)
   if (firelight) { firelight.position.set(-.5, 1.15, .65); scene.add(firelight) }
-  const sun = new T.DirectionalLight(0xffe1b5, 3.05)
-  sun.position.set(-27, 28, 17)
+  const dayKey = authored ? 3.1 : 3.05
+  const sun = new T.DirectionalLight(authored ? 0xffdfad : 0xffe1b5, dayKey)
+  sun.position.set(-27, 28, authored ? 23 : 17)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
   sun.shadow.blurSamples = 4
@@ -60,7 +67,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   sun.shadow.bias = -0.00027
   sun.shadow.normalBias = 0.065
   scene.add(sun)
-  const landscape = createLandscape(camp ? 'camp' : commandInput || study ? 'fort' : 'sandbox')
+  const landscape = createLandscape(camp ? 'camp' : commandInput || study ? 'fort' : 'sandbox',authored)
   scene.add(landscape)
   const meadow = landscape.getObjectByName('Bluff-top meadows')!
 
@@ -69,7 +76,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   if (camp) structures.add(camp.group)
   let tent: T.Group | undefined
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.enablePan = false
+  controls.enablePan = !!camp?.hud
   controls.enableDamping = true
   controls.dampingFactor = 0.14
   controls.minZoom = 0.68
@@ -78,7 +85,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   controls.maxPolarAngle = 0.99
   controls.rotateSpeed = 0.4
   controls.zoomSpeed = 0.6
-  controls.mouseButtons = commandInput ? { LEFT: null, MIDDLE: T.MOUSE.ROTATE, RIGHT: null } : { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
+  controls.mouseButtons = commandInput ? { LEFT: null, MIDDLE: T.MOUSE.ROTATE, RIGHT: null } : { LEFT: T.MOUSE.ROTATE, MIDDLE: camp?.hud ? T.MOUSE.PAN : T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
   const pan = new T.Vector2()
   const homeTarget = new T.Vector3(-1.9, 1, 1.7)
   const home = new T.Vector3(38, 46, 53).add(homeTarget)
@@ -534,7 +541,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   let keepClear: T.Vector3[] = []
   let focusRings: { shape: T.Mesh; follow: T.Vector3 }[] = []
   let plots: { target: Target; x: number; z: number; outline: T.Group; color: number }[] = []
-  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = camp ? [camp.label] : []
+  let badges: { at: T.Vector3; follow?: T.Vector3; element: HTMLElement; size?: { width: number; height: number } }[] = camp ? [...(camp.label ? [camp.label] : []),...(camp.markers ?? [])] : []
   let shelterLabel: HTMLElement | undefined
   let choosingPost = false
   function decorate(fort: Fort, mode: Mode, selected: Target | undefined, labels: HTMLElement, onPerson: (id: string) => void, drawing: boolean, onClose: () => void, trial?: TrialMarkers) {
@@ -776,30 +783,48 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       return !hit || postRay.ray.direction.dot(at.sub(postRay.ray.origin)) <= hit.distance + .15
     })).map(p => p.id)
   }
-  function pointer(x: number, y: number, touch = false, ordering = false) {
+  function pointer(x: number, y: number, touch = false, ordering = false, assist?:{fence?:boolean;warning?:boolean}) {
     const { left, top, width, height } = renderer.domElement.getBoundingClientRect()
     const pos = new T.Vector2(x - left, y - top)
     ray.setFromCamera(new T.Vector2(2 * pos.x / width - 1, 1 - 2 * pos.y / height), camera)
     const world = ray.ray.intersectPlane(groundPlane, new T.Vector3())
     if (camp) {
-      const visible = camp.group.children.filter(o => o.visible && o.userData.target)
-      const hit = ray.intersectObjects(visible, true)[0]
+      const visible = camp.group.children.filter(o => o.visible && o.userData.target && !o.userData.pickAssist)
+      const hits = (picker:T.Raycaster,objects:T.Object3D[]) => picker.intersectObjects(objects,true).find(({object})=>{
+        for (let part:T.Object3D|null=object; part && part!==camp.group; part=part.parent) if (!part.visible) return false
+        return true
+      })
+      let hit = hits(ray,ordering ? visible.filter(o=>o.userData.target.kind!=='person') : visible)
       let obj = hit && targetObject(hit.object)
-      // Only expand a touch onto clear ground. Don't reach through a tent to select someone.
-      if (!obj && touch) {
+      const assistedHit = (kind:'warning'|'fence') => hits(ray,camp.group.children.filter(o=>o.visible && o.userData.pickAssist===kind))
+      if (assist?.warning && (!obj || obj.userData.target.kind==='wall')) {
+        const cue=assistedHit('warning')
+        if (cue && (!hit || cue.distance<hit.distance+.18)) {
+          hit=cue; obj=targetObject(cue.object)
+        }
+      }
+      // A touch can reach a nearby resident from open ground, with the same occlusion as a direct hit.
+      if (!obj && touch && !ordering) {
         let nearest = 22
-        for (const person of visible.filter(o => o.userData.target.kind === 'person')) {
-          const chest = person.position.clone(); chest.y += 1
-          const p = chest.clone().project(camera)
+        const candidates=visible.filter(o=>o.userData.target.kind==='person' && !o.userData.instanceTargets)
+        for (const candidate of candidates) {
+          const center = candidate.position.clone()
+          center.y += 1
+          const p = center.clone().project(camera)
           const d = Math.hypot(pos.x - (1+p.x)*width/2, pos.y - (1-p.y)*height/2)
           if (d >= nearest) continue
           postRay.setFromCamera(new T.Vector2(p.x, p.y), camera)
-          const obstruction = postRay.intersectObjects(visible.filter(o => o !== person), true)[0]
-          if (obstruction && obstruction.distance < chest.distanceTo(postRay.ray.origin)) continue
-          obj = person; nearest = d
+          const obstruction = hits(postRay,visible.filter(o => o !== candidate))
+          if (obstruction && obstruction.distance < center.distanceTo(postRay.ray.origin)) continue
+          obj = candidate; nearest = d
         }
       }
-      return { point: world ? { x: world.x, z: world.z } : undefined, target: obj?.userData.target as Target | undefined }
+      if (!obj && assist?.fence) {
+        hit=assistedHit('fence')
+        obj=hit && targetObject(hit.object)
+      }
+      const target=hit?.instanceId!==undefined && obj?.userData.instanceTargets ? obj.userData.instanceTargets[hit.instanceId] : obj?.userData.target
+      return { point: world ? { x: world.x, z: world.z } : undefined, surface:hit?.point, target: target as Target | undefined }
     }
     const point = world ? { x: Math.round(world.x * 2) / 2, z: Math.round(world.z * 2) / 2 } : undefined
     const hit = ray.intersectObjects(ordering ? structures.children.filter(o => o.userData.target?.kind !== 'person') : structures.children, true)[0]
@@ -857,8 +882,15 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
     return { point, target: target ?? front ?? (plot ? plot.target : undefined) }
   }
 
+  const hudPoint = new T.Vector3()
   let last = 0, shadowTime = 0, campShadowDirty = false
   const moon = new T.Color(0x9db8eb), day = sun.color.clone(), nightSky = new T.Color(0x9eb3da), daySky = sky.color.clone()
+  const sunriseSky = new T.Color(0xf4dfc6), sunriseSun = new T.Color(0xffbe7a)
+  const sunriseHorizon = new T.Color(0xeec39b), sunriseMist = new T.Color(0xe7c6a0)
+  const groundSky = sky.groundColor.clone(), nightGround = new T.Color(0x8994af)
+  const usualSun = sun.position.clone(), lowSun = new T.Vector3(32,15,21), highMoon = new T.Vector3(16,35,-24)
+  const daylight = background.clone(), dayMist = scene.fog.color.clone()
+  const darkSky = new T.Color(0x23314d), darkMist = new T.Color(0x344965)
   function drawRaider(state: Raider, view: RaiderView, elapsed: number, delta: number) {
     const { group, impact, entry } = view
     const age = elapsed - (state.struckAt ?? -Infinity)
@@ -907,6 +939,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   function draw(time: number) {
     const elapsed = Math.max(0, (time - last) / 1000), delta = Math.min(elapsed, .05)
     last = time
+    if (authored && !reducedMotion) landscape.animate(time)
     if (pan.lengthSq()) {
       const forward = controls.target.clone().sub(camera.position).setY(0).normalize()
       const right = forward.clone().cross(T.Object3D.DEFAULT_UP)
@@ -922,9 +955,19 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
         if (camp.update(Math.min(remaining, .05))) campShadowDirty = true
       }
       const mix = reducedMotion ? 1 : 1 - Math.exp(-delta * 2)
-      sky.color.lerp(camp.dusk ? nightSky : daySky, mix); sun.color.lerp(camp.dusk ? moon : day, mix)
-      sky.intensity = T.MathUtils.lerp(sky.intensity, camp.dusk ? .46 : 1.58, mix)
-      sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .50 : 3.05, mix)
+      const dawn = camp.firstLight, lightAt = authored && camp.dusk ? highMoon : dawn ? lowSun : usualSun
+      sky.color.lerp(camp.dusk ? nightSky : dawn ? sunriseSky : daySky, mix)
+      sun.color.lerp(camp.dusk ? moon : dawn ? sunriseSun : day, mix)
+      sky.intensity = T.MathUtils.lerp(sky.intensity, camp.dusk ? authored ? .7 : .61 : dawn ? 1.77 : dayFill, mix)
+      sun.intensity = T.MathUtils.lerp(sun.intensity, camp.dusk ? .65 : dawn ? 3.85 : dayKey, mix)
+      if (authored) {
+        sky.groundColor.lerp(camp.dusk ? nightGround : groundSky,mix)
+        background.lerp(camp.dusk ? darkSky : dawn ? sunriseHorizon : daylight,mix)
+        scene.fog!.color.lerp(camp.dusk ? darkMist : dawn ? sunriseMist : dayMist,mix)
+      }
+      if (sun.position.distanceToSquared(lightAt)>.0025) {
+        sun.position.lerp(lightAt,mix); campShadowDirty = true
+      }
       firelight.intensity = T.MathUtils.lerp(firelight.intensity, camp.dusk ? 12 : 0, mix)
     }
     if (cameraGoal) {
@@ -936,6 +979,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       if (Math.abs(cameraGoal.zoom - camera.zoom) < 0.002 && (!cameraGoal.position || camera.position.distanceTo(cameraGoal.position) < 0.1)) cameraGoal = undefined
     }
     controls.update()
+    if (camp?.hud) camera.updateMatrixWorld()
     if (standard) {
       const t = reducedMotion ? 1 : T.MathUtils.clamp((time - raisedAt) / 850, 0, 1)
       standard.position.y = 2.1 - 2 * (1 - t) ** 2
@@ -1034,6 +1078,13 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
       group.scale.y = 1 - 0.13 * (1 - t) ** 3
       if (t === 1) { arrivals.delete(group); renderer.shadowMap.needsUpdate = true }
     }
+    if (camp?.hud) {
+      const {clientWidth:width,clientHeight:height} = host
+      camp.hud(at => {
+        const point = hudPoint.copy(at).project(camera)
+        return {x:(1+point.x)*width/2,y:(1-point.y)*height/2,visible:Math.abs(point.z)<=1}
+      },width,height)
+    }
     renderer.render(scene, camera)
   }
   renderer.setAnimationLoop(draw)
@@ -1052,12 +1103,21 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
 
   return {
     canvas: renderer.domElement, sync, syncCombat, decorate, showDraft, showPlacement, hover, pointer, peopleInBox, turn, zoom,
+    useArt(art:CampArt) { landscape.useArt(art); campShadowDirty = true },
+    screenPoint: (at:T.Vector3) => {
+      const point = at.clone().project(camera), bounds = renderer.domElement.getBoundingClientRect()
+      return {x:bounds.left+(1+point.x)*bounds.width/2,y:bounds.top+(1-point.y)*bounds.height/2}
+    },
     setPan: (x: number, y: number) => { pan.set(x, y); if (x || y) { cameraGoal = undefined; manualCamera = true } },
     setDrawing: (drawing: boolean) => { controls.enableRotate = !drawing },
-    focus: (at: Point) => {
+    focus: (at: Point, zoom = 1.8) => {
       manualCamera = true
       const target = new T.Vector3(at.x, 1.6, at.z)
-      cameraGoal = { zoom: 1.8, target, position: camera.position.clone().sub(controls.target).add(target) }
+      cameraGoal = { zoom, target, position: camera.position.clone().sub(controls.target).add(target) }
+    },
+    saveFrame: () => {
+      const target = (cameraGoal?.target ?? controls.target).clone(), zoom = cameraGoal?.zoom ?? camera.zoom
+      return () => { cameraGoal = {zoom,target,position:camera.position.clone().sub(controls.target).add(target)} }
     },
     reset: () => { manualCamera = true; cameraGoal = { zoom: 1, position: home, target: homeTarget } },
   }

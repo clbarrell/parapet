@@ -12,19 +12,28 @@ export function footprint(model: T.Object3D, halfWidth: number, halfDepth: numbe
   }
   const corners = [-1,1].flatMap(x => [-1,1].map(z => model.localToWorld(new T.Vector3(offsetX+x*(halfWidth+.24),0,offsetZ+z*(halfDepth+.24)))))
   // Clip a segment against the two slabs in the prop's own coordinates.
-  function crosses(from: Point, to: Point, padding: number) {
+  function entry(from: Point, to: Point, padding: number) {
     const a = local(from), b = local(to)
     let lo = 0, hi = 1
     for (const [i, extent] of [halfWidth+padding,halfDepth+padding].entries()) {
       const d = b[i]-a[i]
-      if (Math.abs(d)<1e-8) { if (Math.abs(a[i]) >= extent) return false; continue }
+      if (Math.abs(d)<1e-8) { if (Math.abs(a[i]) >= extent) return; continue }
       const t0 = (-extent-a[i])/d, t1 = (extent-a[i])/d
       lo = Math.max(lo,Math.min(t0,t1)); hi = Math.min(hi,Math.max(t0,t1))
-      if (hi <= lo) return false
+      if (hi <= lo) return
     }
-    return true
+    return lo
   }
-  return {model, corners, crosses, opaque}
+  return {model, corners, entry, crosses: (a:Point,b:Point,padding:number) => entry(a,b,padding) !== undefined, opaque}
+}
+
+export type Footprint = ReturnType<typeof footprint>
+
+export function overlaps(a: Footprint, b: Footprint) {
+  const edges = [[0,1],[1,3],[3,2],[2,0]]
+  const center = (f:Footprint) => f.corners[0].clone().lerp(f.corners[3],.5)
+  return edges.some(([i,j])=>a.crosses(b.corners[i],b.corners[j],.12) || b.crosses(a.corners[i],a.corners[j],.12))
+    || a.crosses(center(b),center(b),.12) || b.crosses(center(a),center(a),.12)
 }
 
 // Continuous destinations. Corners are detours, never places a click snaps to.
@@ -32,7 +41,7 @@ export function groundRoute(from: T.Vector3, to: T.Vector3, props: ReturnType<ty
   const clear = (a: T.Vector3,b: T.Vector3) => props.every(p => !p.crosses(a,b,.19))
   if (!onTerrace(to) || !clear(to,to)) return
   if (clear(from,to)) return [to]
-  const nodes = [from,to,...props.flatMap(p => p.corners).filter(p => clear(p,p))]
+  const nodes = [from,to,...props.flatMap(p => p.corners).filter(p => onTerrace(p) && clear(p,p))]
   const cost = nodes.map(() => Infinity), previous = nodes.map(() => -1), open = new Set(nodes.keys())
   cost[0] = 0
   while (open.size) {
