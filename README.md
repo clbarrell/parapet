@@ -1,12 +1,37 @@
 # Parapet · Alder Bend
 
-Start with two tents, a grain cart, Maud the archer and two villagers, Nell and Bram. Select someone in the camp, then click clear ground to post them there. You can change orders during either watch. Unposted villagers shelter at dusk; select the large tent to call someone back out. With the map focused, Q/E select residents, WASD adjust their destination, and H sends them home.
+The ordinary game opens on Alder Bend with two tents, the grain cart, Maud, Nell and Bram. Start with four gold. A paid cottage opens a bed for a named worker. A work yard and a low fence give the camp income and protection. The top HUD shows gold, expected earnings, grain and occupied beds. Click gold for the daily income total and the work that earns it. After raising the main tent to a timber hall, select the work yard to fill its second job. Click an affordable construction stake to fix a footprint. Move the pointer to turn the translucent building’s entrance, then click the map again to pay and build. Change site lets you choose another footprint. On touch, tap in the direction the entrance should face. With the map focused, the bracket keys turn the preview and Enter builds it. Inspect the main tent to upgrade it in place. While an upgrade is open, click another object to inspect it or click clear ground to close the offer. Choose **Begin night watch** at the bottom center or click the hearth to start. The watch marker moves from Night to Dawn. Nightfall, Midwatch and Near dawn show how much of the night has passed.
 
-A prowler tries a different approach each night. Anyone outdoors can spot them, but tents block sight. An unnoticed theft costs one sack at dawn; no one dies. Both tents, posted lookouts and remaining sacks carry into the second night. The second dawn leads to **First defence**, a later chapter with its own garrison and treasury. The optional `?camp=study` compares a cottage and a watch post outside this opening.
+Select a resident to see their current range. Right-click a walkable spot or wall post to send them there. The range follows them as they move. A primary click on clear ground deselects. On touch, tap a resident and then a destination. With the map focused, the bracket keys cycle through structures and available sites. Enter inspects or chooses one. Q/E cycle through residents, WASD adjust the destination and H sends the selected person home.
+
+The same settlement carries through dawn. Housing makes room for Rowan, working villagers bring in gold and damaged spans can be repaired for a price. Lone prowlers test the camp after dark. On the first watch, select the warning to send Maud to guard the grain. The threatened span offers an order and a countdown while Maud can still intercept. The prompt clears once she covers the approach. She can spot a prowler while still crossing the yard.
+
+### Raise a garrison
+
+At a wooden fence, a two-gold Guard tent gives you room for two one-gold hires. Select a hire and choose **Guard grain** to watch the cart. On the first watch, a guard who catches the prowler raises his lantern as the figure turns and runs for the opening.
+
+Fit a timber gate in the palisade and build Stores after the timber hall. In **Build → Military**, place a Guardroom for four gold to expand the roster to four guards. Open **Garrison** in the top HUD to hire. Recruits appear at their building and stay with the settlement between watches.
+
+| Building | Opens after | Building cost | Recruitment |
+| --- | --- | --- | --- |
+| Guardroom | Timber gate and Stores | 4 gold | 1 guard for 1 gold, up to 4 |
+| Barracks | Guardroom | 6 gold | 4 infantry for 3 gold, up to 16 |
+| Archery range | Guardroom | 6 gold | 6 archers for 4 gold, up to 18 |
+| Stable | Barracks and archery range | 7 gold | 6 knights for 5 gold, up to 12 |
+
+Select a soldier on the map or a company in the roster. Right-click a wall to send them up, or click a threatened span's warning to post them there. Shift-click to add another company or a resident. **Muster all** gathers the selection, and **Add Maud** lets her take the same order. Different companies can hold different spans.
+
+Once the timber hall stands behind a gated palisade, the next army arrives at first light. A Guardroom or stone gatehouse also qualifies, and Day 7 is the latest the first army can arrive. From then on, attacks take place on successive days. **Prepare Day** shows the threatened spans. Click a warning to post Maud or the garrison. Take as much time as you like to build, repair and recruit before choosing **Begin siege**.
+
+The treasury settles once after each siege. Daytime supply work earns two gold alongside the usual work and any victory reward. The first army has eight attackers. As the settlement wins, the army grows to 14, 24, 40, 64 and eventually 100. After a breach, the same size army returns the next day. Recruits, grain losses and damaged walls carry over. Later armies press several spans and bring siege engines. Wall damage and masonry can change where they attack.
+
+When the first-light army approaches your gate, choose **Form battle line** to march companies outside. To bring all your infantry and mounted knights into the field, open **Garrison** and choose **Field infantry and knights**. Archers can support them from the wall. Watch the other threatened spans when committing troops to the gate.
+
+The optional `?camp=study` compares a cottage and a watch post in a separate session.
 
 ## Play First defence
 
-Continue from camp or open `?defence` to play three nights at the fort. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
+Open the separate `?defence` trial to play three nights at its prepared fort. Begin at the open fence post, add a corner if you want a bend, and click the other end to finish. A straight closure costs 8 of your 10 gold.
 
 Twelve unnamed defenders start beside the camp tent. Click a soldier or drag a box around several, then right-click to send them to the courtyard, the keep, or a wall. On a wall, the group spreads out near where you click. On touch, tap soldiers to select them, then tap **Move selected** and choose a destination. With a keyboard, Tab to a defender and activate it to open the post picker. Hold ⌘ and drag or use the middle mouse button to orbit; use WASD or the arrows to pan.
 

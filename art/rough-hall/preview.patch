@@ -1,0 +1,98 @@
+--- a/src/camp-site.ts
++++ b/src/camp-site.ts
+@@ -53,7 +53,7 @@
+ const planIds = Object.keys(timberPlans) as TimberPlan[]
+ const raisedBody={width:1.92,depth:2.44,shoulder:1.25,shoulderStart:1.57}
+
+-export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = 'campaign') {
++export function createCamp(reducedMotion = false, mode: 'campaign' | 'study' = 'campaign', roughHall?: T.Group) {
+   const study = mode === 'study'
+   const group = new T.Group()
+   const timber = createCampTimber(group)
+@@ -66,7 +66,7 @@
+     return model
+   }
+   const common = place(new T.Group(),commonSite.x,commonSite.z,.12,'common')
+-  const shelters = {tent:canvasTent(true),rough:canvasTent(true,true),hall:building('hall',false)}
++  const shelters = {tent:canvasTent(true),rough:roughHall ?? canvasTent(true,true),hall:building('hall',false)}
+   // Keep the low timber trim clear of the adjacent grain cart on the original tent plot.
+   shelters.hall.scale.x = .93
+   let shelterStage:'tent'|'rough'|'hall' = 'tent'
+--- a/src/camp.ts
++++ b/src/camp.ts
+@@ -1,6 +1,6 @@
+ import './style.css'
+ import './camp-hud.css'
+-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
++import { Box3, BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Vector3 } from 'three'
+ import { campProjects, commonSite, createCamp, frontOffset, shelterUpgrade, type Camper, type CampProject, type Destination, type Income, type ProjectSite, type WallOrder } from './camp-site.ts'
+ import { gatePrice, palisadePrice, repairPrice, spanIds, spanNames, stoneGatePrice, stoneSpanPrice, timberCorners, timberPlans, type Masonry, type TimberPlan, type TimberSpan } from './camp-timber.ts'
+ import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
+@@ -70,8 +70,10 @@
+   </div>
+ </main>`
+
+-function play() {
+-  const site = createCamp(matchMedia('(prefers-reduced-motion: reduce)').matches)
++const hallVariant = new URLSearchParams(location.search).get('rough-hall')
++
++function play(roughHall?: Group) {
++  const site = createCamp(matchMedia('(prefers-reduced-motion: reduce)').matches, 'campaign', roughHall)
+   const world = app.querySelector<HTMLElement>('#world')!
+   const stakeWood = new MeshStandardMaterial({color:0x64472f,roughness:1})
+   const stakeFace = new MeshStandardMaterial({color:0x2e5b55,roughness:.63})
+@@ -1115,10 +1117,50 @@
+     } else return
+     event.preventDefault()
+   })
++  if (hallVariant) {
++    Object.assign(window, {
++      focusRoughHall() { view.focus(commonSite, 2.12); view.turn(-.22) },
++      roughHallBounds() {
++        const plot = site.group.children.find(object => object.userData.target?.id === 'common')
++        const hall = plot?.getObjectByName('Rough log-and-canvas hall')
++        if (!hall) return
++        const bounds = new Box3().setFromObject(hall)
++        return { min: bounds.min.toArray(), max: bounds.max.toArray() }
++      },
++    })
++  }
+   refreshHud()
+ }
+-try { play() } catch (error) {
+-  app.querySelector('.alder-notice')!.classList.add('shown')
+-  app.querySelector('.alder-notice')!.textContent='Alder Bend needs WebGL 2 and hardware acceleration.'
+-  console.error(error)
++
++async function loadPreview() {
++  try {
++    let roughHall: Group | undefined
++    if (hallVariant === 'blender') {
++      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
++      const { scene } = await new GLTFLoader().loadAsync('./rough-hall.glb')
++      let meshes = 0
++      scene.traverse(object => {
++        if (!(object instanceof Mesh)) return
++        meshes++
++        object.castShadow = object.receiveShadow = true
++      })
++      const bounds = new Box3().setFromObject(scene)
++      if (!meshes || bounds.isEmpty()) throw new Error('The rough hall GLB has no renderable meshes.')
++      const size = bounds.getSize(new Vector3())
++      if (Math.abs(bounds.min.y) > .08 || size.x > 4.6 || size.z > 5.7 || size.y > 3.8 || size.y < 3) {
++        throw new Error(`Unexpected rough hall bounds: ${bounds.min.toArray()} to ${bounds.max.toArray()}`)
++      }
++      document.documentElement.dataset.roughHall = JSON.stringify({
++        min: bounds.min.toArray(), max: bounds.max.toArray(), meshes,
++      })
++      scene.name = 'Rough log-and-canvas hall'
++      roughHall = scene
++    }
++    play(roughHall)
++  } catch (error) {
++    app.querySelector('.alder-notice')!.classList.add('shown')
++    app.querySelector('.alder-notice')!.textContent=hallVariant === 'blender' ? String(error) : 'Alder Bend needs WebGL 2 and hardware acceleration.'
++    console.error(error)
++  }
+ }
++void loadPreview()
