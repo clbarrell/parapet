@@ -2,3 +2,10 @@ node_modules/
 dist/
 .amp/portals/
 .DS_Store
+
+# Keep playtest recordings and raw participant sessions local.
+docs/evidence/**/*.mp4
+docs/evidence/**/*.webm
+docs/evidence/**/*.mov
+docs/evidence/**/*.jsonl
+docs/evidence/camp-to-castle/human/
