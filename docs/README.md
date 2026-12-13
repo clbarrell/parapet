@@ -1,5 +1,7 @@
 # Parapet design references
 
+[What I learned building Parapet](Parapet-retrospective.md) follows the campaign from the first day-nine stall through the paid garrison and the illustrated build menu. It links the design decisions to the playtests that changed them. [Campaign progress and evidence](Alder-Bend-progress.md)
+
 Use the [committed tech tree](https://github.com/clbarrell/parapet/blob/main/docs/parapet-tech-tree.json) for architectural prerequisites and the Developed Castle milestone. The [fort-defence research note](https://github.com/clbarrell/parapet/blob/main/docs/medieval-fort-defence-research.md) records the narrower defence and recovery studies. Neither document describes everything implemented in the game.
 
 | Reference | Use it for |
