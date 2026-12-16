@@ -17,7 +17,7 @@ test('one household builds, grows and staffs the defended yard inside fifteen mi
     if(second===640) m.order(m.people.map(p=>p.id),'gate')
     m.update(1)
   }
-  equal(m.phase,'finished')
+  equal(m.phase,'peace')
   equal(m.completed,3)
   equal(m.people.length,21)
   equal(m.jobs.stone,2)
@@ -25,7 +25,7 @@ test('one household builds, grows and staffs the defended yard inside fifteen mi
   ok(m.people.some(p=>p.xp>=25))
   ok(m.resources.food>0)
   m.update(10)
-  equal(m.time,900)
+  equal(m.time,910)
 })
 
 test('watch extends warning, recall protects workers and post orders resume after a move',()=>{

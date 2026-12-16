@@ -1,6 +1,6 @@
 import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 
-type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'>
+type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'>
 type Pair=[number,number]
 export type Spur={points:Point[],radius:number,started:boolean}
 // The hall can disappear during an upgrade. Keep each cottage's small
@@ -12,14 +12,15 @@ export function cottageIndex(lots:Pick<Building,'kind'>[],end=lots.length){
 }
 export const cottageYaw=(index:number)=>[.14,-.2,.06,-.09,.23,-.19][index%6]
 
-function local(b:Site,index:number,u:number,v:number):Point{
+type Plot=Pick<Site,'x'|'z'|'turns'|'kind'>
+function local(b:Plot,index:number,u:number,v:number):Point{
   const a=b.kind==='cottage'?cottageYaw(index):0
   return localPoint(b,u*Math.cos(a)+v*Math.sin(a),v*Math.cos(a)-u*Math.sin(a))
 }
 
 // The model's step and the first clear point outside the plot. The field
 // opens east, the pier meets land on its west and cottage gardens sit right.
-function entrance(b:Site,index:number){
+export function entrance(b:Plot,index:number){
   const d=footprint(b.kind)
   const step=(u:number,v:number)=>local(b,index,u,v)
   switch(b.kind){
@@ -67,6 +68,22 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
     if(!b.progress)continue
     const d=footprint(b.kind,b.turns)
     if(b.kind==='wall'){
+      if(b.extension)continue
+      if(b.enclosure){
+        for(const wall of [b.enclosure,...b.dividers??[]]){
+          const {points,gates}=wall
+          for(const [edge,a] of points.entries()){
+            if(wall!==b.enclosure&&edge===points.length-1)break
+            const next=points[(edge+1)%points.length]
+            const steps=Math.ceil(Math.hypot(next.x-a.x,next.z-a.z)*4)
+            for(let k=0;k<=steps;k++){
+              const x=a.x+(next.x-a.x)*k/steps,z=a.z+(next.z-a.z)*k/steps
+              if(!gates.some(g=>g.edge===edge&&Math.hypot(g.x-x,g.z-z)<1.4))box(x,z,.4,.4)
+            }
+          }
+        }
+        continue
+      }
       for(const s of [-1,1]){
         box(b.x+s*10,b.z,.4,6.75)
         box(b.x+s*6.5,b.z+6.5,3.6,.4)

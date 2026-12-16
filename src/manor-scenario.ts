@@ -78,30 +78,53 @@ export type RaidPlan = {
   // The original benchmark and earlier saves use the approach to pick targets.
   intent?:'Farms'|'Cottages'|'Stores'
 }
-export function raidSchedule(s:Scenario):RaidPlan[] {
-  const roll=randomStream(s.seed^0x650941ac)
+function raidStrength(s:Scenario,base:number,early:boolean,roll:()=>number){
   const stage=stages.findIndex(a=>a.id===s.stage)
-  const pressure=({thieves:-1,bandits:0,rival:2,frontier:1,quiet:-1} as Record<string,number>)[s.threat]
-  const opening=({breadbasket:4,woodland:4,crossing:3,fallen:3,quarry:4,border:6} as Record<string,number>)[s.estate]
+  const pressure=({thieves:-1,bandits:0,rival:2,frontier:1,quiet:-1,benchmark:0} as Record<string,number>)[s.threat]
   const difficulty=s.difficulty==='gentle'?.8:s.difficulty==='hard'?1.25:1
-  // Even the closest pair leaves room for withdrawal, rebuilding and a full warning.
-  const starts=s.threat==='quiet'?[300,690]:[120,410,700]
+  const strength=base+stage*(early?2:1)+pressure+Math.floor(roll()*3)-1
+  return Math.max(3,Math.round(strength*difficulty))
+}
+
+function approach(s:Scenario,previous:RaidPlan['intent'],roll:()=>number){
+  const fields=roll()<(s.threat==='bandits'?.8:s.threat==='rival'?.25:.5)
   const preferred=s.threat==='bandits'?'Farms':s.threat==='rival'?'Stores':'Cottages'
   const options=['Farms','Cottages','Stores',preferred,preferred] as const
+  const choices=options.filter(value=>value!==previous)
+  return {fields,intent:choices[Math.floor(roll()*choices.length)]}
+}
+
+export function raidSchedule(s:Scenario):RaidPlan[] {
+  const roll=randomStream(s.seed^0x650941ac)
+  const opening=({breadbasket:4,woodland:4,crossing:3,fallen:3,quarry:4,border:6} as Record<string,number>)[s.estate]
+  // Preserve the first half hour, including the order of the seeded draws.
+  const starts=s.threat==='quiet'?[300,690]:[120,410,700]
   let previous:RaidPlan['intent']
   return starts.concat(starts.map(t=>t+900)).map((start,i)=>{
     const at=start+Math.floor(roll()*25)
     const wave=i+(starts.length===2 && i>=2?1:0)
-    const strength=[opening,7,11,14,17,21][wave]+stage*(wave<2?2:1)+pressure+Math.floor(roll()*3)-1
-    const size=Math.max(3,Math.round(strength*difficulty))
-    const fields=roll()<(s.threat==='bandits'?.8:s.threat==='rival'?.25:.5)
-    const choices=options.filter(value=>value!==previous)
-    const drawn=choices[Math.floor(roll()*choices.length)]
+    const size=raidStrength(s,[opening,7,11,14,17,21][wave],wave<2,roll)
+    const target=approach(s,previous,roll)
     const lesson=i===0 && s.tutorial
-    const intent=lesson?'Farms':drawn
-    previous=intent
-    return lesson?{at:90,size:2,fields:true,intent}:{at,size,fields,intent}
+    previous=lesson?'Farms':target.intent
+    return lesson?{at:90,size:2,fields:true,intent:previous}:{at,size,...target}
   })
+}
+
+// One independent stream per raid. Resuming only needs the last plan and
+// the absolute raid number, regardless of how long the village has run.
+export function nextRaidPlan(s:Scenario,previous:RaidPlan,index:number):RaidPlan {
+  const roll=randomStream(s.seed^Math.imul(index,0x9e3779b1)^0x12ce82bf)
+  const quiet=s.threat==='quiet'
+  const at=previous.at+(quiet?390:270)+Math.floor(roll()*91)
+  const wave=index-(quiet?4:6)
+  // Add roughly two raiders per early wave, easing toward a plateau.
+  // Occasional smaller raids give the household an easier recovery.
+  const base=(quiet?19:23)+16*(1-Math.exp(-wave/8))
+  const respite=wave>0 && roll()<.22
+  const strength=raidStrength(s,base,false,roll)
+  const size=Math.min(48,respite?Math.round(strength*.8):strength)
+  return {at,size,...approach(s,previous.intent,roll)}
 }
 
 // A seed reproduces the default draw. Links also carry any player overrides.

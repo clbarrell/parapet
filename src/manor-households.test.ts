@@ -92,3 +92,21 @@ test('early recall prevents the 45 second recovery period after a raid',()=>{
     deepEqual(resume(copy).aftermath,report)
   }
 })
+
+test('farm jobs spread across working fields and wait for repairs when capacity drops',()=>{
+  const m=createManor(makeScenario(29,{stage:'manor',estate:'breadbasket',threat:'quiet'}))
+  const fields=m.buildings.filter(b=>b.kind==='farm')
+  const farmers=m.people.filter(p=>p.job==='farm')
+  const assigned=()=>fields.map(field=>farmers.filter(p=>p.assignment===field.id).length)
+  m.update(.1)
+  deepEqual(assigned(),[3,3,2])
+  fields[1].hp=fields[2].hp=55
+  m.update(.1)
+  equal(m.jobCaps.farm,4)
+  deepEqual(assigned(),[4,0,0])
+  equal(farmers.filter(p=>p.task==='Waiting for repairs').length,4)
+  fields[1].hp=100
+  m.update(.1)
+  equal(m.jobCaps.farm,8)
+  deepEqual(assigned(),[4,4,0])
+})

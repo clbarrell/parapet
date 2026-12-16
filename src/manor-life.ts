@@ -20,7 +20,7 @@ export function interrupt(p:Person){
 const names={food:'grain',timber:'timber',stone:'stone',fish:'fish',goods:'goods'}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 
-export function villageLife(scenario:Scenario,buildings:Building[],store:Building,resources:Stock){
+export function villageLife(scenario:Scenario,buildings:Building[],store:Building,resources:Stock,people:Person[]){
   const route=createRoutes(scenario,buildings)
   let version=0
   const rounds=new Map<string,Point[]>()
@@ -35,9 +35,68 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(b.kind==='farm' && (scenario.original||b.hp>55))fields.push(b)
       if(b.hp>0 && !workplaces.has(b.kind))workplaces.set(b.kind,b)
     }
+    route.prepare()
     const next=route.version()
     if(next!==version){version=next;rounds.clear()}
   }
+  const space=.76
+  const visible=(p:Person)=>!p.sheltered&&!p.onWall&&p.hp>0
+  // Look down the next stretch of road. Bias a square meeting to the
+  // walker's right so people travelling opposite ways choose opposite lanes.
+  function avoid(p:Person,ux:number,uz:number,step:number){
+    let ahead=1.35,side=0
+    for(const other of people){
+      const x=other.x-p.x,z=other.z-p.z
+      if(Math.abs(x)>1.6||Math.abs(z)>1.6||other===p||!visible(other))continue
+      const next=other.journey?.points[other.journey.next]
+      if(next&&(next.x-other.x)*ux+(next.z-other.z)*uz>0)continue
+      const along=x*ux+z*uz,lateral=z*ux-x*uz
+      if(along<=0||along>=ahead||Math.abs(lateral)>=space)continue
+      ahead=along
+      side=lateral>.05?-1:1
+    }
+    if(!side)return false
+    const dx=(ux*.64-uz*side*.76)*step,dz=(uz*.64+ux*side*.76)*step
+    if(!route.clear(p.x+dx,p.z+dz))return false
+    p.x+=dx;p.z+=dz
+    return true
+  }
+
+  // Resolve contact at shared destinations and crowded corners. Allow
+  // motion along a wall if the full displacement would enter a blocked cell.
+  function yieldSpace(p:Person,x:number,z:number){
+    if(p.job==='guard')return false
+    const inField=p.job==='farm'&&fields.some(b=>{
+      const d=footprint('farm',b.turns)
+      return Math.max(Math.abs(p.x-b.x),Math.abs(p.x+x-b.x))<d.x && Math.max(Math.abs(p.z-b.z),Math.abs(p.z+z-b.z))<d.z
+    })
+    if(inField||route.clear(p.x+x,p.z+z)){p.x+=x;p.z+=z;return true}
+    if(x&&route.clear(p.x+x,p.z)){p.x+=x;return true}
+    if(z&&route.clear(p.x,p.z+z)){p.z+=z;return true}
+    return false
+  }
+  function separate(){
+    for(let pass=0;pass<5;pass++){
+      let changed=false
+      for(let i=0;i<people.length;i++){
+        const p=people[i]
+        if(!visible(p))continue
+        for(let j=i+1;j<people.length;j++){
+          const q=people[j],dx=q.x-p.x,dz=q.z-p.z
+          if(Math.abs(dx)>=space||Math.abs(dz)>=space||!visible(q)||p.job==='guard'&&q.job==='guard')continue
+          const d=Math.hypot(dx,dz)
+          if(d>=space-.001)continue
+          const half=(space-d)/2,x=d?dx*half/d:half,z=d?dz*half/d:0
+          const a=yieldSpace(p,-x,-z),b=yieldSpace(q,x,z)
+          if(!a&&b)yieldSpace(q,x,z)
+          if(!b&&a)yieldSpace(p,-x,-z)
+          changed ||= a||b
+        }
+      }
+      if(!changed)break
+    }
+  }
+
   // Store the remaining journey with the resident so a saved walk resumes
   // at the same bend. Spend any unused movement on the next segment.
   function walk(p:Person,goal:Point,speed:number,dt:number){
@@ -62,6 +121,15 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     while(trip.next<trip.points.length){
       const at=trip.points[trip.next],d=dist(p,at)
       if(d>left){
+        // A crowded bend can be passed alongside its centre. Keep the
+        // tighter arrival tolerance for the actual delivery or work post.
+        const tolerance=trip.next===trip.points.length-1 ? .46 : .78
+        if(p.job!=='guard'&&d<tolerance&&people.some(q=>q!==p&&visible(q)&&dist(q,at)<space)){
+          trip.next++
+          if(trip.next===trip.points.length)return true
+          continue
+        }
+        if(p.job!=='guard'&&d>.8&&avoid(p,(at.x-p.x)/d,(at.z-p.z)/d,left))return false
         p.x+=(at.x-p.x)*left/d;p.z+=(at.z-p.z)*left/d
         return false
       }
@@ -91,7 +159,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     }
   }
 
-  function civilian(p:Person,i:number,time:number,dt:number,home:Point,site?:Building,post?:Point){
+  function civilian(p:Person,i:number,time:number,dt:number,home:Point,site?:Building,post?:Point,timberYard?:Building,farmRank=0){
     const offset=(i%5-2)*.55
     const stores=localPoint(store,offset,2.1+(i%2)*.55)
     const well={x:1.1,z:5+offset}
@@ -107,7 +175,10 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     let supplier:Building|undefined
     switch(p.job){
       case 'farm':{
-        supplier=fields[i%fields.length]
+        // Rotate by farming roster, independent of unrelated hires and jobs.
+        supplier=farmRank<fields.length*4?fields[farmRank%fields.length]:undefined
+        if(p.cargoKind==='food' && p.assignment!==supplier?.id)
+          supplier=buildings.find(b=>b.id===p.assignment)??supplier
         if(supplier){
           const row=(i*3+(p.deliveries??0))%7
           source=localPoint(supplier,2.8-(i%3)*1.36,(row-3)*.78)
@@ -116,7 +187,9 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
         break
       }
       case 'wood':
-        supplier=workplaces.get('wood')
+        // Finish an existing delivery before rotating to a newly opened yard.
+        supplier=p.cargoKind==='timber' && p.assignment!==timberYard?.id
+          ? buildings.find(b=>b.id===p.assignment)??timberYard : timberYard
         if(supplier){
           source=localPoint(supplier,offset,2.15)
           focus=supplier;kind='timber';task='Bundling timber'
@@ -169,7 +242,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(p.job==='build' && (site?.supplied || site?.kind==='wood' && !site.repairing))p.activity='building'
     }
     const builder=p.job==='build'
-    const speed=builder?3.55:1.84+(p.age%7)*.04
+    const speed=builder?3.55:site?2.15:1.84+(p.age%7)*.04
     if(p.activity==='building'){
       p.task=site?.repairing?'Repairing':'Building'
       if(walk(p,destination,speed,dt))p.aim=site
@@ -214,5 +287,5 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(!builder)p.assignment=undefined
     }
   }
-  return {refresh,walk,patrol,civilian}
+  return {refresh,walk,patrol,civilian,separate}
 }

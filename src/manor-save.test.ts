@@ -25,7 +25,7 @@ test('saving mid-construction, restoring and advancing leaves the same workers a
   deepEqual(saved(copy),saved(m))
 })
 
-test('saved mounted service, training, enemies and second season keep their references',()=>{
+test('saved mounted service, training, enemies and later raids keep their references',()=>{
   const m=createManor(makeScenario(821,{stage:'fort'}))
   m.update(18)
   ok(m.people.some(p=>p.trainingNow))
@@ -35,9 +35,9 @@ test('saved mounted service, training, enemies and second season keep their refe
   const raid=resume(m)
   ok(raid.enemies.length)
   for(const enemy of raid.enemies)ok(raid.buildings.includes(enemy.objective))
-  for(const run of [m,raid]){run.update(900);run.continueSeason();run.update(80)}
+  for(const run of [m,raid])run.update(980)
   const later=resume(raid)
-  equal(later.duration,1800)
+  equal(later.nextRaid,raid.nextRaid)
   deepEqual(saved(later),saved(m))
 })
 

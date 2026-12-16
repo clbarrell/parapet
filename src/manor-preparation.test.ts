@@ -3,15 +3,15 @@ import { deepEqual, equal, ok } from 'node:assert/strict'
 import { createManor } from './manor-sim.ts'
 import { makeScenario, raidSchedule, threats } from './manor-scenario.ts'
 
-test('generated raids leave rebuilding time, change objectives and fit both seasons',()=>{
+test('generated raids leave rebuilding time, change objectives and preserve opening pacing',()=>{
   for(const {id:threat} of threats)for(let seed=1;seed<=40;seed++){
     const plan=raidSchedule(makeScenario(seed,{threat}))
     const quiet=threat==='quiet'
     for(const start of [0,900]){
-      const season=plan.filter(p=>p.at>=start && p.at<start+900)
-      equal(season.length,quiet?2:3)
-      ok(season[0].at-start>=(quiet?300:120))
-      ok(season.at(-1)!.at-start<=724)
+      const group=plan.filter(p=>p.at>=start && p.at<start+900)
+      equal(group.length,quiet?2:3)
+      ok(group[0].at-start>=(quiet?300:120))
+      ok(group.at(-1)!.at-start<=724)
     }
     for(let i=1;i<plan.length;i++){
       ok(plan[i].at-plan[i-1].at>=(quiet?366:266))
@@ -46,17 +46,14 @@ test('the tower reveals a growing camp and reports the actual raid objective bef
   equal(seen.size,3)
 })
 
-test('a quiet valley ends each season after just two raids',()=>{
+test('a quiet valley has four opening raids followed by further threats',()=>{
   const m=createManor(makeScenario(95,{threat:'quiet'}))
-  equal(m.raidCount,2)
   m.update(900)
   equal(m.completed,2)
   equal(m.intel,undefined)
-  equal(m.continueSeason(),undefined)
-  equal(m.secondSeason,true)
-  equal(m.raidCount,4)
   ok(m.nextRaid>=1200)
   m.update(900)
   equal(m.completed,4)
+  ok(Number.isFinite(m.nextRaid) && m.nextRaid>1800)
   equal(m.enemies.length,0)
 })

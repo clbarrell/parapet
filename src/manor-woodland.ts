@@ -161,12 +161,15 @@ export function woodlandLayout(variant?:Scenario){
 // In a forest clearing, working the timber yard thins the nearby grove.
 // Rank by distance to the yard, never by the current set of visible trees:
 // adding a cottage shouldn't make felled trees appear somewhere else.
-export function felledTrees(trunks:[number,number][],yard?:{x:number,z:number,loads?:number}){
-  const count=Math.floor((yard?.loads??0)/2)
+export function felledTrees(trunks:[number,number][],...yards:({x:number,z:number,loads?:number}|undefined)[]){
   const removed=new Set<string>()
-  if(yard && count){
+  for(const yard of yards){
+    if(!yard || !yard.loads)continue
+    const count=Math.floor(yard.loads/2)
+    if(!count)continue
+    // Overlapping camps must not charge two crews for the same tree.
     const candidates=trunks.map(([x,z])=>({x,z,d:Math.hypot(x-yard.x,z-yard.z)}))
-      .filter(t=>t.d<19 && (Math.abs(t.x-yard.x)>4.5||Math.abs(t.z-yard.z)>2.9))
+      .filter(t=>t.d<19 && (Math.abs(t.x-yard.x)>4.5||Math.abs(t.z-yard.z)>2.9) && !removed.has(t.x+","+t.z))
       .sort((a,b)=>a.d-b.d)
     for(const t of candidates.slice(0,count))removed.add(t.x+","+t.z)
   }

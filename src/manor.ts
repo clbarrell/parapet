@@ -1,3 +1,8 @@
+import {baseYard,chainDistance} from './manor-extension.ts'
+import {createSurvey} from './manor-survey.ts'
+import {surveyView,disposePalisade,innerLine} from './manor-survey-view.ts'
+import {palisade,raisePalisade,palisadeReverse} from './manor-palisade.ts'
+import {wallDistance} from './manor-enclosure.ts'
 import { mainRoadX } from './manor-roads.ts'
 import { createCrowd } from './manor-crowd.ts'
 import { createPerformanceMonitor } from './manor-performance.ts'
@@ -8,7 +13,7 @@ import { manorSession } from './manor-session.ts'
 import { canRotate, localPoint, qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
 import { createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
 import { sightLines, inSight, paintMist } from './manor-visibility.ts'
-import { cottageIndex, cottageYaw } from './manor-paths.ts'
+import { cottageIndex, cottageYaw, entrance } from './manor-paths.ts'
 import { createHud } from './manor-hud.ts'
 
 document.title = 'The Manor · Bell & Bailey'
@@ -64,6 +69,7 @@ if(session.camera){
   centre.set(innerWidth>800?-8*world.side:0,0,innerWidth>800?2:12)
   view=innerWidth>800?48:52
 }
+const cameraRise=46,cameraRun=52
 function positionCamera(){
   centre.x = T.MathUtils.clamp(centre.x,-56,56)
   centre.z = T.MathUtils.clamp(centre.z,-56,56)
@@ -73,7 +79,7 @@ function positionCamera(){
   camera.right = width/2
   camera.top = view/2
   camera.bottom = -view/2
-  camera.position.set(Math.sin(yaw)*52,46,Math.cos(yaw)*52).add(centre)
+  camera.position.set(Math.sin(yaw)*cameraRun,cameraRise,Math.cos(yaw)*cameraRun).add(centre)
   camera.lookAt(centre)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -98,7 +104,10 @@ window.addEventListener('resize',resize)
 let sight=sightLines(sim)
 let placementTurns=0
 let placing:ProjectKind|undefined
+const survey=createSurvey(sim)
 const controls = {
+  divider:undefined as number|undefined,
+  survey,
   monitor,
   following:undefined as string|undefined,
   fog:session.fog,
@@ -106,7 +115,11 @@ const controls = {
   canSee(p:Point):boolean{return !controls.fog || inSight(sight,p)},
   screen,
   get placing(){return placing},
-  set placing(kind:ProjectKind|undefined){placing=kind;placementTurns=0},
+  set placing(kind:ProjectKind|undefined){
+    if(kind!==placing && (kind==='wall'||placing==='wall'))survey.reset()
+    placing=kind
+    placementTurns=0
+  },
   rotate(){
     if(placing && canRotate(placing))placementTurns=(placementTurns+1)%4
   },
@@ -154,8 +167,22 @@ function screen(p:Point,lift=0){
   const pt = new T.Vector3(p.x,height(p.x,p.z)+deck(p)+lift+('mounted' in p && p.mounted ? saddleHeight : 0),p.z).project(camera)
   return {x:(pt.x+1)*innerWidth/2,y:(1-pt.y)*innerHeight/2}
 }
+const drawing=surveyView(scene,survey,height,screen,ground)
 const buildings = new Map<string,T.Group>()
 function constructionSite(b:Building,model:T.Group){
+  const perimeter=b.extension?.addition??b.enclosure
+  if(perimeter){
+    const outline=palisade(perimeter,height,true,!b.extension,false,b.extension&&palisadeReverse(b.extension.outer))
+    scene.add(outline)
+    const raise=raisePalisade(model,height)
+    return {
+      update(){
+        outline.visible=b.progress===0
+        raise(b.progress)
+      },
+      finish(){disposePalisade(outline);raise(1)},
+    }
+  }
   const stakes=surveyStakes(footprint(b.kind,b.turns))
   stakes.position.copy(model.position)
   scene.add(stakes)
@@ -251,9 +278,13 @@ function syncHorses(){
 }
 const flightGeometry=new T.CylinderGeometry(.037,.037,1,5)
 const flightMaterial=new T.MeshBasicMaterial({color:0xffefb2})
-const flights=new T.InstancedMesh(flightGeometry,flightMaterial,sim.maxGuards)
-flights.frustumCulled=false
-scene.add(flights)
+function flightBatch(){
+  const batch=new T.InstancedMesh(flightGeometry,flightMaterial,T.MathUtils.ceilPowerOfTwo(Math.max(1,sim.people.length)))
+  batch.frustumCulled=false
+  scene.add(batch)
+  return batch
+}
+let flights=flightBatch()
 const pose=new T.Object3D()
 const up=new T.Vector3(0,1,0)
 const wagon=merchantWagon()
@@ -276,15 +307,17 @@ function syncModels(){
     campKey=key
     renderer.shadowMap.needsUpdate=true
   }
-  const stoneGate = sim.buildings.some(b=>b.kind==='gatehouse' && b.progress>=1 && b.hp>0)
+  const stoneGate = sim.buildings.find(b=>b.kind==='gatehouse' && b.progress>=1 && b.hp>0)
   let changed=false
   for(const [id,model] of buildings){
-    if(sim.buildings.some(b=>b.id===id))continue
+    const lot=sim.buildings.find(b=>b.id===id)
+    if(lot && (lot.kind!=='wall'||(model.userData.shape===lot.enclosure&&model.userData.dividers===(lot.dividers?.length??0))))continue
     sites.get(id)?.finish()
     sites.delete(id)
-    world.removeBuilding(model)
+    if(model.userData.customWall)disposePalisade(model)
+    else world.removeBuilding(model)
     buildings.delete(id)
-    if(controls.building===id){
+    if(!lot && controls.building===id){
       controls.building=model.userData.kind==='hall'?sim.buildings.find(b=>b.kind==='keep')?.id:undefined
     }
     changed=true
@@ -294,9 +327,26 @@ function syncModels(){
     let model = buildings.get(b.id)
     if(!model){
       changed=true
-      model = world.building(b.kind,b.kind==='cottage'?cottageIndex(sim.buildings,index):index)
-      model.rotation.y+=(b.turns??0)*Math.PI/2
-      model.position.set(b.x,b.kind==='dock'?0:height(b.x,b.z),b.z)
+      const plan=b.extension?.addition??(b.kind==='wall'&&b.progress===1?baseYard(b):b.enclosure)
+      if(plan){
+        model=palisade(plan,height,false,!b.extension,false,b.extension&&palisadeReverse(b.extension.outer))
+        model.userData.customWall=true
+        model.userData.shape=b.enclosure
+        for(const [i,d] of (b.dividers??[]).entries()){
+          // A later survey can reverse the outer loop. Keep each walk on
+          // its original side using the outward normal of its own gate.
+          const g=d.gates[0],a=d.points[g.edge],b=d.points[g.edge+1]
+          const reverse=Math.sin(g.angle)*(b.z-a.z)-Math.cos(g.angle)*(b.x-a.x)>0
+          const inside=palisade(d,height,false,false,false,reverse)
+          inside.userData.divider=i
+          model.add(inside)
+        }
+      }else{
+        model = world.building(b.kind,b.kind==='cottage'?cottageIndex(sim.buildings,index):index)
+        model.rotation.y+=b.gateAngle??(b.turns??0)*Math.PI/2
+        model.position.set(b.x,b.kind==='dock'?0:height(b.x,b.z),b.z)
+      }
+      model.userData.dividers=b.dividers?.length??0
       scene.add(model)
       buildings.set(b.id,model)
       // Ignore whole buildings before raycasting their individual shingles.
@@ -319,8 +369,23 @@ function syncModels(){
     }else site?.update()
     model.scale.y = model.userData.scaleY * (b.kind==='wall' ? 1 : .15+.85*b.hp/100)
     if(b.kind==='wall'){
-      const gate = model.getObjectByName('timber-gate')
-      if(gate) gate.visible = !stoneGate && b.hp>0
+      if(model.userData.ruined!==(b.hp<=0)||model.userData.stoneGate!==stoneGate?.id){
+        model.userData.ruined=b.hp<=0
+        model.userData.stoneGate=stoneGate?.id
+        if(!b.enclosure){
+          const gate=model.getObjectByName('timber-gate')
+          if(gate)gate.visible=(!stoneGate||!!b.extension)&&b.hp>0
+        }else{
+          for(const part of [model,...model.children.filter(c=>c.userData.divider!==undefined)]){
+            const plan=part===model?b.enclosure:b.dividers![part.userData.divider]
+            for(const [i,g] of plan.gates.entries()){
+              const gate=part.children.find(c=>c.name===(i?'timber-gate-'+i:'timber-gate'))
+              if(gate)gate.visible=b.hp>0&&(!stoneGate||Math.hypot(g.x-stoneGate.x,g.z-stoneGate.z)>.1)
+            }
+          }
+        }
+        changed=true
+      }
     }
   }
   if(changed){
@@ -329,6 +394,11 @@ function syncModels(){
   }
   const present = new Set<string>()
   syncHorses()
+  if(sim.people.length>flights.instanceMatrix.count){
+    scene.remove(flights)
+    flights.dispose()
+    flights=flightBatch()
+  }
   flights.count=0
   const units = [...sim.people,...sim.enemies]
   for(const [index,unit] of units.entries()){
@@ -439,12 +509,12 @@ function syncModels(){
   world.wear(sim.people,sim.time)
 }
 
-type Drag = {x:number,y:number,toX:number,toY:number,mode:'box'|'pan'|'turn',pointer:number}
+type Drag = {x:number,y:number,toX:number,toY:number,mode:'box'|'pan'|'turn'|'stake'|'pull',handle?:ReturnType<typeof drawing.handleAt>,pointer:number,corner:number,offsetY:number,moved?:boolean}
 let drag:Drag|undefined
 let hover:Point|undefined
 let destination:Point|undefined
 let markerUntil = 0
-const ghostMaterial=new T.MeshBasicMaterial({transparent:true,opacity:.56,depthWrite:false})
+const ghostMaterial=new T.MeshStandardMaterial({transparent:true,opacity:.55,depthWrite:false,roughness:1,flatShading:true})
 const plotMaterial=new T.MeshBasicMaterial({transparent:true,opacity:.38,depthWrite:false})
 const plot=new T.Mesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),plotMaterial)
 scene.add(plot)
@@ -473,7 +543,8 @@ function previewSite(){
   plot.visible=false
   for(const preview of previews.values())preview.visible=false
   const kind=controls.placing
-  if(!kind || !hover || drag || sim.phase==='finished')return
+  drawing.sync(kind==='wall')
+  if(!kind || kind==='wall' || !hover || drag)return
   let preview=previews.get(kind)
   if(!preview){
     preview=world.building(kind,0,true)
@@ -493,12 +564,51 @@ function previewSite(){
   const yaw=kind==='cottage'?cottageYaw(cottageIndex(sim.buildings)+sim.scenario.layout):preview.userData.baseYaw
   preview.rotation.y=yaw+(site.turns??0)*Math.PI/2
   if(!blocked)world.previewPath({...site,kind})
-  ghostMaterial.color.setHex(blocked?0xff7459:0xd6ffde)
+  ghostMaterial.color.setHex(blocked?0xff725d:0x97ffbe)
   plotMaterial.color.setHex(blocked?0xe85c3d:0x69e79d)
   plot.visible=preview.visible=true
   preview.position.set(site.x,(kind==='dock'?0:height(site.x,site.z))+.07,site.z)
   plot.position.copy(preview.position)
   plot.scale.set(size.x,1,size.z)
+  return {site,kind,blocked,size}
+}
+type Placement=NonNullable<ReturnType<typeof previewSite>>
+function paintEntrance({site,kind,blocked,size}:Placement){
+  const entry=entrance({...site,kind},cottageIndex(sim.buildings)+sim.scenario.layout)
+  if(!entry)return
+  const [step,exit]=entry
+  const from=screen(step,.1+height(exit.x,exit.z)-height(step.x,step.z)),to=screen(exit,.1)
+  const angle=Math.atan2(to.y-from.y,to.x-from.x)
+  const ink=blocked?'#ffc4a1':'#fff1b2'
+  pen.save()
+  pen.beginPath()
+  for(const [x,z] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const p=screen({x:site.x+x*size.x,z:site.z+z*size.z},.08)
+    pen.lineTo(p.x,p.y)
+  }
+  pen.closePath()
+  pen.lineWidth=1.4
+  pen.strokeStyle=blocked?'#ff987d':'#caffe3'
+  pen.stroke()
+  pen.translate(to.x,to.y)
+  pen.rotate(angle)
+  const scale=T.MathUtils.clamp(innerHeight/view/25,.8,1.35)
+  pen.scale(scale,scale)
+  pen.lineJoin='round'
+  for(const x of [0,9]){
+    pen.beginPath()
+    pen.moveTo(x-5,-8)
+    pen.lineTo(x+3,0)
+    pen.lineTo(x-5,8)
+    pen.lineWidth=6
+    pen.strokeStyle='#382612'
+    pen.stroke()
+    pen.lineWidth=3.3
+    pen.strokeStyle=ink
+    pen.stroke()
+  }
+  pen.restore()
+  return to
 }
 function clearSelection(){
   controls.selected = []
@@ -521,6 +631,8 @@ function hit(x:number,y:number){
   const lot=ground(x,y)
   if(wagon.visible && ray.intersectObject(wagon,true).length)return {building:'merchant'}
   for(const b of sim.queue){
+    if(b.extension && chainDistance(b.extension.addition.points,lot)<.9)return {building:b.id}
+    if(b.enclosure && wallDistance(b.enclosure.points,lot)<.9)return {building:b.id}
     const size=footprint(b.kind,b.turns)
     if(b.progress===0 && b.kind!=='wall' && Math.abs(lot.x-b.x)<=size.x && Math.abs(lot.z-b.z)<=size.z)return {building:b.id}
   }
@@ -533,8 +645,12 @@ function hit(x:number,y:number){
   const hit = ray.intersectObjects([...buildings.values()].filter(model=>model.visible && ray.ray.intersectsBox(model.userData.bounds)),true)[0]
   if(!hit) return {}
   let obj = hit.object
-  while(obj.parent && obj.parent!==scene) obj = obj.parent
-  return {building:[...buildings].find(([,model])=>model===obj)?.[0]}
+  let divider:number|undefined
+  while(obj.parent && obj.parent!==scene){
+    if(obj.userData.divider!==undefined)divider=obj.userData.divider
+    obj=obj.parent
+  }
+  return {divider,building:[...buildings].find(([,model])=>model===obj)?.[0]}
 }
 function enemyAt(x:number,y:number){
   let best=20
@@ -560,20 +676,34 @@ function send(x:number,y:number){
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
 canvas.addEventListener('pointerdown',e=>{
-  if(sim.phase==='finished')return
   if(e.button===2){
-    if(controls.placing) controls.placing=undefined
+    if(controls.placing==='wall'){survey.undo();hud.update()}
+    else if(controls.placing) controls.placing=undefined
     else send(e.clientX,e.clientY)
     return
   }
   canvas.setPointerCapture(e.pointerId)
-  const mode = e.altKey ? 'turn' : !controls.started || controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
-  drag = {x:e.clientX,y:e.clientY,toX:e.clientX,toY:e.clientY,mode,pointer:e.pointerId}
+  const corner=controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.cornerAt(e.clientX,e.clientY):-1
+  const handle=controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.handleAt(e.clientX,e.clientY):undefined
+  const mode = handle?'pull':corner>=0?'stake':e.altKey ? 'turn' : !controls.started || controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
+  const offsetY=corner>=0?screen(survey.draft.points[corner]).y-e.clientY:0
+  drag = {handle,offsetY,x:e.clientX,y:e.clientY,toX:e.clientX,toY:e.clientY,mode,pointer:e.pointerId,corner}
 })
 canvas.addEventListener('pointermove',e=>{
   hover = {x:e.clientX,z:e.clientY}
   if(!drag || drag.pointer!==e.pointerId) return
-  if(drag.mode==='pan'){
+  if(drag.mode==='pull'&&drag.handle){
+    if(drag.moved || Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5){
+      const at=screen(drag.handle.mid)
+      survey.pull(drag.handle.edge,ground(at.x+e.clientX-drag.x,at.y+e.clientY-drag.y),!drag.moved)
+      drag.moved=true
+    }
+  }else if(drag.mode==='stake'){
+    if(drag.moved || Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5){
+      survey.move(drag.corner,ground(e.clientX,e.clientY+drag.offsetY),!drag.moved,e.shiftKey)
+      drag.moved=true
+    }
+  }else if(drag.mode==='pan'){
     controls.following=undefined
     centre.add(ground(drag.toX,drag.toY).sub(ground(e.clientX,e.clientY)))
   }else if(drag.mode==='turn') yaw -= (e.clientX-drag.toX)*.007
@@ -581,14 +711,22 @@ canvas.addEventListener('pointermove',e=>{
   drag.toY=e.clientY
   positionCamera()
 })
-canvas.addEventListener('pointerleave',()=>{if(!controls.placing)hover=undefined})
+canvas.addEventListener('pointerleave',()=>{if(!controls.placing||controls.placing==='wall')hover=undefined})
 canvas.addEventListener('pointercancel',()=>drag=undefined)
 canvas.addEventListener('pointerup',e=>{
   if(!drag || drag.pointer!==e.pointerId)return
-  const {x,y,mode}=drag
+  const {x,y,mode,corner,moved,handle}=drag
   drag=undefined
   if(!controls.started)return
   const dx=e.clientX-x,dy=e.clientY-y
+  if(controls.placing==='wall'){
+    if(e.button===0 && mode!=='turn' && !moved && Math.hypot(dx,dy)<6){
+      const reason=handle?survey.suggest(handle.edge):survey.click(drawing.pick(x,y),corner,e.shiftKey)
+      if(reason)hud.message(reason)
+    }
+    hud.update()
+    return
+  }
   if(Math.hypot(dx,dy)<6){
     if(controls.placing){
       hover={x,z:y}
@@ -616,7 +754,10 @@ canvas.addEventListener('pointerup',e=>{
     if(target.person){
       controls.building=undefined
       controls.selected=[...new Set([...controls.selected,target.person])]
-    } else controls.building=target.building
+    } else {
+      controls.building=target.building
+      controls.divider=target.divider
+    }
   }else if(mode==='box'){
     if(!e.shiftKey) clearSelection()
     const ids=sim.people.filter(p=>{
@@ -643,7 +784,7 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat){if(e.shiftKey)monitor.reset();else monitor.toggle()}
     return
   }
-  if(!controls.started || sim.phase==='finished' || e.metaKey || e.ctrlKey)return
+  if(!controls.started || e.metaKey || e.ctrlKey)return
   if(e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)return
   if((e.code==='Space'||e.code==='KeyP') && !e.repeat){
     e.preventDefault()
@@ -691,13 +832,19 @@ function health(p:Point & {hp:number},colour:string){
   pen.fillRect(at.x-12,at.y-3,24*p.hp/100,3)
 }
 let threatLabel:Point|undefined
-function paintOverlay(){
+function paintOverlay(placement?:Placement){
   threatLabel=undefined
   pen.clearRect(0,0,innerWidth,innerHeight)
   const enemy=hover && !drag && !controls.placing && controls.selected.length ? enemyAt(hover.x,hover.z) : undefined
   const over=hover && !drag && !controls.placing ? hit(hover.x,hover.z):undefined
   canvas.style.cursor=controls.placing||enemy?'crosshair':over?.person||over?.building?'pointer':drag?.mode==='pan'?'grabbing':'default'
   if(!controls.started)return
+  if(controls.placing==='wall'){
+    drawing.draw(pen,drag?undefined:hover,keys.has('ShiftLeft')||keys.has('ShiftRight'))
+    if(hover&&drawing.handleAt(hover.x,hover.z))canvas.style.cursor='grab'
+    if(hover&&drawing.cornerAt(hover.x,hover.z)>=0)canvas.style.cursor=drag?'grabbing':'grab'
+    return
+  }
   const visitor=sim.merchant
 
   if(visitor && controls.building!=='merchant'){
@@ -773,12 +920,38 @@ function paintOverlay(){
   }
   for(const b of sim.buildings){
     if(b.id===controls.building){
+      const divider=controls.divider===undefined?undefined:b.dividers?.[controls.divider]
+      if(divider){
+        innerLine(pen,divider.points,screen,hud.removing?'Pull down':'Inner wall '+(controls.divider!+1),hud.removing)
+        continue
+      }
+      const chain=b.extension?.addition
+      if(chain){
+        pen.save()
+        pen.strokeStyle='#c6f288'
+        pen.lineWidth=3
+        pen.shadowColor='#35210d'
+        pen.shadowBlur=4
+        pen.beginPath()
+        for(const [i,a] of chain.points.entries()){
+          if(!i)continue
+          const p=chain.points[i-1],n=Math.ceil(Math.hypot(a.x-p.x,a.z-p.z))
+          for(let j=0;j<=n;j++){
+            const xy=screen({x:p.x+(a.x-p.x)*j/n,z:p.z+(a.z-p.z)*j/n},2.35)
+            pen.lineTo(xy.x,xy.y)
+          }
+        }
+        pen.stroke()
+        pen.restore()
+        continue
+      }
       const size=footprint(b.kind,b.turns)
       pen.strokeStyle='#ffe3a0'
       pen.lineWidth=1.8
       pen.beginPath()
-      for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-        const pt=screen({x:b.x+size.x*dx,z:b.z+size.z*dz},.08)
+      const corners=b.enclosure?.points??[[-1,-1],[1,-1],[1,1],[-1,1]].map(([dx,dz])=>({x:b.x+size.x*dx,z:b.z+size.z*dz}))
+      for(const point of corners){
+        const pt=screen(point,.08)
         pen.lineTo(pt.x,pt.y)
       }
       pen.closePath()
@@ -789,11 +962,13 @@ function paintOverlay(){
     const at=screen(b,b.kind==='farm'?1:3)
     const waiting=sim.queue.indexOf(b)
     const status=waiting>0?' · Queued '+(waiting+1):b.progress<1?' · '+Math.floor(b.progress*100)+'%':b.hp<100?' · '+Math.floor(b.hp)+'% intact':''
-    if(at.x>0 && at.x<innerWidth)label({x:at.x,z:at.y-12},buildingName(b)+status,b.hp<100?'#ffb390':'#fff3cb')
+    if(at.x>0 && at.x<innerWidth)label({x:at.x,z:at.y-12},(b.extension?'Palisade extension':over.divider!==undefined?'Inner wall':buildingName(b))+status,b.hp<100?'#ffb390':'#fff3cb')
   }
-  if(controls.placing && hover && !drag){
-    const reason=sim.canPlace(controls.placing,plotAt(hover.x,hover.z))
-    label({x:hover.x,z:Math.max(22,hover.z-34)},reason??projects[controls.placing].name,reason?'#ffb390':'#caffe3')
+  if(placement && hover){
+    const arrow=paintEntrance(placement)
+    const {blocked,kind}=placement
+    const y=arrow && arrow.y<hover.z ? hover.z+42 : hover.z-Math.max(48,innerHeight/view*3.7)
+    label({x:hover.x,z:T.MathUtils.clamp(y,22,innerHeight-22)},blocked??projects[kind].name,blocked?'#ffb390':'#caffe3')
   }
   if(destination && performance.now()<markerUntil)ring(destination,'#fff6ac',17)
   if(drag?.mode==='box'){
@@ -803,14 +978,15 @@ function paintOverlay(){
     pen.strokeRect(drag.x,drag.y,drag.toX-drag.x,drag.toY-drag.y)
   }
 }
-let last=performance.now(),lastHud=0,lastShadow=-1
+let last=performance.now(),lastHud=0,wasAnimating=false
 function frame(now:number){
   monitor.begin(now)
   const dt=Math.max(0,Math.min(.25,(now-last)/1000))
   last=now
   const before=sim.phase
   if(controls.started)session.track()
-  if(controls.speed>0 && before!=='finished')sim.update(dt*controls.speed)
+  const animating=controls.speed>0
+  if(animating)sim.update(dt*controls.speed)
   if(before!==sim.phase && (sim.phase==='warning'||sim.phase==='raid'))controls.speed=1
   monitor.mark('Sim')
   yaw+=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*dt*1.55
@@ -832,16 +1008,17 @@ function frame(now:number){
   positionCamera()
   updateMist()
   syncModels()
-  previewSite()
-  if(sim.time-lastShadow>.18){
-    renderer.shadowMap.needsUpdate=true
-    lastShadow=sim.time
-  }
+  const placement=previewSite()
+  world.reveal(yaw,cameraRise/cameraRun,dt,placement)
+  // Match the current crowd pose, including the first resting pose on pause.
+  // Static frames still honour explicit scene changes made while paused.
+  if(animating || wasAnimating)renderer.shadowMap.needsUpdate=true
+  wasAnimating=animating
   monitor.mark('Scene')
   renderer.info.reset()
   renderer.render(scene,camera)
   monitor.mark('Render')
-  paintOverlay()
+  paintOverlay(placement)
   hud.position()
   if(now-lastHud>120 || before!==sim.phase){
     hud.update()

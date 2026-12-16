@@ -161,3 +161,35 @@ test('assigned wages, projected lost trade and civilian career changes share the
   equal(trader.specialty,'guard')
   equal(trader.practice.arms,.2)
 })
+
+test('recruitment depends on workers and training costs, even above fifteen without a gatehouse',()=>{
+  const m=createManor()
+  m.resources.gold=200
+  m.resources.food=200
+  const workers=m.people.length-m.jobs.guard
+  const pay=m.payroll
+  for(let i=0;i<workers;i++){
+    const recruit=m.nextRecruit!
+    const job=recruit.job
+    const forecast=m.hireForecast
+    equal(m.hireGuard(),undefined)
+    equal(recruit.job,'guard')
+    equal(recruit.previousJob,job)
+    ok(Math.abs(m.rates.gold-forecast)<1e-6)
+  }
+  ok(m.jobs.guard>15)
+  equal(m.jobs.guard,m.people.length)
+  equal(m.jobs.wood,0)
+  equal(m.rates.timber,0)
+  equal(m.resources.gold,200-workers*5)
+  equal(m.resources.food,200-workers*4)
+  ok(Math.abs(m.payroll-pay-workers*1.1)<1e-6)
+  equal(m.hireLock,'No workers are available.')
+  const copy=createManor()
+  copy.restore(JSON.parse(JSON.stringify(m.snapshot())))
+  equal(copy.jobs.guard,m.jobs.guard)
+  equal(copy.militia(-1),undefined)
+  equal(copy.jobs.guard,m.jobs.guard-1)
+  equal(copy.hireGuard(),undefined)
+  equal(copy.resources.gold,m.resources.gold)
+})

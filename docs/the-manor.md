@@ -19,7 +19,7 @@ Open `/?manor` to preview a new holding. **Another inheritance** changes the ope
 | Old Quarry | How do I cover a food shortage without losing stone production? |
 | Border March | Can I pay a mounted watch on a small treasury? |
 
-Start at Manor, Established village, Fortified manor, Stone stronghold or Developed castle to test a particular stage. Higher starts supply more infrastructure, experienced residents and larger threats. All starts still have a 15-minute first season and an optional second season. A travelling cart occasionally offers one exchange on the road. Open the wagon or use Journal. Raids interrupt visits.
+Start at Manor, Established village, Fortified manor, Stone stronghold or Developed castle to test a particular stage. Higher starts supply more infrastructure, experienced residents and larger threats. All starts run continuously. The clock shows elapsed game time. Saving preserves the next raid and any work in progress, including when resuming an older save at a former season break. A travelling cart occasionally offers one exchange on the road. Open the wagon or use Journal. Raids interrupt visits.
 
 **Replay** restarts the exact inheritance. **Journal → Game → Copy replay link** includes the seed and overrides for this game version. A plain `/?manor&seed=40293` gives the default draw without a tutorial. Add `&estate=border` to compare a different economy. Use **Journal → Game → Save game** for one local save in this browser. Load or Resume restores the simulation and camera paused. Saving replaces the previous slot. Replaying a seed creates a fresh village. It does not replay orders. The save preserves worn paths. A replay starts with fresh grass. Repeated trips expose soil and unused shortcuts grow back. Foot wear is cosmetic. Streets and entrance paths influence route choice without changing walking speed.
 
@@ -51,17 +51,19 @@ For comparisons, replay the same seed, stage and threat at the same window size.
 
 ### Facing and access
 
-During placement, press **R** or choose **Rotate** for a quarter turn. The gold dots preview a connection from the entrance to a road or another building’s path. Turn again to try a different approach. A faint path appears once construction begins and becomes permanent when the building is complete. Docks follow the bank and the palisade, gatehouse and keep have fixed sites. Rotation is a placement choice. Existing buildings keep their orientation.
+During placement, press **R** or choose **Rotate** for a quarter turn. The gold dots preview a connection from the entrance to a road or another building’s path. Turn again to try a different approach. A faint path appears once construction begins and becomes permanent when the building is complete. Docks follow the bank. The stone entrance follows the main timber gate. The current keep replaces the hall. Rotation is a placement choice. Existing buildings keep their orientation.
 
 Select a resident and choose **Follow** to watch a round. Pan to stop. Workers prefer roads and entrance paths, with shortcuts across open ground. Farmers enter through the field opening. The watch pauses at posts around the village or along the outside of the fields. Pursuit and scouting can take guards off the paths.
 
 In generated estates, workers bring grain, fish, timber and stone to the store in batches. **Work** shows expected rates over time. Trade, wages and meals remain continuous. Reassigning a worker credits outstanding production immediately. A recall suspends deliveries until work resumes. Original Bramblewick keeps continuous production for comparison.
 
-Builders fetch reserved supplies before starting work. A spare resident can supply the next queued project in advance. No second payment is needed. A new timber yard uses its own materials. Supplies already delivered stay on site through a recall.
+Builders fetch reserved supplies before starting work. A spare resident can supply the next queued project in advance. No second payment is needed. Each timber yard uses its own materials and provides six woodcutting jobs. Build additional yards on clear land and staff them through Work. Supplies already delivered stay on site through a recall.
 
 ## Raids and recovery in generated holdings
 
-A normal 15-minute season has three raids, roughly five minutes apart. Quiet Valley has two at about 5 and 11½ minutes. The optional tutorial replaces the first with two raiders at 1½ minutes. The plan is seeded. Each new raid chooses a different objective among farms, cottages and stores. The approach and the objective are separate. Camps grow as the next group gathers. Their readiness measures time to departure, and their objectives are predetermined. They do not yet adapt to the player's choices.
+The opening 15 minutes usually include three raids, roughly five minutes apart. Quiet Valley has two at about 5 and 11½ minutes. The optional tutorial replaces the first with two raiders at 1½ minutes. The plan is seeded. Each new raid chooses a different objective among farms, cottages and stores. The approach and the objective are separate. Camps grow as the next group gathers. Their readiness measures time to departure, and their objectives are predetermined. They do not yet adapt to the player's choices.
+
+The first half hour retains the established seed timings. After that, each raid schedules the next one. Arrivals are 4½–6 minutes apart, or 6½–8 minutes apart in Quiet Valley. Peace is shorter because marching, fighting and withdrawal take time. A standard Manor start has a baseline of 23 raiders after the opening, rising gradually toward 39. Quiet Valley starts that stretch at 19 and rises toward 35. Threat, starting stage, difficulty and a small seeded variation adjust the numbers. After the first generated follow-up, each group has a 22% chance to be about a fifth smaller. The current ceiling of 48 is a tuning choice. The plan never reads the current guard count. Investing in a strong garrison should buy breathing room.
 
 Fog is on by default in generated holdings. It dims distant ground and hides parties outside local sight. Change it in **Journal → Game → Fog of war**. The setting persists on this device. It affects what you can see and select. Discovering an enemy camp still requires a report. A working tower extends sight, reports preparations two minutes before arrival and doubles the marching warning from 30 to 60 seconds. Send a guard to scout earlier for a head start. Select the warning to visit the camp, visible raiders or the reported approach.
 
@@ -71,7 +73,7 @@ Restore a cottage above 55% within two minutes of peace to prevent a departure. 
 
 ## Original Bramblewick benchmark
 
-Choose **Settings → Original Bramblewick** or open `/?manor&seed=original` for the original household, fixed raids, fog initially off and no trade visits. This benchmark keeps proportional farm yields and excludes departures. The timings in both tables below apply to this benchmark. Generated campaigns vary timing, numbers and approach. Select **Continue to season two** at the first summary to carry the village, treasury, horses and building queue forward.
+Choose **Settings → Original Bramblewick** or open `/?manor&seed=original` for the original household, fixed raids, fog initially off and no trade visits. This benchmark keeps proportional farm yields and excludes departures. The timings in both tables below apply to this benchmark. Generated campaigns vary timing, numbers and approach. The same settlement continues through both tables without interruption.
 
 | Time | Player experience |
 | --- | --- |
@@ -85,16 +87,18 @@ Choose **Settings → Original Bramblewick** or open `/?manor&seed=original` for
 
 **Q/E** turn the map. **P** pauses or resumes. Click an idle marker or a resident to inspect their career. Select guards and right-click a raider to pursue or a resident to assist. Scout belongs to the selected guard. A stable enables the trip. Reaching camp reveals its location and returning reports numbers.
 
-## Season two · The keep
+## Growth and the keep
 
-The stone gatehouse increases the garrison limit from nine to fifteen. In the second season four extra cottages and a fourth farm allow a population of 42. The player can also commission a stone keep from **Build → Defence** or the hall itself. It needs a completed gatehouse, 60 timber, 80 stone, 70 gold and 520 units of builder work. The old hall stays in use until completion. The new keep doubles the speed of recovery from wounds during peace.
+The garrison can recruit any available, healthy worker. The stone gatehouse reinforces the entrance and unlocks knighthood. Cottages, farms and timber yards have no count limit. Build wherever the land and road network permit. A completed cottage has three beds. Newcomers arrive one at a time with 20 food in store and habitable space. Farmers spread across working fields, four per field at most. Spare farmers wait for repairs or reassignment.
+
+Commission a stone keep from **Build → Defence** or the hall as soon as builders and resources are available. It costs 60 timber, 80 stone, 70 gold and 520 units of builder work. A gatehouse is optional. The old hall stays in use until completion. The new keep doubles the speed of recovery from wounds during peace.
 
 | Time from opening | Raid | Playtest question |
 | --- | --- | --- |
-| 18:00 | 14 from the west | Did the original village survive the transition with enough food and wages for riders? |
+| 18:00 | 14 from the west | Did the original village grow with enough food and wages for riders? |
 | 22:40 | 18 from the south | What did raising the keep cost in missed repairs and delayed housing? |
 | 26:45 | 22 from the west | Which of the expanded village’s jobs and households still need protection? |
-| 30:00 | Final summary | Compare the castle, returning workforce, treasury and repairs between runs. |
+| 30:00 | Continue playing | Compare the castle, returning workforce, treasury and repairs between runs. |
 
 ## Playable systems and tuning
 
@@ -113,33 +117,77 @@ Click back into the map to close Build or Work. Build groups village and defence
 
 First enlistment costs 5 gold and 4 food. The forecast accounts for lost trade income when a trader joins. A staffed market buys 15 food for 2 gold, 10 timber for 3 or 6 stone for 4. Each click sells one lot and shows what will remain. A recall closes the market.
 
-The stone gatehouse lists eligible guards. During peace the player can confirm one knighthood per household on a guard’s profile after 25 guard XP. This first version records an honour on the profile, roster, gatehouse and season summary. Pay and specialisation remain unchanged.
+The stone gatehouse lists eligible guards. During peace the player can confirm one knighthood per household on a guard’s profile after 25 guard XP. This first version records an honour on the profile, roster and gatehouse. Pay and specialisation remain unchanged.
 
 The following phases describe the broader design. The garrison, market sales, mounted service, first knighthood and stone keep are playable. Later castle stages, companies and the surrounding region are future work.
 
-## From hall to castle
+## Castle design · a home worth defending
 
-| Settlement | Landmark and decision | What changes in play |
-| --- | --- | --- |
-| Manor | Hall yard and timber gate | Keep a small paid household. Decide whether to cover outlying workplaces or accept losses while protecting the yard. |
-| Village | Palisade, watchtower and stone entrance | Fund a few specialists. Expand along the main street, leaving space for the gate and market. |
-| Fortified town | Market street, gate towers and outer enclosure | Choose which districts to bring inside. A longer boundary costs materials, labour and people to staff it. |
-| Castle | Stone keep, high curtain walls, parapets, stairs and inhabited wards | Upgrade sections while daily life continues. Delegate several districts to trusted captains during larger sieges. |
-| Lordship | A recognisable castle with banners, gardens, workshops, stables and a great hall | Decide which company can leave on a distant obligation while retaining a functioning home garrison. |
+Inherit a small estate, grow a prosperous settlement, build a castle that is uniquely yours and raise a household you care about. Someone looking down on the finished town should be able to trace its history in the street, an old gate and the different generations of walls. Players choose the plan, investment and responsibilities. Residents handle joints, construction deliveries, routes and routine service.
 
-The hall yard becomes the inner ward. Leave room for service buildings and a second perimeter. In a later placement pass let the player draw the palisade, preview its cost, move a gate onto the road and see which buildings fall inside. Keep automatic posts, joins and terrain fitting. Preserve the original street and allow mixed timber and masonry through every stage.
+### A possible lifetime of the estate
 
-## Phase 1 · The garrison
+These are pacing hypotheses for an extended game. There are no compulsory ages.
+
+| Elapsed play | What the player can see and decide |
+| --- | --- |
+| 0–5 min · Manor | A timber hall, store and a handful of households. Leave space for a future courtyard or put the next cottage close to the hall. |
+| 5–12 min · Fortified household | Spend early timber on a close enclosure or delay to include homes. Reserve space for a stable or a training yard. |
+| 12–25 min · Bailey | Extend a courtyard down the main street. Keep the first gate between the yards. Weigh market access against shelter and travel times. |
+| 25–45 min · Castle | Commission a keep, a stone entrance or selected masonry stretches. A small stone household and a wider timber town should both work. |
+| 45–90+ min · Castle town | Multiple inhabited wards, church, great hall, dense streets and an individual skyline. An old gate can survive as an arch on a daily walk to market. |
+
+Historical touchstones include [Castle Acre’s early timber enclosure and stone gatehouse](https://www.english-heritage.org.uk/siteassets/home/visit/places-to-visit/castle-acre-priory/school-visits/accordion/castle-acre-priory_self-led-gcse-resource_final.pdf#page=13) and [Chepstow’s adjoining baileys on a slope](https://cadw.gov.wales/chepstow-castle-access-guide). The design borrows the emphasis on roads, terrain and growing plots from [Manor Lords](https://store.steampowered.com/app/1363080/Manor_Lords/). Keep the economy light enough to spend quiet stretches shaping the settlement.
+
+### Surveying the first enclosure
+
+Start on an estate without an existing wall. Choose **Build → Defence → Palisade**. Stake out a circuit around the hall and store, then return to the first stake or press **Enter**. **Starter yard** gives an editable four-corner plan. Drag stakes to reshape it, hold **Shift** to bypass alignment, or click a closed span to insert another corner. **Add gate** lets you add or remove extra entrances on the wall. Road crossings keep their gates. Right-click or press **Backspace** to undo. **Escape** discards the survey. **Build** or **Queue** commissions the circuit. Save after commissioning to preserve the work. Let the terrain determine the log heights. Show the actual footprint and crossings on the ground. Quote timber and gold, count enclosed buildings and residents of enclosed cottages, and explain any invalid span. A plan should remain editable when the treasury runs short. Charge only when commissioned. The first version is a single queued project with a shared condition. A breach opens all timber gates together. The main gate on the hall road receives the stone upgrade. Established estates and player-built yards both accept extensions.
+
+Give roads priority. Suggest a gate wherever the proposed perimeter crosses a road, allow extra gates and keep the route to the hall intelligible. Later let players shape curved spans, slide gates and divert minor roads. Offer alignment with roads, neighbouring walls, frontages and contours with a modifier for free placement. Introduce a pedestrian wicket, timber entrance, inhabited timber gatehouse, stone gatehouse and ceremonial great gate as choices tied to traffic, duty and household accommodation.
+
+### Growth without erasing history
+
+Select the outer wall or choose **Build → Defence → Extend palisade**. Click an arrow for a suggested yard or drag it to set the depth. For a custom shape, click the old wall, stake corners outside it and reconnect to a different point on the wall. Drag the stakes to refine the plan. Undo treats a continuous drag as one edit. The gold line marks the future divider. The quote counts only the addition and shows the extra buildings and residents brought inside.
+
+Builders work on the extension as one queued project. The original yard stays in use until the last span is ready. Road crossings get gates. If the divider would block access between yards, builders add a connecting gate. The old wall stays by default. Choose **Review old wall** on completion or click an inner wall later. **Keep courtyard** preserves the separate spaces. **Pull down** previews the exact stretch in red and shows the timber return. Confirming in peacetime opens up the yard immediately and returns half the divider's timber value, rounded down. A divider supporting a stone gatehouse must stay. Extend again to add another courtyard.
+
+Future work should let players schedule individual spans, preserve selected sections and repair a local breach. Keep unaffected paths, orders, appointments and buildings in place. Show scaffolds and deliveries where work is happening.
+
+Timber expansion should remain affordable for much longer than equivalent masonry. The following estimates are balancing experiments for future sections, separate from current prices. Compare equivalent lengths, include labour, and check what other projects or wages each price displaces.
+
+| Investment | Timber | Stone | Gold |
+| --- | ---: | ---: | ---: |
+| Cottage | 14 | 0 | 3 |
+| Short timber stretch | 8 | 0 | 1 |
+| Timber gate / tower / gatehouse | 10 / 18 / 24 | 0 | 3 / 6 / 10 |
+| Equivalent stone stretch | 6 | 22 | 8 |
+| Stone tower / gatehouse | 18 / 30 | 38 / 50 | 18 / 30 |
+| Independent keep | 60 | 100 | 70 |
+
+### A castle people use
+
+Keep the hall as the social home for visitors, appointments, honours and gatherings. Grow it into a Great Hall. Later allow a keep beside it or redevelopment on its site for refuge, residence, secure storage and recovery. Let different investment sequences lead to recognition as a castle. Celebrate the first permanent fortified residence with a chronicle entry and optional renaming. Retain the existing hall replacement until that choice works.
+
+Every new gate changes daily trips to the store and market. Let foot traffic form paths. Traders, workers and patrols use real entrances. During an alarm, show the occupied wards, available shelter and interrupted work. Afterward connect losses, displaced households, repairs and people sheltered to places on the map. Distinguish residents of enclosed homes from people who actually reached shelter.
+
+Recognise and name each completed ward. Highlight its boundary and show residents, buildings, staffing and condition on selection. Let the player appoint an experienced individual to lead a company there. A captain handles rotations and movement while individual orders and personal honours remain available.
+
+### The shape of a town
+
+Test a compact hilltop court above a hillside village, a sweeping riverside quay, a valley high street, a clearing that expands with the timber trade and a crossroads market with several entrances. Grow buildable land ahead of large towns and explore lakeshores, islands and peninsulas. Give cottages plots with gardens, fences, washing, woodpiles or poultry where space allows. Turn foot wear into lanes, then commission gravel or paving on important streets. Offer inexpensive heraldry, roofs, parapet styles, wells, courtyard trees, gardens, monuments, arches, chapels and churches. Players should have reasons to keep building after the economy is secure.
+
+## Household development 1 · The garrison
 
 A resident keeps their name, trades, service record and accumulated skills. Separate paid occupation, current specialisation, current order and honours. Rowan can be a former builder serving as an archer, scouting today and back on gate duty tomorrow.
 
+- Recruitment has no fixed headcount limit. Paying wages and losing civilian production are the ongoing costs. Hover over Hire guard to see the next recruit, their current occupation and the projected gold balance.
 - Use Garrison like Work. Hire or stand down one person at a time. Adjust the number assigned to each specialisation or choose a particular guard on their card. Both views edit the same people.
 - Ordinary guards need no school. An archery range supports archers and a training yard supports men-at-arms. Each facility takes one assigned guard at a time. No instructor job. A school alone never enrols the entire watch.
 - One turn is 30 seconds of practice on site. Award a useful increment, send the person back to duty and rotate to the next eligible guard. Retain partial practice across interruptions. Stop for alerts and direct orders. Leave somebody available to guard the village.
 - The first completed session qualifies a specialist. Further sessions improve that skill. Archers can still fight up close. Men-at-arms are costly professionals. A change of assignment preserves earned ability. Cross-training costs time away from duty.
 - Show the current wage bill, net income and consequences of hiring or changing a role. Keep the top bar quiet. A trained specialist should be worth keeping, but a household of generalists should remain viable.
 
-## Phase 2 · Paying for the castle
+## Household development 2 · Paying for the castle
 
 Gold competes with construction. Let the market turn a chosen surplus of timber, food or stone into coin in simple lots. Show the reserve left behind. Try explicit sales before automatic trade routes. Make a market interruption visible in the forecast. Test a short period of wage arrears before considering loyalty or desertion.
 
@@ -147,13 +195,13 @@ Extend the current horses to expeditions and mounted companies once command is i
 
 Keep individual hiring as the default. **Militia is an open question.** Only trial a temporary muster if late defence involves repetitive hiring. Preview lost production and restore exact former jobs on dismissal. Compare it with a time-limited mercenary contract paid from the treasury. Avoid asking players to manage both systems until each has a distinct purpose.
 
-## Phase 3 · People you remember
+## Household development 3 · People you remember
 
 An experienced guard may be considered for command. The player appoints a captain, names a company and assigns a responsibility such as the outer ward. The captain organises movement and relief. Individual orders remain available. Begin with a roster, a shared order and a named leader before adding personalities or loyalty.
 
 **Only the player can confer knighthood.** Experience may make a household member eligible. Neither rank, mounted service nor a full skill meter automatically grants it. Make the occasion visible in the great hall and record it in the resident’s life and the castle chronicle. An honour and a command are separate decisions.
 
-## Phase 4 · Beyond the walls
+## Household development 4 · Beyond the walls
 
 Use the countryside already visible from home. Scouts discover persistent camps, neighbours and opportunities. A caravan or expedition takes real people away for a while. Pressure on several districts gives companies a purpose. Alternate calm building stretches, warnings, conflict and meaningful recovery. Grow the geography and length of a run before considering rewards between runs.
 
@@ -167,11 +215,11 @@ Compare a builder-led run with a specialist-heavy one. Record when the first sto
 
 | Original pillar | Where the playable Manor stands | Design judgement |
 | --- | --- | --- |
-| Build something you’re proud of | The same lane and people survive the change from hall to keep. Players choose house sites, but the courtyard, palisade, gate and keep have fixed footprints. The developed start still has timber perimeter walls. | **Partial.** The most consequential architectural choice is missing. |
+| Build something you’re proud of | The same lane and people survive the change from hall to keep. Players choose house sites, draw enclosures and keep or remove old inner walls. The developed start still has timber perimeter walls. | **Partial.** Expansion and independent keeps remain to be tested. |
 | Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Captains still lack delegated companies. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
 | Adapt to the landscape | Seeds change the shoreline, dock sites, roads, scenery and village layout. Individual sites cut into the slopes. Every estate still uses the same two approaches and inner yard. | **Partial.** A different-looking valley should also change which homes and jobs can fit inside a boundary. |
 | Care about inhabitants | Prior careers, retained skills, injuries, repairs, named horses and personal honours make a household recognisable. An exposed worker needs rest. A damaged cottage can displace residents and cost a worker. | **Ready to test.** Can the player recognise a family at risk and recover in time? |
-| Want another round | Six starting situations, a repeatable seed, two seasons and optional trade visits break up the opening. The clock ends the run regardless of whether the village functions. | **Partial.** Variety is much stronger than the survival challenge. Permanent bonuses can wait. |
+| Want another round | Six starting situations, a repeatable seed and optional trade visits vary the opening. The player can keep building indefinitely. Long-term goals beyond the keep still need work. | **Partial.** Variety is much stronger than the survival challenge. Permanent bonuses can wait. |
 
 ### Baseline before raid consequences
 
@@ -196,4 +244,4 @@ The original decision log called for manual rounds, unknown encounters, no mid-r
 
 A second simulation on seed **40293** compared the six Manor estates with the same watch orders. Across the six first seasons, the unassisted villages saw 23 departures and 60 instances of shaken workers. Calling everyone in 15 seconds before arrival and prioritising cottage repairs reduced those totals to four departures and zero shaken workers. All four departures were in Breadbasket. Opening with a timber yard and three woodcutters there prevented them. The time between a raid ending and the next warning ranged from 149 to 251 seconds.
 
-That result gives the estates different recovery problems. It cannot establish whether the time feels well spent. Play the same opening twice with different specialist assignments. Record whether scouting changed an order, whether the next training turn was understandable and which household you saved. See the [playtest checklist](manor-roadmap.md) before moving on to enclosures.
+That result gives the estates different recovery problems. It cannot establish whether the time feels well spent. Play the same opening twice with different specialist assignments. Record whether scouting changed an order, whether the next training turn was understandable and which household you saved. See the [playtest checklist](manor-roadmap.md) alongside the enclosure trial.

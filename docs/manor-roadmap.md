@@ -1,21 +1,37 @@
 # The Manor · playtest priorities
 
-16 December 2026 · [Design and controls](the-manor.md)
+17 December 2026 · [Design and controls](the-manor.md)
 
-**Build a home worth defending.** The next decision is whether developing a small household watch is fun over several raids. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
+**Build a home worth defending.** The next decision is whether shaping the first courtyard is fun across different landscapes. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
 
-## 1 · Current playtest
+## Ongoing playtests
+
+- [ ] Recruit beyond nine guards before the gatehouse. Do wages and the loss of productive workers create enough tension? Revisit barracks later if accommodation adds a meaningful choice.
+- [ ] Compare one fully staffed timber yard with two. Check deliveries, travel time and how quickly the nearby woodland thins.
+- [x] Remove season breaks, allow the keep whenever funded and lift cottage and farm limits. Check 45 residents, five farms, a later raid and resuming older saves.
 
 - [ ] Compare two inheritances on the same seed. Can you name a different first building or staffing choice in each? Keep Original Bramblewick as the fixed opening for comparisons.
 - [ ] Follow a guard from hiring through several 30-second turns. Check that interruptions, duty, horse availability, pay and improvements are easy to explain. Try a specialist alongside regular guards, then switch jobs. Keep knighthood a personal appointment.
-- [ ] Check the quiet stretches. Can you complete a project, rotate trainees and respond to the last raid before the next warning? Compare quiet and standard schedules over two seasons.
+- [ ] Check the quiet stretches. Can you complete a project, rotate trainees and respond to the last raid before the next warning? Compare quiet and standard schedules over the first hour.
 - [ ] Compare an unaided watch, a tower and a scout. Does seeing the camp grow or learning its objective change your next order? Try the same opening with fog off. Keep the village and planning ground readable.
 - [ ] Let a raid reach a cottage or farm. Can you tell who lost their home, how work changed and how long you have to repair? Replay and protect that place. Check that a setback can be recovered from without turning the next few minutes into chores.
 - [ ] Tune inherited resources, raid targets and training after hands-on feedback. If every opening rewards the same orders, change the tradeoffs before introducing permanent unlocks.
 
 For each comparison record the replay link, first three orders, time of first qualification, a place saved or sacrificed and what you did in the next quiet stretch. A seeded opening reproduces the setup. Player decisions still matter.
 
-**Wait for the player's verdict on soldier development before starting perimeter or keep work.** Preserve the current automated enclosure while testing.
+### Continuous play review · 17 December
+
+**First priority — let the castle determine who gets home.** The clearest prototype remnant is the invisible rectangular yard around the hall. Even before a wall exists it blocks new plots. The alarm still sends villagers to fixed rows near the hall and decides who is exposed using two fixed approach lanes. A larger village makes the mismatch more obvious. In Phase 3, derive usable shelter from entrances and completed courtyards. Test a village with homes on both sides of the old gate. Keep room for doors and roads, and let the player decide where the first perimeter goes. See [placement and shelter](../src/manor-sim.ts).
+
+**Second priority — make later raids feel different.** The two camps, repeated approaches and 100-second withdrawal timer still come from the short scenario. Test the new growth curve against the same seed with a compact and a sprawling village. After the 48-person ceiling, vary objectives and behaviour before raising headcount again. Keep meaningful gaps for recovery. Give the player reasons to invest in more than one courtyard. See [raid planning](../src/manor-scenario.ts).
+
+**Third priority — find the real growth bottleneck.** One store, one active building project and six builders serve the entire estate. There is one school of each kind, a four-horse stable, four quarry jobs and six market jobs. Compare a second store or work crew against simply raising job limits. Measure waiting time at the store, missed training turns and whether repair queues consume a whole quiet stretch. Keep individual knighthood and the cost of taking workers off production.
+
+**Reliability before very large towns.** [Villager spacing](../src/manor-life.ts) still checks pairs up to five times per tick. [Path updates](../src/manor-routes.ts) and scene refreshes can run every second timber load after nearby trees run out. Measure 60 and 100 residents before changing either system. Forest thinning is visual and timber production continues. One local save slot is fragile for a multi-hour estate. Prioritise a rotating autosave separate from manual saves.
+
+**Long-term goals.** Every raid is survivable in principle because guards recover, the household retains a core workforce and there is no defeat screen. Keep free building available. Test optional ambitions such as housing every family inside a working perimeter or holding a second courtyard through several raids. Avoid reintroducing a timed ending.
+
+**Evidence.** A 40-minute automated Bramblewick run supported 45 named residents, five farms and 15 guards. The original benchmark has continuous production and no departures, so use generated holdings for economy tuning. In a separate Chrome run on Forest Clearing seed 9182, Woodland Fort with bandits, starting resources were supplied for an immediate keep test. The run resumed with 24 raiders marching at 31:14 and reached 1:01:05 with 12 raids resolved. These checks establish continuity. Balance still needs hands-on play.
 
 ### Village life
 
@@ -24,21 +40,50 @@ For each comparison record the replay link, first three orders, time of first qu
 
 - [ ] Playtest delivery gaps at low food and crowding at the stores. Follow a farmer and a guard through a full round.
 
-## 2 · First enclosure and expansion
+## Castle programme
 
-- [ ] Compare a short circuit around the hall and stores with a longer one including cottages and the market. Preview cost, protected residents, roads and entrances while drawing. Make the gatehouse a garrison and entry point.
-- [ ] Expand in sections, preserving usable gates, lanes, existing work and the organic village layout. Make it cheaper to extend in timber than to rebuild in stone.
-- [ ] Revisit the same raid. Which household benefited from the extra perimeter? Can the player tell from the map?
+### Phase 1 · Survey the first palisade — playable
 
-## 3 · A working castle
+- [x] Draw a freeform timber circuit on the map, snap or move stakes, undo and cancel. Fit logs and gates to terrain. Preview road crossings, enclosed homes, real cost and invalid placements before commitment.
+- [x] Verify queuing, worker access, save/resume, gate traffic and compatibility with existing estates. Preserve existing stone entrance progression.
+- [x] Check the Hilltop Woodland Manor on seed 9182. The starter yard costs 58 timber and 12 gold. A seven-corner plan enclosing a cottage and three lanes costs 85 timber and 20 gold. Its two builders finish after the first raid interrupts work. Tested in Chrome through save and resume.
+- [ ] Replay one unwalled seed. Compare a small hall yard with a larger enclosure including homes. Can players tell what they gave up for the extra space? Was the drawing itself enjoyable?
+- [ ] Evaluate gentler curves, contour and frontage hints, movable road crossings and a peaceful building sandbox with unlimited supplies, seed and landscape selection.
 
-- [ ] Grow the hall's shelter and administration into a keep with refuge and recovery. Retain an inner ward as the outer enclosure takes in the village.
-- [ ] Upgrade key stretches first. Add high stone walls, parapets, walkable posts and staffed towers. Make the protected area and the people serving there visible.
-- [ ] Use the great hall for appointments, knights and visitors. Let players shape the silhouette with embellishments.
+### Phase 2 · Extend and remodel — playable
 
-## 4 · Scale after the castle works
+- [x] Suggest an extension, pull a stretch outward or draw between two points on the existing wall. Quote and queue only the addition. Keep the old yard working through construction and save/resume.
+- [x] Keep the original divider and its gates, or review and salvage it in peacetime. Highlight the affected stretch before removal. Protect the stone gatehouse and reserve new gate approaches.
+- [x] Replay Hilltop Woodland Fort, seed 9182. The southern suggestion encloses two cottages and six residents for 43 timber and 11 gold. Retain the divider, save and resume, then remove it for nine timber.
+- [ ] Give individual spans persistent identities, condition and construction order. Support partial salvage and test retaining a gatehouse on its own.
+- [ ] Playtest a market street through successive yards. Do players recognise the old settlement and understand why they might keep the inner gate?
 
-- [ ] Appoint captains and form companies when individual orders become unwieldy. Preserve named careers and let captains manage routine movement.
+### Phase 3 · Working courtyards
+
+- [ ] Reconcile routes, gates, shelter capacity, patrols and repairs across multiple enclosures. Measure changed delivery times. Allow a player to inspect a gatehouse and its assigned staff.
+- [ ] Replay the same raid. Show who reached refuge, what was lost outside and which places need attention. Can players see the consequences of their plan?
+
+### Phase 4 · Masonry
+
+- [ ] Rebuild selected stretches while daily life continues. Add towers, high walls, parapets, stairs and staffed walks. Retain mixed materials. Make timber expansion much cheaper than upgrading an equivalent length.
+- [ ] Compare spending the first stone on a gatehouse, tower or short stretch. Is the investment visible and satisfying?
+
+### Phase 5 · Castle recognition
+
+- [ ] Separate the Great Hall’s household functions from an independent keep with refuge, residence, storage and recovery. Offer rebuilding on the hall site too.
+- [ ] Recognise the castle, offer a new name and record the occasion. Test multiple routes to this milestone.
+
+### Phase 6 · Wards and companies
+
+- [ ] Name and inspect wards. Appoint captains to delegate company duties while keeping named careers, personal appointments and direct control. Can the player run a large settlement without tending every post?
+
+### Phase 7 · Castle towns
+
+- [ ] Increase buildable land, explore islands and lakeshores, grow inhabited plots and improve streets. Add affordable architectural and civic embellishments.
+- [ ] Try a half hour of peaceful building. Does the player want to keep shaping the skyline?
+
+## Later campaign questions
+
 - [ ] Give rival camps longer preparations, changing strategies and larger encounters. Revisit scouting and visibility at that scale.
 - [ ] Decide when a household is overrun, what survives and how a run ends. Test ordinary replay variety before considering a roguelite layer.
 - [ ] Leave militia and mercenaries aside until playtests show a need for emergency staffing.

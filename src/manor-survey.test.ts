@@ -1,0 +1,88 @@
+import {test} from 'node:test'
+import {deepEqual,equal,ok} from 'node:assert/strict'
+import {createManor} from './manor-sim.ts'
+import {makeScenario} from './manor-scenario.ts'
+import {createSurvey} from './manor-survey.ts'
+
+const start=()=>createManor(makeScenario(9182,{estate:'woodland',landscape:'hill'}))
+
+test('a drag is one undo and neither a draft nor an invalid confirmation spends resources',()=>{
+  const m=start(),s=createSurvey(m),saved={...m.resources}
+  s.yard()
+  const initial=structuredClone(s.result.plan)
+  s.move(1,{x:7,z:-16},true)
+  s.move(1,{x:4,z:-8},false)
+  ok(s.confirm())
+  deepEqual(m.resources,saved)
+  s.undo()
+  deepEqual(s.result.plan,initial)
+  s.reset()
+  equal(s.canUndo,false)
+  equal(m.queue.length,0)
+  deepEqual(m.resources,saved)
+})
+
+test('a player can insert corners and toggle additional gates without removing road crossings',()=>{
+  const m=start(),s=createSurvey(m)
+  s.yard()
+  s.click({x:0,z:-16},-1)
+  equal(s.draft.points.length,5)
+  s.toggleGates()
+  s.click({x:-10,z:-9},-1)
+  equal(s.result.plan.gates.length,2)
+  s.click({x:-10,z:-9},-1)
+  equal(s.result.plan.gates.length,1)
+  ok(s.click({x:0,z:-3},-1))
+  equal(s.result.plan.gates.length,1)
+  equal(s.confirm(),undefined)
+  s.reset()
+  equal(m.queue[0].enclosure!.points.length,5)
+})
+
+test('closing on the first stake previews enclosed homes and rejects an unaffordable plan until funded',()=>{
+  const m=start(),s=createSurvey(m)
+  for(const [x,z] of [[-10,-16],[8,-16],[12,-9],[9,0],[5,11],[-8,11],[-12,0]])s.click({x,z},-1)
+  ok(s.confirm())
+  s.click(s.draft.points[0],0)
+  equal(s.residents,3)
+  equal(s.result.enclosed,3)
+  m.resources.timber=10
+  ok(s.confirm())
+  m.resources.timber=85
+  equal(s.confirm(),undefined)
+  equal(m.resources.timber,0)
+})
+
+test('a suggested extension counts only newly enclosed homes and can be undone in one step',()=>{
+  const m=createManor(makeScenario(9182,{estate:'woodland',landscape:'hill',stage:'fort'}))
+  const s=createSurvey(m)
+  s.reset(true)
+  s.pull(2,{x:0,z:6},true)
+  s.pull(2,{x:0,z:7},false)
+  s.undo()
+  equal(s.draft.points.length,0)
+  equal(s.canUndo,false)
+  equal(s.suggest(2),undefined)
+  equal(s.lock(),undefined)
+  equal(s.result.enclosed,2)
+  equal(s.residents,6)
+  ok(s.result.extension)
+  s.undo()
+  equal(s.draft.closed,false)
+  equal(s.residents,0)
+  equal(m.queue.length,0)
+})
+
+test('freehand extension starts and ends on the wall and charges only for the addition',()=>{
+  const m=createManor(makeScenario(1,{estate:'woodland',landscape:'hill',stage:'fort'}))
+  const s=createSurvey(m)
+  s.reset(true)
+  ok(s.click({x:1,z:-22},-1))
+  for(const [x,z] of [[1,-16],[1,-22],[7,-22],[7,-16]])equal(s.click({x,z},-1),undefined)
+  equal(s.draft.closed,true)
+  const before=m.resources.timber
+  const cost=s.result.plan.timber
+  equal(s.confirm(),undefined)
+  equal(m.resources.timber,before-cost)
+  ok(m.queue[0].extension)
+})

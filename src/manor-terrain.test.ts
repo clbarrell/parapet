@@ -116,3 +116,9 @@ test('river-dependent starts and older eastern saves retain water',()=>{
   const old=geography({...makeScenario(9182,{estate:'woodland',landscape:'hill'}),legacyRiver:true})
   ok(old.hasRiver && old.river(old.bridgeZ)>0)
 })
+
+test('overlapping timber crews clear distinct trees',()=>{
+  const a={x:-5,z:0,loads:2},b={x:5,z:0,loads:2}
+  const felled=felledTrees([[0,0],[0,2],[0,4]],a,b)
+  deepEqual(felled,new Set(['0,0','0,2']))
+})

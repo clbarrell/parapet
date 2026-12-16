@@ -84,3 +84,56 @@ test('builders can finish the narrow dock from its accessible boardwalk',()=>{
   m.update(110)
   equal(dock.progress,1)
 })
+
+test('busy workers keep separate places at the stores and pass on the way to work',()=>{
+  const m=createManor(makeScenario(9182,{estate:'woodland',landscape:'hill',stage:'fort',threat:'quiet'}))
+  const workers=m.people.filter(p=>p.job!=='guard')
+  const store=m.buildings.find(b=>b.kind==='store')!
+  let busiest=0
+  for(let i=0;i<1200;i++){
+    m.update(.1)
+    const nearby=workers.filter(p=>Math.hypot(p.x-store.x,p.z-store.z)<3.8)
+    busiest=Math.max(busiest,nearby.length)
+    for(let a=0;a<workers.length;a++)for(let b=0;b<a;b++){
+      const p=workers[a],q=workers[b]
+      ok(Math.hypot(p.x-q.x,p.z-q.z)>.65,p.name+' overlapping '+q.name+' at '+m.time)
+    }
+  }
+  ok(busiest>=5)
+  for(const p of workers)if(['wood','farm','trade'].includes(p.job))ok(p.deliveries,p.name+' stuck')
+})
+
+test('a second timber yard opens six more jobs and both crews deliver across a save',()=>{
+  const start=()=>createManor(makeScenario(9182,{estate:'woodland',landscape:'forest',stage:'fort',threat:'quiet'}))
+  const m=start()
+  const site=m.nextSite('wood')!
+  equal(m.build('wood',site),undefined)
+  equal(m.jobCaps.wood,6)
+  m.update(52)
+  equal(m.jobCaps.wood,12)
+  const previous=m.rates.timber
+  for(let i=0;i<4;i++)equal(m.assign('wood',1),undefined)
+  ok(m.rates.timber>previous)
+  const saved=m.snapshot()
+  const copy=start()
+  copy.restore(JSON.parse(JSON.stringify(saved)))
+  for(const game of [m,copy]){
+    const yards=game.buildings.filter(b=>b.kind==='wood')
+    equal(yards.length,2)
+    const before=game.resources.timber
+    game.update(68)
+    ok(game.resources.timber>before)
+    for(const yard of yards){
+      const crew=game.woodCrew(yard)
+      equal(crew.length,4)
+      ok(crew.every(p=>p.assignment===yard.id||!p.assignment))
+      ok((yard.loads??0)>=2)
+    }
+    equal(game.lock('wood'),undefined)
+    yards[1].hp=0
+    equal(game.jobCaps.wood,6)
+    equal(game.woodCrew(yards[0]).length,6)
+    equal(game.woodCrew(yards[1]).length,0)
+  }
+  deepEqual(copy.resources,m.resources)
+})

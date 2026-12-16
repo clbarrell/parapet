@@ -1,3 +1,6 @@
+import {obscures} from './manor-cutaway.ts'
+import {chainDistance} from './manor-extension.ts'
+import {wallDistance} from './manor-enclosure.ts'
 import {woodlandLayout,felledTrees} from './manor-woodland.ts'
 import {manorRoads,mainRoadX} from './manor-roads.ts'
 import * as T from 'three'
@@ -335,8 +338,8 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
   const land=new Scenery(), details=new Scenery()
   const orchard=new Scenery()
   const trunks:Point[]=[]
-  const crowns:Point[]=[]
-  const branches:Point[]=[]
+  const crowns:number[]=[]
+  const branches:number[]=[]
   const pick=<T,>(palette:T[])=>palette[Math.floor(rand()*palette.length)]
   const leaves=season?.leaves??[[0x547b39,0x739640,0x88a848],[0x336643,0x4f803c,0x6d9846],
     [0x527236,0x89a33f,0xa9b146],[0x316044,0x427848,0x638c43]]
@@ -353,10 +356,10 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
     for(const [i,p] of layers.entries()){
       const r=p.radius
       if(broadleaf){
-        crowns.push([x,z])
+        crowns.push(trunks.length-1)
         orchard.add(foliage,colors[i===4?2:i%2],p.x,y+p.y,p.z,r,r*1.07,r,p.yaw,.33)
       }else{
-        branches.push([x,z])
+        branches.push(trunks.length-1)
         orchard.add(fir,[0x275347,0x326652,0x4a815b][i],x,y+p.y,z,r,scale*(2.36-i*.1),r,p.yaw)
       }
     }
@@ -467,27 +470,84 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
   const trees=new T.Group()
   orchard.finish(trees)
   scene.add(trees)
-  const elevations=new Map(trunks.map(([x,z])=>[x+","+z,height(x,z)]))
-  const originals=trees.children.map(mesh=>(mesh as T.InstancedMesh).instanceMatrix.array.slice())
-  return (lots:Building[])=>{
+  // Cut away only the foreground canopy. All layers of a tree share
+  // one screen-space pattern, so overlapping leaves don't become opaque.
+  // Keep the original depth materials for shadows and the woodland for routes.
+  const canopy=matte.clone()
+  canopy.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float cutaway; varying float fade;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n fade=cutaway;')
+    shader.fragmentShader='varying float fade;\n'+shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      if(fade>0.0 && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))<fade)discard;`)
+  }
+  const roots=grove.map(({x,z,scale,broadleaf})=>{
+    const y=height(x,z)
+    return {x,z,scale,broadleaf,y,initial:y,removed:false,fade:0,target:0}
+  })
+  const batches=trees.children.map(part=>{
+    const mesh=part as T.InstancedMesh
+    const ids=mesh.geometry===pole?trunks.map((_,i)=>i):mesh.geometry===fir?branches:crowns
+    const fade=new T.InstancedBufferAttribute(new Float32Array(mesh.count),1)
+    mesh.geometry=mesh.geometry.clone()
+    mesh.geometry.setAttribute('cutaway',fade)
+    mesh.material=canopy
+    return {mesh,ids,fade,original:mesh.instanceMatrix.array.slice()}
+  })
+  let plots:{x:number;y:number;z:number;size:{x:number;z:number}}[]=[]
+  let last='',moving=false
+  function reveal(yaw:number,slope:number,dt:number,preview?:{site:{x:number;z:number};size:{x:number;z:number}}){
+    const key=[yaw,slope,preview?.site.x,preview?.site.z,preview?.size.x,preview?.size.z].join('/')
+    if(key!==last){
+      last=key
+      const sin=Math.sin(yaw),cos=Math.cos(yaw)
+      const targets=preview?[...plots,{...preview.site,y:height(preview.site.x,preview.site.z),size:preview.size}]:plots
+      for(const tree of roots){
+        tree.target=!tree.removed&&targets.some(lot=>obscures(tree,lot,sin,cos,slope)) ? 1 : 0
+        if(tree.target!==tree.fade)moving=true
+      }
+    }
+    if(!moving)return
+    moving=false
+    for(const tree of roots){
+      const d=tree.target-tree.fade
+      tree.fade+=Math.sign(d)*Math.min(Math.abs(d),dt*7)
+      if(tree.target!==tree.fade)moving=true
+    }
+    for(const {ids,fade} of batches){
+      for(let i=0;i<ids.length;i++)fade.array[i]=roots[ids[i]].fade
+      fade.needsUpdate=true
+    }
+  }
+  function clearTrees(lots:Building[]){
+    const wall=lots.find(b=>b.enclosure),enclosure=wall?.enclosure
+    const chains=[...(wall?.dividers??[]),...lots.flatMap(b=>b.extension?[b.extension.addition]:[])]
     const occupied=lots.filter(b=>b.kind!=='wall').map(b=>({...b,size:footprint(b.kind,b.turns)}))
-    const removed=felledTrees(trunks,lots.find(b=>b.kind==='wood'))
-    const covered=(x:number,z:number)=>removed.has(x+","+z)||occupied.some(b=>Math.abs(b.x-x)<b.size.x+1.2 && Math.abs(b.z-z)<b.size.z+1.2)
-    sites(lots,trunks.filter(([x,z])=>!covered(x,z)))
-    trees.children.forEach((part,i)=>{
-      const mesh=part as T.InstancedMesh
-      const roots=mesh.geometry===pole?trunks:mesh.geometry===fir?branches:crowns
-      const matrix=new T.Matrix4()
+    const removed=felledTrees(trunks,...lots.filter(b=>b.kind==='wood'))
+    const covered=(x:number,z:number)=>removed.has(x+","+z)||
+      !!enclosure&&wallDistance(enclosure.points,{x,z})<1.4||chains.some(c=>chainDistance(c.points,{x,z})<1.4)||occupied.some(b=>Math.abs(b.x-x)<b.size.x+1.2 && Math.abs(b.z-z)<b.size.z+1.2)
+    plots=occupied.map(({x,z,size})=>({x,z,size,y:height(x,z)}))
+    last=''
+    for(const tree of roots){
+      tree.removed=covered(tree.x,tree.z)
+      tree.y=height(tree.x,tree.z)
+    }
+    sites(lots,trunks.filter((_,i)=>!roots[i].removed))
+    const matrix=new T.Matrix4()
+    for(const {mesh,ids,original} of batches){
       for(let n=0;n<mesh.count;n++){
-        matrix.fromArray(originals[i],n*16)
-        const [x,z]=roots[n]
-        if(covered(x,z)) matrix.makeScale(0,0,0)
-        else matrix.elements[13]+=height(x,z)-elevations.get(x+","+z)!
+        const root=roots[ids[n]]
+        if(root.removed)matrix.makeScale(0,0,0)
+        else {
+          matrix.fromArray(original,n*16)
+          matrix.elements[13]+=root.y-root.initial
+        }
         mesh.setMatrixAt(n,matrix)
       }
       mesh.instanceMatrix.needsUpdate=true
-    })
+    }
   }
+  return {clearTrees,reveal}
 }
 
 function field(ripe:boolean) {
@@ -656,7 +716,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   const roads=landscape(scene,t,texture)
   let visibleTrees:Point[]=[]
   let previewKey=''
-  const clearTrees=woodland(scene,t,lots,(plots,trees)=>{
+  const {clearTrees,reveal}=woodland(scene,t,lots,(plots,trees)=>{
     visibleTrees=trees
     previewKey=''
     const paths=connections(plots,roads,trees,t.river,t.variant?.layout,t.side)
@@ -788,5 +848,5 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     scene.remove(model)
     model.traverse(part=>{if(part instanceof T.InstancedMesh)part.dispose()})
   }
-  return {building,previewPath,clearSites,removeBuilding,update,wear,pack,restore,height:t.height,fit:t.fit,side:t.side,bridgeZ:t.bridgeZ,river:t.river}
+  return {building,previewPath,reveal,clearSites,removeBuilding,update,wear,pack,restore,height:t.height,fit:t.fit,side:t.side,bridgeZ:t.bridgeZ,river:t.river}
 }

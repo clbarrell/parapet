@@ -1,3 +1,5 @@
+import {chainDistance} from './manor-extension.ts'
+import {wallDistance,type Enclosure} from './manor-enclosure.ts'
 import {connections} from './manor-paths.ts'
 import {manorRoads} from './manor-roads.ts'
 import {woodlandLayout,felledTrees} from './manor-woodland.ts'
@@ -17,7 +19,7 @@ const estimate=(n:number,to:number)=>{
   return Math.max(x,z)*10+Math.min(x,z)*4
 }
 
-export function createRoutes(scenario:Scenario,buildings:Building[]){
+export function createRoutes(scenario:Scenario,buildings:Building[],mode:'village'|'open'|'sealed'='village'){
   const variant=scenario.original?undefined:scenario
   const {river:bank,height,side:riverSide,hasRiver}=geography(variant)
   let relief:Float32Array|undefined
@@ -32,6 +34,14 @@ export function createRoutes(scenario:Scenario,buildings:Building[]){
   function version(forGround=false){
     let hash=17
     for(const b of buildings){
+      if(b.enclosure){
+        for(const plan of [b.enclosure,...(b.dividers??[])]){
+          hash=Math.imul(hash^plan.points.length,31)+plan.gates.length
+          for(const p of [...plan.points,...plan.gates]){
+            hash=Math.imul(hash^Math.round(p.x*100),31)+Math.round(p.z*100)
+          }
+        }
+      }
       if(b.loads)hash+=Math.floor(b.loads/2)
       const phase=!forGround && b.progress===1?2:b.progress>0?1:0
       hash=Math.imul(hash^b.kind.charCodeAt(0),31)+b.kind.charCodeAt(1)
@@ -44,8 +54,39 @@ export function createRoutes(scenario:Scenario,buildings:Building[]){
     const left=cell(x-w),right=cell(x+w)
     for(let row=cell(z-h);row<=cell(z+h);row++)ground.fill(value,row*side+left,row*side+right+1)
   }
+  // Rasterise each actual span, skipping openings for residents. Raiders
+  // approach from outside until the palisade is breached.
+  function palisade({points,gates}:Enclosure,divider=false){
+    const spans=points.length-(divider?1:0)
+    for(let edge=0;edge<spans;edge++){
+      const a=points[edge],b=points[(edge+1)%points.length]
+      const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
+      const openings=!divider && mode==='sealed'?[]:gates.filter(g=>g.edge===edge)
+      for(let row=cell(Math.min(a.z,b.z)-.6);row<=cell(Math.max(a.z,b.z)+.6);row++){
+        for(let col=cell(Math.min(a.x,b.x)-.6);col<=cell(Math.max(a.x,b.x)+.6);col++){
+          const x=(col-mid)/2,z=(row-mid)/2
+          const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(length*length)))
+          if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)>.45)continue
+          if(openings.some(g=>Math.hypot(g.x-x,g.z-z)<1.35))continue
+          ground[row*side+col]=0
+        }
+      }
+    }
+  }
+  function circuit(wall:Building){
+    if(wall.enclosure)palisade(wall.enclosure)
+    for(const divider of wall.dividers??[])palisade(divider,true)
+  }
   function rebuild(){
     cache.clear()
+    if(mode!=='village'){
+      // Tactical movement ignores ordinary building pads as it does on
+      // inherited estates. Camps beyond the grid are reached in a final leg.
+      ground.fill(10)
+      const wall=buildings.find(b=>b.enclosure)
+      if(wall)circuit(wall)
+      return
+    }
     if(!relief && variant && !variant.legacyLand && ['hill','valley','forest'].includes(variant.landscape)){
       relief=new Float32Array(total)
       for(let n=0;n<total;n++)relief[n]=height((n%side-mid)/2,(Math.floor(n/side)-mid)/2)
@@ -59,9 +100,11 @@ export function createRoutes(scenario:Scenario,buildings:Building[]){
       ground[n]=10
     }
     trunks??=woodlandLayout(variant).grove.map(({x,z})=>[x,z])
-    const removed=felledTrees(trunks,buildings.find(b=>b.kind==='wood'))
+    const removed=felledTrees(trunks,...buildings.filter(b=>b.kind==='wood'))
     const trees=trunks.filter(([x,z])=>!removed.has(x+","+z)&&!buildings.some(b=>{
-      if(b.kind==='wall')return false
+      if(b.kind==='wall')return (b.enclosure&&wallDistance(b.enclosure.points,{x,z})<1.4)
+        || b.dividers?.some(d=>chainDistance(d.points,{x,z})<1.4)
+        || (b.extension&&chainDistance(b.extension.addition.points,{x,z})<1.4)
       const d=footprint(b.kind,b.turns)
       return Math.abs(x-b.x)<d.x+1.2&&Math.abs(z-b.z)<d.z+1.2
     }))
@@ -82,7 +125,16 @@ export function createRoutes(scenario:Scenario,buildings:Building[]){
       if(!b.progress)continue
       const {x,z,kind}=b
       const d=footprint(kind,b.turns)
-      if(kind==='wall'||kind==='gatehouse'){
+      // While crews erect the new spans the original yard still carries
+      // all the traffic. The enclosing grid switches on completion.
+      if(b.extension)continue
+      if(b.enclosure)circuit(b)
+      else if(b.gateAngle!==undefined){
+        const c=Math.cos(b.gateAngle),s=Math.sin(b.gateAngle)
+        for(const sign of [-1,1])for(let u=1.75;u<=3.5;u+=.5){
+          box(x+c*u*sign,z-s*u*sign,.6,.6)
+        }
+      }else if(kind==='wall'||kind==='gatehouse'){
         for(const s of [-1,1]){
           if(kind==='wall'){
             box(x+s*10,z,.32,6.75)
@@ -169,11 +221,14 @@ export function createRoutes(scenario:Scenario,buildings:Building[]){
     }
     return []
   }
-  function route(from:Point,to:Point):Point[]{
+  function prepare(){
     // Completing a foundation changes work destinations, but its footprint
     // and access paths already exist. Retain the grid and path cache.
     const stamp=version(true)
     if(built!==stamp){rebuild();built=stamp}
+  }
+  function route(from:Point,to:Point):Point[]{
+    prepare()
     const a=index(from),b=index(to)
     const start=nearest(a),end=nearest(b)
     if(start<0||end<0)return []
@@ -186,12 +241,16 @@ export function createRoutes(scenario:Scenario,buildings:Building[]){
     }
     if(start!==end&&!path.length)return []
     const result=path.slice()
-    if(start!==a)result.unshift(point(start))
+    if(start!==a || mode!=='village' && (Math.abs(from.x)>34||Math.abs(from.z)>34))result.unshift(point(start))
     const target=b===end&&Math.abs(to.x)<=34&&Math.abs(to.z)<=34?{x:to.x,z:to.z}:point(end)
     if(start===end)result.push(target)
     else result[result.length-1]=target
+    if(mode!=='village' && (Math.abs(to.x)>34||Math.abs(to.z)>34))result.push(to)
     return result
   }
+  // Local foot traffic can step sideways on the same grid as the route.
+  route.prepare=prepare
+  route.clear=(x:number,z:number)=>ground[cell(z)*side+cell(x)]>0
   route.version=version
   return route
 }

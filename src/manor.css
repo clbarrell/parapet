@@ -39,7 +39,7 @@ html, body, #app {width:100%;height:100%;margin:0;overflow:hidden}
 .manor-hud :is(.mh-stocks,nav) button+button {border-left:1px solid var(--edge)}
 .manor-hud .mh-time {margin-left:auto;padding:4px;gap:1px}
 .manor-hud .mh-time button {width:31px;height:30px;padding:0}
-.manor-hud .mh-time span {font:17px var(--serif);padding:0 10px;border-right:1px solid var(--edge)}
+.manor-hud .mh-time span {font:17px var(--serif);font-variant-numeric:tabular-nums;min-width:6ch;text-align:center;padding:0 10px;border-right:1px solid var(--edge)}
 .manor-hud :is(.mh-status,.mh-alert) {position:absolute;top:calc(var(--pad) + 57px);padding:3px}
 .manor-hud .mh-status {left:var(--pad);color:var(--gold)}
 .manor-hud .mh-alert {right:var(--pad);max-width:65%;background:var(--oak),linear-gradient(#843d29,#492219)}
@@ -109,7 +109,6 @@ html, body, #app {width:100%;height:100%;margin:0;overflow:hidden}
 .manor-hud .mh-choice svg:not(:first-child) {width:15px;height:15px}
 .manor-hud .mh-person,.manor-hud .mh-horse {display:flex;width:100%;justify-content:space-between;text-align:left;padding:7px 3px;border-bottom:1px solid var(--edge)}
 .manor-hud .mh-watch {display:flex;flex-direction:column;height:min(485px,100% - 195px);overflow:hidden}
-.manor-hud .mh-watch.mh-small-company {height:min(392px,100% - 195px)}
 .manor-hud .mh-watch>:not(.mh-roster) {flex:none}
 .manor-hud .mh-roster {flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#b99b66 transparent}
 .manor-hud .mh-unit,.manor-hud .mh-trainee {display:grid;width:100%;grid-template-columns:1.2fr 1.2fr 30px 30px;gap:4px;padding:5px 2px;text-align:left;border-bottom:1px solid #cfac6e26;font-size:12px}
@@ -184,7 +183,7 @@ html, body, #app {width:100%;height:100%;margin:0;overflow:hidden}
   .manor-hud .mh-watch .mh-row {padding:3px 0}
 }
 @media(max-height:510px),(max-width:660px) and (max-height:565px) {
-  .manor-hud .mh-watch,.manor-hud .mh-watch.mh-small-company {height:auto;display:block;overflow:auto}
+  .manor-hud .mh-watch {height:auto;display:block;overflow:auto}
   .manor-hud .mh-sheet {max-height:calc(100% - 170px)}
 }
 
@@ -201,4 +200,25 @@ html, body, #app {width:100%;height:100%;margin:0;overflow:hidden}
 }
 @media(min-width:661px) and (max-height:500px) {
   .manor-hud .mh-sheet:is([data-page=build],[data-page=journal]) {top:70px;max-height:calc(100% - 150px)}
+}
+
+/* A single survey strip leaves both sides of the map open for drawing. */
+.manor-hud nav.mh-survey {flex-direction:column;padding:8px 12px;gap:3px;max-width:calc(100% - 16px);white-space:normal;text-align:center}
+.manor-hud .mh-survey-info,.manor-hud .mh-survey-info :is(span,strong) {display:flex;align-items:center;gap:5px}
+.manor-hud .mh-survey-info {gap:12px;flex-wrap:wrap;justify-content:center}
+.manor-hud .mh-survey-info strong {font:17px var(--serif);color:var(--gold)}
+.manor-hud nav.mh-survey svg {width:18px;height:18px}
+.manor-hud .mh-survey .mh-actions {width:100%;margin:2px 0 0}
+.manor-hud .mh-survey button {min-height:32px;white-space:nowrap;font-size:14px;flex-direction:row;padding:4px 9px;gap:4px}
+.manor-hud .mh-survey [data-action=commission]:enabled {background:var(--oak),linear-gradient(#5b7045,#304528);color:#fff0c8}
+.manor-hud:has(.mh-survey) .mh-news {bottom:calc(var(--pad) + 116px)}
+@media(max-width:440px){
+  .manor-hud .mh-survey button {font-size:13px;padding-inline:4px}
+  .manor-hud .mh-survey-info {gap:3px 9px}
+  .manor-hud .mh-survey-info small {width:100%}
+  .manor-hud nav.mh-survey button svg {display:none}
+}
+.manor-hud .mh-complete {position:absolute;right:var(--pad);bottom:calc(var(--pad) + 69px);display:flex;align-items:center;pointer-events:auto;background:var(--rail);color:var(--gold);border:1px solid #aa8751;box-shadow:0 0 0 2px #21190f,0 4px 11px #170f0b78;padding:3px}
+@media(max-width:700px) {
+  .manor-hud .mh-complete {bottom:auto;top:104px}
 }

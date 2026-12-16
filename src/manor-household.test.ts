@@ -40,5 +40,5 @@ test('the stone gate makes one player-conferred honour available without changin
   b.xp=100
   ok(m.conferKnighthood(b.id))
   equal(m.knight,a)
-  ok(m.summary.includes(a.name))
+  equal(m.snapshot().knight,a.id)
 })
