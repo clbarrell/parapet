@@ -45,7 +45,7 @@ export async function loadCampArt(apply:(art:CampArt)=>void) {
     apply(art)
   }))
   for (const [i,result] of results.entries()) {
-    if (result.status==='rejected') console.warn(`Alder Bend is using fallback art for ${files[i].url.pathname}.`,result.reason)
+    if (result.status==='rejected') console.warn(`Bramblewick is using fallback art for ${files[i].url.pathname}.`,result.reason)
   }
 }
 

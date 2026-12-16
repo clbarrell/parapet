@@ -631,7 +631,7 @@ export function createLandscape(site: 'camp' | 'fort' | 'sandbox', campaign = fa
     else if (scale==='height') normalization.makeScale(1/size.y,1/size.y,1/size.y);
     normalization.multiply(new THREE.Matrix4().makeTranslation(-center.x,scale==='stone' ? -center.y : -bounds.min.y,-center.z));
     model.traverse(part=>{
-      if (part instanceof THREE.Mesh) batch(`Alder Bend ${key}`,part.geometry,part.material,poses,shadow,
+      if (part instanceof THREE.Mesh) batch(`Bramblewick ${key}`,part.geometry,part.material,poses,shadow,
         normalization.clone().multiply(part.matrixWorld));
     });
     scenery.add(key);

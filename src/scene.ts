@@ -49,7 +49,7 @@ export function createScene(host: HTMLElement, mode: boolean | CampScene = false
   renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.08
-  renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the fort at Alder Bend')
+  renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the fort at Bramblewick')
   host.append(renderer.domElement)
 
   const dayFill = authored ? 1.38 : 1.58

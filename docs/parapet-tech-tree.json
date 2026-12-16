@@ -148,7 +148,7 @@
         "any": []
       },
       "effect": "Add a fallback destination distinct from the hall.",
-      "historicalNote": "Alder Bend can use a raised site rather than require every map to build a motte."
+      "historicalNote": "Bramblewick can use a raised site rather than require every map to build a motte."
     },
     {
       "id": "mason",
@@ -326,7 +326,7 @@
         "any": []
       },
       "effect": "Earn the milestone with a completed stone circuit, rebuilt entrance and working refuge. Timber service buildings can remain.",
-      "historicalNote": "This checklist is a Parapet end state, not a definition of a historical castle."
+      "historicalNote": "This checklist is a Bell & Bailey end state, not a definition of a historical castle."
     }
   ]
 }

@@ -7,7 +7,7 @@ type Layout = {paths:Point[][]; doors:Point[]; corners:Point[]; buildings:Point[
 
 export function createYardSurfaces() {
   const group = new T.Group()
-  group.name = 'Alder Bend worn yard'
+  group.name = 'Bramblewick worn yard'
   const earth = new T.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false})
   const sett = new T.MeshStandardMaterial({roughness:.94})
   const vegetation = new T.MeshLambertMaterial({side:T.DoubleSide})

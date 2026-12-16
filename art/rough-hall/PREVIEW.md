@@ -1,4 +1,4 @@
-# Rough hall in Alder Bend
+# Rough hall in Bramblewick
 
 [Close comparison](comparison-close.webp) · [Settlement comparison](comparison-settlement.webp)
 
@@ -9,7 +9,7 @@ Buy the rough hall on the original tent plot in either preview. Click the large 
 
 ## Restart the preview
 
-From the Parapet repository root, build the comparison in a temporary directory. The patch targets revision `86bbc5c`.
+From the Bell & Bailey repository root, build the comparison in a temporary directory. The patch targets revision `86bbc5c`.
 
 ```sh
 parapet_repo="$PWD"

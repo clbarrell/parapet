@@ -12,13 +12,13 @@ The goal is to survive as long as possible and protect the civilian population. 
 
 **Core fantasy:** This is my little fort. I built it into a remarkable castle, and now I get to use it.
 
-### Conceptual influences (Parapet note)
+### Conceptual influences (Bell & Bailey note)
 
 - **Thronefall:** Make the choice between investing in the settlement and preparing for the next attack matter each round.
 - **Bad North:** Let the shape of the ground change the player's decisions, and keep small-group orders legible under pressure.
 - **Stronghold:** Make the castle feel inhabited and useful, with economic activity, a civilian population and architecture that matters when danger arrives.
 
-These are gameplay influences, not visual references. Parapet's visual direction is the handcrafted medieval miniature described in section 8.
+These are gameplay influences, not visual references. Bell & Bailey's visual direction is the handcrafted medieval miniature described in section 8.
 
 ### Design pillars
 

@@ -215,7 +215,7 @@ function miniatures(group:T.Group) {
 export function createCampArmy(scene:T.Group,timber:Timber,reduced:boolean,obstacles:()=>Footprint[],occupied:()=>T.Vector3[],
   maud:()=>{at:T.Vector3;span?:TimberSpan}|undefined, guardCapacity=()=>muster.garrison.capacity as number) {
   const group=new T.Group()
-  group.name='Alder Bend garrison and siege formations'
+  group.name='Bramblewick garrison and siege formations'
   scene.add(group)
   const redraw=miniatures(group)
   const pickMesh=group.children.find(o=>o.userData.instanceTargets)!

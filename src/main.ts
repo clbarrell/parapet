@@ -40,11 +40,11 @@ const buildingDetails: Record<Building, string> = { hall: 'The bench and barrels
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
-  <main aria-label="Parapet architectural sandbox">
+  <main aria-label="Bell &amp; Bailey architectural sandbox">
     <div id="world"></div><div class="vignette"></div><div id="labels"></div>
     <header class="masthead">
-      <div class="brand">${brand}<div><p class="eyebrow">THE ARCHITECTURAL SANDBOX</p><h1>Parapet</h1></div></div>
-      <p class="location"><span></span> LOCATION: ALDER BEND <b>·</b> THE RIVER BLUFF</p>
+      <div class="brand">${brand}<div><p class="eyebrow">THE ARCHITECTURAL SANDBOX</p><h1>Bell &amp; Bailey</h1></div></div>
+      <p class="location"><span></span> LOCATION: BRAMBLEWICK <b>·</b> THE RIVER BLUFF</p>
       <a class="trial-link" href="?">Play from camp</a>
     </header>
     <div class="view-tools" role="group" aria-label="Camera controls">
@@ -74,7 +74,7 @@ const view = initView()
 function initView() {
   try { return createScene(world) }
   catch (error) {
-    world.innerHTML = '<div class="unavailable"><h2>The bluff could not be drawn.</h2><p>Parapet needs a browser with WebGL 2 and hardware acceleration.</p></div>'
+    world.innerHTML = '<div class="unavailable"><h2>The bluff could not be drawn.</h2><p>Bell &amp; Bailey needs a browser with WebGL 2 and hardware acceleration.</p></div>'
     console.error(error)
     return undefined
   }

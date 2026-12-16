@@ -1,6 +1,6 @@
-# What I learned building Parapet
+# What I learned building Bell & Bailey
 
-*13 December 2026 · Alder Bend through the priced construction menu, game revision `4a75d0a`*
+*13 December 2026 · Bramblewick through the priced construction menu, game revision `4a75d0a`*
 
 Our first human newcomer got to the ninth dawn with all four residents alive and all three sacks of grain safe. They had spotted exactly where the camp was vulnerable. They had enough money to do something about it.
 

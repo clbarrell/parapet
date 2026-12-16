@@ -7,7 +7,7 @@ import { raisedRefuge, refugeWorks, type RefugeWork } from './camp-refuge.ts'
 import { createScene } from './scene.ts'
 
 const study = new URLSearchParams(location.search).get('camp') === 'study'
-document.title = 'Parapet: Canvas camp'
+document.title = 'Bell & Bailey: Canvas camp'
 const app = document.querySelector<HTMLElement>('#app')!
 const projectIds = Object.keys(campProjects) as CampProject[]
 const planIds = Object.keys(timberPlans) as TimberPlan[]
@@ -25,13 +25,13 @@ const signs = {
   grain: '<path d="m12 5 3 1 4-2 2 1-3 6c4 3 8 9 7 13-.5 3-4 4-9 4S7 27 7 23c0-5 4-10 7-12zM12 11h8M16 18v6m0-4 3-2"/>',
 }
 const glyph = (id: keyof typeof signs) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${signs[id]}</svg>`
-app.innerHTML = `<main class="camp" aria-label="Canvas camp at Alder Bend">
+app.innerHTML = `<main class="camp" aria-label="Canvas camp at Bramblewick">
   <div id="world">
     <div class="camp-person"><span></span><button data-home hidden>Return home</button></div>
     <div class="camp-pin camp-destination" style="display:none"></div><div class="camp-pin camp-warning" style="display:none"></div>
     <div class="camp-pin camp-intercept" style="display:none"></div>
   </div><div class="vignette"></div>
-  <header class="camp-heading"><p>Parapet · Alder Bend</p><h1>${study ? 'Camp building study' : 'Canvas camp'}</h1></header>
+  <header class="camp-heading"><p>Bell &amp; Bailey · Bramblewick</p><h1>${study ? 'Camp building study' : 'Canvas camp'}</h1></header>
   <a class="camp-exit" href="?sandbox">Fort sandbox</a>
   <section class="camp-desk" aria-label="Camp orders">
     <div class="camp-title"><h2 tabindex="-1"></h2><span class="camp-stock"></span></div>

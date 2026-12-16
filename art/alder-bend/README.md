@@ -1,4 +1,4 @@
-# Alder Bend miniatures
+# Bramblewick miniatures
 
 Open [settlement.blend](settlement.blend) for the 24 settlement and landscape models, [figures.blend](figures.blend) for the five named residents, or [riverbank.blend](riverbank.blend) for the limestone bluff, leaning alder, scree and carved waystone. The [rough hall](../rough-hall/rough-hall.blend) has its own master.
 

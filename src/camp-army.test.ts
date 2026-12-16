@@ -431,7 +431,7 @@ function fullCampaign(deployment?:'companies'|'all infantry and knights') {
             posts.filter(p=>p.name==='Archers'||p.name==='Guards'))
           if (all) {
             camp.update(0)
-            const armyView=camp.group.getObjectByName('Alder Bend garrison and siege formations')!
+            const armyView=camp.group.getObjectByName('Bramblewick garrison and siege formations')!
             const rings=armyView.children.find(o=>o instanceof InstancedMesh && o.geometry.type==='RingGeometry') as InstancedMesh
             equal(camp.army.selected,0)
             equal(rings.count,28)

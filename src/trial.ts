@@ -7,13 +7,13 @@ import { postInGap } from './travel.ts'
 
 const study = new URLSearchParams(location.search).has('fort-life')
 const heading = study ? 'Life in the fort' : 'First defence'
-document.title = `Parapet: ${heading}`
+document.title = `Bell & Bailey: ${heading}`
 const app = document.querySelector<HTMLElement>('#app')!
 app.innerHTML = `
-  <main class="trial" aria-label="Parapet: ${heading}">
+  <main class="trial" aria-label="Bell &amp; Bailey: ${heading}">
     <div id="world"></div><div class="vignette"></div><div id="labels"></div><div class="defence-marquee" aria-hidden="true" hidden></div>
     <div class="command-rail">
-      <header class="trial-heading"><div><h1>Parapet</h1><p>${heading}<br>Location: Alder Bend</p></div><a href="?sandbox" title="Open the architectural sandbox">Sandbox</a></header>
+      <header class="trial-heading"><div><h1>Bell &amp; Bailey</h1><p>${heading}<br>Location: Bramblewick</p></div><a href="?sandbox" title="Open the architectural sandbox">Sandbox</a></header>
       <dl class="stores" aria-label="Settlement resources"></dl>
     </div>
     <div class="trial-dusk" hidden><p data-dusk-hint></p>${study ? '<div class="actions"><button type="button" data-action="drill">Call to shelter</button>' : ''}<button type="button" data-action="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M5 17h14l-2-3v-4a5 5 0 0 0-10 0v4zm5 3a2 2 0 0 0 4 0"/></svg>Ring the bell</button>${study ? '</div>' : ''}</div>
@@ -204,7 +204,7 @@ function render(animate = false, clockUpdate = false) {
     markup = live.keepHP === 0
       ? title(`The keep fell on night ${round}`, 'A breach can still be held. Fall back before Raiders reach the shelter, or change your posts before trying again.') +
         buttons(button(`Retry night ${round}`, 'retry-night', true), button('Start over', 'retry'))
-      : title(final ? 'Alder Bend held' : 'The keep held', final ? 'Three nights survived. The villagers can come out of shelter.' : 'Surviving wall damage carries into dawn.') +
+      : title(final ? 'Bramblewick held' : 'The keep held', final ? 'Three nights survived. The villagers can come out of shelter.' : 'Surviving wall damage carries into dawn.') +
         `<p class="trial-tally">${civilians} villagers safe · keep ${live.keepHP}/${keepHealth} HP</p>` + hint(aftermath) +
         hint(final ? `${gold} gold left in the treasury` : `+${civilians} gold for sheltering villagers${market ? (live.income ? ` · +${live.income} from the Gate Market` : ' · no market income (gate hit or open)') : ''}`) +
         buttons(final ? button('Play again', 'retry', true) : button(`Plan night ${round + 1}`, 'next', true))

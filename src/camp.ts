@@ -43,14 +43,14 @@ const wages = (payment:Income) => [
   ...(payment.defence?[{label:'Siege won',amount:`+${payment.defence}`}]:[]),
 ]
 const railName = (id:TimberSpan) => spanNames[id].replace(' span',' rails')
-const mapLabel = (canBuild:boolean) => `Alder Bend map.${canBuild?' B opens Build.':''} Bracket keys cycle targets and Enter inspects. Q and E select residents. Space starts the encounter. M selects all soldiers and F posts to the warning. Arrow keys orbit. Escape clears the inspection or cancels placement.`
+const mapLabel = (canBuild:boolean) => `Bramblewick map.${canBuild?' B opens Build.':''} Bracket keys cycle targets and Enter inspects. Q and E select residents. Space starts the encounter. M selects all soldiers and F posts to the warning. Arrow keys orbit. Escape clears the inspection or cancels placement.`
 const app = document.querySelector<HTMLElement>('#app')!
 
-app.innerHTML = `<main class="alder-board" aria-label="Alder Bend">
+app.innerHTML = `<main class="alder-board" aria-label="Bramblewick">
   <div id="world"></div>
   <div class="alder-pins" aria-label="Settlement"></div>
   <header class="alder-hud">
-    <div class="alder-identity">${glyph('crest')}<div><h1>Alder Bend</h1><span data-stage>Canvas camp</span></div></div>
+    <div class="alder-identity">${glyph('crest')}<div><h1>Bramblewick</h1><span data-stage>Canvas camp</span></div></div>
     <div class="alder-balance" aria-label="Settlement resources">
       <button type="button" data-gold aria-controls="alder-treasury" aria-label="Gold and earnings" aria-expanded="false">${glyph('gold')}<b></b><span>Gold</span><span class="alder-forecast"><strong></strong> <span data-pay-period>Dawn</span></span></button>
       <div data-grain title="Sacks on the cart">${glyph('grain')}<b></b><span>Grain</span></div>
@@ -1183,7 +1183,7 @@ function play() {
       return changed
     },
   })
-  void loadCampArt(art=>{ site.useArt(art); view.useArt(art) }).catch(error=>console.warn('Alder Bend is using fallback art.',error))
+  void loadCampArt(art=>{ site.useArt(art); view.useArt(art) }).catch(error=>console.warn('Bramblewick is using fallback art.',error))
   if (world.clientWidth<650) view.focus({x:-2.6,z:3.8},1.31)
   view.canvas.tabIndex=0
   view.canvas.setAttribute('aria-label',mapLabel(true))
@@ -1476,6 +1476,6 @@ function play() {
 }
 try { play() } catch (error) {
   app.querySelector('.alder-notice')!.classList.add('shown')
-  app.querySelector('.alder-notice')!.textContent='Alder Bend needs WebGL 2 and hardware acceleration.'
+  app.querySelector('.alder-notice')!.textContent='Bramblewick needs WebGL 2 and hardware acceleration.'
   console.error(error)
 }

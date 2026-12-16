@@ -1,5 +1,6 @@
 const mode = new URLSearchParams(location.search)
-if (mode.has('defence') || mode.has('fort-life')) void import('./trial.ts')
+if (mode.has('manor')) void import('./manor.ts')
+else if (mode.has('defence') || mode.has('fort-life')) void import('./trial.ts')
 else if (mode.has('sandbox')) void import('./main.ts')
 else if (mode.get('camp') === 'study') void import('./camp-study.ts')
 else void import('./camp.ts')
