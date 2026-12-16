@@ -1,15 +1,30 @@
 export type Point = { x: number; z: number }
 export type Job = 'idle' | 'farm' | 'fish' | 'wood' | 'trade' | 'build' | 'stone' | 'guard'
 export type Order = 'village' | 'fields' | 'gate' | 'move' | 'shelter' | 'scout' | 'attack' | 'assist'
+export const wages = {guard:1.1,archer:1.5,arms:2.5}
+export type Specialty = keyof typeof wages
+type Discipline = Exclude<Specialty,'guard'>
+const schools = {archer:'range',arms:'yard'} as const
+const sessions = 5
+export const qualification = 1/sessions
+const sessionSeconds = 30
 export type Stock = Record<'food' | 'timber' | 'gold' | 'stone', number>
+
+export const saleLots = {
+  food: {units: 15, gold: 2},
+  timber: {units: 10, gold: 3},
+  stone: {units: 6, gold: 4},
+} as const
+export type Commodity = keyof typeof saleLots
 
 export const projects = {
   cottage: { name: 'Cottage', food: 0, timber: 14, gold: 3, stone: 0, work: 66, description: 'Room for three new workers. Keep 20 food in store to attract settlers.' },
   farm: { name: 'Farm', food: 8, timber: 18, gold: 2, stone: 0, work: 86, description: 'Four more farm jobs and a larger harvest from every farmer.' },
   dock: { name: 'Fishing dock', food: 0, timber: 20, gold: 4, stone: 0, work: 80, description: 'Opens three fishing jobs on the river. Each fisher brings in 6 food a minute.' },
-  range: { name: 'Archery range', food: 0, timber: 26, gold: 8, stone: 0, work: 110, description: 'Train members of the watch as archers.' },
+  range: { name: 'Archery range', food: 0, timber: 26, gold: 8, stone: 0, work: 110, description: 'Assign archers in Garrison. They practise in 30-second turns.' },
+  yard: { name: 'Training yard', food: 0, timber: 30, gold: 10, stone: 0, work: 120, description: 'Assign men-at-arms in Garrison. They practise in 30-second turns.' },
   stable: { name: 'Stable', food: 8, timber: 28, gold: 10, stone: 0, work: 115, description: 'Send a mounted scout to learn about the next raid.' },
-  market: { name: 'Market', food: 0, timber: 28, gold: 8, stone: 0, work: 130, description: 'Doubles trading capacity and raises income per trader.' },
+  market: { name: 'Market', food: 0, timber: 28, gold: 8, stone: 0, work: 130, description: 'Raises trade income and capacity. Sell surplus goods here.' },
   watch: { name: 'Watchtower', food: 0, timber: 22, gold: 5, stone: 0, work: 95, description: 'A full minute of warning. Guards respond from further away.' },
   wall: { name: 'Palisade', food: 0, timber: 58, gold: 12, stone: 0, work: 205, description: 'Enclose the hall and stores behind a timber gate.' },
   mill: { name: 'Windmill', food: 0, timber: 37, gold: 12, stone: 0, work: 160, description: 'Mill the harvest to feed 40% more people with the same fields.' },
@@ -21,7 +36,7 @@ export type BuildingKind = ProjectKind | 'hall' | 'store' | 'wood'
 export type Building = Point & { id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean }
 type Actor = Point & { id: string; hp: number; fighting: boolean; cooldown: number }
 export type Person = Actor & {
-  archer:boolean; training:number; trainingNow:boolean; onWall:boolean; aim?:Point; targetId?:string; returning?:boolean
+  specialty:Specialty; practice:Record<Discipline,number>; readonly archer:boolean; trainingNow:boolean; onWall:boolean; aim?:Point; targetId?:string; returning?:boolean
   name: string; job: Job; xp: number; order: Order; sheltered: boolean
   age: number; previousJob: Job; jobsHeld: Job[]; experience: Record<Job,number>; trainedGuard: boolean
   station?: Point; standing?: Order; home: Point; permanent: boolean; shakenUntil: number; woundedUntil: number
@@ -52,7 +67,7 @@ const footprints: Record<BuildingKind, Point> = {
   cottage: point(1.75,1.65), farm: point(4.4,3.75), market: point(2.2,1.9),
   mill: point(3,2.5), quarry: point(3.6,3.6), watch: point(1.45,1.45),
   wall: point(10,6.5), gatehouse: point(4,1.5),
-  dock: point(2.5,1.8), range: point(3.8,3.1), stable: point(3.3,2.6),
+  dock: point(2.5,1.8), yard: point(3.8,3.1), range: point(3.8,3.1), stable: point(3.3,2.6),
 }
 export function footprint(kind:BuildingKind): Point {
   return footprints[kind]
@@ -63,7 +78,7 @@ const sites: Record<BuildingKind, Point[]> = {
   farm: [point(-16,3),point(-16,13),point(-18,23)],
   watch: [point(-7,-7)], wall: [point(0,-9.5)], gatehouse: [point(0,-3)],
   mill: [point(19,1)], market: [point(10,5)], quarry: [point(15,-12)],
-  dock: [point(river(15)-3,15)], range: [point(16,15)], stable: [point(8,24)],
+  dock: [point(river(15)-3,15)], yard: [point(16,24)], range: [point(16,15)], stable: [point(8,24)],
 }
 const names = ['Maud','Rowan','Oswin','Nell','Bram','Alys','Hugh','Wren','Tess','Kit','Edith','Martin','Agnes','Will','Eda','Ralph','Tom','Ivo','Hilda','Ruth','Piers','Alice','Guy','Joan','Bess','Thomas','Odo','Emme','Anselm','Mabel']
 const distance = (a: Point, b: Point) => Math.hypot(a.x-b.x,a.z-b.z)
@@ -125,7 +140,9 @@ export function createManor() {
       experience:{idle:0,farm:0,fish:0,wood:0,trade:0,build:0,stone:0,guard:0},
       get xp(){return this.experience[this.job]},
       set xp(value:number){this.experience[this.job]=Math.min(100,Math.max(0,value))},
-      archer:false,training:0,trainingNow:false,onWall:false,
+      specialty:'guard',practice:{archer:0,arms:0},
+      get archer(){return this.job==='guard' && this.specialty==='archer' && this.practice.archer>=qualification},
+      trainingNow:false,onWall:false,
       permanent:job==='guard',shakenUntil:0,woundedUntil:0,cooldown:0,fighting:false,sheltered:false}
     people.push(p)
     return p
@@ -152,8 +169,11 @@ export function createManor() {
   function readyFarmCount() {
     return buildings.filter(b=>b.kind==='farm' && b.progress===1).length
   }
-  function rates(): Stock {
+  const wage=(p:Person)=>p.job==='guard'?wages[p.specialty]:0
+  const payroll=()=>people.reduce((total,p)=>total+wage(p),0)
+  function rates(recruit?:Person): Stock {
     const labour=jobs(true)
+    if(recruit?.job==='trade' && time>=recruit.shakenUntil) labour.trade-=productivity(recruit)
     const production=recalled?0:hungry?.5:1
     const fields=buildings.filter(b=>b.kind==='farm' && b.progress===1)
     const condition=fields.reduce((sum,b)=>sum+b.hp/100,0)/fields.length
@@ -162,7 +182,7 @@ export function createManor() {
     return {
       food: (recalled?0:grain+catchOfDay)-people.length*1.3,
       timber: labour.wood*5*production,
-      gold: (labour.trade*(ready('market')?6:4)+people.length*.2)*production-labour.guard*1.1,
+      gold: (labour.trade*(ready('market')?6:4)+people.length*.2)*production-payroll()-(recruit?wages.guard:0),
       stone: ready('quarry')?labour.stone*4*production:0,
     }
   }
@@ -197,6 +217,7 @@ export function createManor() {
       p.sheltered=false
       tell(p.name+' joined the village watch.')
     } else if(p.job==='guard') {
+      p.specialty='guard'
       p.station=undefined
       p.standing=undefined
       p.onWall=false
@@ -223,12 +244,57 @@ export function createManor() {
     const p=candidate()
     return p?setJob(p.id,'guard'):'No workers are available.'
   }
+  function standDownCandidate() {
+    return people.filter(p=>p.job==='guard' && !p.permanent && p.hp>0 && !p.fighting)
+      .sort((a,b)=>Number(a.specialty!=='guard')-Number(b.specialty!=='guard') || a.xp-b.xp)[0]
+  }
   function militia(delta: number) {
     if(delta>0) return hireGuard()
-    const p=people.filter(p=>p.job==='guard' && !p.permanent && p.hp>0 && !p.fighting)
-      .sort((a,b)=>a.xp-b.xp)[0]
-    if(!p) return 'Only healthy militia can stand down.'
+    const p=standDownCandidate()
+    if(!p) return 'Only healthy hired guards can stand down.'
     return setJob(p.id,jobLock(p.id,p.previousJob)?'idle':p.previousJob)
+  }
+  function specialtyLock(id:string, specialty:Specialty) {
+    const p=people.find(p=>p.id===id)
+    if(!p || p.job!=='guard') return 'Select a guard first.'
+    if(p.specialty===specialty) return
+    if(phase!=='peace') return 'Change specialisations between raids.'
+    if(p.hp<=0 || p.woundedUntil) return 'Wait for recovery.'
+    if(p.order==='scout') return 'Wait for the scout to return.'
+    if(specialty!=='guard' && !ready(schools[specialty]))
+      return specialty==='archer'?'Needs an archery range.':'Needs a training yard.'
+  }
+  function specialise(id:string,specialty:Specialty) {
+    const reason=specialtyLock(id,specialty)
+    if(reason) return reason
+    const p=people.find(p=>p.id===id)!
+    if(p.specialty===specialty) return
+    p.specialty=specialty
+    p.trainingNow=false
+    p.aim=undefined
+    p.onWall=false
+  }
+  function chooseSpecialist(role:Discipline,delta:1|-1) {
+    const to=delta>0?role:'guard'
+    const pool=people.filter(p=>p.job==='guard' && p.specialty===(delta>0?'guard':role))
+      .sort((a,b)=>delta*(b.practice[role]-a.practice[role] || b.xp-a.xp))
+    return pool.find(p=>!specialtyLock(p.id,to))??pool[0]
+  }
+  function allocationLock(role:Specialty,delta:1|-1) {
+    if(role==='guard') {
+      if(delta>0) return hireLock()
+      const p=standDownCandidate()
+      return p?jobLock(p.id,'idle'):'No hired guards can stand down.'
+    }
+    const p=chooseSpecialist(role,delta)
+    if(!p) return delta>0?'Hire a guard or release another specialist.':'None assigned.'
+    return specialtyLock(p.id,delta>0?role:'guard')
+  }
+  function allocate(role:Specialty,delta:1|-1) {
+    const reason=allocationLock(role,delta)
+    if(reason) return reason
+    if(role==='guard') return militia(delta)
+    return specialise(chooseSpecialist(role,delta)!.id,delta>0?role:'guard')
   }
   function assign(job: Job, delta: number) {
     if(job==='guard') return militia(delta)
@@ -348,6 +414,38 @@ export function createManor() {
     if(blocked) return blocked
     for(const k of stockKeys) resources[k]-=projects[kind][k]
     enqueue(place(kind,at,0))
+  }
+  function saleLock(good:Commodity) {
+    if(phase==='finished') return 'The run is over.'
+    if(!ready('market')) return 'Needs a working market.'
+    if(recalled || phase==='raid') return 'Reopen the market after the all clear.'
+    if(!jobs(true).trade) return 'Assign a trader in Work.'
+    if(resources[good]<saleLots[good].units) return 'Not enough '+good+' for a lot.'
+  }
+  function sell(good:Commodity) {
+    const reason=saleLock(good)
+    if(reason) return reason
+    const {units,gold}=saleLots[good]
+    resources[good]-=units
+    resources.gold+=gold
+    tell('Sold '+units+' '+good+' for '+gold+' gold.')
+  }
+
+  // A personal honour, independent of employment, specialist pay and command.
+  let knight:Person|undefined
+  function knighthoodLock(id:string) {
+    if(knight) return knight.name+' already holds the honour.'
+    if(!ready('gatehouse')) return 'Complete the stone gatehouse first.'
+    if(phase!=='peace' || recalled) return 'Wait until the village is at peace.'
+    const p=people.find(person=>person.id===id)
+    if(!p || p.job!=='guard' || p.hp<=0 || p.order==='scout') return 'Choose a fit guard at home.'
+    if(p.experience.guard<25) return 'Requires 25 guard XP.'
+  }
+  function conferKnighthood(id:string) {
+    const reason=knighthoodLock(id)
+    if(reason) return reason
+    knight=people.find(p=>p.id===id)!
+    tell(knight.name+' was named Knight of the Manor.')
   }
   function repairCost(id:string) {
     const b=buildings.find(b=>b.id===id)
@@ -533,11 +631,48 @@ export function createManor() {
     actor.cooldown=1.2
     target.hp=Math.max(0,target.hp-power)
   }
+  // Keep an assigned place during the walk, then rotate the longest-waiting
+  // guard in. Even a lone specialist returns to duty between sessions.
+  const lastPractice=new Map<Person,number>()
+  const trainees=new Map<Discipline,Person>()
+  function schedulePractice() {
+    if(phase!=='peace' || recalled) {trainees.clear(); return}
+    const available=people.filter(p=>p.job==='guard' && p.hp>0 && p.order!=='scout')
+    const due=available.filter(p=>p.specialty!=='guard' && p.practice[p.specialty]<1 &&
+      ['village','fields','gate','shelter'].includes(p.order) && time-(lastPractice.get(p)??-Infinity)>=sessionSeconds)
+      .sort((a,b)=>(lastPractice.get(a)??-Infinity)-(lastPractice.get(b)??-Infinity))
+    const capacity=Math.max(0,available.length-1)
+    for(const [role,p] of trainees) {
+      if(p.specialty!==role || !due.includes(p) || !ready(schools[role]) || trainees.size>capacity)
+        trainees.delete(role)
+    }
+    for(const p of due) {
+      if(trainees.size>=capacity) break
+      if(p.specialty!=='guard' && !trainees.has(p.specialty) && ready(schools[p.specialty]))
+        trainees.set(p.specialty,p)
+    }
+  }
+  function practise(p:Person,role:Discipline,dt:number) {
+    const school=ready(schools[role])!
+    const at=role==='arms' ? point(school.x+.65,school.z+1.15)
+      : point(school.x,school.z+footprint(school.kind).z+.6)
+    if(distance(p,at)>.5) {move(p,at,3.9,dt); return}
+    p.trainingNow=true
+    p.aim=role==='arms' ? point(school.x+1.65,school.z+.48) : school
+    const next=Math.floor(p.practice[role]*sessions)+1
+    p.practice[role]+=dt/(sessions*sessionSeconds)
+    if(p.practice[role]+1e-9>=next/sessions) {
+      p.practice[role]=next/sessions
+      lastPractice.set(p,time)
+      trainees.delete(role)
+      p.trainingNow=false
+      p.aim=undefined
+      if(next===1) tell(p.name+(role==='archer'?' qualified as an archer.':' qualified as a man-at-arms.'))
+    }
+  }
   function guards(dt:number) {
     const watch=ready('watch'), closedGate=ready('gatehouse')??ready('wall')
-    const range=phase==='peace' && !recalled && ready('range')
-    const trainee=range && people.filter(p=>p.job==='guard' && p.hp>0 && !p.archer &&
-      ['village','fields','gate','shelter'].includes(p.order)).sort((a,b)=>b.training-a.training)[0]
+    schedulePractice()
     for(const [i,p] of people.entries()) {
       p.trainingNow=false; p.onWall=false; p.aim=undefined
       p.fighting=false
@@ -556,18 +691,8 @@ export function createManor() {
         p.sheltered=recalled && distance(p,to)<.6
         continue
       }
-      if(trainee===p && range) {
-        const practice=point(range.x,range.z+footprint('range').z+.6)
-        move(p,practice,3.9,dt)
-        if(distance(p,practice)<.6) {
-          p.trainingNow=true
-          p.aim=range
-          p.training=Math.min(1,p.training+dt/24)
-          if(p.training>=1) {
-            p.archer=true; p.trainingNow=false
-            tell(p.name+' qualified with the bow. Order Hold inside for a wall post.')
-          }
-        }
+      if(p.specialty!=='guard' && trainees.get(p.specialty)===p) {
+        practise(p,p.specialty,dt)
         continue
       }
       if(p.order==='scout') {
@@ -622,7 +747,9 @@ export function createManor() {
       }
       const hit=p.cooldown<=0
       p.aim=enemy
-      strike(p,enemy,(shot?16:p.permanent?23:19)*(unpaid?.6:1)+Math.floor(p.xp/25)*3)
+      const skill=shot?Math.floor(p.practice.archer*sessions):p.specialty==='arms'?Math.floor(p.practice.arms*sessions):0
+      const strength=shot?14+skill*2:(p.permanent?23:19)+(skill?6+skill*3:0)
+      strike(p,enemy,strength*(unpaid?.6:1)+Math.floor(p.xp/25)*3)
       if(hit) {
         if(shot) p.cooldown=1.8
         p.xp=Math.min(100,p.xp+(enemy.hp?2:6))
@@ -806,14 +933,19 @@ export function createManor() {
     get jobs(){return jobs()},
     get jobCaps(){return caps()},
     get rates(){return rates()},
+    sell,saleLock,conferKnighthood,knighthoodLock,
+    get knight(){return knight},
     setJob,jobLock,hireGuard,snapSite,scoutLock,
+    specialise,specialtyLock,allocate,allocationLock,wage,
+    get payroll(){return payroll()},
+    get hireForecast(){return rates(hireLock()?undefined:candidate()).gold},
     get hireLock(){return hireLock()},
     get militiaLock(){return hireLock()},
     get summary(){
       const damaged=buildings.filter(b=>b.hp<100).length
       const end=ready('gatehouse')?'A stone gatehouse crowns the yard.':ready('wall')?'The timber fort stands.':'The manor remains open.'
       const veterans=people.filter(p=>p.experience.guard>=25).length
-      return end+' '+people.length+' residents, '+veterans+(veterans===1?' veteran, ':' veterans, ')+damaged+(damaged===1?' repair needed.':' repairs needed.')
+      return end+(knight?' '+knight.name+' was knighted.':'')+' '+people.length+' residents, '+veterans+(veterans===1?' veteran, ':' veterans, ')+damaged+(damaged===1?' repair needed.':' repairs needed.')
     },
   }
 }

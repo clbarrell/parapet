@@ -131,16 +131,18 @@ test('a tower identifies the marching strength before the warning, without revea
 
 test('one guard at a time trains at the range and shoots from a protected wall post',()=>{
   const m=createManor()
+  m.update(160)
   m.buildings.push({kind:'range',id:'range-test',x:-12,z:0,hp:100,progress:1,repairing:false})
   m.buildings.push({kind:'wall',id:'wall-test',x:0,z:-9.5,hp:100,progress:1,repairing:false})
-  m.order(m.people.map(p=>p.id),'shelter')
+  equal(m.allocate('archer',1),undefined)
+  equal(m.allocate('archer',1),undefined)
   m.update(12)
   equal(m.people.filter(p=>p.trainingNow).length,1)
-  m.update(46)
+  m.update(70)
   const archers=m.people.filter(p=>p.archer)
   equal(archers.length,2)
   m.order(archers.map(p=>p.id),'shelter')
-  m.update(12)
+  m.update(322-m.time)
   ok(archers.every(p=>p.onWall && Math.abs(p.x)>=4 && p.z< -3))
   ok(Math.abs(archers[0].x-archers[1].x)>2)
   const enemy=m.enemies[0]

@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { resident } from './architecture.ts'
-import { createManor, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
+import { createManor, qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
 import { createManorWorld, height, raiderCamp, scoutHorse, surveyStakes } from './manor-world.ts'
 import { createHud } from './manor-hud.ts'
 
-document.title = 'The Manor · Parapet'
+document.title = 'The Manor · Bell & Bailey'
 const app = document.querySelector<HTMLElement>('#app')!
 const sim = createManor()
 const scene = new T.Scene()
@@ -130,8 +130,22 @@ function removeActor(model:T.Group){
     if(child instanceof T.InstancedMesh) child.dispose()
   })
 }
-function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider', index:number, at:Point){
-  const model = resident(role,index,true,true)
+// Household colours distinguish a qualified man-at-arms at village zoom.
+const mantle = new T.CylinderGeometry(.28,.38,.77,8,1,true).scale(1,1,.58)
+const livery = new T.MeshLambertMaterial({color:0x224584,flatShading:true})
+const braid = new T.MeshLambertMaterial({color:0xf6c35e})
+const collar = new T.TorusGeometry(.22,.043,5,10)
+function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms', index:number, at:Point){
+  const model = resident(role==='ManAtArms'?'Swordsman':role,index,true,true)
+  if(role==='ManAtArms'){
+    const cape=new T.Mesh(mantle,livery)
+    cape.position.set(0,.75,-.17)
+    cape.rotation.x=.24
+    const trim=new T.Mesh(collar,braid)
+    trim.position.set(0,1.08,-.035)
+    trim.rotation.x=Math.PI/2
+    model.add(cape,trim)
+  }
   model.position.set(at.x,0,at.z)
   model.rotation.y = index*2.4
   scene.add(model)
@@ -202,8 +216,9 @@ function syncModels(){
   flights.count=0
   const units = [...sim.people,...sim.enemies]
   for(const [index,unit] of units.entries()){
-    const isArcher='job' in unit && unit.job==='guard' && (unit.archer || unit.trainingNow)
-    const role = !('job' in unit) ? 'Raider' : unit.job!=='guard' ? 'Civilian' : isArcher ? 'Archer' : 'Swordsman'
+    const isArcher='job' in unit && unit.job==='guard' && unit.specialty==='archer' && (unit.archer || unit.trainingNow)
+    const role = !('job' in unit) ? 'Raider' : unit.job!=='guard' ? 'Civilian' : isArcher ? 'Archer'
+      : unit.specialty==='arms' && unit.practice.arms>=qualification ? 'ManAtArms' : 'Swordsman'
     const elevation=height(unit.x,unit.z)+deck(unit)
     present.add(unit.id)
     let actor = actors.get(unit.id)
@@ -245,7 +260,9 @@ function syncModels(){
     if('aim' in unit && unit.aim) model.rotation.y=Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z)
     else if(nearby) model.rotation.y = Math.atan2(nearby.x-unit.x,nearby.z-unit.z)
     leftArm.rotation.x = -.6*swing
-    rightArm.rotation.x = unit.fighting ? -.7+Math.sin(sim.time*8+index)*.85 : .6*swing
+    const drilling='job' in unit && unit.trainingNow && unit.specialty==='arms'
+    rightArm.rotation.x = unit.fighting ? -.7+Math.sin(sim.time*8+index)*.85 :
+      drilling ? -.65+.65*Math.sin(sim.time*4) : .6*swing
     model.rotation.z=wounded ? -1.43 : 0
     const mounted='job' in unit && unit.job==='guard' && unit.order==='scout' && !wounded
     if(mounted){

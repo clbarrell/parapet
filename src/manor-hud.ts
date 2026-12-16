@@ -1,5 +1,5 @@
 import { glyph, type HudIcon } from './camp-hud-icons.ts'
-import { rank, projects, type Point, type Manor, type Job, type Order, type ProjectKind, type Building, type Person } from './manor-sim.ts'
+import { qualification, saleLots, type Commodity, wages, type Specialty, rank, projects, type Point, type Manor, type Job, type Order, type ProjectKind, type Building, type Person } from './manor-sim.ts'
 import './manor.css'
 
 type Controls = {
@@ -19,8 +19,12 @@ const names = {fish:'Fishers',farm:'Farmers', wood:'Woodcutters', build:'Builder
 const trades = ['farm','wood','build','trade','stone','fish'] as const
 const jobs = {farm:'Farmer',wood:'Woodcutter',build:'Builder',trade:'Trader',stone:'Quarrier',guard:'Guard',fish:'Fisher',idle:'Available'}
 const orders = {scout:'Scouting',attack:'Attacking',assist:'Assisting',village:'Village', fields:'Fields', gate:'Gate', shelter:'Hold yard', move:'On station'}
-const projectIcons = {range:'post',stable:'house',dock:'water',cottage:'house',farm:'grain',market:'stores',watch:'eye',wall:'fence',mill:'sun',quarry:'stone',gatehouse:'tower'} as const
-const pages = {build:'Build', work:'Work', watch:'Watch', journal:'Journal'}
+const specialistRoles = ['archer','arms'] as const
+const roles = {guard:'Guard',archer:'Archer',arms:'Man-at-arms'}
+const signed=(value:number)=>(value>0?'+':'')+value.toFixed(1)
+const proficiency=(p:Person,role:typeof specialistRoles[number])=>Math.floor(p.practice[role]*100+1e-6)
+const projectIcons = {yard:'crest',range:'post',stable:'house',dock:'water',cottage:'house',farm:'grain',market:'stores',watch:'eye',wall:'fence',mill:'sun',quarry:'stone',gatehouse:'tower'} as const
+const pages = {build:'Build', work:'Work', watch:'Garrison', journal:'Journal'}
 const pageIcons = {build:'hammer', work:'people', watch:'crest', journal:'stores'} as const
 type Page = keyof typeof pages
 const minutes = (seconds:number) => {
@@ -65,7 +69,8 @@ export function createHud(sim:Manor, controls:Controls) {
   const speedButtons=time.querySelectorAll('button')
   let page: Page|'detail'|undefined
   let selection='', lastLog=sim.log[0], toastUntil=0, redrawAt=0, lastState=''
-  let held=false
+  let nominee:string|undefined
+  let held=false, trainingPage=false
   function message(text:string){
     news.textContent=text
     toastUntil=performance.now()+4700
@@ -155,25 +160,94 @@ export function createHud(sim:Manor, controls:Controls) {
     const reason=sim.scoutLock(ids)
     return reason?'<p class="mh-scout">'+reason+'</p>':''
   }
+  function roleName(p:Person){
+    return p.specialty!=='guard' && p.practice[p.specialty]<qualification ? roles[p.specialty]+' in training' : roles[p.specialty]
+  }
+  function practiceRow(p:Person,role:typeof specialistRoles[number]){
+    const progress=proficiency(p,role)
+    return `<div class="mh-skill"><span>${role==='archer'?'Archery':'Arms'}</span>${meter(progress)}<small>${progress}%</small></div>`
+  }
+  function specialties(p:Person){
+    const skills=specialistRoles.filter(role=>p.practice[role]>0 || p.specialty===role)
+      .map(role=>practiceRow(p,role)).join('')
+    if(p.job!=='guard')return skills
+    const choices=(['guard',...specialistRoles] as const).map(role=>{
+      const lock=sim.specialtyLock(p.id,role)
+      const effect=sim.rates.gold+sim.wage(p)-wages[role]
+      return button('specialise:'+role, roles[role],{active:p.specialty===role,disabled:!!lock,
+        tip:lock??`${wages[role]} gold/min · Net ${signed(effect)}/min after assignment.`})
+    }).join('')
+    return `<div class="mh-actions">${choices}</div>${skills}`
+  }
+  function training(company:Person[]){
+    const rows=specialistRoles.map(role=>{
+      const enrolled=company.filter(p=>p.specialty===role)
+      const less=sim.allocationLock(role,-1), more=sim.allocationLock(role,1)
+      const name=role==='archer'?'Archers':'Men-at-arms'
+      return `<div class="mh-row"><span>${name}<small>${wages[role]} gold/min each</small></span>
+        ${button('reduce:'+role,'−',{disabled:!!less,title:'Remove one from '+name,tip:less??'Return a specialist to regular guard duty.'})}
+        <b>${enrolled.length}</b>
+        ${button('train:'+role,'+',{disabled:!!more,title:'Add one to '+name,tip:more??'Assign a guard. Net '+signed(sim.rates.gold+wages.guard-wages[role])+' gold/min.'})}</div>`
+    }).join('')
+    const regular=company.filter(p=>p.specialty==='guard').length
+    return `<div class="mh-roster mh-training">
+      <p>${regular} regular guards · ${wages.guard} gold/min each</p>${rows}
+      <p>${sim.phase!=='peace'||sim.recalled?'Training suspended during alerts.':'Each 30s turn adds 20% skill. One turn qualifies a specialist. One guard stays on duty.'}</p>
+      ${company.map(p=>button('profile:'+p.id,
+        `<strong>${p.name}</strong><span>${p.trainingNow?'Training':roles[p.specialty]}</span>`+
+        (p.specialty==='guard'?'':`<small>${proficiency(p,p.specialty)}%</small>${meter(proficiency(p,p.specialty))}`),
+        {className:'mh-trainee',tip:'Open '+p.name+'’s profile to assign a role.'})).join('')}</div>`
+  }
   function watch(){
     const company=guards()
     const selected=company.filter(p=>controls.selected.includes(p.id))
     const ids=selected.map(p=>p.id)
     const hire=sim.hireLock
-    const standDown=company.every(p=>p.permanent)||sim.phase==='raid'
+    const standDown=sim.allocationLock('guard',-1)
     const roster=company.map(p=>{
       const active=controls.selected.includes(p.id)
-      const role=p.archer?'Archer':rank(p)
-      return button('unit:'+p.id,`<strong>${p.name}</strong><span>${condition(p)}</span><span>${Math.ceil(p.hp)}</span><span>${Math.floor(p.xp)}</span>`,
+      const role=roleName(p)
+      return button('unit:'+p.id,`<strong>${sim.knight===p?'✦ ':''}${p.name}<small>${roles[p.specialty]}</small></strong><span>${condition(p)}</span><span>${Math.ceil(p.hp)}</span><span>${Math.floor(p.xp)}</span>`,
         {className:'mh-unit',active,tip:`${role} · Age ${p.age} · ${p.permanent?'Household guard':'Previously '+jobs[p.previousJob]}`})
     }).join('')
-    return `<div class="mh-watch-actions">
-      <div class="mh-actions">${button('enlist','Hire guard',{disabled:!!hire,tip:'Move an available resident or the least experienced worker onto the watch. First enlistment costs 5 gold and 4 food.'+(hire?' '+hire:'')})}
-        ${button('release','Stand down',{disabled:standDown,tip:'Send a temporary guard back to their previous job. The three household guards stay in service.'})}</div>
+    const header=`<div class="mh-pay">
+      <span>${glyph('gold')} Pay/min <b>${sim.payroll.toFixed(1)}</b></span>
+      <span>Net <b>${signed(sim.rates.gold)}</b></span>
+      <span>After hire <b>${hire?'—':signed(sim.hireForecast)}</b></span>
+    </div><div class="mh-watch-actions">
+      <div class="mh-actions">${button('enlist','Hire guard',{disabled:!!hire,tip:'Move an available resident or the least experienced worker onto the watch. First enlistment costs 5 gold and 4 food. Rates in gold per minute.'+(hire?' '+hire:'')})}
+        ${button('release','Stand down',{disabled:!!standDown,tip:standDown??'Send a temporary guard back to their previous job. The three household guards stay in service.'})}</div>
+      <div class="mh-actions">${button('roster','Roster',{active:!trainingPage})}
+        ${button('training','Training',{active:trainingPage})}</div></div>`
+    if(trainingPage)return header+training(company)
+    return header+`<div class="mh-duty">
       <div class="mh-actions">${button('muster','Select all')}${alarm()}${scout(ids)}</div>
       ${ordersFor(ids)}${scoutStatus(ids)}
       <div class="mh-unit mh-columns"><span>${company.length}/${sim.guardLimit} guards</span><span>Duty</span><span>HP</span><span>XP</span></div>
       </div><div class="mh-roster">${roster}</div>`
+  }
+  function honour(p:Person){
+    if(sim.knight===p)return '<h3>Knight of the Manor</h3>'
+    if(sim.knight || p.job!=='guard' || sim.knighthoodLock(p.id))return ''
+    if(nominee!==p.id)return button('nominate:'+p.id,'Offer knighthood',{icon:'crest',className:'mh-gold'})
+    return `<p>Only one knight this season. ${p.name} keeps their current role and pay.</p>
+      <div class="mh-actions">${button('nominate','Cancel')}${button('honour:'+p.id,'Knight '+p.name,{icon:'crest'})}</div>`
+  }
+  function honours(){
+    if(sim.knight)return button('profile:'+sim.knight.id,sim.knight.name+' · Knight of the Manor',{icon:'crest'})
+    const eligible=guards().filter(p=>!sim.knighthoodLock(p.id))
+    return '<p>You may knight one guard with 25 XP during peacetime.'+(eligible.length?' Choose a name to view their profile.':' No guards available yet.')+'</p>'+
+      eligible.map(p=>button('profile:'+p.id,p.name,{icon:'crest'})).join('')
+  }
+  function market(){
+    const lots=(Object.keys(saleLots) as Commodity[]).map(good=>{
+      const {units,gold}=saleLots[good]
+      const remaining=Math.floor(sim.resources[good])-units
+      const reason=sim.saleLock(good)
+      return button('sell:'+good,`<span>Sell ${units} ${good}</span><small>${remaining>=0?remaining+' left':'Need '+(-remaining)}</small>+${gold} ${glyph('gold')}`,
+        {icon:icons[good],className:'mh-sale',disabled:!!reason,tip:reason??'Exchange one lot for '+gold+' gold.'})
+    }).join('')
+    return '<h3>Sell goods</h3>'+lots+(sim.recalled?'<p>Market closed during recall.</p>':!sim.jobs.trade?'<p>Assign a trader in Work.</p>':'')
   }
   function profile(p:Person){
     const history=p.jobsHeld.filter(job=>job!=='idle')
@@ -189,10 +263,20 @@ export function createHud(sim:Manor, controls:Controls) {
       return button('job:'+job,label,{active:p.job===job,disabled:p.job===job||!!lock,
         tip:lock??(job==='guard'?'First enlistment costs 5 gold and 4 food.':'Assign '+p.name+' to '+label.toLowerCase()+' duties.')})
     }).join('')
-    const training=p.trainingNow?`<p>Archery practice · ${Math.floor(p.training*100)}%</p>`:''
+    const role=p.job==='guard'?' · '+roleName(p)+' · '+sim.wage(p)+' gold/min':''
     return `<p>Age ${p.age} · ${Math.ceil(p.hp)} health${caption?' · '+caption:''}</p>
-      <h3>${rank(p)}${p.archer?' · Archer':''}</h3>${training}${experience}${duties}
+      <h3>${rank(p)}${role}</h3>${experience}${specialties(p)}${duties}${honour(p)}
       ${switches?'<div class="mh-jobs">'+switches+'</div>':''}`
+  }
+  function school(b:Building){
+    if(b.kind!=='range' && b.kind!=='yard')return ''
+    const role=b.kind==='range'?'archer':'arms'
+    const assigned=guards().filter(p=>p.specialty===role)
+    const current=assigned.find(p=>p.trainingNow)
+    const status=sim.phase!=='peace'||sim.recalled?'Suspended during alert':current?current.name+' · Training':'No practice in progress'
+    return `<p>${assigned.length} assigned · ${status}</p>
+      ${current?practiceRow(current,role):''}
+      ${button('training','Manage training',{className:'mh-gold'})}`
   }
   function detail(){
     const b=sim.buildings.find(b=>b.id===controls.building)
@@ -200,6 +284,7 @@ export function createHud(sim:Manor, controls:Controls) {
       const ongoing=b.progress<1 || b.repairing, value=ongoing?progress(b):b.hp
       return `<p>${b.repairing?'Repair':ongoing?'Construction':'Condition'} · ${Math.floor(value)}%</p>${meter(value)}
         <p>${projects[b.kind as ProjectKind]?.description??({hall:'The household gathers here during an alarm.',wood:'Woodcutters supply timber for construction and repairs.',store:'The settlement keeps provisions here.'} as Record<string,string>)[b.kind]}</p>
+        ${b.progress===1 && b.hp>0?(b.kind==='market'?market():b.kind==='gatehouse'?honours():school(b)):''}
         ${!ongoing && b.hp<100?button('repair:'+b.id,`Repair · ${sim.repairCost(b.id)} timber`,{className:'mh-gold'}):''}
         ${sim.queue.indexOf(b)>0?button('cancel:'+b.id,'Cancel and refund'):''}`
     }
@@ -211,7 +296,9 @@ export function createHud(sim:Manor, controls:Controls) {
   }
   function journal(){
     return `<p>Raise a palisade, commission a quarry and assign quarriers to fund a stone gatehouse.</p><p>${help}</p>
+      <p>Open the market to sell surplus goods. A stone gatehouse lets you confer knighthood on one guard with 25 XP.</p>
       <p>Choose a resident to change their job. Experience stays with each trade. Each 25 XP earns a rank.</p>
+      <p>Open Garrison → Training to assign specialists. The range and training yard take one guard each for 30 seconds. Progress stays with the person.</p>
       <p>Select a guard, then right-click a raider to pursue or a villager to assist. Hold yard keeps guards inside. Build a stable and send a scout to find the next company.</p>
       <p>${sim.completed} of 3 raids resolved · ${losses()}</p>`+
       sim.log.map(line=>`<div class="mh-person">${line}</div>`).join('')
@@ -248,6 +335,7 @@ export function createHud(sim:Manor, controls:Controls) {
     lastState=state
     redrawAt=now+200
     if(current!==selection){
+      nominee=undefined
       selection=current
       if(current) page='detail'
       else if(page==='detail') page=undefined
@@ -256,18 +344,18 @@ export function createHud(sim:Manor, controls:Controls) {
     hud.classList.toggle('mh-intro',starting || ended)
     book.hidden=!starting&&!ended
     if(starting){
-      show(book,`<div class="mh-kicker">Alder Bend &nbsp; / &nbsp; 15 minutes</div><h1>The Manor</h1>
+      show(book,`<div class="mh-kicker">Bramblewick &nbsp; / &nbsp; 15 minutes</div><h1>The Manor</h1>
         <p>Six households, a timber hall and three guards. Grow the village, weather three raids and raise a stone gatehouse.</p>
         <p>Choose a project, then pick its site. Select a resident to change jobs. Your guards patrol on their own.</p>
         ${button('start','Take charge',{className:'mh-gold'})}<small>${help}</small>`)
     } else if(ended){
-      show(book,`<div class="mh-kicker">Alder Bend &nbsp; / &nbsp; Season’s end</div><h1>The Manor</h1>
+      show(book,`<div class="mh-kicker">Bramblewick &nbsp; / &nbsp; Season’s end</div><h1>The Manor</h1>
         <p>${sim.summary}</p><p>${sim.completed} raids resolved · ${losses()} · ${sim.buildings.filter(b=>b.progress>=1).length} buildings</p>
         ${button('restart','Play again',{className:'mh-gold'})}`)
     }
     show(stores,stocks.map(k=>{
       const rate=sim.rates[k]
-      return button('work',`<span>${Math.floor(sim.resources[k])}</span>`,{icon:icons[k],tip:`${k[0].toUpperCase()+k.slice(1)} · ${rate>0?'+':''}${rate.toFixed(1)} per minute`})
+      return button('work',`<span>${Math.floor(sim.resources[k])}</span>`,{icon:icons[k],tip:`${k[0].toUpperCase()+k.slice(1)} · ${rate>0?'+':''}${rate.toFixed(1)} per minute`+(k==='gold'?` · Income ${(rate+sim.payroll).toFixed(1)} less ${sim.payroll.toFixed(1)} wages.`:'')})
     }).join('')+button('work',`<span>${sim.people.length}/${sim.beds}</span>`,{icon:'people',tip:'Residents / beds. Build cottages to attract new workers.'}))
     clock.textContent=minutes(sim.duration-sim.time)
     speedButtons.forEach((node,i)=>node.setAttribute('aria-pressed',String(speeds[i]===controls.speed)))
@@ -280,7 +368,7 @@ export function createHud(sim:Manor, controls:Controls) {
     show(nav,controls.placing?`<span>${controls.placing==='dock'?'Choose a riverbank for the dock':'Place '+projectName(controls.placing)+' on clear ground'}</span>${button('stop','Cancel',{icon:'close'})}`:
       (Object.keys(pages) as Page[]).map(key=>button(key,pages[key],{icon:pageIcons[key],active:key===page})).join(''))
     status.hidden=controls.speed!==0 && !sim.recalled
-    show(status,controls.speed===0?button('speed:1','Paused · Resume'):button(sim.phase==='raid'?'watch':'recall',sim.phase==='raid'?'Manage watch':'Resume work'))
+    show(status,controls.speed===0?button('speed:1','Paused · Resume'):button(sim.phase==='raid'?'watch':'recall',sim.phase==='raid'?'Garrison':'Resume work'))
     alert.hidden=sim.phase!=='warning'&&sim.phase!=='raid'&&!sim.intel
     if(!alert.hidden){
       const count=sim.phase==='peace'?sim.intel!.count:sim.enemies.length
@@ -316,6 +404,7 @@ export function createHud(sim:Manor, controls:Controls) {
     let reason: string|undefined
     if(action in pages) {
       controls.placing=undefined
+      if(key==='watch')trainingPage=false
       page=page===key?undefined:key as Page
     } else switch(key){
       case 'start':controls.started=true;controls.speed=1;page='build';break
@@ -324,9 +413,31 @@ export function createHud(sim:Manor, controls:Controls) {
       case 'home':controls.focus(0,-5);break
       case 'close':if(page==='detail') clearSelection();page=undefined;break
       case 'more':case 'less':reason=sim.assign(value as Job,key==='more'?1:-1);break
-      case 'enlist':reason=sim.hireGuard();break
-      case 'release':reason=sim.militia(-1);break
-      case 'profile':clearSelection();controls.selected=[value];break
+      case 'training':case 'roster':
+        trainingPage=key==='training'
+        page='watch'
+        sheet.scrollTop=0
+        sheet.querySelector('.mh-roster')?.scrollTo(0,0)
+        break
+      case 'sell':reason=sim.sell(value as Commodity);break
+      case 'nominate':nominee=value;break
+      case 'honour':
+        if(nominee===value && controls.selected[0]===value) reason=sim.conferKnighthood(value)
+        nominee=undefined
+        break
+      case 'specialise':reason=sim.specialise(controls.selected[0],value as Specialty);break
+      case 'train':case 'reduce':reason=sim.allocate(value as Specialty,key==='train'?1:-1);break
+      case 'enlist':reason=sim.allocate('guard',1);break
+      case 'release':reason=sim.allocate('guard',-1);break
+      case 'profile':{
+        const person=sim.people.find(p=>p.id===value)
+        if(person) {
+          clearSelection()
+          controls.selected=[value]
+          controls.focus(person.x,person.z)
+        }
+        break
+      }
       case 'job':reason=sim.setJob(controls.selected[0],value as Job);break
       case 'build':{
         const kind=value as ProjectKind
@@ -383,6 +494,7 @@ export function createHud(sim:Manor, controls:Controls) {
   }
   function describe(event:Event){
     const target=(event.target as Element).closest<HTMLElement>('[data-tip]')
+    if(event.type==='focusin' && !target?.matches(':focus-visible'))return
     tip.hidden=!target
     if(!target)return
     tip.textContent=target.dataset.tip!

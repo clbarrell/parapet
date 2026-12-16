@@ -104,7 +104,6 @@ html, body, #app { width:100%; height:100%; margin:0; overflow:hidden }
 .manor-hud .mh-watch .mh-actions button,.manor-hud .mh-anchor .mh-actions button { font-size:12px; white-space:nowrap; padding:7px 3px; gap:2px }
 .manor-hud .mh-actions svg { width:16px; height:16px }
 .manor-hud .mh-orders button { flex:auto }
-.manor-hud .mh-watch-actions .mh-actions:nth-child(2) button { flex:auto }
 .manor-hud .mh-watch-actions .mh-actions:first-child button { color:var(--gold); font-size:14px }
 .manor-hud .mh-watch-actions .mh-actions:first-child button:disabled { color:#a7b0a3 }
 .manor-hud.mh-intro :is(nav,.mh-status,.mh-alert,.mh-news,.mh-sheet,.mh-tip) { display:none }
@@ -157,3 +156,21 @@ html, body, #app { width:100%; height:100%; margin:0; overflow:hidden }
   .manor-hud .mh-book {bottom:10px;max-height:calc(100% - 20px)}
 }
 .manor-hud .mh-sheet .mh-scout { width:100%; margin:4px 0 0; padding:3px; text-align:center; font-size:12px; color:var(--gold) }
+.manor-hud .mh-pay { display:flex; justify-content:space-between; align-items:center; color:var(--dim); font-size:12px; margin:1px 0 8px }
+.manor-hud .mh-pay span { display:flex; align-items:center; gap:4px }
+.manor-hud .mh-pay svg { width:15px; height:15px }
+.manor-hud .mh-pay b { color:var(--gold); font-weight:550 }
+.manor-hud .mh-duty { margin-top:6px }
+.manor-hud .mh-duty .mh-actions:first-child button { flex:auto }
+.manor-hud .mh-training small,.manor-hud .mh-unit small { display:block; font:11px/1.4 system-ui }
+.manor-hud .mh-trainee { display:grid; grid-template-columns:1fr 1.2fr 42px; text-align:left; width:100%; border-bottom:1px solid var(--edge); padding:7px 5px; font-size:12px }
+.manor-hud .mh-trainee strong { font:normal 16px var(--serif) }
+.manor-hud .mh-trainee small { text-align:right }
+.manor-hud .mh-trainee progress { grid-column:1 / -1; height:4px }
+@media(max-height:600px), (max-width:600px) and (max-height:735px) {
+  .manor-hud .mh-watch { display:block; overflow:auto }
+}
+.manor-hud .mh-sale { width:100%; gap:6px; padding:9px 5px; font-size:13px; border-bottom:1px solid var(--edge); color:var(--gold) }
+.manor-hud .mh-sale span { flex:1; text-align:left; color:var(--cream) }
+.manor-hud .mh-sale small { color:var(--dim); margin-right:6px }
+.manor-hud .mh-sale svg { width:17px; height:17px }

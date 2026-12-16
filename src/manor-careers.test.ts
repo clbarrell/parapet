@@ -75,3 +75,84 @@ test('fishing needs a finished dock on the shore clear of the bridge',()=>{
   m.update(10)
   ok(m.people.find(p=>p.job==='fish')!.xp>0)
 })
+
+test('schools only train assigned guards and rotate every 30 seconds on site',()=>{
+  const m=createManor()
+  const [a,b,c]=m.people
+  ok(m.specialtyLock(a.id,'archer'))
+  ok(m.allocationLock('arms',1))
+  m.buildings.push({kind:'range',id:'range-test',x:12,z:0,hp:100,progress:1,repairing:false})
+  m.update(150)
+  ok(m.people.every(p=>p.practice.archer===0))
+  equal(m.specialise(a.id,'archer'),undefined)
+  equal(m.specialise(b.id,'archer'),undefined)
+  m.update(1)
+  equal(a.practice.archer,0)
+  m.update(27)
+  ok(a.practice.archer>0 && !a.archer)
+  equal(b.practice.archer,0)
+  m.update(22)
+  equal(a.practice.archer,.2)
+  equal(a.archer,true)
+  ok(b.trainingNow)
+  m.update(30)
+  equal(b.practice.archer,.2)
+  ok(a.trainingNow)
+  equal(c.practice.archer,0)
+  const saved=a.practice.archer
+  equal(m.order([a.id],'move',{x:3,z:3}),undefined)
+  m.update(10)
+  equal(a.practice.archer,saved)
+  equal(m.specialise(a.id,'guard'),undefined)
+  equal(a.archer,false)
+  equal(m.allocate('archer',1),undefined)
+  equal(a.archer,true)
+  equal(a.practice.archer,saved)
+})
+
+test('the yard and range share guard coverage and preserve interrupted turns',()=>{
+  const m=createManor()
+  equal(m.build('yard'),undefined)
+  m.update(150)
+  m.buildings.push({kind:'range',id:'range-test',x:12,z:0,hp:100,progress:1,repairing:false})
+  const [a,b,c]=m.people
+  equal(m.specialise(a.id,'arms'),undefined)
+  equal(m.specialise(b.id,'archer'),undefined)
+  m.update(20)
+  ok(a.trainingNow && b.trainingNow)
+  c.hp=0
+  m.update(1)
+  equal(m.people.filter(p=>p.trainingNow).length,1)
+  c.hp=100
+  m.update(139)
+  equal(m.phase,'warning')
+  ok(a.practice.arms>=.2 && b.archer)
+  ok(m.people.every(p=>!p.trainingNow))
+  const saved=a.practice.arms
+  ok(m.allocate('arms',-1))
+  m.update(30)
+  equal(a.practice.arms,saved)
+})
+
+test('assigned wages, projected lost trade and civilian career changes share the same payroll',()=>{
+  const m=createManor()
+  const trader=m.people.find(p=>p.job==='trade')!
+  equal(m.hireGuard(),undefined)
+  for(const p of m.people)if(p.job!=='guard' && p!==trader)p.xp=50
+  const forecast=m.hireForecast
+  equal(m.hireGuard(),undefined)
+  equal(trader.job,'guard')
+  ok(Math.abs(forecast-m.rates.gold)<1e-8)
+  m.buildings.push({kind:'yard',id:'yard-test',x:12,z:0,hp:100,progress:1,repairing:false})
+  const base=m.payroll
+  equal(m.specialise(trader.id,'arms'),undefined)
+  equal(m.wage(trader),2.5)
+  ok(Math.abs(m.payroll-base-1.4)<1e-8)
+  m.update(42)
+  equal(trader.practice.arms,.2)
+  equal(m.setJob(trader.id,'trade'),undefined)
+  equal(m.wage(trader),0)
+  equal(m.setJob(trader.id,'guard'),undefined)
+  equal(trader.specialty,'guard')
+  equal(trader.practice.arms,.2)
+})

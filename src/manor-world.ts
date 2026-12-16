@@ -189,6 +189,56 @@ function footpaths(scene:T.Scene) {
   }
 }
 
+function trainingYard(){
+  const model=new T.Group(), yard=new Scenery(), random=dice(93)
+  const oak=0x754528, rail=0x99643a, blue=0x315775, gold=0xe9b44d
+  // Trodden earth with a lighter practice circle between the rails.
+  yard.add(cube,0xb7925f,0,.009,0,7.12,.06,5.72)
+  yard.add(pole,0xcba675,0,.045,.58,4.75,.02,4.2)
+  for(let i=0;i<52;i++){
+    const x=random()*6.6-3.3,z=random()*5.3-2.65
+    yard.add(cube,i%3?0xd9b57f:0xaa8256,x,.061,z,.09+random()*.26,.008,.058,random()*tau)
+  }
+  for(const side of [-1,1]){
+    const x=side*3.48
+    for(const z of [-2.8,-.95,.95,2.8])yard.add(cube,oak,x,.52,z,.17,1.04,.17)
+    for(const y of [.36,.77]){
+      yard.add(cube,rail,x,y,0,.11,.14,5.62)
+      yard.add(cube,rail,side*2.27,y,2.8,2.44,.14,.11)
+    }
+    yard.add(cube,oak,side*1.06,.52,2.8,.17,1.04,.17)
+    yard.add(cube,gold,side*1.06,1,2.8,.2,.09,.2)
+    // Padded practice figures in the household colours.
+    const dx=side*1.65
+    yard.add(cube,oak,dx,.88,.48,.18,1.66,.18)
+    yard.add(cube,rail,dx,1.46,.48,1.52,.14,.14,side*.24)
+    yard.add(pole,0xd09b52,dx,1.23,.48,.84,.92,.68)
+    yard.add(pole,blue,dx,1.46,.48,.81,.29,.66)
+    yard.add(pole,gold,dx,1.29,.48,.83,.06,.68)
+    yard.add(foliage,0xe2b76e,dx,1.93,.48,.31,.33,.3)
+    yard.add(pole,blue,dx,2.07,.48,.64,.15,.64)
+    yard.add(cube,oak,dx,.14,.48,1.04,.16,.19)
+    yard.add(cube,oak,dx,.14,.48,.19,.16,.94)
+  }
+  // Open-fronted shelter, with a striped canvas valance and a long bench.
+  for(const x of [-2.77,2.77]){
+    for(const z of [-2.79,-1.22])yard.add(cube,oak,x,1.19,z,.2,2.38,.2)
+    yard.add(cube,oak,x,2.81,-2.79,.09,1.9,.09)
+    yard.add(cube,blue,x+.34,3.34,-2.79,.68,.55,.06)
+    yard.add(cube,gold,x+.34,3.34,-2.79,.24,.24,.08,0,Math.PI/4)
+  }
+  for(let i=-5;i<=5;i++){
+    const shade=i%2?blue:0xf3dbab
+    yard.add(cube,shade,i*.55,2.35,-1.99,.55,.11,2.06,0,0,.24)
+    yard.add(cube,shade,i*.55,1.99,-.99,.55,.27,.08)
+  }
+  for(let i=0;i<7;i++)yard.add(cube,i%2?oak:rail,0,.2+i*.29,-2.78,5.52,.28,.11)
+  yard.add(cube,rail,0,.48,-1.91,4.7,.12,.54)
+  for(const x of [-2,0,2])yard.add(cube,oak,x,.25,-1.91,.18,.44,.48)
+  yard.finish(model)
+  return model
+}
+
 function fishingDock(){
   const model=new T.Group(), pier=new Scenery()
   for(let i=0;i<20;i++){
@@ -526,6 +576,7 @@ export function createManorWorld(scene:T.Scene) {
   function building(kind:string,index=0,preview=false) {
     const model=new T.Group()
     switch(kind){
+      case 'yard': return trainingYard()
       case 'range':
       case 'stable': {
         model.add(musterBuilding(kind))
