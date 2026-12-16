@@ -1,7 +1,7 @@
 import { createManor, type Manor } from './manor-sim.ts'
 import { scenarioFromQuery, scenarioQuery, makeScenario, originalScenario, type Scenario } from './manor-scenario.ts'
 
-type Save = {paths?:string,game:ReturnType<Manor['snapshot']>,camera:{x:number,z:number,view:number,yaw:number}}
+type Save = {landVersion?:number,paths?:string,game:ReturnType<Manor['snapshot']>,camera:{x:number,y?:number,z:number,view:number,yaw:number}}
 type Launch = {mode:'preview'|'play'|'resume',scenario:Scenario}
 const key='manor.v1.'
 function read<T>(slot:string):T|undefined{
@@ -39,6 +39,8 @@ export function manorSession(){
   const mode=url.searchParams.get('start')
   const saved=read<Save>('save')
   const scenario=mode==='resume' && saved?canonical(saved.game.scenario):scenarioFromQuery(url.searchParams)??fresh()
+  if(mode==='resume' && saved && !saved.landVersion && !scenario.original)scenario.legacyLand=true
+  if(mode==='resume' && saved?.landVersion===1 && !scenario.original)scenario.legacyRiver=true
   currentEstate=scenario.estate
   // Only a deliberate seed link should repeat on refresh. A normal launch rolls again.
   if(mode)history.replaceState(null,'',url.pathname+'?manor')
@@ -79,7 +81,7 @@ export function manorSession(){
     get saved(){return label},
     save(camera:Save['camera'],paths:string){
       const game=sim.snapshot()
-      if(!write('save',{game,camera,paths}))return 'Could not save. Check browser storage.'
+      if(!write('save',{game,camera,paths,landVersion:scenario.legacyLand?0:scenario.legacyRiver?1:2}))return 'Could not save. Check browser storage.'
       label=summary(game)
       return 'Saved '+label+' on this device.'
     },

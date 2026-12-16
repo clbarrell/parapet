@@ -21,11 +21,16 @@ export const threats = [
 export const difficulties = [
   {id:'gentle',name:'Gentle'}, {id:'standard',name:'Standard'}, {id:'hard',name:'Hard'},
 ]
+export const waterways=[
+  {id:'dry',name:'No river'}, {id:'west',name:'Western river'}, {id:'east',name:'Eastern river'},
+]
+export const needsRiver=(estate:string,landscape:string)=>estate==='crossing'||landscape==='bend'
 export type Scenario = {
+  water?:string; legacyRiver?:boolean
   seed:number; estate:string; landscape:string; stage:string; threat:string; difficulty:string
-  tutorial:boolean; original:boolean; name:string; description:string; palette:string; layout:number
+  legacyLand?:boolean; tutorial:boolean; original:boolean; name:string; description:string; palette:string; layout:number
 }
-type Options = Partial<Pick<Scenario,'estate'|'landscape'|'stage'|'threat'|'difficulty'|'tutorial'>>
+type Options = Partial<Pick<Scenario,'estate'|'landscape'|'stage'|'threat'|'difficulty'|'tutorial'|'water'>>
 export const originalScenario:Scenario = {
   seed:0, estate:'benchmark', landscape:'benchmark', stage:'manor', threat:'benchmark', difficulty:'standard',
   tutorial:true, original:true, name:'Bramblewick', description:'The original timber hall, six households and three guards. The same three opening raids every time.',
@@ -61,7 +66,9 @@ export function makeScenario(seed:number,options:Options={}):Scenario {
     'A stone gatehouse and working quarry support a veteran garrison. Plan the next stage of the castle.',
     'The keep stands above ten households. Manage experienced riders, archers and men-at-arms from day one.',
   ]
-  return {seed,estate:estate.id,landscape:landscape.id,stage:stage.id,threat:threat.id,difficulty:difficulty.id,
+  const water=waterways.find(w=>w.id===options.water)?.id
+  const permitted=water && !(water==='dry' && needsRiver(estate.id,landscape.id))
+  return {...(permitted?{water}:{}),seed,estate:estate.id,landscape:landscape.id,stage:stage.id,threat:threat.id,difficulty:difficulty.id,
     tutorial:stage.id==='manor' && !!options.tutorial,original:false,name,description:descriptions[stages.indexOf(stage)],
     palette:pick(['spring','summer','autumn','heath']),layout:Math.floor(random()*4)}
 }
@@ -104,6 +111,7 @@ export function scenarioQuery(s:Scenario){
   const defaults=makeScenario(s.seed)
   for(const key of ['estate','landscape','stage','threat','difficulty'] as const)
     if(s[key]!==defaults[key])fields.set(key,s[key])
+  if(s.water)fields.set('water',s.water)
   if(s.tutorial)fields.set('tutorial','1')
   return '?manor&'+fields
 }
@@ -112,7 +120,7 @@ export function scenarioFromQuery(params:URLSearchParams){
   if(seed==='original')return originalScenario
   if(!seed || !/^\d{1,10}$/.test(seed) || Number(seed)>0xffffffff)return
   return makeScenario(Number(seed),{
-    estate:params.get('estate')??'',landscape:params.get('landscape')??'',
+    water:params.get('water')??'',estate:params.get('estate')??'',landscape:params.get('landscape')??'',
     stage:params.get('stage')??'',threat:params.get('threat')??'',
     difficulty:params.get('difficulty')??'',tutorial:params.get('tutorial')==='1',
   })

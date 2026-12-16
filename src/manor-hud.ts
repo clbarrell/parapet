@@ -1,9 +1,13 @@
-import { glyph, type HudIcon } from './camp-hud-icons.ts'
-import { horseCost, horseFeed, qualification, saleLots, type Commodity, wages, type Specialty, rank, projects, type Point, type Manor, type Job, type Order, type ProjectKind, type Building, type Person } from './manor-sim.ts'
-import { scenarioQuery, estates, landscapes, threats, stages, difficulties, makeScenario, originalScenario, type Scenario } from './manor-scenario.ts'
+import {geography} from './manor-terrain.ts'
+import { glyph, type HudIcon } from './manor-icons.ts'
+import { canRotate, horseCost, horseFeed, qualification, saleLots, type Commodity, wages, type Specialty, rank, projects, type Point, type Manor, type Job, type Order, type ProjectKind, type Building, type Person } from './manor-sim.ts'
+import { waterways,needsRiver,scenarioQuery, estates, landscapes, threats, stages, difficulties, makeScenario, originalScenario, type Scenario } from './manor-scenario.ts'
 import './manor.css'
+import './manor-ledgers.css'
 
 type Controls = {
+  monitor:{readonly enabled:boolean;toggle():boolean;reset():void}
+  following?:string
   canSee: (p:Point) => boolean
   fog: boolean
   toggleFog: () => void
@@ -12,6 +16,7 @@ type Controls = {
   selected: string[]
   building?: string
   placing?: ProjectKind
+  rotate: () => void
   screen: (p:Point,lift?:number) => {x:number,y:number}
   focus: (x: number, z: number) => void
   preview: (scenario:Scenario) => void
@@ -36,9 +41,9 @@ const benefits={archer:'Ranged attacks',arms:'Stronger melee',mounted:'Faster tr
 const roles = {guard:'Guard',archer:'Archer',arms:'Man-at-arms',mounted:'Mounted guard'}
 const signed=(value:number)=>(value>0?'+':'')+value.toFixed(1)
 const proficiency=(p:Person,role:typeof specialistRoles[number])=>Math.floor(p.practice[role]*100+1e-6)
-const projectIcons = {wood:'rails',keep:'tower',yard:'crest',range:'post',stable:'house',dock:'water',cottage:'house',farm:'grain',market:'stores',watch:'eye',wall:'fence',mill:'sun',quarry:'stone',gatehouse:'tower'} as const
+const projectIcons = {wood:'rails',keep:'tower',yard:'yard',range:'archer',stable:'stable',dock:'dock',cottage:'house',farm:'farm',market:'market',watch:'tower',wall:'fence',mill:'mill',quarry:'mine',gatehouse:'tower'} as const
 const pages = {build:'Build', work:'Work', watch:'Garrison', journal:'Journal'}
-const pageIcons = {build:'hammer', work:'people', watch:'crest', journal:'stores'} as const
+const pageIcons = {build:'hammer', work:'people', watch:'crest', journal:'book'} as const
 type Page = keyof typeof pages
 const minutes = (seconds:number) => {
   const n = Math.max(0, Math.ceil(seconds))
@@ -46,7 +51,8 @@ const minutes = (seconds:number) => {
 }
 function button(action:string, label:string, options:{icon?:HudIcon, title?:string, active?:boolean, disabled?:boolean, className?:string, tip?:string}={}) {
   const {icon, title, active, disabled, className, tip} = options
-  return `<button type="button" data-action="${action}" class="${className??''}" ${title?`title="${title}" aria-label="${title}"`:''}
+  const labelText=title??(!label?tip:undefined)
+  return `<button type="button" data-action="${action}" class="${className??''}" ${title&&!tip?`title="${title}"`:''} ${labelText?`aria-label="${labelText}"`:''}
     ${tip?`data-tip="${tip}" aria-description="${tip}"`:''}
     ${disabled?'disabled':''} ${active===undefined?'':`aria-pressed="${active}"`}>${icon?glyph(icon):''}${label}</button>`
 }
@@ -56,11 +62,15 @@ const help = 'WASD or middle-drag to pan · Scroll to zoom · Drag to select · 
 const progress = (b:Building) => Math.floor(b.repairing?b.hp:b.progress*100)
 
 export function createHud(sim:Manor, controls:Controls) {
+  const {hasRiver,side}=geography(sim.scenario)
+  const riverLabel=hasRiver?(side===1?'Eastern river':'Western river'):'No river'
+  const occupations=trades.filter(job=>job!=='fish'||hasRiver)
   const hud = document.createElement('div')
   hud.className = 'manor-hud'
+  hud.classList.toggle('mh-west',side<0)
   hud.innerHTML = `
     <header>
-      ${button('home', '<span>The Manor</span>', {icon:'crest', title:'Return to the manor hall',className:'mh-home'})}
+      ${button('home', '', {icon:'crest', title:'Return to the manor hall',className:'mh-home'})}
       <div class="mh-stocks"></div>
       <div class="mh-time" title="Time remaining in this season"></div>
     </header>
@@ -84,7 +94,8 @@ export function createHud(sim:Manor, controls:Controls) {
   let selection='', lastLog=sim.log[0], toastUntil=0, redrawAt=0, lastState=''
   let nominee:string|undefined
   let held=false, trainingPage=false
-  let filter='All'
+  let panel='', journalView='log', returnRoster=false, rosterTop=0
+  let filter='Village'
   function message(text:string){
     news.textContent=text
     toastUntil=performance.now()+4700
@@ -95,11 +106,9 @@ export function createHud(sim:Manor, controls:Controls) {
   function show(node:HTMLElement,html:string) {
     if (previous.get(node)===html) return
     const active=node.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined
-    const guideOpen=node.querySelector('.mh-guide[open]')
     const scroll=node.scrollTop
     const rosterScroll=node.querySelector('.mh-roster')?.scrollTop
     node.innerHTML=html
-    if(guideOpen)node.querySelector('.mh-guide')?.setAttribute('open','')
     node.scrollTop=scroll
     if(rosterScroll)node.querySelector('.mh-roster')?.scrollTo(0,rosterScroll)
     if(active) node.querySelector<HTMLElement>(`[data-action="${active}"]`)?.focus({preventScroll:true})
@@ -112,26 +121,33 @@ export function createHud(sim:Manor, controls:Controls) {
   }
   function labor(){
     const jobs=sim.jobs, caps=sim.jobCaps, rates=sim.rates
-    const rows=trades.map(job=>{
+    const symbols={farm:'farm',wood:'rails',build:'hammer',trade:'market',stone:'mine',fish:'dock'} as const
+    const rows=occupations.map(job=>{
       const lock=!caps[job] ? job==='wood'?'Needs a timber yard':job==='fish'?'Needs a dock':job==='stone'?'Needs a quarry':'Needs a farm'
         : jobs[job]>=caps[job]?'All positions filled':!jobs.idle?'Release a worker with − to reassign them.':undefined
-      return `<div class="mh-row"><span>${names[job]}${!caps[job]?'<small>'+lock+'</small>':''}</span>
+      return `<div class="mh-row mh-trade">${glyph(symbols[job])}<span>${names[job]}${!caps[job]?'<small>'+lock+'</small>':''}</span>
         ${button('less:'+job,'−',{disabled:!jobs[job],title:'Release one of the '+names[job].toLowerCase()})}
         <b>${jobs[job]}<small> / ${caps[job]}</small></b>
         ${button('more:'+job,'+',{disabled:!!lock,tip:lock,title:'Add one of the '+names[job].toLowerCase()})}</div>`
     }).join('')
-    return `${housingAlert()}<p>${jobs.idle} available · ${jobs.guard} on watch</p>${rows}
-      <p>Net change per minute</p><div class="mh-rates">${stocks.map(k=>`<span class="${rates[k]<0?'mh-short':''}">${glyph(icons[k])} ${k} ${signed(rates[k])}</span>`).join('')}</div>
-      ${sim.fodder?`<p>Includes ${sim.fodder.toFixed(1)} food/min for horses.</p>`:''}`
+    const delivery=scenario.original?'':' Food, timber and stone arrive on delivery.'
+    const fodder=sim.fodder?' Includes '+sim.fodder.toFixed(1)+' food per minute for horses.':''
+    return `${housingAlert()}<div class="mh-labour">${glyph('people')}<b>${jobs.idle}</b> available
+      ${button('watch',jobs.guard+' on watch',{icon:'helm',tip:'Open garrison'})}</div>${rows}
+      <div class="mh-rule">Net per minute</div>
+      <div class="mh-yield">${stocks.map(k=>`<span tabindex="0" data-tip="${k[0].toUpperCase()+k.slice(1)} · ${signed(rates[k])} per minute.${k==='food'?fodder:''}${k==='gold'?'':delivery}" class="${rates[k]<0?'mh-short':''}">${glyph(icons[k])}${signed(rates[k])}</span>`).join('')}</div>`
   }
   function construction(){
-    const queue=sim.queue.map((b,i)=>{
+    const tasks=sim.queue.map((b,i)=>{
       const name=(b.repairing?'Repair ':'')+projectName(b.kind)
-      const detail=i?'Waiting':sim.recalled?'Suspended':!sim.jobs.build?'Needs builders':
-        !sim.buildersOnSite?'On the way':'Building'
+      const hauling=sim.people.some(p=>p.assignment===b.id && (p.cargoKind||p.activity==='loading'))
+      const detail=sim.recalled?'Suspended':hauling?'Delivering supplies':i?(b.supplied?'Supplied':'Waiting'):
+        !sim.jobs.build?'Needs builders':!sim.buildersOnSite?'On the way':b.repairing?'Repairing':'Building'
       return `<div class="mh-task">${button('site:'+b.id,`<span>${name}</span><small>${detail}</small>`)}
         ${i?button('cancel:'+b.id,'',{icon:'close',title:'Cancel '+name+' and refund cost'}):`<b>${progress(b)}%</b>${meter(progress(b))}`}</div>`
-    }).join('')
+    })
+    const queue=tasks.length?tasks[0]+(tasks.length>1?
+      (filter==='Queue'?tasks.slice(1).join(''):button('filter:Queue',`View queue · ${tasks.length-1} waiting ›`,{className:'mh-pending'})):''):''
     const damaged=sim.buildings.filter(b=>b.hp<100 && b.progress>=1 && !b.repairing)
     const priority=(b:Building)=>b.kind==='cottage'&&sim.household(b).displaced?0:!scenario.original&&b.kind==='farm'&&b.hp<=55?1:2
     const repairs=damaged.sort((a,b)=>priority(a)-priority(b)||a.hp-b.hp).map(b=>{
@@ -142,28 +158,35 @@ export function createHud(sim:Manor, controls:Controls) {
         (effect?'<small>'+effect+'</small>':''),{icon:'hammer',className:'mh-repair mh-damage'})
     }).join('')
     const defence:ProjectKind[]=['wall','gatehouse','keep','range','yard','stable','watch']
-    const tabs=['All','Village','Defence']
+    const tabs=['Village','Defence']
+    if(tasks.length>1)tabs.push('Queue')
     if(repairs||sim.queue.some(b=>b.repairing))tabs.push('Repairs')
-    if(!tabs.includes(filter))filter='All'
-    const browse='<div class="mh-actions mh-filter">'+tabs.map(tab=>button('filter:'+tab,tab,{active:tab===filter})).join('')+'</div>'
+    if(!tabs.includes(filter))filter='Village'
+    const browse='<div class="mh-tabs mh-catalog-tabs">'+tabs.map(tab=>button('filter:'+tab,tab,{active:tab===filter})).join('')+'</div>'
+    if(filter==='Queue')return browse+queue
     if(filter==='Repairs')return browse+queue+repairs
-    const cards=(Object.keys(projects) as ProjectKind[]).filter(kind=>kind!=='wood'||!sim.buildings.some(b=>b.kind==='wood')).filter(kind=>kind!=='keep'||sim.secondSeason)
-      .filter(kind=>filter==='All'||defence.includes(kind)===(filter==='Defence')).map(kind=>{
-      const project=projects[kind], lock=sim.lock(kind)
-      const cost=stocks.filter(k=>project[k]).map(k=>`<span aria-label="${project[k]} ${k}" class="${project[k]>sim.resources[k]?'mh-short':''}">${glyph(icons[k])}${project[k]}</span>`).join('')
-      const label=kind==='gatehouse'?'Gatehouse':kind==='range'?'Archery range':project.name
-      return button('build:'+kind,`<strong>${label}</strong>
-        <span class="mh-cost">${cost}</span>`,{icon:projectIcons[kind],className:'mh-project',disabled:!!lock,
-          tip:project.description+(lock?' '+lock:'')})
-    }).join('')
-    return browse+queue+(filter==='All'?repairs:'')+`<div class="mh-projects">${cards}</div>`
+    const village:ProjectKind[]=['cottage','farm','wood','market','dock','mill','quarry']
+    const kinds=filter==='Defence'?defence:village
+    const items=kinds.filter(kind=>kind!=='wood'||!sim.buildings.some(b=>b.kind==='wood'))
+      .filter(kind=>kind!=='keep'||sim.secondSeason)
+      .filter(kind=>kind!=='dock'||hasRiver).map(kind=>{
+        const project=projects[kind], lock=sim.lock(kind)
+        const label=kind==='gatehouse'?'Gatehouse':project.name
+        const site=lock==='Already built.'?sim.buildings.find(b=>b.kind===kind):undefined
+        const cost=stocks.filter(k=>project[k]).map(k=>`<span aria-label="${project[k]} ${k}" class="${project[k]>sim.resources[k]?'mh-short':''}">${glyph(icons[k])}${project[k]}</span>`).join('')
+        const status=site?(site.repairing?'Repairing':site.progress<1?'In queue':site.hp<100?'Damaged':'Built'):''
+        return button(site?'site:'+site.id:'build:'+kind,`<strong>${label}</strong>
+          <span class="mh-price">${site?status+' ›':cost||'Free'}</span>`,{icon:projectIcons[kind],className:'mh-plan',disabled:!!lock&&!site,
+            tip:site?'Locate '+label+'. '+project.description:((lock?lock+' ':'')+project.description)})
+      }).join('')
+    return browse+queue+items
   }
   function condition(person:Person){
     if(person.hp<=0 || person.woundedUntil>sim.time)
       return 'Wounded'+(person.woundedUntil>sim.time?' · '+minutes(person.woundedUntil-sim.time):'')
     if(person.job==='guard' && person.order==='scout')return person.returning?'Returning':'Scouting'
     if(person.shakenUntil>sim.time)return 'Resting · '+minutes(person.shakenUntil-sim.time)
-    return person.sheltered?'Sheltered':person.trainingNow?'Training':person.job==='guard'?orders[person.order]:jobs[person.job]
+    return person.sheltered?'Sheltered':person.trainingNow?'Training':person.job==='guard'?(person.activity==='watching'?'On lookout':orders[person.order]):person.task??jobs[person.job]
   }
   const guards=()=>sim.people.filter(p=>p.job==='guard')
   function losses(stock=sim.losses){
@@ -171,108 +194,82 @@ export function createHud(sim:Manor, controls:Controls) {
     return list.length?list.join(', ')+' taken':'No supplies lost'
   }
   const alarm=()=>button('recall',sim.phase==='raid'?sim.sheltered+' sheltered':sim.recalled?'All clear':'Call everyone in',{disabled:sim.phase==='raid'})
+  const insignia={guard:'helm',archer:'archer',mounted:'horse',arms:'arms'} as const
+  const postIcons={village:'house',fields:'grain',gate:'gate',shelter:'tower'} as const
   function ordersFor(ids:string[]){
     const group=guards().filter(p=>ids.includes(p.id))
     const tips={
-      village:'Patrol the village. Right-click a moving raider to pursue, or a person to assist.',
-      gate:'Guard the gate. Right-click open ground for a custom post.',
-      fields:'Patrol the farms. Right-click a moving raider to pursue.',
-      shelter:'Protect people and supplies inside the enclosure. Trained archers use the walls.',
+      village:'Patrol the village. Right-click a raider to pursue or a resident to assist.',
+      gate:'Guard the gate. Right-click the ground for a custom post.',
+      fields:'Patrol the farms.',
+      shelter:'Stay in the enclosure. Trained archers use the walls.',
     }
     const posts=(['village','fields','gate','shelter'] as const).map(o=>button('order:'+o,orders[o],{
-      tip:tips[o], disabled:!group.length, active:!!group.length&&group.every(p=>p.order===o)
+      icon:postIcons[o],tip:tips[o],active:group.every(p=>p.order===o)
     })).join('')
-    return `<div class="mh-actions mh-orders">${posts}</div>`
-  }
-  function scout(ids:string[]){
     const lock=sim.scoutLock(ids)
-    return button('order:scout','Scout',{icon:'eye',disabled:!!lock,
-      tip:lock??'Send one selected guard to find the camp and report its size.'})
-  }
-  function scoutStatus(ids:string[]){
     const rider=guards().find(p=>p.order==='scout' && p.hp>0)
-    if(rider){
-      const action=rider.returning?'returning':'riding out'
-      return button('locate:'+rider.id,rider.name+' · '+action+(controls.speed===0?' · paused':''),{
-        icon:'eye',className:'mh-scout',tip:'Centre the map on '+rider.name+'.'})
-    }
-    const reason=sim.scoutLock(ids)
-    return reason?'<p class="mh-scout">'+reason+'</p>':''
+    const scout=rider?button('locate:'+rider.id,'Locate',{icon:'eye',tip:rider.name+' · '+condition(rider)}):
+      button('order:scout','Scout',{icon:'scout',disabled:!!lock,tip:lock??'Send one guard to find the camp and report its size.'})
+    return `<div class="mh-orders">${posts}${scout}</div>`
   }
   function roleName(p:Person){
     return p.specialty!=='guard' && p.practice[p.specialty]<qualification ? roles[p.specialty]+' in training' : roles[p.specialty]
-  }
-  function practiceStatus(p:Person){
-    const status=sim.practiceStatus(p)
-    return controls.speed===0 && status!=='Mastered'?'Game paused':status
   }
   function practiceRow(p:Person,role:typeof specialistRoles[number]){
     const progress=proficiency(p,role)
     return `<div class="mh-skill"><span>${role==='archer'?'Archery':role==='mounted'?'Riding':'Arms'}</span>${meter(progress)}<small>${progress}%</small></div>`
   }
   function specialties(p:Person){
-    const skills=specialistRoles.filter(role=>p.practice[role]>0 || p.specialty===role)
-      .map(role=>practiceRow(p,role)).join('')
-    if(p.job!=='guard')return skills
     const choices=(['guard',...specialistRoles] as const).map(role=>{
       const lock=sim.specialtyLock(p.id,role)
       const effect=sim.rates.gold+sim.wage(p)-wages[role]
-      return button('specialise:'+role, roles[role],{active:p.specialty===role,disabled:!!lock,
+      const status=role==='guard'?benefits.guard:proficiency(p,role)+'%'
+      return button('specialise:'+role,`<span>${roles[role]}</span><small>${lock?glyph('lock'):status}</small>${wages[role]} ${glyph('gold')}`,{
+        className:'mh-choice',icon:insignia[role],active:p.specialty===role,disabled:!!lock,
         tip:lock??`${benefits[role]} · ${wages[role]} gold/min · Net ${signed(effect)}/min after assignment.`})
     }).join('')
     const horse=sim.horses.find(h=>h.riderId===p.id)
-    return `<div class="mh-actions mh-roles">${choices}</div>${skills}
-      ${p.specialty==='guard'?'':'<p>'+practiceStatus(p)+' · '+benefits[p.specialty]+'</p>'}
-      ${horse?`<p>${p.mounted?'Riding':'Assigned horse'} · ${horse.name}</p>`:''}`
+    return '<div class="mh-caption">Specialisation<span>Gold / min</span></div>'+choices+(p.specialty==='guard'?'':`<p>${sim.practiceStatus(p)} · ${benefits[p.specialty]}${horse?' · '+horse.name:''}</p>`)
+  }
+  function trainingRow(role:typeof specialistRoles[number],count:number){
+    const less=sim.allocationLock(role,-1), more=sim.allocationLock(role,1)
+    const name=role==='archer'?'Archers':role==='mounted'?'Mounted guards':'Men-at-arms'
+    return `<div class="mh-row">${glyph(insignia[role])}<span>${name}<small>${wages[role]} gold/min</small></span>
+      ${button('reduce:'+role,'−',{disabled:!!less,title:'Remove one from '+name,tip:less??'Return a specialist to regular duty.'})}
+      <b>${count}</b>
+      ${button('train:'+role,'+',{disabled:!!more,title:'Add one to '+name,tip:more??benefits[role]+'. Assign a guard. Net '+signed(sim.rates.gold+wages.guard-wages[role])+' gold/min.'})}</div>`
   }
   function training(company:Person[]){
-    const rows=specialistRoles.map(role=>{
-      const enrolled=company.filter(p=>p.specialty===role)
-      const less=sim.allocationLock(role,-1), more=sim.allocationLock(role,1)
-      const name=role==='archer'?'Archers':role==='mounted'?'Mounted guards':'Men-at-arms'
-      return `<div class="mh-row"><span>${name}<small>${benefits[role]} · ${wages[role]} gold/min</small></span>
-        ${button('reduce:'+role,'−',{disabled:!!less,title:'Remove one from '+name,tip:less??'Return a specialist to regular guard duty.'})}
-        <b>${enrolled.length}</b>
-        ${button('train:'+role,'+',{disabled:!!more,title:'Add one to '+name,tip:more??'Assign a guard. Net '+signed(sim.rates.gold+wages.guard-wages[role])+' gold/min.'})}</div>`
-    }).join('')
+    const rows=specialistRoles.map(role=>trainingRow(role,company.filter(p=>p.specialty===role).length)).join('')
     const stable=sim.buildings.find(b=>b.kind==='stable' && b.progress===1)
     const regular=company.filter(p=>p.specialty==='guard').length
-    return `<div class="mh-roster mh-training">
-      <p>${regular} regular guards · ${wages.guard} gold/min each</p>${rows}
-      ${stable?button('site:'+stable.id,`Stable · ${sim.horses.filter(h=>!h.riderId).length} free of ${sim.horses.length} horses`,{className:'mh-repair',tip:'View horses and purchase another.'}):''}
-      <p>${sim.phase!=='peace'||sim.recalled?'Training suspended during alerts.':'+ assigns a guard. − returns one to regular duty. Each 30s turn adds 20%. The first qualifies them. One guard stays on duty.'}</p>
-      ${company.map(p=>button('profile:'+p.id,
-        `<strong>${p.name}<small>${roles[p.specialty]}</small></strong><span>${p.specialty==='guard'?condition(p):practiceStatus(p)}</span>`+
-        (p.specialty==='guard'?'':`<small>${proficiency(p,p.specialty)}%</small>${meter(proficiency(p,p.specialty))}`),
-        {className:'mh-trainee',tip:'Open '+p.name+'’s profile to assign a role.'})).join('')}</div>`
+    const trainees=company.filter(p=>p.specialty!=='guard').sort((a,b)=>Number(b.trainingNow)-Number(a.trainingNow))
+    const active=trainees.filter(p=>p.specialty!=='guard' && p.practice[p.specialty]<1)
+    const paused=sim.phase!=='peace'||sim.recalled
+    const free=sim.horses.filter(h=>!h.riderId).length
+    return `<div class="mh-summary"><span>${regular} regular guard${regular===1?'':'s'}</span>${stable?button('site:'+stable.id,free+(free===1?' free horse':' free horses'),{icon:'horse',tip:'Visit the stable'}):''}</div>
+      ${rows}<div class="mh-caption">${paused?'Suspended during alert':controls.speed===0?'Rotation paused':'Rotation · 30s per turn'}<span>${trainees.length-active.length} mastered</span></div>
+      <div class="mh-roster">${active.map(p=>p.specialty==='guard'?'':button('unit:'+p.id,
+        `<span>${p.name}</span><small>${sim.practiceStatus(p)}</small><small>${proficiency(p,p.specialty)}%</small>${meter(proficiency(p,p.specialty))}`,
+        {icon:insignia[p.specialty],className:'mh-trainee',tip:roleName(p)+' · View training'})).join('')}
+        ${!trainees.length?'<p>Assign a regular guard with + to begin training.</p>':''}</div>`
   }
+  const tabs=(items:[string,string][],active:string)=>'<div class="mh-tabs">'+items.map(([key,label])=>button(key,label,{active:key===active})).join('')+'</div>'
   function watch(){
     const company=guards()
-    const selected=company.filter(p=>controls.selected.includes(p.id))
-    const ids=selected.map(p=>p.id)
-    const hire=sim.hireLock
-    const standDown=sim.allocationLock('guard',-1)
-    const roster=company.map(p=>{
-      const active=controls.selected.includes(p.id)
-      const role=roleName(p)
-      return button('unit:'+p.id,`<strong>${sim.knight===p?'✦ ':''}${p.name}<small>${roles[p.specialty]}</small></strong><span>${condition(p)}</span><span>${Math.ceil(p.hp)}</span><span>${Math.floor(p.xp)}</span>`,
-        {className:'mh-unit',active,tip:`${role} · Age ${p.age} · ${p.permanent?'Household guard':'Previously '+jobs[p.previousJob]}`})
-    }).join('')
-    const header=`<div class="mh-pay">
-      <span>${glyph('gold')} Pay/min <b>${sim.payroll.toFixed(1)}</b></span>
-      <span>Net <b>${signed(sim.rates.gold)}</b></span>
-      <span>After hire <b>${hire?'—':signed(sim.hireForecast)}</b></span>
-    </div><div class="mh-watch-actions">
-      <div class="mh-actions">${button('enlist','Hire guard',{disabled:!!hire,tip:'Move an available resident or the least experienced worker onto the watch. First enlistment costs 5 gold and 4 food. Rates in gold per minute.'+(hire?' '+hire:'')})}
-        ${button('release','Stand down',{disabled:!!standDown,tip:standDown??'Send a temporary guard back to their previous job. The three household guards stay in service.'})}</div>
-      <div class="mh-actions">${button('roster','Roster',{active:!trainingPage})}
-        ${button('training','Training',{active:trainingPage})}</div></div>`
+    const header=tabs([['roster','Roster'],['training','Training']],trainingPage?'training':'roster')
     if(trainingPage)return header+training(company)
-    return header+`<div class="mh-duty">
-      <div class="mh-actions">${button('muster','Select all')}${alarm()}${scout(ids)}</div>
-      ${ordersFor(ids)}${scoutStatus(ids)}
-      <div class="mh-unit mh-columns"><span>${company.length}/${sim.guardLimit} guards</span><span>Duty</span><span>HP</span><span>XP</span></div>
-      </div><div class="mh-roster">${roster}</div>`
+    const hire=sim.hireLock,standDown=sim.allocationLock('guard',-1)
+    const roster=company.map(p=>button('unit:'+p.id,
+      `<strong>${glyph(insignia[p.specialty])}${sim.knight===p?'✦ ':''}${p.name}</strong><span>${condition(p)}</span><span class="${p.hp<50?'mh-short':''}">${Math.ceil(p.hp)}</span><span>${Math.floor(p.xp)}</span>`,
+      {className:'mh-unit',title:p.name+' · '+roleName(p)+' · '+condition(p),active:controls.selected.includes(p.id),tip:`${roleName(p)} · ${rank(p)} · ${sim.wage(p)} gold/min. View orders and training.`})).join('')
+    return header+`<div class="mh-summary"><strong>${company.length} / ${sim.guardLimit} guards</strong><span>${glyph('gold')} ${sim.payroll.toFixed(1)}/min · Net ${signed(sim.rates.gold)}</span></div>
+      <div class="mh-actions mh-enlist">${button('enlist','Hire guard',{disabled:!!hire,tip:hire??'Recruit an available resident or worker. First enlistment costs 5 gold and 4 food. Net '+signed(sim.hireForecast)+' gold/min after hire.'})}
+      ${button('release','Stand down',{disabled:!!standDown,tip:standDown??'Return a hired guard to their previous job.'})}</div>
+      <div class="mh-unit mh-columns"><span>Guard</span><span>Duty</span><span>HP</span><span>XP</span></div>
+      <div class="mh-roster">${roster}</div>
+      <div class="mh-actions mh-muster">${button('muster','Select all',{icon:'crest',disabled:!company.length,tip:'Issue orders to the whole garrison.'})}${alarm()}</div>`
   }
   function honour(p:Person){
     if(sim.knight===p)return '<h3>Knight of the Manor</h3>'
@@ -298,23 +295,33 @@ export function createHud(sim:Manor, controls:Controls) {
     return '<h3>Sell goods</h3>'+lots+(sim.recalled?'<p>Market closed during recall.</p>':!sim.jobs.trade?'<p>Assign a trader in Work.</p>':'')
   }
   function profile(p:Person){
-    const history=p.jobsHeld.filter(job=>job!=='idle')
-    const experience=history.map(job=>{
+    const guard=p.job==='guard'
+    const views:[string,string][]=[]
+    if(guard)views.push(['panel:orders','Orders'],['panel:training','Training'])
+    if(!p.permanent)views.push(['panel:work','Work'])
+    views.push(['panel:record','Record'])
+    const active=views.some(([key])=>key===panel)?panel:views[0][0]
+    const identity=guard?roleName(p):rank(p)
+    const head=`<div class="mh-summary"><strong>${glyph(guard?insignia[p.specialty]:'people')}${identity}</strong><span>${condition(p)===identity?'':condition(p)}</span></div>`
+    const menu=tabs(views,active)
+    if(active==='panel:orders')return head+ordersFor([p.id])+menu
+    if(active==='panel:training')return head+specialties(p)+menu
+    if(active==='panel:work'){
+      const choices=(['guard',...occupations,'idle'] as Job[]).map(job=>{
+        const lock=sim.jobLock(p.id,job)
+        const label=job==='idle'?'Release':jobs[job]
+        return button('job:'+job,label,{active:p.job===job,disabled:p.job===job||!!lock,
+          tip:lock??(job==='guard'?'First enlistment costs 5 gold and 4 food.':job==='idle'?'Release from current duties.':'Assign '+p.name+' to '+label.toLowerCase()+' duties.')})
+      }).join('')
+      return head+'<div class="mh-jobs">'+choices+'</div>'+ (sim.isDisplaced(p)?housingAlert():'')+menu
+    }
+    const experience=p.jobsHeld.filter(job=>job!=='idle').map(job=>{
       const value=Math.floor(p.experience[job])
       return `<div class="mh-skill"><span>${jobs[job]}</span>${meter(value)}<small>${value} XP</small></div>`
     }).join('')
-    const caption=p.job==='guard'?condition(p):p.sheltered||p.shakenUntil>sim.time?condition(p):''
-    const duties=p.job==='guard'?`${ordersFor([p.id])}<div class="mh-actions">${scout([p.id])}</div>${scoutStatus([p.id])}`:''
-    const switches=p.permanent?'':(['guard',...trades,'idle'] as Job[]).map(job=>{
-      const lock=sim.jobLock(p.id,job)
-      const label=job==='idle'?'Release':jobs[job]
-      return button('job:'+job,label,{active:p.job===job,disabled:p.job===job||!!lock,
-        tip:lock??(job==='guard'?'First enlistment costs 5 gold and 4 food.':'Assign '+p.name+' to '+label.toLowerCase()+' duties.')})
-    }).join('')
-    const role=p.job==='guard'?' · '+roleName(p)+' · '+sim.wage(p)+' gold/min':''
-    return `<p>Age ${p.age} · ${Math.ceil(p.hp)} health${caption?' · '+caption:''}</p>
-      ${sim.isDisplaced(p)?housingAlert():''}<h3>${rank(p)}${role}</h3>${experience}${specialties(p)}${duties}${honour(p)}
-      ${switches?'<div class="mh-jobs">'+switches+'</div>':''}`
+    const skills=specialistRoles.filter(role=>p.practice[role]>0).map(role=>practiceRow(p,role)).join('')
+    return head+`<p>Age ${p.age}${guard?' · '+rank(p)+' · '+sim.wage(p)+' gold/min':''}${p.deliveries?' · '+p.deliveries+' delivered':''}</p>
+      ${experience}${skills}${honour(p)}`+menu
   }
   function stable(){
     const horses=sim.horses, reason=sim.horseLock
@@ -334,10 +341,10 @@ export function createHud(sim:Manor, controls:Controls) {
     const role=b.kind==='range'?'archer':b.kind==='stable'?'mounted':'arms'
     const assigned=guards().filter(p=>p.specialty===role)
     const current=assigned.find(p=>p.trainingNow)??assigned.find(p=>p.practice[role]<1)
-    const status=sim.phase!=='peace'||sim.recalled?'Suspended during alert':current?current.name+' · '+practiceStatus(current):assigned.length?'Mastered':'No practice in progress'
-    return `${b.kind==='stable'?stable():''}<p>${assigned.length} assigned · ${status}</p>
+    const status=sim.phase!=='peace'||sim.recalled?'Suspended during alert':current?current.name+' · '+sim.practiceStatus(current):assigned.length?'Mastered':'No practice in progress'
+    return `${trainingRow(role,assigned.length)}<p>${status}</p>${b.kind==='stable'?stable():''}
       ${current?practiceRow(current,role):''}
-      ${button('training','Manage training',{className:'mh-gold'})}`
+      ${button('training','View all training ›',{className:'mh-link'})}`
   }
   function keepOffer(){
     if(!sim.secondSeason || sim.buildings.some(b=>b.kind==='keep'))return ''
@@ -351,14 +358,15 @@ export function createHud(sim:Manor, controls:Controls) {
   let configuring=false, loadError=''
   function inheritance(){
     const {original,seed,tutorial}=scenario
-    const select=(label:string,key:'stage'|'landscape'|'estate'|'threat'|'difficulty',items:readonly {id:string,name:string}[],any=false)=>
+    const select=(label:string,key:'stage'|'landscape'|'estate'|'threat'|'difficulty'|'water',items:readonly {id:string,name:string}[],any=false)=>
       `<label>${label}<select name="${key}">${any?'<option value="">From seed</option>':''}${items.map(item=>
-        `<option value="${item.id}" ${item.id===scenario[key]?'selected':''}>${item.name}</option>`).join('')}</select></label>`
+        `<option value="${item.id}" ${item.id==='dry'&&needsRiver(scenario.estate,scenario.landscape)?'disabled':''} ${item.id===scenario[key]?'selected':''}>${item.name}</option>`).join('')}</select></label>`
     if(configuring)return `<div class="mh-title"><h2>Game settings</h2>${button('settings','',{icon:'close',title:'Back to preview'})}</div>
       <form class="mh-options">
         ${select('Starting stage','stage',stages)}
         ${select('Inheritance','estate',estates,true)}
         ${select('Landscape','landscape',landscapes,true)}
+        ${select('River','water',waterways,true)}
         ${select('Threat','threat',threats,true)}
         ${select('Difficulty','difficulty',difficulties)}
         <label>Seed<input name="seed" inputmode="numeric" type="number" min="0" max="4294967295" required value="${seed}"></label>
@@ -368,7 +376,7 @@ export function createHud(sim:Manor, controls:Controls) {
       <div class="mh-actions mh-extras">${button('benchmark','Original Bramblewick')}
       ${controls.previous?button('previous','Last inheritance'):''}</div>`
     const details=original?'Original Bramblewick':[
-      display(estates,scenario.estate),display(landscapes,scenario.landscape),
+      display(estates,scenario.estate),display(landscapes,scenario.landscape),riverLabel,
       scenario.stage!=='manor'&&display(stages,scenario.stage),
       scenario.difficulty!=='standard'&&display(difficulties,scenario.difficulty),
     ].filter(Boolean).join(' · ')
@@ -391,7 +399,7 @@ export function createHud(sim:Manor, controls:Controls) {
     const field=(key:string)=>String(data.get(key)??'')
     controls.preview(makeScenario(Number(field('seed')),{
       stage:field('stage'),landscape:field('landscape'),estate:field('estate'),threat:field('threat'),
-      difficulty:field('difficulty'),tutorial:data.has('tutorial'),
+      difficulty:field('difficulty'),water:field('water'),tutorial:data.has('tutorial'),
     }))
   })
   book.addEventListener('input',event=>{
@@ -399,7 +407,7 @@ export function createHud(sim:Manor, controls:Controls) {
     // An entered seed reproduces its own starting conditions unless explicitly overridden.
     if(input instanceof HTMLInputElement && input.name==='seed'){
       for(const select of book.querySelectorAll('select')){
-        if(!select.dataset.changed && ['estate','landscape','threat'].includes(select.name))select.value=''
+        if(!select.dataset.changed && ['estate','landscape','threat','water'].includes(select.name))select.value=''
       }
     }
     if(input instanceof HTMLSelectElement){
@@ -409,6 +417,15 @@ export function createHud(sim:Manor, controls:Controls) {
         tutorial.disabled=input.value!=='manor'
         if(tutorial.disabled)tutorial.checked=false
       }
+    }
+    const form=book.querySelector<HTMLFormElement>('.mh-options')
+    if(form){
+      const fields=new FormData(form)
+      const defaults=makeScenario(Number(fields.get('seed')))
+      const requires=needsRiver(String(fields.get('estate')||defaults.estate),String(fields.get('landscape')||defaults.landscape))
+      const water=form.querySelector<HTMLSelectElement>('select[name=water]')!
+      water.querySelector<HTMLOptionElement>('option[value=dry]')!.disabled=requires
+      if(requires && water.value==='dry')water.value=''
     }
   })
   function merchant(){
@@ -430,8 +447,10 @@ export function createHud(sim:Manor, controls:Controls) {
     const b=sim.buildings.find(b=>b.id===controls.building)
     if(b){
       const ongoing=b.progress<1 || b.repairing, value=ongoing?progress(b):b.hp
-      return `<p>${b.repairing?'Repair':ongoing?'Construction':'Condition'} · ${Math.floor(value)}%</p>${meter(value)}
-        <p>${projects[b.kind as ProjectKind]?.description??({hall:'The household gathers here during an alarm.',wood:'Woodcutters supply timber for construction and repairs.',store:'The settlement keeps provisions here.'} as Record<string,string>)[b.kind]}</p>
+      const schoolSite=['range','yard','stable'].includes(b.kind)
+      return `<div class="mh-skill"><span>${b.repairing?'Repair':ongoing?'Building':'Condition'}</span>${meter(value)}<small>${Math.floor(value)}%</small></div>
+        ${schoolSite&&!ongoing?'':`
+        <p>${projects[b.kind as ProjectKind]?.description??({hall:'The household gathers here during an alarm.',wood:'Woodcutters supply timber for construction and repairs.',store:'The settlement keeps provisions here.'} as Record<string,string>)[b.kind]}</p>`}
         ${household(b)}${b.progress===1 && b.hp>0?(b.kind==='hall'?keepOffer():b.kind==='market'?market():b.kind==='gatehouse'?honours():school(b)):''}
         ${!ongoing && b.hp<100?button('repair:'+b.id,`Repair · ${sim.repairCost(b.id)} timber`,{className:'mh-gold'}):''}
         ${sim.queue.indexOf(b)>0?button('cancel:'+b.id,'Cancel and refund'):''}`
@@ -439,8 +458,8 @@ export function createHud(sim:Manor, controls:Controls) {
     const selected=sim.people.filter(p=>controls.selected.includes(p.id))
     if(selected.length===1)return profile(selected[0])
     const ids=selected.filter(p=>p.job==='guard').map(p=>p.id)
-    return (ids.length?ordersFor(ids)+scout(ids)+scoutStatus(ids):'')+
-      selected.map(p=>button('profile:'+p.id,p.name+' · '+condition(p),{className:'mh-person'})).join('')
+    return (ids.length?tabs([['panel:orders','Orders'],['panel:members','Members']],panel||'panel:orders'):'')+
+      (ids.length && panel!=='panel:members'?ordersFor(ids):selected.map(p=>button('profile:'+p.id,p.name+' · '+condition(p),{className:'mh-person'})).join(''))
   }
   function raidReport(){
     const raid=sim.aftermath
@@ -456,25 +475,30 @@ export function createHud(sim:Manor, controls:Controls) {
   }
   function journal(){
     const camp=sim.phase==='peace'?sim.preparation:undefined
-    return `<h3>${escapeText(scenario.name)}</h3>
-      <p>${scenario.original?'Original benchmark':'Seed '+scenario.seed+' · '+display(stages,scenario.stage)}</p>
+    const header=tabs([['journalTab:log','Chronicle'],['journalTab:game','Game'],['journalTab:guide','Guide']],'journalTab:'+journalView)
+    if(journalView==='game')return header+`<h3>${escapeText(scenario.name)}</h3>
+      <p>${scenario.original?'Original benchmark':'Seed '+scenario.seed+' · '+display(stages,scenario.stage)+' · '+riverLabel}</p>
       <div class="mh-actions">${button('save','Save game')}${button('load','Load game',{disabled:!controls.saved})}</div>
       ${controls.saved?'<p>Saved · '+escapeText(controls.saved)+'</p>':''}
       <div class="mh-actions">${button('random','New inheritance')}${button('replay','Replay')}</div>
       <div class="mh-actions">${button('fog','Fog of war · '+(controls.fog?'On':'Off'),{active:controls.fog,icon:'eye',tip:'Toggle map visibility. A watchtower extends your view.'})}${button('copySeed','Copy replay link',{tip:'Same seed, difficulty, tutorial and starting conditions.'})}</div>
-      ${raidReport()}
-      ${camp?button('threat',`Camp · ${camp.count} raiders · ${camp.intent} · ${Math.floor(camp.progress*100)}% ready`,{icon:'eye',className:'mh-repair'}):''}
-      ${sim.merchant?button('merchant','Visit '+sim.merchant.name,{icon:'gold',className:'mh-repair'}):''}
-      <p>${sim.completed} of ${sim.raidCount} raids resolved · ${losses()}${sim.departed?' · '+sim.departed+' moved away':''}</p>
-      <details class="mh-guide"><summary>Manor guide & controls</summary>
+      <div class="mh-actions">${button('fps','FPS monitor · '+(controls.monitor.enabled?'On':'Off'),{active:controls.monitor.enabled,tip:'F3 toggles frame timing and rendering statistics.'})}${controls.monitor.enabled?button('resetFps','Reset stats'):''}</div>
+`
+    if(journalView==='guide')return header+`      <h3>Manor guide</h3>
       <p>Fog hides distant raiders. A watchtower extends sight and gives earlier reports. Send a scout to learn the next target sooner. Select the warning to see the approach.</p>
       <p>Call residents in before a raid to avoid lost work. Repair homes and farms above 55% in Build → Repairs. Only peaceful time counts toward departures.</p>
       <p>Raise a palisade, commission a quarry and assign quarriers to fund a stone gatehouse.</p><p>${help}</p>
       <p>Open the market to sell surplus goods. A stone gatehouse lets you confer knighthood on one guard with 25 XP.</p>
-      <p>Choose a resident to change their job. Experience stays with each trade. Each 25 XP earns a rank.</p>
-      <p>Open Garrison → Training to assign specialists. Each school trains one guard at a time for 30 seconds. Assign Village, Fields, Gate or Hold yard to join the rotation. Custom posts pause training. Progress stays with each person.</p>
+      <p>Select a resident and click the eye to follow them. Pan to stop. Idle residents can bring reserved supplies to the next queued project.</p>
+      <p>Choose a resident and open Work to change their job. Record shows experience in each trade. Each 25 XP earns a rank.</p>
+      <p>Open Garrison → Training to assign specialists. Each school trains one guard at a time for 30 seconds. Each turn adds 20% proficiency. The first qualifies them. Assign Village, Fields, Gate or Hold yard to join the rotation. Custom posts pause training. Progress stays with each person.</p>
       <p>Select a guard, then right-click a raider to pursue or a villager to assist. Hold yard keeps guards inside. The stable comes with one horse. A mounted guard reserves a horse and can scout on it. Other scouts need a free horse.</p>
-      </details>`+
+`
+    return header+`      ${raidReport()}
+      ${camp?button('threat',`Camp · ${camp.count} raiders · ${camp.intent} · ${Math.floor(camp.progress*100)}% ready`,{icon:'eye',className:'mh-repair'}):''}
+      ${sim.merchant?button('merchant','Visit '+sim.merchant.name,{icon:'gold',className:'mh-repair'}):''}
+      <p>${sim.completed} of ${sim.raidCount} raids resolved · ${losses()}${sim.departed?' · '+sim.departed+' moved away':''}</p>
+      `+
       sim.log.map(line=>`<div class="mh-person">${line}</div>`).join('')
   }
   function anchor(){
@@ -484,7 +508,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(controls.selected.length===1)return sim.people.find(p=>p.id===controls.selected[0])
   }
   function position(){
-    if(!sheet.classList.contains('mh-anchor') || sheet.hidden || held || sheet.matches(':hover'))return
+    if(!sheet.classList.contains('mh-anchor') || sheet.hidden || held)return
     const target=anchor()
     if(!target)return
     const point=controls.screen(target,controls.building?2:1)
@@ -498,8 +522,13 @@ export function createHud(sim:Manor, controls:Controls) {
       x=roomRight?point.x+gap:point.x-width-gap
       y=point.y-height/2
     }
+    if(sheet.matches(':hover') && sheet.style.transform){
+      const rect=sheet.getBoundingClientRect()
+      x=rect.left
+      y=rect.top
+    }
     x=Math.max(8,Math.min(innerWidth-width-8,x))
-    y=Math.max(innerWidth<600?108:74,Math.min(innerHeight-height-86,y))
+    y=Math.max(innerWidth<=660?106:74,Math.min(innerHeight-height-86,y))
     sheet.style.transform=`translate(${Math.round(x)}px, ${Math.round(y)}px)`
   }
   function update(){
@@ -515,6 +544,9 @@ export function createHud(sim:Manor, controls:Controls) {
     redrawAt=now+200
     if(current!==selection){
       nominee=undefined
+      panel=''
+      returnRoster=false
+      sheet.scrollTop=0
       selection=current
       if(current) page='detail'
       else if(page==='detail') page=undefined
@@ -543,15 +575,17 @@ export function createHud(sim:Manor, controls:Controls) {
       if(lastLog)message(lastLog)
     }
     news.hidden=now>=toastUntil
-    show(nav,controls.placing?`<span>${controls.placing==='dock'?'Choose a riverbank for the dock':'Place '+projectName(controls.placing)+' on clear ground'}</span>${button('stop','Cancel',{icon:'close'})}`:
-      (Object.keys(pages) as Page[]).map(key=>button(key,pages[key],{icon:pageIcons[key],active:key===page})).join(''))
+    show(nav,controls.placing?`<span>${controls.placing==='dock'?'Choose a riverbank for the dock':'Place '+projectName(controls.placing)+' on clear ground'}</span>
+      ${canRotate(controls.placing)?button('rotate','Rotate ↻',{tip:'Rotate building (R)'}):''}
+      ${button('stop','Cancel',{icon:'close'})}`:
+      (Object.keys(pages) as Page[]).map((key,i)=>button(key,pages[key],{icon:pageIcons[key],active:key===page,tip:pages[key]+' · '+(i+1)})).join(''))
     status.hidden=controls.speed!==0 && !sim.recalled
     show(status,controls.speed===0?button('speed:1','Paused · Resume'):button(sim.phase==='raid'?'watch':'recall',sim.phase==='raid'?'Garrison':'Resume work'))
     alert.hidden=sim.phase!=='warning'&&sim.phase!=='raid'&&!sim.intel
     if(!alert.hidden){
       const visible=sim.enemies.filter(e=>controls.canSee(e))
       const count=sim.phase==='raid'?visible.length:sim.intel?.count??visible.length
-      const company=!count?sim.phase==='raid'?'Raiders out of sight':sim.raidTarget==='fields'?'West fields':'South lane':
+      const company=!count?sim.phase==='raid'?'Raiders out of sight':sim.raidTarget==='fields'?(side<0?'East fields':'West fields'):'South lane':
         count+(count===1?' raider':' raiders')+(controls.fog&&(sim.phase==='raid'||!sim.intel)?' in sight':'')
       const spoils=stocks.map(k=>{
         const n=visible.reduce((sum,e)=>sum+e.cargo[k],0)
@@ -565,18 +599,31 @@ export function createHud(sim:Manor, controls:Controls) {
     }
     sheet.hidden=!page
     const subject=anchor()
-    sheet.classList.toggle('mh-anchor',!!subject)
+    const person=subject && 'job' in subject?subject:undefined
+    const floating=!!subject && person?.job!=='guard'
+    sheet.classList.toggle('mh-anchor',floating)
+    sheet.dataset.page=page??''
+    sheet.classList.toggle('mh-profile',!!person)
     sheet.classList.toggle('mh-watch',page==='watch')
+    sheet.classList.toggle('mh-small-company',page==='watch' && sim.guardLimit<=6)
     sheet.classList.toggle('mh-work',page==='work')
-    if(!subject)sheet.style.transform=''
+    if(!floating)sheet.style.transform=''
     if(page){
       const body={work:labor,build:construction,watch,journal,detail}[page]()
-      const title=subject?('kind' in subject?projectName(subject.kind):subject.name):page==='detail'?'Selection':pages[page]
-      show(sheet,`<div class="mh-title"><h2>${title}</h2>${button('close','',{icon:'close',title:'Close panel'})}</div>${body}`)
+      const title=subject?('kind' in subject?projectName(subject.kind):subject.name):page==='detail'?controls.selected.length+' selected':pages[page]
+      const follow=person?button('follow:'+person.id,'',{
+        icon:'eye',active:controls.following===person.id,title:'Follow '+person.name,tip:'Follow this resident. Pan to stop.'
+      }):''
+      const health=person?`<span class="mh-health">${glyph('heart')}${Math.ceil(person.hp)}</span>`:''
+      const back=returnRoster && page==='detail'?button('back','‹',{title:'Back to garrison',className:'mh-back'}):''
+      const icon=page==='detail'?'':glyph(pageIcons[page])
+      show(sheet,`<div class="mh-title">${back}${icon}<h2>${person===sim.knight&&person?'✦ ':''}${title}</h2>${health}${follow}${button('close','',{icon:'close',title:'Close panel'})}</div>${body}`)
       position()
     }
   }
   function clearSelection(){
+    returnRoster=false
+    controls.following=undefined
     controls.selected=[]
     controls.building=undefined
     selection=''
@@ -586,12 +633,22 @@ export function createHud(sim:Manor, controls:Controls) {
     tip.hidden=true
     let reason: string|undefined
     if(action in pages) {
+      controls.following=undefined
       controls.placing=undefined
-      if(key==='build'||key==='work')clearSelection()
+      clearSelection()
       if(key==='watch')trainingPage=false
       page=page===key?undefined:key as Page
     } else switch(key){
-      case 'start':controls.started=true;controls.speed=1;page='build';break
+      case 'start':controls.started=true;controls.speed=1;page=undefined;break
+      case 'panel':panel=action;nominee=undefined;sheet.scrollTop=0;break
+      case 'journalTab':journalView=value;sheet.scrollTop=0;break
+      case 'back':
+        clearSelection()
+        page='watch'
+        redrawAt=0
+        update()
+        sheet.querySelector('.mh-roster')?.scrollTo(0,rosterTop)
+        return
       case 'continue':
         if(sim.canContinue){
           sim.continueSeason()
@@ -601,6 +658,8 @@ export function createHud(sim:Manor, controls:Controls) {
           page=undefined
         }
         break
+      case 'fps':controls.monitor.toggle();break
+      case 'resetFps':controls.monitor.reset();break
       case 'fog':controls.toggleFog();break
       case 'repairs':clearSelection();page='build';filter='Repairs';sheet.scrollTop=0;break
       case 'filter':filter=value;sheet.scrollTop=0;break
@@ -633,9 +692,10 @@ export function createHud(sim:Manor, controls:Controls) {
       case 'offer':reason=sim.acceptOffer(Number(value));break
       case 'speed':controls.speed=Number(value);break
       case 'home':controls.focus(0,-5);break
-      case 'close':if(page==='detail') clearSelection();page=undefined;break
+      case 'close':clearSelection();page=undefined;break
       case 'more':case 'less':reason=sim.assign(value as Job,key==='more'?1:-1);break
       case 'training':case 'roster':
+        clearSelection()
         trainingPage=key==='training'
         page='watch'
         sheet.scrollTop=0
@@ -660,7 +720,10 @@ export function createHud(sim:Manor, controls:Controls) {
         }
         break
       }
-      case 'job':reason=sim.setJob(controls.selected[0],value as Job);break
+      case 'job':
+        reason=sim.setJob(controls.selected[0],value as Job)
+        if(!reason)panel=''
+        break
       case 'build':{
         const kind=value as ProjectKind
         if(kind==='wall'||kind==='gatehouse'||kind==='keep'){
@@ -669,11 +732,15 @@ export function createHud(sim:Manor, controls:Controls) {
         } else {
           clearSelection()
           controls.placing=kind
-          if(kind==='dock')controls.focus(19,13)
+          if(kind==='dock'){
+            const bank=sim.nextSite(kind)
+            if(bank)controls.focus(bank.x,bank.z)
+          }
           page=undefined
         }
         break
       }
+      case 'rotate':controls.rotate();break
       case 'stop':controls.placing=undefined;page='build';break
       case 'cancel':
         reason=sim.cancel(value)
@@ -690,7 +757,7 @@ export function createHud(sim:Manor, controls:Controls) {
         controls.placing=undefined
         const visible=sim.enemies.filter(e=>controls.canSee(e))
         const target=visible.find(e=>stocks.some(k=>e.cargo[k]>0))??visible[0]??sim.camp??
-          (sim.raidTarget==='fields'?{x:-30,z:11}:{x:0,z:30})
+          (sim.raidTarget==='fields'?{x:-30*side,z:11}:{x:0,z:30})
         controls.focus(target.x,target.z)
         page=undefined
         break
@@ -699,11 +766,17 @@ export function createHud(sim:Manor, controls:Controls) {
         clearSelection()
         const group=guards().filter(p=>key==='muster'||p.id===value)
         controls.selected=group.map(p=>p.id)
+        rosterTop=sheet.querySelector('.mh-roster')?.scrollTop??0
+        returnRoster=true
+        nominee=undefined
+        panel=trainingPage?'panel:training':''
         selection=['',...controls.selected].join('|')
         if(key==='unit'&&group.length)controls.focus(group[0].x,group[0].z)
-        page='watch'
+        page=group.length?'detail':'watch'
+        sheet.scrollTop=0
         break
       }
+      case 'follow':controls.following=controls.following===value?undefined:value;break
       case 'locate':{
         const rider=guards().find(p=>p.id===value)
         if(rider) controls.focus(rider.x,rider.z)
@@ -712,7 +785,7 @@ export function createHud(sim:Manor, controls:Controls) {
       case 'order':reason=sim.order(guards().filter(p=>controls.selected.includes(p.id)).map(p=>p.id),value as Order);break
     }
     if(reason)message(reason)
-    if(action in pages) sheet.scrollTop=0
+    if(action in pages || key==='profile' || key==='site') sheet.scrollTop=0
     redrawAt=0
     update()
   }
@@ -734,12 +807,12 @@ export function createHud(sim:Manor, controls:Controls) {
     surface.addEventListener('pointerleave',()=>{tip.hidden=true})
     surface.addEventListener('focusout',()=>{tip.hidden=true})
   }
-  sheet.addEventListener('scroll',()=>{tip.hidden=true})
+  sheet.addEventListener('scroll',()=>{tip.hidden=true},true)
   // Dismiss before the map processes a selection, without swallowing that click.
   window.addEventListener('pointerdown',event=>{
     if(event.button!==0 || !page || page==='detail')return
     const target=event.target as Node
-    if(sheet.contains(target) || nav.contains(target) || stores.contains(target) || book.contains(target))return
+    if(hud.contains(target))return
     page=undefined
     tip.hidden=true
     redrawAt=0
@@ -753,7 +826,19 @@ export function createHud(sim:Manor, controls:Controls) {
     if(button)command(button.dataset.action!)
   })
   window.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){configuring=false;controls.placing=undefined;page=undefined;redrawAt=0}
+    if(event.key==='Escape'){
+      configuring=false
+      if(page==='detail' && returnRoster){
+        command('back')
+        return
+      }
+      controls.placing=undefined
+      page=undefined
+      redrawAt=0
+    }
+    if(!controls.started||sim.phase==='finished'||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return
+    const key=(Object.keys(pages) as Page[])[Number(event.key)-1]
+    if(key)command(key)
   })
   update()
   return {update,message,position}

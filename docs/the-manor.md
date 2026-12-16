@@ -21,13 +21,49 @@ Open `/?manor` to preview a new holding. **Another inheritance** changes the ope
 
 Start at Manor, Established village, Fortified manor, Stone stronghold or Developed castle to test a particular stage. Higher starts supply more infrastructure, experienced residents and larger threats. All starts still have a 15-minute first season and an optional second season. A travelling cart occasionally offers one exchange on the road. Open the wagon or use Journal. Raids interrupt visits.
 
-**Replay** restarts the exact inheritance. **Journal → Copy replay link** includes the seed and overrides for this game version. A plain `/?manor&seed=40293` gives the default draw without a tutorial. Add `&estate=border` to compare a different economy. Use **Journal → Save game** for one local save in this browser. Load or Resume restores the simulation and camera paused. Saving replaces the previous slot. Replaying a seed creates a fresh village. It does not replay orders. The save preserves worn paths. A replay starts with fresh grass. Repeated trips expose soil and unused shortcuts grow back. Paths are cosmetic and have no effect on travel speed or routes.
+**Replay** restarts the exact inheritance. **Journal → Game → Copy replay link** includes the seed and overrides for this game version. A plain `/?manor&seed=40293` gives the default draw without a tutorial. Add `&estate=border` to compare a different economy. Use **Journal → Game → Save game** for one local save in this browser. Load or Resume restores the simulation and camera paused. Saving replaces the previous slot. Replaying a seed creates a fresh village. It does not replay orders. The save preserves worn paths. A replay starts with fresh grass. Repeated trips expose soil and unused shortcuts grow back. Foot wear is cosmetic. Streets and entrance paths influence route choice without changing walking speed.
+
+### Seeded landscapes
+
+The seed shapes five different kinds of settlement. Change the landscape with the other settings held fixed to compare the cost of expanding in each direction. Keep the landscape selected and change the seed to vary the roads, terrain, crossing, woodland, house frontages and work sites. For a controlled comparison try `/?manor&seed=9182&estate=woodland&stage=fort&landscape=hill&threat=quiet` and switch only the landscape.
+
+**Settings → River** defaults to **From seed**. Hilltop and Crossroads are usually dry, Forest clearing is about evenly split, and Valley usually has water. River bend and the fishing-based River Crossing inheritance always have a river. The seed and landscape determine the bank, curvature and direction of the channel. Force a choice with `water=west`, `water=east` or, where available, `water=dry`. Dry estates have extra building ground and omit the bridge, fishing dock and fishing jobs. Existing saves keep their eastern river when resumed.
+
+| Landscape | What to look for |
+|---|---|
+| River bend · `bend` | A winding bank pushes into the village. The road turns along it and the dock follows the water. |
+| Hilltop · `hill` | A high ridge drops in shelves to the lower pastures. Streets wind down through clusters of cottages. |
+| Forest clearing · `forest` | Branch roads link openings in dense woodland. Every two completed timber loads thin one nearby tree while eligible trees remain. Building still clears a plot directly. |
+| Crossroads · `crossroads` | Broad lanes and a market junction divide open farmland and orchards. |
+| Valley · `valley` | A long settlement follows the valley floor between steep ridges. A pass cuts through the inland ridge. |
+
+Roads and shorelines reserve space at placement. Hilltop and Valley reject plots requiring more than 3.1 units of cut or fill at a corner. Each accepted lot levels its own footprint. Workers favour roads over steep shortcuts and the wagon follows the local main road. The inner yard and the two external approaches remain fixed for now. Estate, stage and threat still set starting resources, jobs and raid strength.
+
+Earlier local saves keep their former shoreline, roads and flat village ground when resumed. Replaying a seed generates the current map. The playtest figures recorded before this change describe the earlier layouts.
+
+### Checking performance
+
+Use **Journal → Game → FPS monitor** or **F3** to toggle the panel. **Shift+F3** or **Reset stats** starts a new sample. Add `&fps` to a Manor link to show it on launch. The monitor keeps its data in the current tab and ignores time spent in a hidden tab.
+
+The headline covers roughly one second. P95 shows the frame time that 95% of the last 240 intervals met or beat. At 60 FPS the budget is 16.7 ms per frame. Peak and the count above 33 ms run from the last reset. The CPU rows measure simulation, scene preparation, renderer submission and interface work. GPU execution can continue after submission. Draw and triangle counts include shadows on frames that refresh them. Scale is the 3D render pixel ratio.
+
+For comparisons, replay the same seed, stage and threat at the same window size. Let the scene warm up, reset, then sample a stationary view, panning, placement and 4× speed separately. Run `window.manorPerformance.report()` in the browser console for the rolling averages, percentiles and peaks by phase.
+
+### Facing and access
+
+During placement, press **R** or choose **Rotate** for a quarter turn. The gold dots preview a connection from the entrance to a road or another building’s path. Turn again to try a different approach. A faint path appears once construction begins and becomes permanent when the building is complete. Docks follow the bank and the palisade, gatehouse and keep have fixed sites. Rotation is a placement choice. Existing buildings keep their orientation.
+
+Select a resident and choose **Follow** to watch a round. Pan to stop. Workers prefer roads and entrance paths, with shortcuts across open ground. Farmers enter through the field opening. The watch pauses at posts around the village or along the outside of the fields. Pursuit and scouting can take guards off the paths.
+
+In generated estates, workers bring grain, fish, timber and stone to the store in batches. **Work** shows expected rates over time. Trade, wages and meals remain continuous. Reassigning a worker credits outstanding production immediately. A recall suspends deliveries until work resumes. Original Bramblewick keeps continuous production for comparison.
+
+Builders fetch reserved supplies before starting work. A spare resident can supply the next queued project in advance. No second payment is needed. A new timber yard uses its own materials. Supplies already delivered stay on site through a recall.
 
 ## Raids and recovery in generated holdings
 
 A normal 15-minute season has three raids, roughly five minutes apart. Quiet Valley has two at about 5 and 11½ minutes. The optional tutorial replaces the first with two raiders at 1½ minutes. The plan is seeded. Each new raid chooses a different objective among farms, cottages and stores. The approach and the objective are separate. Camps grow as the next group gathers. Their readiness measures time to departure, and their objectives are predetermined. They do not yet adapt to the player's choices.
 
-Fog is on by default in generated holdings. It dims distant ground and hides parties outside local sight. Change it in **Journal → Fog of war**. The setting persists on this device. It affects what you can see and select. Discovering an enemy camp still requires a report. A working tower extends sight, reports preparations two minutes before arrival and doubles the marching warning from 30 to 60 seconds. Send a guard to scout earlier for a head start. Select the warning to visit the camp, visible raiders or the reported approach.
+Fog is on by default in generated holdings. It dims distant ground and hides parties outside local sight. Change it in **Journal → Game → Fog of war**. The setting persists on this device. It affects what you can see and select. Discovering an enemy camp still requires a report. A working tower extends sight, reports preparations two minutes before arrival and doubles the marching warning from 30 to 60 seconds. Send a guard to scout earlier for a head start. Select the warning to visit the camp, visible raiders or the reported approach.
 
 **Call everyone in** early to trade production time for safety. Workers caught in the path of the raid need 45 seconds to recover afterward. Review the last raid in Journal, then use **Build → Repairs**. Farms at 55% condition or below stop yielding food. Cottages at that threshold displace their households to the hall. Affected producers work at 75%. Builders and guards keep their usual effectiveness.
 
@@ -44,6 +80,8 @@ Choose **Settings → Original Bramblewick** or open `/?manor&seed=original` for
 | To 5:40 | Choose fishing, trade, more homes or a watchtower. Five raiders give scouting and early hiring a purpose. |
 | To 11:30 | Recover, specialise a few guards and decide how much labour and gold to reserve for the palisade, quarry and stone entrance. Twelve raiders test that choice. |
 | To 15:00 | Inspect what still works. Can the surviving economy support both its garrison and a stone gatehouse? A village that needs repairs should still be fun to play. |
+
+**1–4** open Build, Work, Garrison and Journal. Click a guard in the roster to issue orders. The back arrow or Escape restores the roster scroll position. Training changes that person’s role. Work reassigns a hired guard to civilian duties. Record holds age, wages, job experience and honours. The eye follows a resident. Open a training building to adjust its own rotation directly.
 
 **Q/E** turn the map. **P** pauses or resumes. Click an idle marker or a resident to inspect their career. Select guards and right-click a raider to pursue or a resident to assist. Scout belongs to the selected guard. A stable enables the trip. Reaching camp reveals its location and returning reports numbers.
 
@@ -131,7 +169,7 @@ Compare a builder-led run with a specialist-heavy one. Record when the first sto
 | --- | --- | --- |
 | Build something you’re proud of | The same lane and people survive the change from hall to keep. Players choose house sites, but the courtyard, palisade, gate and keep have fixed footprints. The developed start still has timber perimeter walls. | **Partial.** The most consequential architectural choice is missing. |
 | Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Captains still lack delegated companies. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
-| Adapt to the landscape | Seeds change the shoreline, dock sites, roads, scenery and village layout. The main construction terrace stays flat. Every estate still uses the same two approaches and inner yard. | **Partial.** A different-looking valley should also change which homes and jobs can fit inside a boundary. |
+| Adapt to the landscape | Seeds change the shoreline, dock sites, roads, scenery and village layout. Individual sites cut into the slopes. Every estate still uses the same two approaches and inner yard. | **Partial.** A different-looking valley should also change which homes and jobs can fit inside a boundary. |
 | Care about inhabitants | Prior careers, retained skills, injuries, repairs, named horses and personal honours make a household recognisable. An exposed worker needs rest. A damaged cottage can displace residents and cost a worker. | **Ready to test.** Can the player recognise a family at risk and recover in time? |
 | Want another round | Six starting situations, a repeatable seed, two seasons and optional trade visits break up the opening. The clock ends the run regardless of whether the village functions. | **Partial.** Variety is much stronger than the survival challenge. Permanent bonuses can wait. |
 

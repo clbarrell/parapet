@@ -17,6 +17,13 @@ For each comparison record the replay link, first three orders, time of first qu
 
 **Wait for the player's verdict on soldier development before starting perimeter or keep work.** Preserve the current automated enclosure while testing.
 
+### Village life
+
+- [x] Make residents use the paths, gates and entrances when travelling between home, work and storage. Check that the journey has a readable purpose before changing production timings.
+- [x] Animate taking supplies from storage, carrying them, putting them down and working on site. Make an empty-handed return leg distinct. Preserve simple household management.
+
+- [ ] Playtest delivery gaps at low food and crowding at the stores. Follow a farmer and a guard through a full round.
+
 ## 2 · First enclosure and expansion
 
 - [ ] Compare a short circuit around the hall and stores with a longer one including cottages and the market. Preview cost, protected residents, roads and entrances while drawing. Make the gatehouse a garrison and entry point.

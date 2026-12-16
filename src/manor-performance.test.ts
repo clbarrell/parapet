@@ -1,0 +1,35 @@
+import {test} from 'node:test'
+import {equal,deepEqual} from 'node:assert/strict'
+import {frameStats} from './manor-performance.ts'
+
+test('frame monitor measures elapsed time and excludes background gaps',()=>{
+  const s=frameStats()
+  s.begin(0)
+  for(let i=1;i<=19;i++)s.begin(i*10)
+  s.begin(300)
+  s.interrupt()
+  s.begin(10000)
+  const r=s.report()
+  equal(r.frames,20)
+  equal(r.meanMs,15)
+  equal(r.fps,1000/15)
+  equal(r.p95Ms,10)
+  equal(r.worstMs,110)
+  equal(r.slowFrames,1)
+})
+test('frame history rolls over and retains peak and slow counts until reset',()=>{
+  const s=frameStats()
+  s.begin(0)
+  s.begin(200)
+  for(let i=1;i<=240;i++)s.begin(200+8*i)
+  s.record('render',4)
+  s.record('render',2)
+  const r=s.report()
+  equal(r.windowFrames,240)
+  equal(r.frames,241)
+  equal(r.worstMs,200)
+  equal(r.slowFrames,1)
+  equal(r.fps,125)
+  deepEqual(s.recent(3),[8,8,8])
+  deepEqual(r.phases.render,{meanMs:3,p95Ms:4,worstMs:4})
+})

@@ -57,3 +57,31 @@ test('shelter, walls and discontinuous movement cannot draw shortcuts',()=>{
   ground.wear([p],3)
   equal(peak(ground),0)
 })
+
+test('cached shade follows the current trees even when their count stays the same',()=>{
+  const g=groundWear(()=>26)
+  const bytes=g.texture.image.data
+  const centre=(256*512+256)*4+1
+  g.sites([],[[0,0]])
+  const shade=bytes[centre]
+  ok(shade>0)
+  g.sites([],[[0,0]])
+  equal(bytes[centre],shade)
+  g.sites([],[[10,0]])
+  equal(bytes[centre],0)
+  equal(bytes[centre+80*4],shade)
+})
+
+test('moving across a protected foundation does not upload unchanged traffic',()=>{
+  const g=groundWear(()=>26)
+  const manor=createManor()
+  const house=manor.buildings.find(b=>b.kind==='cottage')!
+  const p=manor.people[0]
+  g.sites([house],[])
+  const version=g.texture.version
+  p.x=house.x;p.z=house.z
+  g.wear([p],0)
+  p.x+=.1
+  g.wear([p],.3)
+  equal(g.texture.version,version)
+})

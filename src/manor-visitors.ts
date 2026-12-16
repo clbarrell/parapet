@@ -1,3 +1,5 @@
+import {mainRoadX} from './manor-roads.ts'
+import type {Scenario} from './manor-scenario.ts'
 import type { Stock } from './manor-sim.ts'
 
 // A visitor brings a single opportunity. Offers use shared stocks directly
@@ -18,7 +20,7 @@ const visitors:{name:string,description:string,deals:Deal[]}[]=[
 const amount=(stock:Partial<Stock>)=>Object.entries(stock).map(([k,v])=>v+' '+k).join(' + ')
 
 export function createVisitors(seed:number,stock:Stock,horseCheck:()=>string|undefined,
-    deliverHorse:()=>void,tell:(message:string)=>void) {
+    deliverHorse:()=>void,tell:(message:string)=>void,scenario?:Scenario) {
   const state={index:0,remaining:0,wait:45+seed%50}
   const visitor=()=>visitors[(seed+state.index*(1+seed%4))%visitors.length]
   function advance(){
@@ -49,7 +51,9 @@ export function createVisitors(seed:number,stock:Stock,horseCheck:()=>string|und
     const {name,description,deals}=visitor()
     const travel=Math.min(1,(95-state.remaining)/11)
     const offers=deals.map(d=>({label:amount(d.cost)+' → '+(d.horse?'1 horse':amount(d.goods)),reason:lock(d)}))
-    return {name,description,offers,remaining:state.remaining,x:0,z:30-21*travel}
+    const z=30-21*travel
+    const x=scenario?mainRoadX(scenario,z):0
+    return {name,description,offers,remaining:state.remaining,x,z}
   }
   function accept(index:number){
     const deal=visitor().deals[index]

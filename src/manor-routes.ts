@@ -1,0 +1,197 @@
+import {connections} from './manor-paths.ts'
+import {manorRoads} from './manor-roads.ts'
+import {woodlandLayout,felledTrees} from './manor-woodland.ts'
+import {geography} from './manor-terrain.ts'
+import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
+import type {Scenario} from './manor-scenario.ts'
+
+// Half-unit cells cover the entire settlement, including an apron beyond
+// the build boundary. Zero blocks travel. Lower weights attract walkers.
+const side=137,mid=68,total=side*side
+const cell=(x:number)=>Math.max(0,Math.min(side-1,Math.round(2*x)+mid))
+const index=(p:Point)=>cell(p.z)*side+cell(p.x)
+const point=(n:number)=>({x:(n%side-mid)/2,z:(Math.floor(n/side)-mid)/2})
+const steps=[1,-1,side,-side,side+1,side-1,1-side,-1-side]
+const estimate=(n:number,to:number)=>{
+  const x=Math.abs(n%side-to%side),z=Math.abs(Math.floor(n/side)-Math.floor(to/side))
+  return Math.max(x,z)*10+Math.min(x,z)*4
+}
+
+export function createRoutes(scenario:Scenario,buildings:Building[]){
+  const variant=scenario.original?undefined:scenario
+  const {river:bank,height,side:riverSide,hasRiver}=geography(variant)
+  let relief:Float32Array|undefined
+  const ground=new Uint8Array(total),cost=new Int32Array(total),parent=new Int32Array(total)
+  const cache=new Map<number,Point[]>()
+  let tracks:ReturnType<typeof manorRoads>|undefined
+  let trunks:[number,number][]|undefined
+  let built:number|undefined
+
+  // The version must survive a save. Fractional progress never changes
+  // access until a site starts or the completed structure replaces it.
+  function version(forGround=false){
+    let hash=17
+    for(const b of buildings){
+      if(b.loads)hash+=Math.floor(b.loads/2)
+      const phase=!forGround && b.progress===1?2:b.progress>0?1:0
+      hash=Math.imul(hash^b.kind.charCodeAt(0),31)+b.kind.charCodeAt(1)
+      hash=Math.imul(hash^Math.round(b.x*100),31)+Math.round(b.z*100)
+      hash=Math.imul(hash,31)+phase*4+(b.turns??0)
+    }
+    return hash
+  }
+  function box(x:number,z:number,w:number,h:number,value=0){
+    const left=cell(x-w),right=cell(x+w)
+    for(let row=cell(z-h);row<=cell(z+h);row++)ground.fill(value,row*side+left,row*side+right+1)
+  }
+  function rebuild(){
+    cache.clear()
+    if(!relief && variant && !variant.legacyLand && ['hill','valley','forest'].includes(variant.landscape)){
+      relief=new Float32Array(total)
+      for(let n=0;n<total;n++)relief[n]=height((n%side-mid)/2,(Math.floor(n/side)-mid)/2)
+    }
+    tracks??=manorRoads(variant)
+    ground.fill(24)
+    for(const {line} of tracks)for(const p of line){
+      if(Math.abs(p.x)>34||Math.abs(p.z)>34)continue
+      const n=index(p)
+      for(const d of steps)if(ground[n+d]>14)ground[n+d]=14
+      ground[n]=10
+    }
+    trunks??=woodlandLayout(variant).grove.map(({x,z})=>[x,z])
+    const removed=felledTrees(trunks,buildings.find(b=>b.kind==='wood'))
+    const trees=trunks.filter(([x,z])=>!removed.has(x+","+z)&&!buildings.some(b=>{
+      if(b.kind==='wall')return false
+      const d=footprint(b.kind,b.turns)
+      return Math.abs(x-b.x)<d.x+1.2&&Math.abs(z-b.z)<d.z+1.2
+    }))
+    const paths=connections(buildings,tracks.flatMap(t=>t.line),trees,bank,scenario.layout,riverSide)
+    for(const {points} of paths.values())for(const p of points)ground[index(p)]=10
+    if(hasRiver)for(let row=0;row<side;row++){
+      const shore=cell(bank((row-mid)/2)-riverSide*2.9)
+      if(riverSide===1)ground.fill(0,row*side+shore,(row+1)*side)
+      else ground.fill(0,row*side,row*side+shore+1)
+    }
+    // Keep narrow woodland approaches passable even in dense forest.
+    for(const [x,z] of trees)if(Math.abs(x)<34&&Math.abs(z)<34){
+      const n=index({x,z})
+      if(ground[n])ground[n]=94
+    }
+    box(2.45,5,.9,.9)
+    for(const b of buildings){
+      if(!b.progress)continue
+      const {x,z,kind}=b
+      const d=footprint(kind,b.turns)
+      if(kind==='wall'||kind==='gatehouse'){
+        for(const s of [-1,1]){
+          if(kind==='wall'){
+            box(x+s*10,z,.32,6.75)
+            box(x+s*6.5,z+6.5,4.5,.32)
+          }else box(x+s*2.5,z,1.3,1)
+        }
+        if(kind==='wall')box(x,z-6.5,10,.32)
+      }else if(kind==='dock'){
+        // Accessible from land along the boardwalk, never through water.
+        box(x,z,2.65,1.55)
+        box(x,z,2.75,.55,12)
+      }else if(kind==='yard'){
+        box(x,z,d.x-.25,d.z-.25)
+        for(let v=1;v<3.8;v+=.5){
+          const p=localPoint(b,0,v)
+          box(p.x,p.z,.55,.55,12)
+        }
+      }else {
+        // Keep the half-cell gap between neighbouring fields traversable.
+        const inset=kind==='farm' ? .249 : .35
+        box(x,z,d.x-inset,d.z-inset)
+      }
+    }
+  }
+
+  function nearest(n:number){
+    if(ground[n])return n
+    const x=n%side,z=Math.floor(n/side)
+    for(let r=1;r<=24;r++){
+      let best=-1,score=Infinity
+      for(let i=-r;i<=r;i++)for(const s of [-1,1]){
+        for(const k of [n+i+s*r*side,n+s*r+i*side]){
+          if(!ground[k] || Math.abs(k%side-x)>r || Math.abs(Math.floor(k/side)-z)>r)continue
+          const distance=estimate(n,k)+ground[k]*.3
+          if(distance<score){best=k;score=distance}
+        }
+      }
+      if(best>=0)return best
+    }
+    return -1
+  }
+  function find(start:number,end:number){
+    // A* with integer cost buckets. Keep ties deterministic, prefer
+    // continuing along the current heading and disallow corner cutting.
+    const queue:number[][]=[]
+    const first=estimate(start,end)
+    queue[first]=[start]
+    cost.fill(0x7fffffff)
+    cost[start]=0
+    parent[start]=-1
+    for(let priority=first;priority<queue.length;priority++){
+      const nodes=queue[priority]
+      if(!nodes)continue
+      for(const n of nodes){
+        if(cost[n]+estimate(n,end)!==priority)continue
+        if(n===end){
+          const result:Point[]=[]
+          let next=-1
+          for(let k=n;k!==start;k=parent[k]){
+            if(next<0||next-k!==k-parent[k])result.push(point(k))
+            next=k
+          }
+          return result.reverse()
+        }
+        for(const delta of steps){
+          const k=n+delta
+          if(!ground[k]||Math.abs(k%side-n%side)>1)continue
+          const diagonal=Math.abs(delta)!==1&&Math.abs(delta)!==side
+          if(diagonal){
+            const row=Math.sign(delta)*side
+            if(!ground[n+row]||!ground[k-row])continue
+          }
+          const turn=parent[n]!==-1&&n-parent[n]!==delta
+          // A cut lane is easier than scrambling across a steep bank.
+          const weight=ground[k]+(relief && ground[k]>14?Math.round(Math.abs(relief[k]-relief[n])*32):0)
+          const score=cost[n]+(diagonal?Math.round(weight*1.4):weight)+(turn?3:0)
+          if(score>=cost[k])continue
+          parent[k]=n
+          cost[k]=score
+          const slot=score+estimate(k,end)
+          ;(queue[slot]??=[]).push(k)
+        }
+      }
+    }
+    return []
+  }
+  function route(from:Point,to:Point):Point[]{
+    // Completing a foundation changes work destinations, but its footprint
+    // and access paths already exist. Retain the grid and path cache.
+    const stamp=version(true)
+    if(built!==stamp){rebuild();built=stamp}
+    const a=index(from),b=index(to)
+    const start=nearest(a),end=nearest(b)
+    if(start<0||end<0)return []
+    const key=start*total+end
+    let path=cache.get(key)
+    if(!path){
+      path=find(start,end)
+      if(cache.size>=512)cache.clear()
+      cache.set(key,path)
+    }
+    if(start!==end&&!path.length)return []
+    const result=path.slice()
+    if(start!==a)result.unshift(point(start))
+    const target=b===end&&Math.abs(to.x)<=34&&Math.abs(to.z)<=34?{x:to.x,z:to.z}:point(end)
+    if(start===end)result.push(target)
+    else result[result.length-1]=target
+    return result
+  }
+  route.version=version
+  return route
+}

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import type {Scenario} from './manor-scenario.ts'
+import type { Spur } from './manor-paths.ts'
 import {footprint,type Building,type Person} from './manor-sim.ts'
 
 type Pair=[number,number]
@@ -7,14 +9,14 @@ const density=size/64
 
 // A small, repeating brush sheet. Red is clustered grass, green is pebbles
 // and blue supplies continuous variation at several independent world scales.
-function brushes(random:()=>number){
+function brushes(random:()=>number,form?:string){
   const bytes=new Uint8Array(size*size*4)
   const wrap=(v:number)=>v&(size-1)
   const index=(x:number,y:number)=>4*(wrap(y)*size+wrap(x))
   for(let i=0;i<bytes.length;i+=4){
     bytes[i]=bytes[i+1]=128
     bytes[i+2]=random()*256
-    bytes[i+3]=255
+    bytes[i+3]=form?0:255
   }
   function dab(x:number,y:number,w:number,h:number,angle:number,channel:number,value:number){
     const c=Math.cos(angle),s=Math.sin(angle),r=Math.max(w,h)
@@ -38,19 +40,32 @@ function brushes(random:()=>number){
     dab(x,y,r*1.25,r*.8,a,1,-60)
     dab(x-.25,y-.55,r,r*.64,a,1,40+random()*95)
   }
+  // Scatter small groups instead of a uniform stipple. The fourth channel
+  // shares the same filtering and texture fetch as the grass and stones.
+  if(form){
+    const forest=form==='forest',hay=form==='crossroads'
+    for(let i=0;i<(forest?190:85);i++){
+      const x=random()*size,y=random()*size
+      for(let j=0;j<9;j++){
+        const u=x+(random()-.5)*54,v=y+(random()-.5)*38
+        const length=forest?2+random()*2.8:hay?4.4:1.7
+        const angle=hay?.45+random()*.48:random()*Math.PI
+        dab(u,v,length,forest?1.75:hay?.86:1.37,angle,3,138+random()*117)
+      }
+    }
+  }
   const map=new T.DataTexture(bytes,size,size)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.generateMipmaps=true
   map.minFilter=T.LinearMipmapLinearFilter
   map.magFilter=T.LinearFilter
-  map.anisotropy=4
   map.needsUpdate=true
   return map
 }
 
 // The terrace uses a single small, linear data map for cumulative traffic,
 // contact shade and permanent doorsteps. Its rows run south (+z).
-export function groundWear(river:(z:number)=>number) {
+export function groundWear(river:(z:number)=>number,side=1) {
   const data=new Uint8Array(size*size*4)
   const texture=new T.DataTexture(data,size,size)
   texture.minFilter=texture.magFilter=T.LinearFilter
@@ -64,35 +79,57 @@ export function groundWear(river:(z:number)=>number) {
       paint((v*size+u)*4,(u+.5)/density-32-x,(v+.5)/density-32-z)
     }
   }
-  function sites(lots:Building[],trees:Pair[]){
-    for(let i=0;i<data.length;i+=4)data[i+1]=data[i+2]=data[i+3]=0
+  // Most construction updates leave the grove untouched. Keep its static
+  // contact shade separate so removing a building never leaves a dark patch.
+  const shade=new Uint8Array(size*size)
+  let grove:Pair[]=[]
+  function sites(lots:Building[],trees:Pair[],paths:Iterable<Spur>=[]){
+    if(trees.length!==grove.length||trees.some(([x,z],i)=>x!==grove[i][0]||z!==grove[i][1])){
+      grove=trees.map(([x,z])=>[x,z])
+      shade.fill(0)
+      for(const [x,z] of trees)region(x,z,2,2,(i,a,b)=>{
+        const d=Math.sqrt(a*a+b*b)
+        shade[i>>2]=Math.max(shade[i>>2],(2-d)*52,(.7-d)*240)
+      })
+    }
+    for(let i=0;i<data.length;i+=4){
+      data[i+1]=shade[i>>2]
+      data[i+2]=data[i+3]=0
+    }
     function apron(x:number,z:number,w:number,h:number,strength:number){
       region(x,z,w,h,(i,a,b)=>{
         data[i+2]=Math.max(data[i+2],strength*(1-(a/w)**2-(b/h)**2))
       })
     }
     apron(2.45,5,2,1.65,238)
-    for(const [x,z] of trees)region(x,z,2,2,(i,a,b)=>{
-      const d=Math.hypot(a,b)
-      data[i+1]=Math.max(data[i+1],(2-d)*52,(.7-d)*240)
-    })
     for(const b of lots){
       if(!b.progress||b.kind==='wall'||b.kind==='gatehouse'||b.kind==='dock')continue
-      const {x,z}=b,d=footprint(b.kind)
+      const {x,z}=b,d=footprint(b.kind,b.turns)
       const field=b.kind==='farm'
-      const w=d.x*(field?1:.88),h=d.z*(field?1:.8)
+      const sideways=(b.turns??0)%2
+      const w=d.x*(field?1:sideways ? .8 : .88),h=d.z*(field?1:sideways ? .88 : .8)
       region(x,z,w+1,h+1,(i,a,b)=>{
-        const dist=Math.hypot(Math.max(0,Math.abs(a)-w),Math.max(0,Math.abs(b)-h))
+        const dx=Math.max(0,Math.abs(a)-w),dz=Math.max(0,Math.abs(b)-h)
+        const dist=Math.sqrt(dx*dx+dz*dz)
         data[i+1]=Math.max(data[i+1],195*Math.max(0,1-dist)**2)
         data[i+3]=Math.max(data[i+3],255*(1-dist*2))
         if(!dist)data[i]=0
       })
-      if(field)apron(x+d.x,z,1.3,1.55,207)
-      else {
-        const door=x+(b.kind==='cottage'?-.48:0)
-        apron(door,z+h,Math.min(w+.6,2.5),1.42,245)
-        apron(door+.24*Math.sin(x),z+h+.64,1.09,.86,192)
+    }
+    // Separate permanent access from the red traffic channel. Pruning
+    // a connection never erases the traces of actual journeys.
+    for(const {points,radius,started} of paths){
+      const intensity=started?147:239
+      for(let i=0;i<points.length;i++){
+        const a=points[i],b=points[i+1]??a
+        const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.18))
+        const r=radius*(1+.065*Math.sin(a.x*1.6+a.z*2.7))
+        for(let j=0;j<steps;j++){
+          apron(a.x+(b.x-a.x)*j/steps,a.z+(b.z-a.z)*j/steps,r,r,intensity)
+        }
       }
+      const door=points[0]
+      apron(door.x,door.z,radius*1.7,radius*1.45,intensity)
     }
     texture.needsUpdate=true
   }
@@ -112,9 +149,9 @@ export function groundWear(river:(z:number)=>number) {
     for(const p of people){
       const last=previous.get(p.id)
       if(p.sheltered||p.onWall||p.hp<=0){previous.delete(p.id);continue}
-      previous.set(p.id,[p.x,p.z])
-      if(!last)continue
+      if(!last){previous.set(p.id,[p.x,p.z]);continue}
       const [x,z]=last,dx=p.x-x,dz=p.z-z,distance=Math.hypot(dx,dz)
+      last[0]=p.x;last[1]=p.z
       if(distance<.02||distance>8)continue
       // A guard walking back and forth all day flattens grass. Shared
       // routes to work and the faster passage of horses expose more soil.
@@ -123,15 +160,17 @@ export function groundWear(river:(z:number)=>number) {
       const steps=Math.ceil(distance/.19),amount=load*distance/steps
       for(let j=0;j<steps;j++){
         const t=(j+.5)/steps,u=x+dx*t,v=z+dz*t
-        if(Math.abs(v)>30||u< -30||u>river(v)-3.5)continue
+        if(Math.abs(v)>30||Math.abs(u)>31||side*(river(v)-u)<3.5)continue
         region(u,v,.71,.71,(i,a,b)=>{
           const strength=1-(a*a+b*b)/.49
           if(strength<=0||data[i+3]===255)return
           const added=Math.round(amount*strength*strength)
           const limit=patrol?78:255
-          if(data[i]<limit)data[i]=Math.min(limit,data[i]+added)
+          if(added && data[i]<limit){
+            data[i]=Math.min(limit,data[i]+added)
+            dirty=true
+          }
         })
-        dirty=true
       }
     }
     if(dirty)texture.needsUpdate=true
@@ -167,15 +206,64 @@ export function groundWear(river:(z:number)=>number) {
   return {texture,sites,wear,pack,restore}
 }
 
-export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,random:()=>number){
-  const mat=new T.MeshStandardMaterial({map:roads,color:grass,roughness:1})
-  const brush=brushes(random)
+// Compile just the current landscape. These layers modify the grass before
+// the roads and traffic blend, so even a busy forest path stays legible.
+const undergrowth:Record<string,string>={
+  forest: /* glsl */`
+    float roots=smoothstep(.02,.4,local.g);
+    float moss=smoothstep(-.17,.28,broad+clumps*.72+roots*.23);
+    turf*=mix(vec3(.92,.89,.85),vec3(.48,.77,.63),moss);
+    float litter=roots*.49+smoothstep(.08,.34,fine+clumps*.45)*.26;
+    turf=mix(turf,vec3(.255,.132,.054)*(1.+marks.r),litter);
+    turf=mix(turf,vec3(.65,.31,.072),flecks*(.28+litter));
+  `,
+  hill: /* glsl */`
+    float heath=smoothstep(-.1,.33,clumps+broad*.74+fine*.34);
+    turf=mix(turf,vec3(.235,.194,.185)*(1.+lush),heath*.56);
+    turf+=vec3(.42,.21,.4)*flecks*heath;
+  `,
+  bend: /* glsl */`
+    float wet=smoothstep(.01,.36,mapData.b+clumps*.15);
+    turf*=mix(vec3(.85,1.08,1.),vec3(.42,.79,.91),wet);
+    turf+=vec3(.53,.46,.18)*flecks*smoothstep(-.1,.24,clumps+wet*.25);
+  `,
+  valley: /* glsl */`
+    float meadow=smoothstep(-.29,.24,broad+clumps*.52+fine*.2);
+    turf*=mix(vec3(.56,.91,.92),vec3(.98,1.16,.91),meadow);
+    turf+=vec3(.72,.64,.48)*flecks*meadow;
+  `,
+  crossroads: /* glsl */`
+    float straw=smoothstep(-.32,.25,clumps*.7+broad+fine*.32);
+    turf=mix(turf,vec3(.59,.415,.126)*(1.+lush),.24+straw*.44);
+    turf+=vec3(.35,.29,.12)*flecks*(.3+straw);
+  `,
+}
+
+export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,random:()=>number,scenario?:Scenario){
+  // Fully rough matte soil only needs diffuse lighting and received shadows.
+  // At the fixed elevated camera angle, trilinear filtering suffices for
+  // the roads and the four layers of the brush texture.
+  roads.anisotropy=1
+  const mat=new T.MeshLambertMaterial({map:roads,color:grass})
+  const form=scenario&&!scenario.original&&!scenario.legacyLand?scenario.landscape:undefined
+  const detail=form?undergrowth[form]:''
+  const brush=brushes(random,form)
+  mat.customProgramCacheKey=()=> 'manor-ground-'+(form??'original')
   mat.onBeforeCompile=shader=>{
     shader.uniforms.brush={value:brush}
     shader.uniforms.traffic={value:traffic}
+    if(detail){
+      // The terrain mesh is in world space. Interpolate elevation and
+      // steepness once from its existing vertices, independent of the camera.
+      const varying='varying vec2 vRelief;\n'
+      shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvRelief=vec2(position.y,1.-normal.y);')
+      shader.fragmentShader=varying+shader.fragmentShader
+    }
     shader.fragmentShader='uniform sampler2D brush, traffic;\n'+shader.fragmentShader.replace('#include <map_fragment>', /* glsl */`
       vec2 p=(vMapUv-.5)*vec2(224.,-224.);
-      vec3 marks=texture2D(brush,p/12.).rgb-.5;
+      vec4 tuft=texture2D(brush,p/12.);
+      vec3 marks=tuft.rgb-.5;
       float fine=texture2D(brush,p/84.).b-.5;
       float clumps=texture2D(brush,p/415.).b-.5;
       float broad=texture2D(brush,p/1830.).b-.5;
@@ -196,6 +284,15 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       turf*=mix(vec3(1.),vec3(.62,.86,1.09),mapData.b);
       turf*=1.-smoothstep(.015,.39,worn)*.16;
       turf*=mix(vec3(1.),vec3(.92,.94,.83),mapData.r);
+      ${detail? /* glsl */`
+        float flecks=tuft.a;
+        ${detail}
+        float rock=smoothstep(${form==='hill'?'.034,.16':'.09,.29'},vRelief.y+broken*.095);
+        float seam=fract(vRelief.x*.39+fine*.24+broad*.57+clumps*.49);
+        vec3 ledge=mix(vec3(.208,.183,.165),vec3(.329,.296,.25),smoothstep(.03,.93,seam));
+        ledge*=1.+marks.g*.7+fine*.24+clumps*.22;
+        turf=mix(turf,ledge,rock);
+      `:''}
       float edge=4.*dirt*(1.-dirt);
 
       vec3 soil=mix(vec3(.48,.308,.145),vec3(.60,.425,.225),lane);

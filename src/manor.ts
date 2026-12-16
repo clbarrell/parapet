@@ -1,17 +1,24 @@
+import { mainRoadX } from './manor-roads.ts'
+import { createCrowd } from './manor-crowd.ts'
+import { createPerformanceMonitor } from './manor-performance.ts'
 import * as T from 'three'
+import { createActivity } from './manor-activity.ts'
 import { resident } from './architecture.ts'
 import { manorSession } from './manor-session.ts'
-import { qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
+import { canRotate, localPoint, qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
 import { createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
 import { sightLines, inSight, paintMist } from './manor-visibility.ts'
+import { cottageIndex, cottageYaw } from './manor-paths.ts'
 import { createHud } from './manor-hud.ts'
 
 document.title = 'The Manor · Bell & Bailey'
 const app = document.querySelector<HTMLElement>('#app')!
-const session=manorSession()
-const {sim}=session
 const scene = new T.Scene()
 const renderer = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'})
+const monitor=createPerformanceMonitor(renderer)
+const session=manorSession()
+const {sim}=session
+renderer.info.autoReset=false
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false
@@ -21,27 +28,46 @@ canvas.style.cssText = 'position:absolute;inset:0;touch-action:none;display:bloc
 canvas.ariaLabel = 'The Manor. Select people or buildings, drag a box around guards, right-click to move them.'
 const overlay = document.createElement('canvas')
 overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;width:100%;height:100%'
-app.append(canvas,overlay)
+// Fog usually doesn't change until the camera moves or a scout leaves town.
+const mist=document.createElement('canvas')
+mist.style.cssText=overlay.style.cssText
+const mistPen=mist.getContext('2d')!
+let mistKey=''
+function updateMist(){
+  if(!controls.started||!controls.fog){
+    mist.style.display='none'
+    return
+  }
+  mist.style.display='block'
+  sight=sightLines(sim)
+  const key=[centre.x,centre.y,centre.z,view,yaw,...sight.flatMap(p=>[p.x,p.z,p.radius])].join(',')
+  if(key===mistKey)return
+  mistKey=key
+  mistPen.clearRect(0,0,innerWidth,innerHeight)
+  paintMist(mistPen,sight,screen,innerHeight/view,(camera.position.y-centre.y)/camera.position.distanceTo(centre))
+}
+app.append(canvas,mist,overlay)
 const pen = overlay.getContext('2d')!
 const world = createManorWorld(scene,sim.scenario,sim.buildings)
 if(session.paths)world.restore(session.paths,sim.time)
 const {height}=world
 const camera = new T.OrthographicCamera(-1,1,1,-1,.5,220)
 const centre = new T.Vector3(0,0,1)
-let view = 35
+let view = sim.scenario.original?35:42
 let yaw = .32
 if(session.camera){
   const saved=session.camera
-  centre.set(saved.x,0,saved.z)
+  centre.set(saved.x,saved.y??0,saved.z)
   yaw=saved.yaw
   view=saved.view
 }else if(!session.started){
-  centre.set(innerWidth>800?-8:0,0,innerWidth>800?2:12)
-  view=innerWidth>800?40:46
+  centre.set(innerWidth>800?-8*world.side:0,0,innerWidth>800?2:12)
+  view=innerWidth>800?48:52
 }
 function positionCamera(){
-  centre.x = T.MathUtils.clamp(centre.x,-56,30)
+  centre.x = T.MathUtils.clamp(centre.x,-56,56)
   centre.z = T.MathUtils.clamp(centre.z,-56,56)
+  centre.y = T.MathUtils.clamp(centre.y,-2,18)
   const width = view * innerWidth / innerHeight
   camera.left = -width/2
   camera.right = width/2
@@ -53,8 +79,14 @@ function positionCamera(){
   camera.updateMatrixWorld()
 }
 function resize(){
-  const ratio = Math.min(devicePixelRatio,1.75)
-  renderer.setPixelRatio(ratio)
+  const ratio = Math.min(devicePixelRatio,1.75,Math.sqrt(3200000/(innerWidth*innerHeight)))
+  // Limit 3D fill cost on Retina displays independently of text and HUD icons.
+  renderer.setPixelRatio(Math.min(ratio,1.5,Math.sqrt(2500000/(innerWidth*innerHeight))))
+  // Fog has only large, soft gradients. Keep this layer small while panning.
+  mist.width=Math.ceil(innerWidth/3)
+  mist.height=Math.ceil(innerHeight/3)
+  mistPen.setTransform(mist.width/innerWidth,0,0,mist.height/innerHeight,0,0)
+  mistKey=''
   renderer.setSize(innerWidth,innerHeight)
   overlay.width = innerWidth*ratio
   overlay.height = innerHeight*ratio
@@ -64,38 +96,55 @@ function resize(){
 resize()
 window.addEventListener('resize',resize)
 let sight=sightLines(sim)
+let placementTurns=0
+let placing:ProjectKind|undefined
 const controls = {
+  monitor,
+  following:undefined as string|undefined,
   fog:session.fog,
   toggleFog(){this.fog=!this.fog;session.rememberFog(this.fog)},
   canSee(p:Point):boolean{return !controls.fog || inSight(sight,p)},
   screen,
-  placing:undefined as ProjectKind|undefined,
+  get placing(){return placing},
+  set placing(kind:ProjectKind|undefined){placing=kind;placementTurns=0},
+  rotate(){
+    if(placing && canRotate(placing))placementTurns=(placementTurns+1)%4
+  },
   started:session.started, speed:session.started && !session.camera?1:0, selected:[] as string[], building:undefined as string|undefined,
-  focus(x:number,z:number){centre.set(x,0,z);positionCamera()},
+  focus(x:number,z:number){this.following=undefined;centre.set(x,height(x,z),z);positionCamera()},
   preview:session.preview,random:session.random,replay:session.replay,load:session.load,
   previous:session.previous,tutorialDue:session.tutorialDue,
   get saved(){return session.saved},
-  save(){return session.save({x:centre.x,z:centre.z,view,yaw},world.pack())},
+  save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
 const saddleHeight=.78
 const hud = createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
-const floor = new T.Plane(new T.Vector3(0,1,0),0)
 function ground(x:number,y:number){
   pointer.set(2*x/innerWidth-1,1-2*y/innerHeight)
   ray.setFromCamera(pointer,camera)
-  const at = new T.Vector3()
-  floor.constant=0
-  for(let i=0;i<4;i++){
-    ray.ray.intersectPlane(floor,at)
-    floor.constant=-height(at.x,at.z)
-    if(!floor.constant) break
+  // Intersect the first visible slope, even where a steep terrace would
+  // oscillate between two different answers with repeated plane projection.
+  const at=new T.Vector3(),r=ray.ray
+  let near=(20-r.origin.y)/r.direction.y
+  let far=near
+  for(let i=0;i<48;i++){
+    far+=.75
+    r.at(far,at)
+    if(at.y<=height(at.x,at.z))break
+    near=far
   }
-  return at
+  for(let i=0;i<12;i++){
+    const t=(near+far)/2
+    r.at(t,at)
+    if(at.y<=height(at.x,at.z))far=t
+    else near=t
+  }
+  return r.at(far,at)
 }
 function deck(p:Point){
-  if('job' in p && p.job==='fish'){
+  if('job' in p && (p.job==='fish'||p.job==='build')){
     const dock=sim.buildings.find(b=>b.kind==='dock')
     if(dock && Math.abs(p.x-dock.x)<2.85 && Math.abs(p.z-dock.z)<1.6)return .23-height(p.x,p.z)
   }
@@ -107,10 +156,10 @@ function screen(p:Point,lift=0){
 }
 const buildings = new Map<string,T.Group>()
 function constructionSite(b:Building,model:T.Group){
-  const stakes=surveyStakes(footprint(b.kind))
+  const stakes=surveyStakes(footprint(b.kind,b.turns))
   stakes.position.copy(model.position)
   scene.add(stakes)
-  const top=new T.Box3().setFromObject(model).max.y
+  const top=model.userData.bounds.max.y
   const plane=new T.Plane(new T.Vector3(0,-1,0),0)
   const materials=new Map<T.Material,T.Material>()
   const parts=new Map<T.Mesh,T.Material>()
@@ -129,7 +178,7 @@ function constructionSite(b:Building,model:T.Group){
   return {
     update(){
       model.visible=b.progress>0
-      plane.constant=top*b.progress
+      plane.constant=model.position.y+(top-model.position.y)*b.progress
     },
     finish(){
       world.removeBuilding(stakes)
@@ -140,6 +189,7 @@ function constructionSite(b:Building,model:T.Group){
   }
 }
 const sites=new Map<string,ReturnType<typeof constructionSite>>()
+const crowd=createCrowd(scene)
 const actors = new Map<string,ReturnType<typeof makeActor>>()
 const ringShape = new T.RingGeometry(.82,1,40)
 ringShape.rotateX(-Math.PI/2)
@@ -173,7 +223,7 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms', in
   scene.add(model)
   const marker=new T.Mesh(ringShape,rings[0])
   scene.add(marker)
-  return {model,role,marker,stride:0,lastShot:-1,from:new T.Vector3(),to:new T.Vector3()}
+  return {model,role,marker,parts:crowd.register(model),activity:role==='Raider'?undefined:createActivity(model),stride:0,lastUpdate:sim.time,lastShot:-1,from:new T.Vector3(),to:new T.Vector3()}
 }
 let camp:T.Group|undefined
 let campKey=''
@@ -192,8 +242,9 @@ function syncHorses(){
     const riding=h.riderId && sim.people.some(p=>p.id===h.riderId && p.mounted)
     if(riding)continue
     const {horse,legs}=mount
-    horse.position.set(stable.x+(index-1.5)*1.42,0,stable.z+1.25)
-    horse.rotation.y=(index%2?-.18:.18)+.06*Math.sin(sim.time*.8+index)
+    const post=localPoint(stable,(index-1.5)*1.42,1.25)
+    horse.position.set(post.x,height(post.x,post.z),post.z)
+    horse.rotation.y=(stable.turns??0)*Math.PI/2+(index%2?-.18:.18)+.06*Math.sin(sim.time*.8+index)
     horse.scale.setScalar(.92)
     legs.forEach(leg=>leg.rotation.x=0)
   }
@@ -212,8 +263,7 @@ function syncModels(){
   wagon.visible=!!visitor
   if(visitor){
     wagon.position.set(visitor.x,height(visitor.x,visitor.z),visitor.z)
-    wagon.rotation.y=Math.PI
-    wagon.travel(visitor.z)
+    wagon.rotation.y=Math.PI+Math.atan(mainRoadX(sim.scenario,visitor.z+.5)-mainRoadX(sim.scenario,visitor.z-.5))
     wagon.travel(visitor.z)
   }
   const report=sim.camp
@@ -239,21 +289,31 @@ function syncModels(){
     }
     changed=true
   }
+  if(changed||buildings.size!==sim.buildings.length)world.fit(sim.buildings)
   for(const [index,b] of sim.buildings.entries()){
     let model = buildings.get(b.id)
     if(!model){
       changed=true
-      model = world.building(b.kind,index)
-      model.position.set(b.x,height(b.x,b.z),b.z)
+      model = world.building(b.kind,b.kind==='cottage'?cottageIndex(sim.buildings,index):index)
+      model.rotation.y+=(b.turns??0)*Math.PI/2
+      model.position.set(b.x,b.kind==='dock'?0:height(b.x,b.z),b.z)
       scene.add(model)
       buildings.set(b.id,model)
+      // Ignore whole buildings before raycasting their individual shingles.
+      model.userData.bounds = new T.Box3().setFromObject(model)
       model.userData.kind = b.kind
       model.userData.scaleY = model.scale.y
       if(b.progress<1)sites.set(b.id,constructionSite(b,model))
+      if(b.kind==='mill')model.userData.bounds.expandByScalar(2) // rotating sails
     }
     if(b.progress>0 && !model.userData.grounded){model.userData.grounded=true;changed=true}
+    if(b.loads && Math.floor(b.loads/2)!==(model.userData.felled??0)){
+      model.userData.felled=Math.floor(b.loads/2)
+      changed=true
+    }
     const site=sites.get(b.id)
     if(site && b.progress===1){
+      changed=true
       site.finish()
       sites.delete(b.id)
     }else site?.update()
@@ -305,7 +365,14 @@ function syncModels(){
     const dx = unit.x-model.position.x, dz = unit.z-model.position.z
     const distance = Math.hypot(dx,dz)
     const moving = distance>.0001
-    if(moving) model.rotation.y = Math.atan2(dx,dz)
+    const elapsed=sim.time-actor.lastUpdate
+    actor.lastUpdate=sim.time
+    const face=(angle:number)=>{
+      const delta=angle-model.rotation.y
+      const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+      model.rotation.y+=turn*(unit.fighting?1:1-Math.exp(-elapsed*14))
+    }
+    if(moving)face(Math.atan2(dx,dz))
     actor.stride += distance*3.8
     const swing = moving ? Math.sin(actor.stride)*.52 : 0
     const {legs,leftArm,rightArm} = model.userData
@@ -313,7 +380,7 @@ function syncModels(){
     legs[1].rotation.x = -swing
     const nearby = unit.fighting && (role==='Raider'?sim.people:sim.enemies)
       .find(other=>other.hp>0 && (!('job' in other) || other.job==='guard') && Math.hypot(other.x-unit.x,other.z-unit.z)<2.2)
-    if('aim' in unit && unit.aim) model.rotation.y=Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z)
+    if('aim' in unit && unit.aim)face(Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z))
     else if(nearby) model.rotation.y = Math.atan2(nearby.x-unit.x,nearby.z-unit.z)
     leftArm.rotation.x = -.6*swing
     const drilling='job' in unit && unit.trainingNow && unit.specialty==='arms'
@@ -338,7 +405,10 @@ function syncModels(){
       if(!unit.fighting)leftArm.rotation.x=rightArm.rotation.x=-.5
       lift=saddleHeight+bounce
     }
+    if('job' in unit)actor.activity?.(unit,moving,sim.time)
     model.position.set(unit.x,elevation+lift,unit.z)
+    model.updateMatrixWorld()
+    crowd.add(actor.parts)
     if(isArcher && unit.aim){
       const release=unit.trainingNow ? Math.floor(sim.time/2)*2 : sim.time+unit.cooldown-1.8
       if(release>actor.lastShot+.1 && (unit.trainingNow || unit.cooldown>1.2)){
@@ -363,6 +433,7 @@ function syncModels(){
     removeActor(actor.model)
     actors.delete(id)
   }
+  crowd.flush()
   flights.instanceMatrix.needsUpdate=true
   world.update(sim.time)
   world.wear(sim.people,sim.time)
@@ -380,7 +451,7 @@ scene.add(plot)
 const previews=new Map<ProjectKind,T.Group>()
 function plotAt(x:number,y:number){
   const p=ground(x,y)
-  const at={x:Math.round(p.x*2)/2,z:Math.round(p.z*2)/2}
+  const at={x:Math.round(p.x*2)/2,z:Math.round(p.z*2)/2,turns:placementTurns}
   const kind=controls.placing
   if(!kind)return at
   if(kind==='cottage'){
@@ -398,6 +469,7 @@ function plotAt(x:number,y:number){
   return sim.snapSite(kind,at)
 }
 function previewSite(){
+  world.previewPath()
   plot.visible=false
   for(const preview of previews.values())preview.visible=false
   const kind=controls.placing
@@ -405,6 +477,7 @@ function previewSite(){
   let preview=previews.get(kind)
   if(!preview){
     preview=world.building(kind,0,true)
+    preview.userData.baseYaw=preview.rotation.y
     preview.traverse(part=>{
       if(!(part instanceof T.Mesh))return
       part.castShadow=false
@@ -415,12 +488,15 @@ function previewSite(){
     scene.add(preview)
   }
   const site=plotAt(hover.x,hover.z)
-  const size=footprint(kind)
+  const size=footprint(kind,site.turns)
   const blocked=sim.canPlace(kind,site)
+  const yaw=kind==='cottage'?cottageYaw(cottageIndex(sim.buildings)+sim.scenario.layout):preview.userData.baseYaw
+  preview.rotation.y=yaw+(site.turns??0)*Math.PI/2
+  if(!blocked)world.previewPath({...site,kind})
   ghostMaterial.color.setHex(blocked?0xff7459:0xd6ffde)
   plotMaterial.color.setHex(blocked?0xe85c3d:0x69e79d)
   plot.visible=preview.visible=true
-  preview.position.set(site.x,height(site.x,site.z)+.07,site.z)
+  preview.position.set(site.x,(kind==='dock'?0:height(site.x,site.z))+.07,site.z)
   plot.position.copy(preview.position)
   plot.scale.set(size.x,1,size.z)
 }
@@ -445,7 +521,7 @@ function hit(x:number,y:number){
   const lot=ground(x,y)
   if(wagon.visible && ray.intersectObject(wagon,true).length)return {building:'merchant'}
   for(const b of sim.queue){
-    const size=footprint(b.kind)
+    const size=footprint(b.kind,b.turns)
     if(b.progress===0 && b.kind!=='wall' && Math.abs(lot.x-b.x)<=size.x && Math.abs(lot.z-b.z)<=size.z)return {building:b.id}
   }
   for(const h of sim.horses){
@@ -454,7 +530,7 @@ function hit(x:number,y:number){
     if(h.riderId && sim.people.some(p=>p.id===h.riderId && p.mounted)) return {person:h.riderId}
     return {building:sim.buildings.find(b=>b.kind==='stable')?.id}
   }
-  const hit = ray.intersectObjects([...buildings.values()].filter(model=>model.visible),true)[0]
+  const hit = ray.intersectObjects([...buildings.values()].filter(model=>model.visible && ray.ray.intersectsBox(model.userData.bounds)),true)[0]
   if(!hit) return {}
   let obj = hit.object
   while(obj.parent && obj.parent!==scene) obj = obj.parent
@@ -498,13 +574,14 @@ canvas.addEventListener('pointermove',e=>{
   hover = {x:e.clientX,z:e.clientY}
   if(!drag || drag.pointer!==e.pointerId) return
   if(drag.mode==='pan'){
+    controls.following=undefined
     centre.add(ground(drag.toX,drag.toY).sub(ground(e.clientX,e.clientY)))
   }else if(drag.mode==='turn') yaw -= (e.clientX-drag.toX)*.007
   drag.toX=e.clientX
   drag.toY=e.clientY
   positionCamera()
 })
-canvas.addEventListener('pointerleave',()=>hover=undefined)
+canvas.addEventListener('pointerleave',()=>{if(!controls.placing)hover=undefined})
 canvas.addEventListener('pointercancel',()=>drag=undefined)
 canvas.addEventListener('pointerup',e=>{
   if(!drag || drag.pointer!==e.pointerId)return
@@ -561,6 +638,11 @@ canvas.addEventListener('wheel',e=>{
 const keys=new Set<string>()
 let resumeSpeed=1
 window.addEventListener('keydown',e=>{
+  if(e.code==='F3'){
+    e.preventDefault()
+    if(!e.repeat){if(e.shiftKey)monitor.reset();else monitor.toggle()}
+    return
+  }
   if(!controls.started || sim.phase==='finished' || e.metaKey || e.ctrlKey)return
   if(e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)return
   if((e.code==='Space'||e.code==='KeyP') && !e.repeat){
@@ -568,6 +650,7 @@ window.addEventListener('keydown',e=>{
     if(controls.speed)resumeSpeed=controls.speed
     controls.speed=controls.speed ? 0:resumeSpeed
   }
+  if(e.code==='KeyR' && !e.repeat && controls.placing){e.preventDefault();controls.rotate()}
   if(e.code==='Escape'){controls.placing=undefined;clearSelection()}
   keys.add(e.code)
 })
@@ -616,7 +699,7 @@ function paintOverlay(){
   canvas.style.cursor=controls.placing||enemy?'crosshair':over?.person||over?.building?'pointer':drag?.mode==='pan'?'grabbing':'default'
   if(!controls.started)return
   const visitor=sim.merchant
-  if(controls.fog)paintMist(pen,sight,screen,innerHeight/view,camera.position.y/camera.position.distanceTo(centre))
+
   if(visitor && controls.building!=='merchant'){
     const at=screen(visitor,2.7)
     label({x:at.x,z:at.y-10},over?.building==='merchant'?visitor.name:'Trade', '#f6d48e')
@@ -690,7 +773,7 @@ function paintOverlay(){
   }
   for(const b of sim.buildings){
     if(b.id===controls.building){
-      const size=footprint(b.kind)
+      const size=footprint(b.kind,b.turns)
       pen.strokeStyle='#ffe3a0'
       pen.lineWidth=1.8
       pen.beginPath()
@@ -722,31 +805,49 @@ function paintOverlay(){
 }
 let last=performance.now(),lastHud=0,lastShadow=-1
 function frame(now:number){
-  const dt=Math.min(.25,(now-last)/1000)
+  monitor.begin(now)
+  const dt=Math.max(0,Math.min(.25,(now-last)/1000))
   last=now
   const before=sim.phase
   if(controls.started)session.track()
   if(controls.speed>0 && before!=='finished')sim.update(dt*controls.speed)
   if(before!==sim.phase && (sim.phase==='warning'||sim.phase==='raid'))controls.speed=1
+  monitor.mark('Sim')
   yaw+=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*dt*1.55
   const lateral=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
   const forward=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
+  if(controls.following){
+    const person=sim.people.find(p=>p.id===controls.following)
+    if(!person||forward||lateral||controls.selected.length!==1||controls.selected[0]!==person.id)controls.following=undefined
+    else {
+      const ease=1-Math.exp(-dt*9)
+      centre.x+=(person.x-centre.x)*ease
+      centre.z+=(person.z-centre.z)*ease
+      centre.y+=(height(person.x,person.z)-centre.y)*ease
+    }
+  }
+  if(forward||lateral)centre.y+=(height(centre.x,centre.z)-centre.y)*(1-Math.exp(-dt*4))
   centre.x+=(lateral*Math.cos(yaw)+forward*Math.sin(yaw))*dt*view*.65
   centre.z+=(forward*Math.cos(yaw)-lateral*Math.sin(yaw))*dt*view*.65
   positionCamera()
-  if(controls.fog)sight=sightLines(sim)
+  updateMist()
   syncModels()
   previewSite()
   if(sim.time-lastShadow>.18){
     renderer.shadowMap.needsUpdate=true
     lastShadow=sim.time
   }
+  monitor.mark('Scene')
+  renderer.info.reset()
   renderer.render(scene,camera)
+  monitor.mark('Render')
   paintOverlay()
   hud.position()
   if(now-lastHud>120 || before!==sim.phase){
     hud.update()
     lastHud=now
   }
+  monitor.mark('UI')
+  monitor.end()
 }
 renderer.setAnimationLoop(frame)
