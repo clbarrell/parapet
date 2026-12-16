@@ -1,0 +1,647 @@
+import * as T from 'three'
+import { resident } from './architecture.ts'
+import { createManor, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
+import { createManorWorld, height, raiderCamp, scoutHorse, surveyStakes } from './manor-world.ts'
+import { createHud } from './manor-hud.ts'
+
+document.title = 'The Manor · Parapet'
+const app = document.querySelector<HTMLElement>('#app')!
+const sim = createManor()
+const scene = new T.Scene()
+const renderer = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'})
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = T.PCFSoftShadowMap
+renderer.shadowMap.autoUpdate = false
+renderer.localClippingEnabled = true
+const canvas = renderer.domElement
+canvas.style.cssText = 'position:absolute;inset:0;touch-action:none;display:block'
+canvas.ariaLabel = 'The Manor. Select people or buildings, drag a box around guards, right-click to move them.'
+const overlay = document.createElement('canvas')
+overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;width:100%;height:100%'
+app.append(canvas,overlay)
+const pen = overlay.getContext('2d')!
+const world = createManorWorld(scene)
+const camera = new T.OrthographicCamera(-1,1,1,-1,.5,220)
+const centre = new T.Vector3(0,0,1)
+let view = 35
+let yaw = .32
+function positionCamera(){
+  centre.x = T.MathUtils.clamp(centre.x,-56,30)
+  centre.z = T.MathUtils.clamp(centre.z,-56,56)
+  const width = view * innerWidth / innerHeight
+  camera.left = -width/2
+  camera.right = width/2
+  camera.top = view/2
+  camera.bottom = -view/2
+  camera.position.set(Math.sin(yaw)*52,46,Math.cos(yaw)*52).add(centre)
+  camera.lookAt(centre)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+}
+function resize(){
+  const ratio = Math.min(devicePixelRatio,1.75)
+  renderer.setPixelRatio(ratio)
+  renderer.setSize(innerWidth,innerHeight)
+  overlay.width = innerWidth*ratio
+  overlay.height = innerHeight*ratio
+  pen.setTransform(ratio,0,0,ratio,0,0)
+  positionCamera()
+}
+resize()
+window.addEventListener('resize',resize)
+const controls = {
+  screen,
+  placing:undefined as ProjectKind|undefined,
+  started:false, speed:0, selected:[] as string[], building:undefined as string|undefined,
+  focus(x:number,z:number){centre.set(x,0,z);positionCamera()},
+  restart(){location.reload()},
+}
+const hud = createHud(sim,controls)
+const pointer = new T.Vector2()
+const ray = new T.Raycaster()
+const floor = new T.Plane(new T.Vector3(0,1,0),0)
+function ground(x:number,y:number){
+  pointer.set(2*x/innerWidth-1,1-2*y/innerHeight)
+  ray.setFromCamera(pointer,camera)
+  const at = new T.Vector3()
+  floor.constant=0
+  for(let i=0;i<4;i++){
+    ray.ray.intersectPlane(floor,at)
+    floor.constant=-height(at.x,at.z)
+    if(!floor.constant) break
+  }
+  return at
+}
+function deck(p:Point){
+  if('job' in p && p.job==='fish'){
+    const dock=sim.buildings.find(b=>b.kind==='dock')
+    if(dock && Math.abs(p.x-dock.x)<2.85 && Math.abs(p.z-dock.z)<1.6)return .23-height(p.x,p.z)
+  }
+  return 'onWall' in p && p.onWall ? 1.85 : 0
+}
+function screen(p:Point,lift=0){
+  const pt = new T.Vector3(p.x,height(p.x,p.z)+deck(p)+lift,p.z).project(camera)
+  return {x:(pt.x+1)*innerWidth/2,y:(1-pt.y)*innerHeight/2}
+}
+const buildings = new Map<string,T.Group>()
+function constructionSite(b:Building,model:T.Group){
+  const stakes=surveyStakes(footprint(b.kind))
+  stakes.position.copy(model.position)
+  scene.add(stakes)
+  const top=new T.Box3().setFromObject(model).max.y
+  const plane=new T.Plane(new T.Vector3(0,-1,0),0)
+  const materials=new Map<T.Material,T.Material>()
+  const parts=new Map<T.Mesh,T.Material>()
+  model.traverse(part=>{
+    if(!(part instanceof T.Mesh))return
+    const original=part.material
+    if(!materials.has(original)){
+      const clipped=original.clone()
+      clipped.clippingPlanes=[plane]
+      clipped.clipShadows=true
+      materials.set(original,clipped)
+    }
+    parts.set(part,original)
+    part.material=materials.get(original)
+  })
+  return {
+    update(){
+      model.visible=b.progress>0
+      plane.constant=top*b.progress
+    },
+    finish(){
+      world.removeBuilding(stakes)
+      for(const [part,material] of parts)part.material=material
+      for(const material of materials.values())material.dispose()
+      model.visible=true
+    }
+  }
+}
+const sites=new Map<string,ReturnType<typeof constructionSite>>()
+const actors = new Map<string,ReturnType<typeof makeActor>>()
+const ringShape = new T.RingGeometry(.82,1,40)
+ringShape.rotateX(-Math.PI/2)
+const rings = [0x8ee9ec,0xfff6ac,0xfc6751].map(color=>new T.MeshBasicMaterial({
+  color,transparent:true,opacity:.84,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
+}))
+function removeActor(model:T.Group){
+  scene.remove(model)
+  model.traverse(child=>{
+    if(child instanceof T.InstancedMesh) child.dispose()
+  })
+}
+function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider', index:number, at:Point){
+  const model = resident(role,index,true,true)
+  model.position.set(at.x,0,at.z)
+  model.rotation.y = index*2.4
+  scene.add(model)
+  const marker=new T.Mesh(ringShape,rings[0])
+  scene.add(marker)
+  return {model,role,marker,stride:0,lastShot:-1,from:new T.Vector3(),to:new T.Vector3()}
+}
+let camp:T.Group|undefined
+let campKey=''
+const mount=scoutHorse()
+scene.add(mount.horse)
+const flightGeometry=new T.CylinderGeometry(.037,.037,1,5)
+const flightMaterial=new T.MeshBasicMaterial({color:0xffefb2})
+const flights=new T.InstancedMesh(flightGeometry,flightMaterial,sim.guardLimit)
+flights.frustumCulled=false
+scene.add(flights)
+const pose=new T.Object3D()
+const up=new T.Vector3(0,1,0)
+function syncModels(){
+  const report=sim.camp
+  const key=report ? report.x+','+report.z : ''
+  if(campKey!==key){
+    if(camp)world.removeBuilding(camp)
+    camp=report ? raiderCamp(report.x,report.z) : undefined
+    if(camp)scene.add(camp)
+    campKey=key
+    renderer.shadowMap.needsUpdate=true
+  }
+  const stoneGate = sim.buildings.some(b=>b.kind==='gatehouse' && b.progress>=1 && b.hp>0)
+  let changed=false
+  for(const [id,model] of buildings){
+    if(sim.buildings.some(b=>b.id===id))continue
+    sites.get(id)?.finish()
+    sites.delete(id)
+    world.removeBuilding(model)
+    buildings.delete(id)
+    if(controls.building===id)controls.building=undefined
+    changed=true
+  }
+  for(const [index,b] of sim.buildings.entries()){
+    let model = buildings.get(b.id)
+    if(!model){
+      changed=true
+      model = world.building(b.kind,index)
+      model.position.set(b.x,0,b.z)
+      scene.add(model)
+      buildings.set(b.id,model)
+      model.userData.scaleY = model.scale.y
+      if(b.progress<1)sites.set(b.id,constructionSite(b,model))
+    }
+    const site=sites.get(b.id)
+    if(site && b.progress===1){
+      site.finish()
+      sites.delete(b.id)
+    }else site?.update()
+    model.scale.y = model.userData.scaleY * (b.kind==='wall' ? 1 : .15+.85*b.hp/100)
+    if(b.kind==='wall'){
+      const gate = model.getObjectByName('timber-gate')
+      if(gate) gate.visible = !stoneGate && b.hp>0
+    }
+  }
+  if(changed){
+    world.clearSites(sim.buildings)
+    renderer.shadowMap.needsUpdate=true
+  }
+  const present = new Set<string>()
+  mount.horse.visible=false
+  flights.count=0
+  const units = [...sim.people,...sim.enemies]
+  for(const [index,unit] of units.entries()){
+    const isArcher='job' in unit && unit.job==='guard' && (unit.archer || unit.trainingNow)
+    const role = !('job' in unit) ? 'Raider' : unit.job!=='guard' ? 'Civilian' : isArcher ? 'Archer' : 'Swordsman'
+    const elevation=height(unit.x,unit.z)+deck(unit)
+    present.add(unit.id)
+    let actor = actors.get(unit.id)
+    if(actor && actor.role!==role){
+      scene.remove(actor.marker)
+      removeActor(actor.model)
+      actor = undefined
+    }
+    if(!actor){
+      actor = makeActor(role,index,unit)
+      actors.set(unit.id,actor)
+    }
+    const model = actor.model
+    const wounded = 'woundedUntil' in unit && unit.woundedUntil>0
+    const selected=controls.selected.includes(unit.id)
+    model.visible = (unit.hp>0 || wounded) && !('sheltered' in unit && unit.sheltered)
+    const marker=actor.marker
+    marker.visible=model.visible && !wounded && (role!=='Civilian'||selected)
+    if(marker.visible){
+      marker.material=rings[selected?1:role==='Raider'?2:0]
+      marker.scale.setScalar(selected ? .71 : .51)
+      marker.position.set(unit.x,elevation+.042,unit.z)
+      const slopeX=height(unit.x+.5,unit.z)-height(unit.x-.5,unit.z)
+      const slopeZ=height(unit.x,unit.z+.5)-height(unit.x,unit.z-.5)
+      marker.rotation.set(Math.atan(slopeZ),0,-Math.atan(slopeX))
+    }
+    if(!model.visible) continue
+    const dx = unit.x-model.position.x, dz = unit.z-model.position.z
+    const distance = Math.hypot(dx,dz)
+    const moving = distance>.0001
+    if(moving) model.rotation.y = Math.atan2(dx,dz)
+    actor.stride += distance*3.8
+    const swing = moving ? Math.sin(actor.stride)*.52 : 0
+    const {legs,leftArm,rightArm} = model.userData
+    legs[0].rotation.x = swing
+    legs[1].rotation.x = -swing
+    const nearby = unit.fighting && (role==='Raider'?sim.people:sim.enemies)
+      .find(other=>other.hp>0 && (!('job' in other) || other.job==='guard') && Math.hypot(other.x-unit.x,other.z-unit.z)<2.2)
+    if('aim' in unit && unit.aim) model.rotation.y=Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z)
+    else if(nearby) model.rotation.y = Math.atan2(nearby.x-unit.x,nearby.z-unit.z)
+    leftArm.rotation.x = -.6*swing
+    rightArm.rotation.x = unit.fighting ? -.7+Math.sin(sim.time*8+index)*.85 : .6*swing
+    model.rotation.z=wounded ? -1.43 : 0
+    const mounted='job' in unit && unit.job==='guard' && unit.order==='scout' && !wounded
+    if(mounted){
+      mount.horse.visible=true
+      mount.horse.position.set(unit.x,elevation,unit.z)
+      mount.horse.rotation.y=model.rotation.y
+      mount.legs.forEach((leg,i)=>leg.rotation.x=(i===1||i===2 ? -1:1)*swing)
+      legs[0].rotation.x=legs[1].rotation.x=-.45
+    }
+    const lift=mounted ? .75 : wounded ? .24 : 0
+    model.position.set(unit.x,elevation+lift+Math.abs(swing)*.085,unit.z)
+    if(isArcher && unit.aim){
+      const release=unit.trainingNow ? Math.floor(sim.time/2)*2 : sim.time+unit.cooldown-1.8
+      if(release>actor.lastShot+.1 && (unit.trainingNow || unit.cooldown>1.2)){
+        actor.lastShot=release
+        actor.from.copy(model.position).y+=1.15
+        actor.to.set(unit.aim.x,height(unit.aim.x,unit.aim.z)+1,unit.aim.z)
+      }
+      const t=(sim.time-actor.lastShot)/.52
+      if(t>=0 && t<1 && actor.lastShot>=0){
+        pose.position.lerpVectors(actor.from,actor.to,t)
+        pose.position.y+=4*t*(1-t)
+        const direction=actor.to.clone().sub(actor.from)
+        direction.y+=4-8*t
+        pose.quaternion.setFromUnitVectors(up,direction.normalize())
+        pose.updateMatrix()
+        flights.setMatrixAt(flights.count++,pose.matrix)
+      }
+    }
+  }
+  for(const [id,actor] of actors) if(!present.has(id)){
+    scene.remove(actor.marker)
+    removeActor(actor.model)
+    actors.delete(id)
+  }
+  flights.instanceMatrix.needsUpdate=true
+  world.update(sim.time)
+  world.wear(sim.people,sim.time)
+}
+
+type Drag = {x:number,y:number,toX:number,toY:number,mode:'box'|'pan'|'turn',pointer:number}
+let drag:Drag|undefined
+let hover:Point|undefined
+let destination:Point|undefined
+let markerUntil = 0
+const ghostMaterial=new T.MeshBasicMaterial({transparent:true,opacity:.56,depthWrite:false})
+const plotMaterial=new T.MeshBasicMaterial({transparent:true,opacity:.38,depthWrite:false})
+const plot=new T.Mesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),plotMaterial)
+scene.add(plot)
+const previews=new Map<ProjectKind,T.Group>()
+function plotAt(x:number,y:number){
+  const p=ground(x,y)
+  const at={x:Math.round(p.x*2)/2,z:Math.round(p.z*2)/2}
+  const kind=controls.placing
+  if(!kind)return at
+  if(kind==='cottage'){
+    // Snap only within a half tile. Keep the free lot if alignment blocks it.
+    const aligned={...at}
+    for(const b of sim.buildings){
+      if(b.kind!=='cottage')continue
+      if(Math.abs(b.x-at.x)<=.5)aligned.x=b.x
+      if(Math.abs(b.z-at.z)<=.5)aligned.z=b.z
+      const next=b.z+Math.sign(at.z-b.z)*5
+      if(Math.abs(next-at.z)<=.5)aligned.z=next
+    }
+    if(!sim.canPlace(kind,aligned))return aligned
+  }
+  return sim.snapSite(kind,at)
+}
+function previewSite(){
+  plot.visible=false
+  for(const preview of previews.values())preview.visible=false
+  const kind=controls.placing
+  if(!kind || !hover || drag || sim.phase==='finished')return
+  let preview=previews.get(kind)
+  if(!preview){
+    preview=world.building(kind,0,true)
+    preview.traverse(part=>{
+      if(!(part instanceof T.Mesh))return
+      part.castShadow=false
+      part.material=ghostMaterial
+      if(part instanceof T.InstancedMesh)part.instanceColor=null
+    })
+    previews.set(kind,preview)
+    scene.add(preview)
+  }
+  const site=plotAt(hover.x,hover.z)
+  const size=footprint(kind)
+  const blocked=sim.canPlace(kind,site)
+  ghostMaterial.color.setHex(blocked?0xff7459:0xd6ffde)
+  plotMaterial.color.setHex(blocked?0xe85c3d:0x69e79d)
+  plot.visible=preview.visible=true
+  preview.position.set(site.x,height(site.x,site.z)+.07,site.z)
+  plot.position.copy(preview.position)
+  plot.scale.set(size.x,1,size.z)
+}
+function clearSelection(){
+  controls.selected = []
+  controls.building = undefined
+}
+function hit(x:number,y:number){
+  let best = 19, person:string|undefined
+  for(const p of sim.people){
+    if(p.sheltered) continue
+    const at = screen(p,p.woundedUntil ? .25 : .87)
+    const dist = Math.hypot(at.x-x,at.y-y)
+    const marked=p.job==='idle' ? Math.hypot(at.x-x,screen(p,2).y-y-10) : Infinity
+    if(Math.min(dist,marked)<best){person=p.id;best=Math.min(dist,marked)}
+  }
+  if(person) return {person}
+  const lot=ground(x,y)
+  for(const b of sim.queue){
+    const size=footprint(b.kind)
+    if(b.progress===0 && b.kind!=='wall' && Math.abs(lot.x-b.x)<=size.x && Math.abs(lot.z-b.z)<=size.z)return {building:b.id}
+  }
+  const hit = ray.intersectObjects([...buildings.values()].filter(model=>model.visible),true)[0]
+  if(!hit) return {}
+  let obj = hit.object
+  while(obj.parent && obj.parent!==scene) obj = obj.parent
+  return {building:[...buildings].find(([,model])=>model===obj)?.[0]}
+}
+function enemyAt(x:number,y:number){
+  let best=20
+  let target
+  for(const enemy of sim.enemies){
+    const at=screen(enemy,.85)
+    const distance=Math.hypot(x-at.x,y-at.y)
+    if(distance<best){best=distance;target=enemy}
+  }
+  return target
+}
+function send(x:number,y:number){
+  if(!controls.selected.length) return
+  const enemy=enemyAt(x,y)
+  const target=hit(x,y).person
+  const person=sim.people.find(p=>p.id===target && !controls.selected.includes(p.id))
+  const point=enemy??person??ground(x,y)
+  const reason=sim.order(controls.selected,enemy?'attack':person?'assist':'move',point)
+  if(reason){hud.message(reason);return}
+  destination=point
+  markerUntil=performance.now()+1100
+}
+canvas.addEventListener('contextmenu',e=>e.preventDefault())
+canvas.addEventListener('pointerdown',e=>{
+  if(!controls.started || sim.phase==='finished')return
+  if(e.button===2){
+    if(controls.placing) controls.placing=undefined
+    else send(e.clientX,e.clientY)
+    return
+  }
+  canvas.setPointerCapture(e.pointerId)
+  const mode = e.altKey ? 'turn' : controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
+  drag = {x:e.clientX,y:e.clientY,toX:e.clientX,toY:e.clientY,mode,pointer:e.pointerId}
+})
+canvas.addEventListener('pointermove',e=>{
+  hover = {x:e.clientX,z:e.clientY}
+  if(!drag || drag.pointer!==e.pointerId) return
+  if(drag.mode==='pan'){
+    centre.add(ground(drag.toX,drag.toY).sub(ground(e.clientX,e.clientY)))
+  }else if(drag.mode==='turn') yaw -= (e.clientX-drag.toX)*.007
+  drag.toX=e.clientX
+  drag.toY=e.clientY
+  positionCamera()
+})
+canvas.addEventListener('pointerleave',()=>hover=undefined)
+canvas.addEventListener('pointercancel',()=>drag=undefined)
+canvas.addEventListener('pointerup',e=>{
+  if(!drag || drag.pointer!==e.pointerId)return
+  const {x,y,mode}=drag
+  drag=undefined
+  const dx=e.clientX-x,dy=e.clientY-y
+  if(Math.hypot(dx,dy)<6){
+    if(controls.placing){
+      hover={x,z:y}
+      const site=plotAt(x,y)
+      const reason=sim.build(controls.placing,site)
+      if(reason)hud.message(reason)
+      else {
+        clearSelection()
+        controls.placing=undefined
+      }
+      hud.update()
+      return
+    }
+    if(threatLabel && Math.abs(x-threatLabel.x)<48 && Math.abs(y-threatLabel.z)<18 && sim.enemies.length){
+      controls.focus(sim.enemies[0].x,sim.enemies[0].z)
+      return
+    }
+    const target=hit(x,y)
+    if(e.pointerType==='touch' && controls.selected.length && (enemyAt(x,y)||!target.person && !target.building)){
+      send(x,y)
+      return
+    }
+    if(!e.shiftKey || !target.person) clearSelection()
+    if(target.person){
+      controls.building=undefined
+      controls.selected=[...new Set([...controls.selected,target.person])]
+    } else controls.building=target.building
+  }else if(mode==='box'){
+    if(!e.shiftKey) clearSelection()
+    const ids=sim.people.filter(p=>{
+      const pt=screen(p,.8)
+      return p.job==='guard' && p.hp>0 && (pt.x-x)*(pt.x-e.clientX)<=0 && (pt.y-y)*(pt.y-e.clientY)<=0
+    }).map(p=>p.id)
+    controls.selected=[...new Set([...controls.selected,...ids])]
+  }
+  hud.update()
+})
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault()
+  const before=ground(e.clientX,e.clientY)
+  view=T.MathUtils.clamp(view*Math.exp(e.deltaY*.001),10,68)
+  positionCamera()
+  centre.add(before.sub(ground(e.clientX,e.clientY)))
+  positionCamera()
+},{passive:false})
+const keys=new Set<string>()
+let resumeSpeed=1
+window.addEventListener('keydown',e=>{
+  if(!controls.started || sim.phase==='finished' || e.metaKey || e.ctrlKey)return
+  if(e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)return
+  if((e.code==='Space'||e.code==='KeyP') && !e.repeat){
+    e.preventDefault()
+    if(controls.speed)resumeSpeed=controls.speed
+    controls.speed=controls.speed ? 0:resumeSpeed
+  }
+  if(e.code==='Escape'){controls.placing=undefined;clearSelection()}
+  keys.add(e.code)
+})
+window.addEventListener('keyup',e=>keys.delete(e.code))
+window.addEventListener('blur',()=>keys.clear())
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && controls.started) controls.speed=0
+})
+function label(at:Point,text:string,colour='#fff3cb'){
+  pen.font='500 13px system-ui'
+  const w=pen.measureText(text).width+18
+  const x=T.MathUtils.clamp(at.x,w/2+3,innerWidth-w/2-3)
+  pen.fillStyle='rgba(26,34,29,.91)'
+  pen.beginPath()
+  pen.roundRect(x-w/2,at.z-12,w,24,6)
+  pen.fill()
+  pen.fillStyle=colour
+  pen.textAlign='center'
+  pen.fillText(text,x,at.z+4)
+}
+function buildingName(b:Building){
+  return projects[b.kind as ProjectKind]?.name ?? ({hall:'Manor hall',store:'Storehouse',wood:'Timber yard'} as Record<string,string>)[b.kind]
+}
+function ring(p:Point,colour:string,radius:number){
+  const at=screen(p)
+  pen.strokeStyle=colour
+  pen.lineWidth=2
+  pen.beginPath()
+  pen.ellipse(at.x,at.y,radius,radius*.65,0,0,Math.PI*2)
+  pen.stroke()
+}
+function health(p:Point & {hp:number},colour:string){
+  if(p.hp>=100 || p.hp<=0)return
+  const at=screen(p,1.85)
+  pen.fillStyle='#332b26'
+  pen.fillRect(at.x-13,at.y-4,26,5)
+  pen.fillStyle=colour
+  pen.fillRect(at.x-12,at.y-3,24*p.hp/100,3)
+}
+let threatLabel:Point|undefined
+function paintOverlay(){
+  threatLabel=undefined
+  pen.clearRect(0,0,innerWidth,innerHeight)
+  const enemy=hover && !drag && !controls.placing && controls.selected.length ? enemyAt(hover.x,hover.z) : undefined
+  const over=hover && !drag && !controls.placing ? hit(hover.x,hover.z):undefined
+  canvas.style.cursor=controls.placing||enemy?'crosshair':over?.person||over?.building?'pointer':drag?.mode==='pan'?'grabbing':'default'
+  for(const p of sim.people){
+    if(p.sheltered)continue
+    const selected=controls.selected.includes(p.id)
+    if(p.woundedUntil){
+      const at=screen(p,.9)
+      if(over?.person===p.id) label({x:at.x,z:at.y-16},p.name+' · Wounded')
+      pen.fillStyle='#ffebce'
+      pen.fillRect(at.x-5,at.y-1.5,10,3)
+      pen.fillRect(at.x-1.5,at.y-5,3,10)
+      continue
+    }
+    health(p,'#8ee9ec')
+    if(p.job==='idle' && !selected && p.id!==over?.person){
+      const at=screen(p,2)
+      pen.fillStyle='#f6cb62'
+      pen.strokeStyle='#563917'
+      pen.lineWidth=1.4
+      pen.beginPath()
+      pen.arc(at.x,at.y-10,9,0,Math.PI*2)
+      pen.fill()
+      pen.stroke()
+      pen.fillStyle='#3c321f'
+      pen.textAlign='center'
+      pen.font='bold 14px system-ui'
+      pen.fillText('!',at.x,at.y-5)
+    }
+    if(p.id===over?.person && !selected){
+      const at=screen(p,1.9)
+      label({x:at.x,z:at.y-12},p.name+' · '+(p.job==='idle'?'Available for work':p.job))
+    }
+  }
+  for(const e of sim.enemies) if(e.hp>0){
+    health(e,'#fc6751')
+    if(e===enemy)ring(e,'#ffdf9a',16)
+    if(Object.values(e.cargo).some(n=>n>0)){
+      const at=screen(e,2.25)
+      pen.fillStyle='#ffcc67'
+      pen.strokeStyle='#664218'
+      pen.beginPath()
+      pen.ellipse(at.x,at.y,3,5,.6,0,Math.PI*2)
+      pen.fill()
+      pen.stroke()
+    }
+  }
+  if(sim.enemies.length){
+    const threat=sim.enemies[0]
+    const at=screen(threat)
+    const edgeX=T.MathUtils.clamp(at.x,57,innerWidth-57)
+    const edgeY=T.MathUtils.clamp(at.y,125,innerHeight-108)
+    if(edgeX!==at.x||edgeY!==at.y){
+      const angle=Math.atan2(at.y-edgeY,at.x-edgeX)
+      pen.save()
+      pen.translate(edgeX,edgeY)
+      if(at.x!==edgeX||at.y!==edgeY){
+        pen.rotate(angle)
+        pen.fillStyle='#ff7755'
+        pen.beginPath()
+        pen.moveTo(54,0)
+        pen.lineTo(39,-7)
+        pen.lineTo(39,7)
+        pen.fill()
+      }
+      pen.restore()
+      threatLabel={x:edgeX,z:edgeY}
+      label(threatLabel,threat.retreating?'Leaving':'Raiders','#ffae83')
+    }
+  }
+  for(const b of sim.buildings){
+    if(b.id===controls.building){
+      const size=footprint(b.kind)
+      pen.strokeStyle='#ffe3a0'
+      pen.lineWidth=1.8
+      pen.beginPath()
+      for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+        const pt=screen({x:b.x+size.x*dx,z:b.z+size.z*dz},.08)
+        pen.lineTo(pt.x,pt.y)
+      }
+      pen.closePath()
+      pen.stroke()
+      continue
+    }
+    if(b.id!==over?.building)continue
+    const at=screen(b,b.kind==='farm'?1:3)
+    const waiting=sim.queue.indexOf(b)
+    const status=waiting>0?' · Queued '+(waiting+1):b.progress<1?' · '+Math.floor(b.progress*100)+'%':b.hp<100?' · '+Math.floor(b.hp)+'% intact':''
+    if(at.x>0 && at.x<innerWidth)label({x:at.x,z:at.y-12},buildingName(b)+status,b.hp<100?'#ffb390':'#fff3cb')
+  }
+  if(controls.placing && hover && !drag){
+    const reason=sim.canPlace(controls.placing,plotAt(hover.x,hover.z))
+    label({x:hover.x,z:Math.max(22,hover.z-34)},reason??projects[controls.placing].name,reason?'#ffb390':'#caffe3')
+  }
+  if(destination && performance.now()<markerUntil)ring(destination,'#fff6ac',17)
+  if(drag?.mode==='box'){
+    pen.fillStyle='#fff3ac30'
+    pen.strokeStyle='#fff3ac'
+    pen.fillRect(drag.x,drag.y,drag.toX-drag.x,drag.toY-drag.y)
+    pen.strokeRect(drag.x,drag.y,drag.toX-drag.x,drag.toY-drag.y)
+  }
+}
+let last=performance.now(),lastHud=0,lastShadow=-1
+function frame(now:number){
+  const dt=Math.min(.25,(now-last)/1000)
+  last=now
+  const before=sim.phase
+  if(controls.speed>0 && before!=='finished')sim.update(dt*controls.speed)
+  if(before!==sim.phase && (sim.phase==='warning'||sim.phase==='raid'))controls.speed=1
+  yaw+=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*dt*1.55
+  const lateral=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
+  const forward=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
+  centre.x+=(lateral*Math.cos(yaw)+forward*Math.sin(yaw))*dt*view*.65
+  centre.z+=(forward*Math.cos(yaw)-lateral*Math.sin(yaw))*dt*view*.65
+  positionCamera()
+  syncModels()
+  previewSite()
+  if(sim.time-lastShadow>.18){
+    renderer.shadowMap.needsUpdate=true
+    lastShadow=sim.time
+  }
+  renderer.render(scene,camera)
+  paintOverlay()
+  hud.position()
+  if(now-lastHud>120 || before!==sim.phase){
+    hud.update()
+    lastHud=now
+  }
+}
+renderer.setAnimationLoop(frame)
