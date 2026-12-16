@@ -24,6 +24,7 @@ overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;width:100
 app.append(canvas,overlay)
 const pen = overlay.getContext('2d')!
 const world = createManorWorld(scene,sim.scenario,sim.buildings)
+if(session.paths)world.restore(session.paths,sim.time)
 const {height}=world
 const camera = new T.OrthographicCamera(-1,1,1,-1,.5,220)
 const centre = new T.Vector3(0,0,1)
@@ -74,7 +75,7 @@ const controls = {
   preview:session.preview,random:session.random,replay:session.replay,load:session.load,
   previous:session.previous,tutorialDue:session.tutorialDue,
   get saved(){return session.saved},
-  save(){return session.save({x:centre.x,z:centre.z,view,yaw})},
+  save(){return session.save({x:centre.x,z:centre.z,view,yaw},world.pack())},
 }
 const saddleHeight=.78
 const hud = createHud(sim,controls)
@@ -250,6 +251,7 @@ function syncModels(){
       model.userData.scaleY = model.scale.y
       if(b.progress<1)sites.set(b.id,constructionSite(b,model))
     }
+    if(b.progress>0 && !model.userData.grounded){model.userData.grounded=true;changed=true}
     const site=sites.get(b.id)
     if(site && b.progress===1){
       site.finish()

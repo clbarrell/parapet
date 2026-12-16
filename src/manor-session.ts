@@ -1,7 +1,7 @@
 import { createManor, type Manor } from './manor-sim.ts'
 import { scenarioFromQuery, scenarioQuery, makeScenario, originalScenario, type Scenario } from './manor-scenario.ts'
 
-type Save = {game:ReturnType<Manor['snapshot']>,camera:{x:number,z:number,view:number,yaw:number}}
+type Save = {paths?:string,game:ReturnType<Manor['snapshot']>,camera:{x:number,z:number,view:number,yaw:number}}
 type Launch = {mode:'preview'|'play'|'resume',scenario:Scenario}
 const key='manor.v1.'
 function read<T>(slot:string):T|undefined{
@@ -69,7 +69,7 @@ export function manorSession(){
     return s.scenario.name+' · '+Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0')
   }
   return {
-    sim, camera, track, previous, tutorialDue,
+    sim, camera, track, previous, tutorialDue, paths:camera?saved?.paths:undefined,
     fog:scenario.original?false:read<boolean>('fog')??true,
     rememberFog(enabled:boolean){if(!scenario.original)write('fog',enabled)},
     started:mode==='play'||!!camera,
@@ -77,9 +77,9 @@ export function manorSession(){
     random:()=>launch(fresh(),'preview'),
     replay:()=>launch(scenario,'play'),
     get saved(){return label},
-    save(camera:Save['camera']){
+    save(camera:Save['camera'],paths:string){
       const game=sim.snapshot()
-      if(!write('save',{game,camera}))return 'Could not save. Check browser storage.'
+      if(!write('save',{game,camera,paths}))return 'Could not save. Check browser storage.'
       label=summary(game)
       return 'Saved '+label+' on this device.'
     },

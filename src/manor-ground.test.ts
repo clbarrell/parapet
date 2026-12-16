@@ -1,0 +1,59 @@
+import {test} from 'node:test'
+import {equal,ok} from 'node:assert/strict'
+import {groundWear} from './manor-ground.ts'
+import {createManor} from './manor-sim.ts'
+
+function walk(guard=false){
+  const ground=groundWear(()=>26)
+  const p=createManor().people.find(p=>(p.job==='guard')===guard)!
+  p.order='fields'
+  p.z=0
+  for(let i=0;i<=30;i++){
+    p.x=i%2?-1:1
+    ground.wear([p],i*.5)
+  }
+  return ground
+}
+
+function peak(ground:ReturnType<typeof groundWear>){
+  const bytes=ground.texture.image.data
+  let max=0
+  for(let i=0;i<bytes.length;i+=4)max=Math.max(max,bytes[i])
+  return max
+}
+
+test('routine patrols leave lighter tracks than busy working routes and disused tracks fade',()=>{
+  const patrol=walk(true)
+  const strength=peak(patrol)
+  ok(strength>0 && strength<peak(walk()))
+  patrol.wear([],180)
+  ok(peak(patrol)<strength)
+})
+
+test('foot traffic survives saving, and only active foundations erase it',()=>{
+  const ground=walk()
+  const saved=ground.pack()
+  const resumed=groundWear(()=>26)
+  resumed.restore(saved,420)
+  equal(resumed.pack(),saved)
+  const cottage={...createManor().buildings.find(b=>b.kind==='cottage')!,x:0,z:0,progress:0}
+  resumed.sites([cottage],[])
+  equal(resumed.pack(),saved)
+  cottage.progress=.1
+  resumed.sites([cottage],[])
+  equal(peak(resumed),0)
+})
+
+test('shelter, walls and discontinuous movement cannot draw shortcuts',()=>{
+  const ground=groundWear(()=>26)
+  const p=createManor().people[0]
+  p.x=0;p.z=0
+  ground.wear([p],0)
+  p.x=10
+  ground.wear([p],1)
+  p.x=11;p.onWall=true
+  ground.wear([p],2)
+  p.x=12;p.onWall=false;p.sheltered=true
+  ground.wear([p],3)
+  equal(peak(ground),0)
+})

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { building as house, campHearth, campTent, campStores, provisionCart, masonsYard, musterBuilding, timberLoad, tower, wall } from './architecture.ts'
-import { footprint, type Building, type Person } from './manor-sim.ts'
+import { footprint, type Building } from './manor-sim.ts'
 
+import { groundMaterial, groundWear } from './manor-ground.ts'
 import { river as channel } from './manor-terrain.ts'
 import type { Scenario } from './manor-scenario.ts'
 
@@ -84,7 +85,7 @@ function terrain(scenario?:Scenario){
 }
 type Terrain=ReturnType<typeof terrain>
 
-function paintMeadow({river,variant,season,form}:Terrain,lots:Building[]) {
+function roadMap({river,variant,form}:Terrain) {
   const paper = document.createElement('canvas')
   paper.width=paper.height=2048
   const ctx=paper.getContext('2d')!
@@ -92,41 +93,54 @@ function paintMeadow({river,variant,season,form}:Terrain,lots:Building[]) {
   const unit=paper.width/groundSize
   ctx.translate(paper.width/2,paper.height/2)
   ctx.scale(unit,unit)
-  ctx.fillStyle=season?.grass??'#87a660'
+  // Linear mask. Red carries compacted soil, green the wheel lines,
+  // blue the damp verge and gravel at the waterline.
+  ctx.fillStyle='#000'
   ctx.fillRect(-112,-112,224,224)
-  const swatch = (x:number,z:number,w:number,h:number,color:string,angle=0)=>{
-    ctx.fillStyle=color
-    ctx.beginPath()
-    ctx.ellipse(x,z,w,h,angle,0,tau)
-    ctx.fill()
-  }
-  for(let i=0;i<12000;i++){
-    const x=rand()*224-112,z=rand()*224-112
-    const light=Math.sin(x*.28+z*.23)+Math.cos(z*.5)
-    swatch(x,z,rand()*4+.5,rand()*2+.3,light+rand()>.8?'#e1c87416':'#38664612',rand()*tau)
-  }
-  // Worn edges outside the bridge, and sand and gravel along the stream.
-  for(let i=-1120;i<=1120;i++){
-    const z=i/10
-    swatch(river(z),z,3.1+rand()*.4,.45,'#b4ac79a0')
-    swatch(river(z),z,2.8+rand()*.14,.35,'#d5be8c')
+  ctx.lineCap=ctx.lineJoin='round'
+  for(let i=-560;i<=560;i++){
+    const z=i/5
+    for(const [w,c] of [[5,'#000024'],[4,'#000058'],[3.25,'#0000c4'],[3,'#0000ff']] as const){
+      ctx.fillStyle=c
+      ctx.beginPath()
+      ctx.ellipse(river(z),z,w+rand()*.19,.22,0,0,tau)
+      ctx.fill()
+    }
   }
   const track=(width:number,points:Point[])=>{
     const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
-    const samples=curve.getSpacedPoints(Math.ceil(curve.getLength()*5))
-    ctx.lineCap=ctx.lineJoin='round'
-    for(const [scale,color] of [[1.32,'#bfac7460'],[1.13,'#c1a575a0'],[.9,'#d7ba87']] as const){
-      ctx.strokeStyle=color
-      ctx.lineWidth=width*scale
+    const line=curve.getSpacedPoints(Math.ceil(curve.getLength()*6))
+    const normals=line.map((v,i)=>{
+      const delta=line[Math.min(i+1,line.length-1)].clone().sub(line[Math.max(0,i-1)]).normalize()
+      return new T.Vector3(-delta.z,0,delta.x)
+    })
+    ctx.globalCompositeOperation='lighten'
+    for(const [scale,colour] of [[1.32,'#410000'],[1.13,'#730000'],[.94,'#b00000'],[.76,'#f30000']] as const){
+      ctx.fillStyle=colour
       ctx.beginPath()
-      for(const v of samples) ctx.lineTo(v.x,v.z)
+      for(const side of [-1,1]){
+        for(let j=0;j<line.length;j++){
+          const i=side===1?j:line.length-1-j
+          const p=line[i],n=normals[i]
+          const r=width*.44*scale*(1+.064*Math.sin(i*.21+side)+.065*Math.sin(i*.075)+rand()*.08)
+          ctx.lineTo(p.x+side*n.x*r,p.z+side*n.z*r)
+        }
+      }
+      ctx.fill()
+    }
+    if(width>=1.85)for(const side of [-1,1]){
+      ctx.strokeStyle='#00ac00'
+      ctx.lineWidth=.145
+      ctx.beginPath()
+      for(let i=0;i<line.length;i++){
+        const p=line[i],n=normals[i],r=side*.47+Math.sin(i*.11)*.052
+        const x=p.x+n.x*r,z=p.z+n.z*r
+        if(Math.cos(i*.065+side)+rand()<-.25)ctx.moveTo(x,z)
+        else ctx.lineTo(x,z)
+      }
       ctx.stroke()
     }
-    for(const p of samples){
-      const size=rand()*.29+.08
-      swatch(p.x+(rand()-.5)*width,p.z+(rand()-.5)*width,size,size*.7,'#f2d8a658')
-      swatch(p.x+(rand()-.5)*width*1.2,p.z+(rand()-.5)*width*1.2,size*.75,size*.48,'#a7855740')
-    }
+    ctx.globalCompositeOperation='source-over'
   }
   if(variant){
     const bend=(variant.layout-1.5)*.23
@@ -134,52 +148,23 @@ function paintMeadow({river,variant,season,form}:Terrain,lots:Building[]) {
     track(form==='crossroads'?2.8:1.9,[[0,8],[7,8.5],[15,8],[20,6],[23,6],[30,6],[40,7],[54,3],[110,-14]])
     const west=form==='crossroads'||form==='valley'
     track(west?2.6:1.45,[[0,8],[-6,8.4],[-12,8],[-21,8.3],[-31,10],[-44,13],[-56,11],[-93,18]])
-    track(1.55,[[-2,2],[-8,.1],[-11,-1],[-14,-5],[-16,-9],[-20,-11],[-28,-13],[-37,-20],[-64,-37]])
+    track(1.55,[[0,1.6],[-8,.1],[-11,-1],[-14,-5],[-16,-9],[-20,-11],[-28,-13],[-37,-20],[-64,-37]])
     track(1.25,[[0,-5.6],[4,-5.3],[6,-6.8]])
     track(1.25,[[.7,-1],[8,-.3],[12,-4],[14,-10],[18,-16],[17,-25],[15,-45]])
-    for(const b of lots){
-      if(['wall','gatehouse','keep','hall','store','watch'].includes(b.kind))continue
-      const {x,z}=b,d=footprint(b.kind)
-      const doorstep=z+d.z*.88
-      if(b.kind==='farm'){
-        const edge=x+d.x+.6
-        track(1.2,[[edge,z],[edge+.3,(z+8)/2],[edge,8]])
-      }else if(b.kind==='cottage'){
-        track(.95,[[0,doorstep+.55],[x*.55,doorstep+.8],[x,doorstep]])
-      }else{
-        const join=z<0?(x<0?-12:13):b.kind==='dock'?21:x
-        const jz=z<0?-3:8
-        track(1.18,[[join,jz],[(join+x)/2+.4,(jz+doorstep)/2],[x,doorstep]])
-      }
-      for(let i=0;i<42;i++)swatch(x+(rand()-.5)*d.x*2,doorstep+rand()-.3,.62,.4,'#d1b37b48')
-    }
-    if(form==='crossroads')swatch(0,8,3.7,3,'#d6b585c0')
   }else{
     track(2.5,[[0,-9],[0,-3],[.4,3],[-.3,9],[.2,17],[-1.6,26],[2,36],[-2,52],[-14,67],[-24,112]])
     track(1.9,[[0,8],[7,8.5],[14,8.9],[20,8],[23,6],[30,6],[38,8],[47,5],[60,-8],[112,-20]])
-    track(1.6,[[-2,2],[-8,.1],[-10,-1],[-14,-5],[-16,-9],[-20,-11],[-28,-13],[-37,-20],[-64,-37]])
+    track(1.6,[[0,1.6],[-8,.1],[-10,-1],[-14,-5],[-16,-9],[-20,-11],[-28,-13],[-37,-20],[-64,-37]])
     track(1.25,[[-9,.25],[-10,7],[-9.7,11],[-12,18],[-11.6,25],[-3,31]])
     track(1.3,[[0,-5.6],[4,-5.3],[6,-6.8]])
     track(1.3,[[.7,-1],[8,-.3],[12,-4],[14,-10],[18,-16],[17,-25],[15,-45]])
-    for(const z of [1,6,11]) for(const s of [-1,1]) track(1.1,[[0,z+1.5],[s*2,z+2.1],[s*5,z+1.3]])
-    for(const [x,z,w,h] of [[0,-8,5,3],[6,-8,2.7,2.4],[-17,-10,3.7,3.1],[0,8,3.2,2.6]]){
-      for(let i=0;i<120;i++)swatch(x+(rand()-.5)*w*1.6,z+(rand()-.5)*h*1.6,.75,.54,'#c4a67650')
-    }
   }
-  // Surface grain independent of zoom. Mipmaps blend the fine marks at overview scale.
-  const data=ctx.getImageData(0,0,paper.width,paper.height)
-  for(let i=0;i<data.data.length;i+=4){
-    const n=(rand()-.5)*13
-    for(let j=0;j<3;j++)data.data[i+j]+=n
-  }
-  ctx.putImageData(data,0,0)
   const texture=new T.CanvasTexture(paper)
-  texture.colorSpace=T.SRGBColorSpace
   texture.anisotropy=4
   return texture
 }
 
-function landscape(scene:T.Scene,t:Terrain,lots:Building[]) {
+function landscape(scene:T.Scene,t:Terrain,traffic:T.Texture) {
   const {height,season}=t
   // Only the shoreline needs a finely spaced grid. The working terrace is flat.
   const surface=new T.PlaneGeometry(groundSize,groundSize,112,192).rotateX(-Math.PI/2)
@@ -192,55 +177,26 @@ function landscape(scene:T.Scene,t:Terrain,lots:Building[]) {
     surface.attributes.uv.setXY(i,x/groundSize+.5,.5-z/groundSize)
   }
   surface.computeVertexNormals()
-  const meadow=new T.Mesh(surface,new T.MeshStandardMaterial({map:paintMeadow(t,lots),roughness:1}))
+  const meadow=new T.Mesh(surface,groundMaterial(roadMap(t),season?.grass??'#87a660',traffic,dice(1943)))
   meadow.receiveShadow=true
   scene.add(meadow)
-  const water=new T.Mesh(new T.PlaneGeometry(18,groundSize).rotateX(-Math.PI/2),
-    new T.MeshStandardMaterial({color:season?.water??0x4b9fa3,roughness:.37}))
-  water.position.set(26.5,-.36,0)
+  // Follow the river centreline so pale shallows stay against the bank.
+  const stream=new T.PlaneGeometry(8,groundSize,20,320).rotateX(-Math.PI/2)
+  const pos=stream.attributes.position
+  const colours=new T.BufferAttribute(new Float32Array(pos.count*3),3)
+  const deep=new T.Color(season?.water??0x4b9fa3),shallow=new T.Color(0x9dbda0)
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i)
+    pos.setX(i,t.river(z)+x)
+    const edge=T.MathUtils.smoothstep(Math.abs(x)+.14*Math.sin(z*2+x),1.12,2.7)
+    const tint=deep.clone().lerp(shallow,edge*.77).multiplyScalar(.91+.065*Math.sin(z*1.4+x*.75)+.04*Math.cos(z*3.5-x))
+    colours.setXYZ(i,tint.r,tint.g,tint.b)
+  }
+  stream.setAttribute('color',colours)
+  const water=new T.Mesh(stream,new T.MeshStandardMaterial({vertexColors:true,roughness:.37}))
+  water.position.y=-.36
   water.receiveShadow=true
   scene.add(water)
-}
-
-// Wear paths into the flat village terrace, sampling by distance so faster play
-// and faster displays leave the same amount of wear.
-function footpaths(scene:T.Scene,{river}:Terrain) {
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=768
-  const ctx=canvas.getContext('2d')!
-  ctx.translate(384,384)
-  ctx.scale(12,12)
-  const texture=new T.CanvasTexture(canvas)
-  texture.colorSpace=T.SRGBColorSpace
-  const material=new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.55,depthWrite:false})
-  const paths=new T.Mesh(new T.PlaneGeometry(64,64).rotateX(-Math.PI/2),material)
-  paths.position.y=.014
-  paths.renderOrder=-1
-  scene.add(paths)
-  const previous=new Map<string,Point>()
-  let refreshed=0
-  return (people:Person[],time:number)=>{
-    if(time-refreshed<.4)return
-    refreshed=time
-    let dirty=false
-    for(const p of people){
-      const [x,z]=previous.get(p.id)??[p.x,p.z]
-      const distance=Math.hypot(p.x-x,p.z-z)
-      previous.set(p.id,[p.x,p.z])
-      if(distance<.05 || distance>4 || p.sheltered || p.onWall)continue
-      for(let i=0;i<distance;i+=.28){
-        const u=x+(p.x-x)*i/distance,v=z+(p.z-z)*i/distance
-        if(Math.abs(v)>29.8 || u< -29.8 || u>river(v)-3.3)continue
-        const stain=ctx.createRadialGradient(u,v,0,u,v,.63)
-        stain.addColorStop(0,'#d5ae7824')
-        stain.addColorStop(1,'#c29e6800')
-        ctx.fillStyle=stain
-        ctx.fillRect(u-.65,v-.65,1.3,1.3)
-        dirty=true
-      }
-    }
-    if(dirty)texture.needsUpdate=true
-  }
 }
 
 function trainingYard(){
@@ -407,7 +363,7 @@ export function stableHorse(index:number){
   return {horse,legs}
 }
 
-function woodland(scene:T.Scene,{height,river,season,variant,form}:Terrain,lots:Building[]) {
+function woodland(scene:T.Scene,{height,river,season,variant,form}:Terrain,lots:Building[],sites:ReturnType<typeof groundWear>['sites']) {
   const rand=dice(4721^(variant?.seed??0))
   const land=new Scenery(), details=new Scenery()
   const orchard=new Scenery()
@@ -522,6 +478,32 @@ function woodland(scene:T.Scene,{height,river,season,variant,form}:Terrain,lots:
       if(blossom)details.add(rock,j%2?0xffefbe:season?.blossom??0xf9c453,dx,y+.22,dz,.065,.052,.06)
     }
   }
+  // Low clumps along the lane, with a few exposed stones. Keep them
+  // within the existing verge and out of the middle of the road.
+  const scatter=dice(9301^(variant?.seed??0))
+  function verge(x:number,z:number){
+    const grass=scatter()<.72
+    for(let i=0;i<3+scatter()*4;i++){
+      const u=x+(scatter()-.5)*.45,v=z+(scatter()-.5)*.31
+      if(grass){
+        const h=.09+scatter()*.16
+        details.add(fir,scatter()<.5?0x73883d:0x99a74c,u,h*.48,v,.046,h,.034,0,scatter()-.5)
+      }else {
+        const r=.035+scatter()*.073
+        details.add(rock,scatter()<.5?0xb29a79:0xcab593,u,.014,v,r,.45*r,r*.78,scatter()*tau)
+      }
+    }
+  }
+  for(let i=0;i<84;i++){
+    const z=scatter()*27-2
+    const bend=variant?(variant.layout-1.5)*.23:.3
+    const x=bend*Math.sin((z+.45)*.405)+(scatter()<.5?-1:1)*((form==='crossroads'?1.5:1.24)+scatter()*.49)
+    if(Math.abs(z-8)>1.6 && Math.abs(z-1)>1.2 && Math.abs(z-5)>1)verge(x,z)
+  }
+  for(let i=0;i<14;i++){
+    const a=scatter()*tau
+    verge(2.45+1.08*Math.cos(a),5+.97*Math.sin(a))
+  }
   // Cottage hedges and a communal well off the eastern side of the lane.
   const gardens=variant?lots.filter(b=>b.kind==='cottage').map(b=>[b.x,b.z]):[[-5,1],[5,6],[-5,11],[5,11]]
   for(const [x,z] of gardens){
@@ -554,6 +536,8 @@ function woodland(scene:T.Scene,{height,river,season,variant,form}:Terrain,lots:
   const originals=trees.children.map(mesh=>(mesh as T.InstancedMesh).instanceMatrix.array.slice())
   return (lots:Building[])=>{
     const occupied=lots.filter(b=>b.kind!=='wall').map(b=>({...b,size:footprint(b.kind)}))
+    const covered=(x:number,z:number)=>occupied.some(b=>Math.abs(b.x-x)<b.size.x+1.2 && Math.abs(b.z-z)<b.size.z+1.2)
+    sites(lots,trunks.filter(([x,z])=>!covered(x,z)))
     trees.children.forEach((part,i)=>{
       const mesh=part as T.InstancedMesh
       const roots=mesh.geometry===pole?trunks:mesh.geometry===fir?branches:crowns
@@ -561,7 +545,7 @@ function woodland(scene:T.Scene,{height,river,season,variant,form}:Terrain,lots:
       for(let n=0;n<mesh.count;n++){
         matrix.fromArray(originals[i],n*16)
         const [x,z]=roots[n]
-        if(occupied.some(b=>Math.abs(b.x-x)<b.size.x+1.2 && Math.abs(b.z-z)<b.size.z+1.2)) matrix.makeScale(0,0,0)
+        if(covered(x,z)) matrix.makeScale(0,0,0)
         mesh.setMatrixAt(n,matrix)
       }
       mesh.instanceMatrix.needsUpdate=true
@@ -687,6 +671,21 @@ function cottage(index:number) {
   const model=house('cottage',false)
   model.rotation.y=[.14,-.2,.06,-.09,.23,-.19][index%6]
   model.scale.setScalar(1.08)
+  const edge=new Scenery(),random=dice(index+438)
+  for(const side of [-1,1]){
+    for(let k=0;k<5;k++){
+      const x=side*(1.19+random()*.22),z=random()*2.55-1.06
+      for(let i=0;i<4;i++){
+        const h=.12+random()*.18
+        edge.add(fir,i%2?0x647a34:0x889d46,x+random()*.18,h*.47,z+random()*.23,.055,h,.04,0,random()-.5)
+      }
+    }
+  }
+  for(let i=0;i<12;i++){
+    const r=.028+random()*.076
+    edge.add(rock,i%2?0xbdac8c:0x988971,-1.21+random()*1.43,.02,1.23+random()*.8,r,.45*r,r*.79,random()*tau)
+  }
+  edge.finish(model,false)
   // Preserve the tone variation in the hand-laid roof tiles.
   const stains=[0xe1a451,0xa75a3b,0xc48446,0xc79d54,0xab5837,0x946139]
   const stain=new T.Color(stains[index%stains.length])
@@ -716,9 +715,9 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   sun.shadow.radius=2
   const sky=new T.HemisphereLight(season?.sky??0xe4f2ff,season?.earth??0xf9d6ba,1.72)
   scene.add(sun,sky)
-  landscape(scene,t,lots)
-  const wear=footpaths(scene,t)
-  const clearSites=woodland(scene,t,lots)
+  const {texture,wear,sites,pack,restore}=groundWear(t.river)
+  landscape(scene,t,texture)
+  const clearSites=woodland(scene,t,lots,sites)
 
   const wheels:T.Object3D[]=[]
   function building(kind:string,index=0,preview=false) {
@@ -812,5 +811,5 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     scene.remove(model)
     model.traverse(part=>{if(part instanceof T.InstancedMesh)part.dispose()})
   }
-  return {building,clearSites,removeBuilding,update,wear,height:t.height}
+  return {building,clearSites,removeBuilding,update,wear,pack,restore,height:t.height}
 }

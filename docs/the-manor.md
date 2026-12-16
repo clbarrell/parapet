@@ -21,7 +21,7 @@ Open `/?manor` to preview a new holding. **Another inheritance** changes the ope
 
 Start at Manor, Established village, Fortified manor, Stone stronghold or Developed castle to test a particular stage. Higher starts supply more infrastructure, experienced residents and larger threats. All starts still have a 15-minute first season and an optional second season. A travelling cart occasionally offers one exchange on the road. Open the wagon or use Journal. Raids interrupt visits.
 
-**Replay** restarts the exact inheritance. **Journal → Copy replay link** includes the seed and overrides for this game version. A plain `/?manor&seed=40293` gives the default draw without a tutorial. Add `&estate=border` to compare a different economy. Use **Journal → Save game** for one local save in this browser. Load or Resume restores the simulation and camera paused. Saving replaces the previous slot. Replaying a seed creates a fresh village. It does not replay orders. Cosmetic foot traffic accumulates again after loading.
+**Replay** restarts the exact inheritance. **Journal → Copy replay link** includes the seed and overrides for this game version. A plain `/?manor&seed=40293` gives the default draw without a tutorial. Add `&estate=border` to compare a different economy. Use **Journal → Save game** for one local save in this browser. Load or Resume restores the simulation and camera paused. Saving replaces the previous slot. Replaying a seed creates a fresh village. It does not replay orders. The save preserves worn paths. A replay starts with fresh grass. Repeated trips expose soil and unused shortcuts grow back. Paths are cosmetic and have no effect on travel speed or routes.
 
 ## Raids and recovery in generated holdings
 
