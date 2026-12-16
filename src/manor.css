@@ -174,3 +174,42 @@ html, body, #app { width:100%; height:100%; margin:0; overflow:hidden }
 .manor-hud .mh-sale span { flex:1; text-align:left; color:var(--cream) }
 .manor-hud .mh-sale small { color:var(--dim); margin-right:6px }
 .manor-hud .mh-sale svg { width:17px; height:17px }
+.manor-hud .mh-filter button { font-size:12px; padding:6px 4px }
+.manor-hud .mh-filter { margin:8px 0 }
+.manor-hud .mh-work .mh-row span small { display:block; font-size:11px }
+.manor-hud .mh-horse { display:flex; justify-content:space-between; width:100%; align-items:center; padding:6px 3px; border-bottom:1px solid var(--edge); font-size:12px; color:var(--dim) }
+.manor-hud .mh-horse strong { font:16px var(--serif); color:var(--cream) }
+.manor-hud .mh-roles { display:grid; grid-template-columns:1fr 1fr }
+.manor-hud .mh-again { width:100%; margin-top:5px }
+
+/* Leave the settlement in view while comparing inheritances. */
+.manor-hud .mh-book { padding:clamp(18px,2vw,28px); width:min(372px,100% - 40px); border-color:#e7ce8a85 }
+.manor-hud .mh-book .mh-title { background:none; position:static; padding-top:0; margin-bottom:14px }
+.manor-hud .mh-intro-line,.manor-hud .mh-household,.manor-hud .mh-lesson { display:flex; align-items:center; justify-content:space-between }
+.manor-hud .mh-kicker,.manor-hud .mh-household span { display:flex; align-items:center; gap:6px }
+.manor-hud .mh-seed,.manor-hud .mh-lesson button { font-size:12px; padding:5px; font-weight:500; color:var(--dim) }
+.manor-hud .mh-book h1 { font-size:clamp(32px,4vw,44px); margin:9px 0 3px; line-height:1.08; overflow-wrap:anywhere }
+.manor-hud .mh-place { font:italic 17px var(--serif); color:var(--gold); margin-bottom:14px }
+.manor-hud .mh-book p { font-size:14px; line-height:1.47 }
+.manor-hud .mh-household { font-size:13px; gap:4px; border-block:1px solid var(--edge); padding:10px 0; margin:10px 0 }
+.manor-hud .mh-household svg { width:17px; height:17px }
+.manor-hud .mh-lesson { font-size:12px; color:var(--dim) }
+.manor-hud .mh-lesson button { color:var(--gold); text-decoration:underline; text-underline-offset:3px }
+.manor-hud .mh-extras { margin-top:8px }
+.manor-hud .mh-extras button { font-size:13px; flex:auto; padding:9px 6px }
+.manor-hud .mh-again { font-size:13px; color:var(--gold) }
+.manor-hud .mh-options { display:grid; gap:9px }
+.manor-hud .mh-options label { display:flex; gap:9px; align-items:center; justify-content:space-between; font-size:13px }
+.manor-hud .mh-options :is(select,input[type=number]) { width:59%; background:#12241f; color:var(--cream); padding:8px 6px; font:inherit; border:1px solid var(--edge); border-radius:5px; color-scheme:dark }
+.manor-hud .mh-options input:focus,.manor-hud .mh-options select:focus { outline:1px solid var(--gold) }
+.manor-hud .mh-options .mh-check { justify-content:flex-start; cursor:pointer }
+.manor-hud .mh-check input { accent-color:var(--gold); width:16px; height:16px; margin:0 }
+@media(max-width:600px),(max-height:570px) {
+  .manor-hud .mh-book { bottom:10px;left:10px;max-height:calc(100% - 20px);width:min(350px,100% - 20px);padding:16px }
+  .manor-hud .mh-household { font-size:12px }
+  .manor-hud .mh-household span { gap:3px }
+}
+.manor-hud .mh-trainee strong small {display:block;text-align:left;font-family:system-ui,sans-serif}
+.manor-hud .mh-damage {display:flex;flex-wrap:wrap;justify-content:start;gap:3px 6px;width:100%}
+.manor-hud .mh-damage small {width:100%;text-align:left;padding-left:26px}
+.manor-hud .mh-guide summary {cursor:pointer;color:var(--gold);padding:6px 0}

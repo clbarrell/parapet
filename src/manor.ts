@@ -1,12 +1,15 @@
 import * as T from 'three'
 import { resident } from './architecture.ts'
-import { createManor, qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
-import { createManorWorld, height, raiderCamp, scoutHorse, surveyStakes } from './manor-world.ts'
+import { manorSession } from './manor-session.ts'
+import { qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
+import { createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
+import { sightLines, inSight, paintMist } from './manor-visibility.ts'
 import { createHud } from './manor-hud.ts'
 
 document.title = 'The Manor · Bell & Bailey'
 const app = document.querySelector<HTMLElement>('#app')!
-const sim = createManor()
+const session=manorSession()
+const {sim}=session
 const scene = new T.Scene()
 const renderer = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'})
 renderer.shadowMap.enabled = true
@@ -20,11 +23,21 @@ const overlay = document.createElement('canvas')
 overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;width:100%;height:100%'
 app.append(canvas,overlay)
 const pen = overlay.getContext('2d')!
-const world = createManorWorld(scene)
+const world = createManorWorld(scene,sim.scenario,sim.buildings)
+const {height}=world
 const camera = new T.OrthographicCamera(-1,1,1,-1,.5,220)
 const centre = new T.Vector3(0,0,1)
 let view = 35
 let yaw = .32
+if(session.camera){
+  const saved=session.camera
+  centre.set(saved.x,0,saved.z)
+  yaw=saved.yaw
+  view=saved.view
+}else if(!session.started){
+  centre.set(innerWidth>800?-8:0,0,innerWidth>800?2:12)
+  view=innerWidth>800?40:46
+}
 function positionCamera(){
   centre.x = T.MathUtils.clamp(centre.x,-56,30)
   centre.z = T.MathUtils.clamp(centre.z,-56,56)
@@ -49,13 +62,21 @@ function resize(){
 }
 resize()
 window.addEventListener('resize',resize)
+let sight=sightLines(sim)
 const controls = {
+  fog:session.fog,
+  toggleFog(){this.fog=!this.fog;session.rememberFog(this.fog)},
+  canSee(p:Point):boolean{return !controls.fog || inSight(sight,p)},
   screen,
   placing:undefined as ProjectKind|undefined,
-  started:false, speed:0, selected:[] as string[], building:undefined as string|undefined,
+  started:session.started, speed:session.started && !session.camera?1:0, selected:[] as string[], building:undefined as string|undefined,
   focus(x:number,z:number){centre.set(x,0,z);positionCamera()},
-  restart(){location.reload()},
+  preview:session.preview,random:session.random,replay:session.replay,load:session.load,
+  previous:session.previous,tutorialDue:session.tutorialDue,
+  get saved(){return session.saved},
+  save(){return session.save({x:centre.x,z:centre.z,view,yaw})},
 }
+const saddleHeight=.78
 const hud = createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
@@ -80,7 +101,7 @@ function deck(p:Point){
   return 'onWall' in p && p.onWall ? 1.85 : 0
 }
 function screen(p:Point,lift=0){
-  const pt = new T.Vector3(p.x,height(p.x,p.z)+deck(p)+lift,p.z).project(camera)
+  const pt = new T.Vector3(p.x,height(p.x,p.z)+deck(p)+lift+('mounted' in p && p.mounted ? saddleHeight : 0),p.z).project(camera)
   return {x:(pt.x+1)*innerWidth/2,y:(1-pt.y)*innerHeight/2}
 }
 const buildings = new Map<string,T.Group>()
@@ -155,21 +176,51 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms', in
 }
 let camp:T.Group|undefined
 let campKey=''
-const mount=scoutHorse()
-scene.add(mount.horse)
+const mounts=new Map<string,ReturnType<typeof stableHorse>>()
+function syncHorses(){
+  const stable=sim.buildings.find(b=>b.kind==='stable')
+  if(!stable)return
+  for(const [index,h] of sim.horses.entries()){
+    let mount=mounts.get(h.id)
+    if(!mount){
+      mount=stableHorse(index)
+      mount.horse.name=h.name
+      scene.add(mount.horse)
+      mounts.set(h.id,mount)
+    }
+    const riding=h.riderId && sim.people.some(p=>p.id===h.riderId && p.mounted)
+    if(riding)continue
+    const {horse,legs}=mount
+    horse.position.set(stable.x+(index-1.5)*1.42,0,stable.z+1.25)
+    horse.rotation.y=(index%2?-.18:.18)+.06*Math.sin(sim.time*.8+index)
+    horse.scale.setScalar(.92)
+    legs.forEach(leg=>leg.rotation.x=0)
+  }
+}
 const flightGeometry=new T.CylinderGeometry(.037,.037,1,5)
 const flightMaterial=new T.MeshBasicMaterial({color:0xffefb2})
-const flights=new T.InstancedMesh(flightGeometry,flightMaterial,sim.guardLimit)
+const flights=new T.InstancedMesh(flightGeometry,flightMaterial,sim.maxGuards)
 flights.frustumCulled=false
 scene.add(flights)
 const pose=new T.Object3D()
 const up=new T.Vector3(0,1,0)
+const wagon=merchantWagon()
+scene.add(wagon)
 function syncModels(){
+  const visitor=sim.merchant
+  wagon.visible=!!visitor
+  if(visitor){
+    wagon.position.set(visitor.x,height(visitor.x,visitor.z),visitor.z)
+    wagon.rotation.y=Math.PI
+    wagon.travel(visitor.z)
+    wagon.travel(visitor.z)
+  }
   const report=sim.camp
-  const key=report ? report.x+','+report.z : ''
+  const stage=Math.floor((sim.preparation?.progress??0)*3)
+  const key=report ? [report.x,report.z,stage].join(',') : ''
   if(campKey!==key){
     if(camp)world.removeBuilding(camp)
-    camp=report ? raiderCamp(report.x,report.z) : undefined
+    camp=report ? raiderCamp(report.x,report.z,height,stage) : undefined
     if(camp)scene.add(camp)
     campKey=key
     renderer.shadowMap.needsUpdate=true
@@ -182,7 +233,9 @@ function syncModels(){
     sites.delete(id)
     world.removeBuilding(model)
     buildings.delete(id)
-    if(controls.building===id)controls.building=undefined
+    if(controls.building===id){
+      controls.building=model.userData.kind==='hall'?sim.buildings.find(b=>b.kind==='keep')?.id:undefined
+    }
     changed=true
   }
   for(const [index,b] of sim.buildings.entries()){
@@ -190,9 +243,10 @@ function syncModels(){
     if(!model){
       changed=true
       model = world.building(b.kind,index)
-      model.position.set(b.x,0,b.z)
+      model.position.set(b.x,height(b.x,b.z),b.z)
       scene.add(model)
       buildings.set(b.id,model)
+      model.userData.kind = b.kind
       model.userData.scaleY = model.scale.y
       if(b.progress<1)sites.set(b.id,constructionSite(b,model))
     }
@@ -212,7 +266,7 @@ function syncModels(){
     renderer.shadowMap.needsUpdate=true
   }
   const present = new Set<string>()
-  mount.horse.visible=false
+  syncHorses()
   flights.count=0
   const units = [...sim.people,...sim.enemies]
   for(const [index,unit] of units.entries()){
@@ -234,12 +288,12 @@ function syncModels(){
     const model = actor.model
     const wounded = 'woundedUntil' in unit && unit.woundedUntil>0
     const selected=controls.selected.includes(unit.id)
-    model.visible = (unit.hp>0 || wounded) && !('sheltered' in unit && unit.sheltered)
+    model.visible = (role!=='Raider'||controls.canSee(unit)) && (unit.hp>0 || wounded) && !('sheltered' in unit && unit.sheltered)
     const marker=actor.marker
     marker.visible=model.visible && !wounded && (role!=='Civilian'||selected)
     if(marker.visible){
       marker.material=rings[selected?1:role==='Raider'?2:0]
-      marker.scale.setScalar(selected ? .71 : .51)
+      marker.scale.setScalar((selected ? .71 : .51)*('mounted' in unit && unit.mounted ? 1.56 : 1))
       marker.position.set(unit.x,elevation+.042,unit.z)
       const slopeX=height(unit.x+.5,unit.z)-height(unit.x-.5,unit.z)
       const slopeZ=height(unit.x,unit.z+.5)-height(unit.x,unit.z-.5)
@@ -264,16 +318,25 @@ function syncModels(){
     rightArm.rotation.x = unit.fighting ? -.7+Math.sin(sim.time*8+index)*.85 :
       drilling ? -.65+.65*Math.sin(sim.time*4) : .6*swing
     model.rotation.z=wounded ? -1.43 : 0
-    const mounted='job' in unit && unit.job==='guard' && unit.order==='scout' && !wounded
-    if(mounted){
-      mount.horse.visible=true
-      mount.horse.position.set(unit.x,elevation,unit.z)
+    const mounted='job' in unit && unit.mounted
+    const horse=mounted ? sim.horses.find(h=>h.riderId===unit.id) : undefined
+    const mount=horse && mounts.get(horse.id)
+    let lift=wounded ? .24 : Math.abs(swing)*.085
+    legs[0].rotation.z=legs[1].rotation.z=0
+    if(mount){
+      const phase=actor.stride*.64
+      const trot=moving?Math.sin(phase)*.55:0
+      const bounce=Math.abs(trot)*.15
+      mount.horse.scale.setScalar(1)
+      mount.horse.position.set(unit.x,elevation+bounce,unit.z)
       mount.horse.rotation.y=model.rotation.y
-      mount.legs.forEach((leg,i)=>leg.rotation.x=(i===1||i===2 ? -1:1)*swing)
-      legs[0].rotation.x=legs[1].rotation.x=-.45
+      mount.legs.forEach((leg,i)=>leg.rotation.x=(i===1||i===2 ? -1:1)*trot)
+      legs[0].rotation.set(-.3,0,-.62)
+      legs[1].rotation.set(-.3,0,.62)
+      if(!unit.fighting)leftArm.rotation.x=rightArm.rotation.x=-.5
+      lift=saddleHeight+bounce
     }
-    const lift=mounted ? .75 : wounded ? .24 : 0
-    model.position.set(unit.x,elevation+lift+Math.abs(swing)*.085,unit.z)
+    model.position.set(unit.x,elevation+lift,unit.z)
     if(isArcher && unit.aim){
       const release=unit.trainingNow ? Math.floor(sim.time/2)*2 : sim.time+unit.cooldown-1.8
       if(release>actor.lastShot+.1 && (unit.trainingNow || unit.cooldown>1.2)){
@@ -368,15 +431,26 @@ function hit(x:number,y:number){
   for(const p of sim.people){
     if(p.sheltered) continue
     const at = screen(p,p.woundedUntil ? .25 : .87)
-    const dist = Math.hypot(at.x-x,at.y-y)
+    const dist = Math.hypot(at.x-x,Math.max(0,Math.abs(at.y-y)-(p.mounted?9:0)))
     const marked=p.job==='idle' ? Math.hypot(at.x-x,screen(p,2).y-y-10) : Infinity
     if(Math.min(dist,marked)<best){person=p.id;best=Math.min(dist,marked)}
   }
   if(person) return {person}
+  if(wagon.visible){
+    const at=screen(wagon.position,2.7)
+    if(Math.abs(at.x-x)<30 && Math.abs(at.y-10-y)<14)return {building:'merchant'}
+  }
   const lot=ground(x,y)
+  if(wagon.visible && ray.intersectObject(wagon,true).length)return {building:'merchant'}
   for(const b of sim.queue){
     const size=footprint(b.kind)
     if(b.progress===0 && b.kind!=='wall' && Math.abs(lot.x-b.x)<=size.x && Math.abs(lot.z-b.z)<=size.z)return {building:b.id}
+  }
+  for(const h of sim.horses){
+    const mount=mounts.get(h.id)
+    if(!mount || !ray.intersectObject(mount.horse,true).length) continue
+    if(h.riderId && sim.people.some(p=>p.id===h.riderId && p.mounted)) return {person:h.riderId}
+    return {building:sim.buildings.find(b=>b.kind==='stable')?.id}
   }
   const hit = ray.intersectObjects([...buildings.values()].filter(model=>model.visible),true)[0]
   if(!hit) return {}
@@ -388,6 +462,7 @@ function enemyAt(x:number,y:number){
   let best=20
   let target
   for(const enemy of sim.enemies){
+    if(!controls.canSee(enemy))continue
     const at=screen(enemy,.85)
     const distance=Math.hypot(x-at.x,y-at.y)
     if(distance<best){best=distance;target=enemy}
@@ -407,14 +482,14 @@ function send(x:number,y:number){
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
 canvas.addEventListener('pointerdown',e=>{
-  if(!controls.started || sim.phase==='finished')return
+  if(sim.phase==='finished')return
   if(e.button===2){
     if(controls.placing) controls.placing=undefined
     else send(e.clientX,e.clientY)
     return
   }
   canvas.setPointerCapture(e.pointerId)
-  const mode = e.altKey ? 'turn' : controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
+  const mode = e.altKey ? 'turn' : !controls.started || controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
   drag = {x:e.clientX,y:e.clientY,toX:e.clientX,toY:e.clientY,mode,pointer:e.pointerId}
 })
 canvas.addEventListener('pointermove',e=>{
@@ -433,6 +508,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!drag || drag.pointer!==e.pointerId)return
   const {x,y,mode}=drag
   drag=undefined
+  if(!controls.started)return
   const dx=e.clientX-x,dy=e.clientY-y
   if(Math.hypot(dx,dy)<6){
     if(controls.placing){
@@ -447,8 +523,9 @@ canvas.addEventListener('pointerup',e=>{
       hud.update()
       return
     }
-    if(threatLabel && Math.abs(x-threatLabel.x)<48 && Math.abs(y-threatLabel.z)<18 && sim.enemies.length){
-      controls.focus(sim.enemies[0].x,sim.enemies[0].z)
+    if(threatLabel && Math.abs(x-threatLabel.x)<48 && Math.abs(y-threatLabel.z)<18){
+      const threat=sim.enemies.find(controls.canSee)
+      if(threat)controls.focus(threat.x,threat.z)
       return
     }
     const target=hit(x,y)
@@ -535,6 +612,13 @@ function paintOverlay(){
   const enemy=hover && !drag && !controls.placing && controls.selected.length ? enemyAt(hover.x,hover.z) : undefined
   const over=hover && !drag && !controls.placing ? hit(hover.x,hover.z):undefined
   canvas.style.cursor=controls.placing||enemy?'crosshair':over?.person||over?.building?'pointer':drag?.mode==='pan'?'grabbing':'default'
+  if(!controls.started)return
+  const visitor=sim.merchant
+  if(controls.fog)paintMist(pen,sight,screen,innerHeight/view,camera.position.y/camera.position.distanceTo(centre))
+  if(visitor && controls.building!=='merchant'){
+    const at=screen(visitor,2.7)
+    label({x:at.x,z:at.y-10},over?.building==='merchant'?visitor.name:'Trade', '#f6d48e')
+  }
   for(const p of sim.people){
     if(p.sheltered)continue
     const selected=controls.selected.includes(p.id)
@@ -563,10 +647,10 @@ function paintOverlay(){
     }
     if(p.id===over?.person && !selected){
       const at=screen(p,1.9)
-      label({x:at.x,z:at.y-12},p.name+' · '+(p.job==='idle'?'Available for work':p.job))
+      label({x:at.x,z:at.y-12},p.name+' · '+(p.mounted?sim.horses.find(h=>h.riderId===p.id)?.name:p.job==='idle'?'Available for work':p.job))
     }
   }
-  for(const e of sim.enemies) if(e.hp>0){
+  for(const e of sim.enemies) if(e.hp>0 && controls.canSee(e)){
     health(e,'#fc6751')
     if(e===enemy)ring(e,'#ffdf9a',16)
     if(Object.values(e.cargo).some(n=>n>0)){
@@ -579,8 +663,8 @@ function paintOverlay(){
       pen.stroke()
     }
   }
-  if(sim.enemies.length){
-    const threat=sim.enemies[0]
+  const threat=sim.enemies.find(controls.canSee)
+  if(threat){
     const at=screen(threat)
     const edgeX=T.MathUtils.clamp(at.x,57,innerWidth-57)
     const edgeY=T.MathUtils.clamp(at.y,125,innerHeight-108)
@@ -639,6 +723,7 @@ function frame(now:number){
   const dt=Math.min(.25,(now-last)/1000)
   last=now
   const before=sim.phase
+  if(controls.started)session.track()
   if(controls.speed>0 && before!=='finished')sim.update(dt*controls.speed)
   if(before!==sim.phase && (sim.phase==='warning'||sim.phase==='raid'))controls.speed=1
   yaw+=(Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))*dt*1.55
@@ -647,6 +732,7 @@ function frame(now:number){
   centre.x+=(lateral*Math.cos(yaw)+forward*Math.sin(yaw))*dt*view*.65
   centre.z+=(forward*Math.cos(yaw)-lateral*Math.sin(yaw))*dt*view*.65
   positionCamera()
+  if(controls.fog)sight=sightLines(sim)
   syncModels()
   previewSite()
   if(sim.time-lastShadow>.18){

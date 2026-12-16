@@ -1,0 +1,97 @@
+import { createManor, type Manor } from './manor-sim.ts'
+import { scenarioFromQuery, scenarioQuery, makeScenario, originalScenario, type Scenario } from './manor-scenario.ts'
+
+type Save = {game:ReturnType<Manor['snapshot']>,camera:{x:number,z:number,view:number,yaw:number}}
+type Launch = {mode:'preview'|'play'|'resume',scenario:Scenario}
+const key='manor.v1.'
+function read<T>(slot:string):T|undefined{
+  try{
+    const value=localStorage.getItem(key+slot)
+    if(value)return JSON.parse(value,(_,v)=>{
+      if(typeof v==='string' && /[<>"&]/.test(v))throw Error('Unexpected markup')
+      return v
+    })
+  }catch{ /* Missing, unreadable or incompatible storage leaves New Game available. */ }
+}
+function write(slot:string,value:unknown){
+  try{localStorage.setItem(key+slot,JSON.stringify(value));return true}catch{return false}
+}
+function canonical(s:Scenario){
+  return s.original?originalScenario:makeScenario(s.seed,s)
+}
+function launch(scenario:Scenario,mode:Launch['mode']){
+  const url=new URL(scenarioQuery(scenario),location.href)
+  if(mode!=='preview')url.searchParams.set('start',mode)
+  location.replace(url)
+}
+export function manorSession(){
+  const tutorialDue=!read<boolean>('learned')
+  const last=read<Scenario>('last')
+  const previous=last && canonical(last)
+  const fresh=()=>{
+    let s:Scenario
+    do s=makeScenario(crypto.getRandomValues(new Uint32Array(1))[0],{tutorial:!read<boolean>('learned')})
+    while(s.estate===previous?.estate || s.estate===currentEstate)
+    return s
+  }
+  let currentEstate:string|undefined
+  const url=new URL(location.href)
+  const mode=url.searchParams.get('start')
+  const saved=read<Save>('save')
+  const scenario=mode==='resume' && saved?canonical(saved.game.scenario):scenarioFromQuery(url.searchParams)??fresh()
+  currentEstate=scenario.estate
+  // Only a deliberate seed link should repeat on refresh. A normal launch rolls again.
+  if(mode)history.replaceState(null,'',url.pathname+'?manor')
+  let sim=createManor(scenario)
+  let camera:Save['camera']|undefined
+  if(mode==='resume' && saved){
+    try{
+      sim.restore(saved.game)
+      camera=saved.camera
+    }catch{
+      sim=createManor(scenario)
+    }
+  }
+  let learned=!tutorialDue
+  let registered=false
+  function track(){
+    if(!registered){
+      write('last',scenario)
+      registered=true
+    }
+    if(!learned && (sim.completed>0 || (!scenario.tutorial && scenario.stage==='manor'))){
+      learned=true
+      write('learned',true)
+    }
+  }
+  let label=saved && saved.game?.version===1?summary(saved.game):undefined
+  function summary(s:Save['game']){
+    return s.scenario.name+' · '+Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0')
+  }
+  return {
+    sim, camera, track, previous, tutorialDue,
+    fog:scenario.original?false:read<boolean>('fog')??true,
+    rememberFog(enabled:boolean){if(!scenario.original)write('fog',enabled)},
+    started:mode==='play'||!!camera,
+    preview:(s:Scenario)=>launch(s,'preview'),
+    random:()=>launch(fresh(),'preview'),
+    replay:()=>launch(scenario,'play'),
+    get saved(){return label},
+    save(camera:Save['camera']){
+      const game=sim.snapshot()
+      if(!write('save',{game,camera}))return 'Could not save. Check browser storage.'
+      label=summary(game)
+      return 'Saved '+label+' on this device.'
+    },
+    load(){
+      const entry=read<Save>('save')
+      if(entry?.game?.version!==1)return 'No compatible save found.'
+      try{
+        const s=canonical(entry.game.scenario)
+        // Verify references before leaving the current run.
+        createManor(s).restore(entry.game)
+        launch(s,'resume')
+      }catch{return 'This save could not be opened.'}
+    }
+  }
+}

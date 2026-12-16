@@ -1,10 +1,13 @@
+import { originalScenario, raidSchedule, randomStream, stages, type Scenario, type RaidPlan } from './manor-scenario.ts'
+import { river as riverAt } from './manor-terrain.ts'
+import { createVisitors } from './manor-visitors.ts'
 export type Point = { x: number; z: number }
 export type Job = 'idle' | 'farm' | 'fish' | 'wood' | 'trade' | 'build' | 'stone' | 'guard'
 export type Order = 'village' | 'fields' | 'gate' | 'move' | 'shelter' | 'scout' | 'attack' | 'assist'
-export const wages = {guard:1.1,archer:1.5,arms:2.5}
+export const wages = {guard:1.1,archer:1.5,arms:2.5,mounted:2.2}
 export type Specialty = keyof typeof wages
 type Discipline = Exclude<Specialty,'guard'>
-const schools = {archer:'range',arms:'yard'} as const
+const schools = {archer:'range',arms:'yard',mounted:'stable'} as const
 const sessions = 5
 export const qualification = 1/sessions
 const sessionSeconds = 30
@@ -18,34 +21,41 @@ export const saleLots = {
 export type Commodity = keyof typeof saleLots
 
 export const projects = {
+  wood: { name: 'Timber yard', food: 0, timber: 0, gold: 0, stone: 0, work: 80, description: 'Clear a yard for up to six woodcutters. The crew uses timber from the site.' },
   cottage: { name: 'Cottage', food: 0, timber: 14, gold: 3, stone: 0, work: 66, description: 'Room for three new workers. Keep 20 food in store to attract settlers.' },
   farm: { name: 'Farm', food: 8, timber: 18, gold: 2, stone: 0, work: 86, description: 'Four more farm jobs and a larger harvest from every farmer.' },
   dock: { name: 'Fishing dock', food: 0, timber: 20, gold: 4, stone: 0, work: 80, description: 'Opens three fishing jobs on the river. Each fisher brings in 6 food a minute.' },
   range: { name: 'Archery range', food: 0, timber: 26, gold: 8, stone: 0, work: 110, description: 'Assign archers in Garrison. They practise in 30-second turns.' },
   yard: { name: 'Training yard', food: 0, timber: 30, gold: 10, stone: 0, work: 120, description: 'Assign men-at-arms in Garrison. They practise in 30-second turns.' },
-  stable: { name: 'Stable', food: 8, timber: 28, gold: 10, stone: 0, work: 115, description: 'Send a mounted scout to learn about the next raid.' },
+  stable: { name: 'Stable', food: 8, timber: 28, gold: 10, stone: 0, work: 115, description: 'Includes a horse for scouting or mounted service. Riders train here.' },
   market: { name: 'Market', food: 0, timber: 28, gold: 8, stone: 0, work: 130, description: 'Raises trade income and capacity. Sell surplus goods here.' },
-  watch: { name: 'Watchtower', food: 0, timber: 22, gold: 5, stone: 0, work: 95, description: 'A full minute of warning. Guards respond from further away.' },
+  watch: { name: 'Watchtower', food: 0, timber: 22, gold: 5, stone: 0, work: 95, description: 'Spots raid plans early, gives a minute of warning and extends guard response range.' },
   wall: { name: 'Palisade', food: 0, timber: 58, gold: 12, stone: 0, work: 205, description: 'Enclose the hall and stores behind a timber gate.' },
   mill: { name: 'Windmill', food: 0, timber: 37, gold: 12, stone: 0, work: 160, description: 'Mill the harvest to feed 40% more people with the same fields.' },
   quarry: { name: 'Quarry', food: 0, timber: 36, gold: 16, stone: 0, work: 145, description: 'Opens four stone jobs. Assign workers to supply the masons.' },
-  gatehouse: { name: 'Stone gatehouse', food: 0, timber: 42, gold: 42, stone: 36, work: 295, description: 'Replace the timber entrance with a gatehouse that can withstand a raid.' },
+  keep: { name: 'Stone keep', food: 0, timber: 60, gold: 70, stone: 80, work: 520, description: 'Rebuild the hall in stone. Wounded guards recover twice as quickly during peace.' },
+  gatehouse: { name: 'Stone gatehouse', food: 0, timber: 42, gold: 42, stone: 36, work: 295, description: 'Stone entrance. Expands the garrison from 9 to 15 guards.' },
 }
 export type ProjectKind = keyof typeof projects
 export type BuildingKind = ProjectKind | 'hall' | 'store' | 'wood'
-export type Building = Point & { id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean }
+export type Building = Point & { id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean; grace?: number }
 type Actor = Point & { id: string; hp: number; fighting: boolean; cooldown: number }
+export type Horse = {id:string; name:string; riderId?:string}
+export const horseCost = {gold:12,food:8}
+export const horseFeed = 1.5
+const horseNames = ['Briar','Sorrel','Ash','Clover']
 export type Person = Actor & {
+  readonly mounted:boolean
   specialty:Specialty; practice:Record<Discipline,number>; readonly archer:boolean; trainingNow:boolean; onWall:boolean; aim?:Point; targetId?:string; returning?:boolean
   name: string; job: Job; xp: number; order: Order; sheltered: boolean
   age: number; previousJob: Job; jobsHeld: Job[]; experience: Record<Job,number>; trainedGuard: boolean
-  station?: Point; standing?: Order; home: Point; permanent: boolean; shakenUntil: number; woundedUntil: number
+  station?: Point; standing?: Order; home: Point; homeId: string; exposed?:boolean; permanent: boolean; shakenUntil: number; woundedUntil: number
 }
 export type Enemy = Actor & { cargo:Stock; objective: Building; approach: Point; exit: Point; retreating: boolean; loot: number; checkedGateAt?: number }
 type Phase = 'peace' | 'warning' | 'raid' | 'finished'
 const point = (x: number, z: number): Point => ({x,z})
 export function river(z:number) {
-  return 26.5 + 1.6*Math.sin((z-6)*.13) + .43*Math.sin((z-6)*.34)
+  return riverAt(z)
 }
 const titles:Record<Job,string[]> = {
   idle:['Available'],
@@ -63,7 +73,7 @@ export function rank(p:Person) {
 }
 const productivity=(p:Person)=>1+Math.floor(p.xp/25)*.1
 const footprints: Record<BuildingKind, Point> = {
-  hall: point(3,2.2), store: point(2,1.7), wood: point(3.3,1.7),
+  keep: point(3,2.2), hall: point(3,2.2), store: point(2,1.7), wood: point(3.3,1.7),
   cottage: point(1.75,1.65), farm: point(4.4,3.75), market: point(2.2,1.9),
   mill: point(3,2.5), quarry: point(3.6,3.6), watch: point(1.45,1.45),
   wall: point(10,6.5), gatehouse: point(4,1.5),
@@ -73,31 +83,53 @@ export function footprint(kind:BuildingKind): Point {
   return footprints[kind]
 }
 const sites: Record<BuildingKind, Point[]> = {
-  hall: [point(0,-10)], store: [point(6,-8)], wood: [point(-17,-10)],
+  keep: [point(0,-10)], hall: [point(0,-10)], store: [point(6,-8)], wood: [point(-17,-10)],
   cottage: [1,6,11].flatMap(z=>[point(-5,z),point(5,z)]).concat([15,20].flatMap(z=>[point(-10,z),point(10,z)])),
   farm: [point(-16,3),point(-16,13),point(-18,23)],
   watch: [point(-7,-7)], wall: [point(0,-9.5)], gatehouse: [point(0,-3)],
   mill: [point(19,1)], market: [point(10,5)], quarry: [point(15,-12)],
   dock: [point(river(15)-3,15)], yard: [point(16,24)], range: [point(16,15)], stable: [point(8,24)],
 }
-const names = ['Maud','Rowan','Oswin','Nell','Bram','Alys','Hugh','Wren','Tess','Kit','Edith','Martin','Agnes','Will','Eda','Ralph','Tom','Ivo','Hilda','Ruth','Piers','Alice','Guy','Joan','Bess','Thomas','Odo','Emme','Anselm','Mabel']
+const names = ['Maud','Rowan','Oswin','Nell','Bram','Alys','Hugh','Wren','Tess','Kit','Edith','Martin','Agnes','Will','Eda','Ralph','Tom','Ivo','Hilda','Ruth','Piers','Alice','Guy','Joan','Bess','Thomas','Odo','Emme','Anselm','Mabel',
+  'Gilbert','Rose','Hamon','Matilda','Ada','Warin','Ellen','Alan','Beatrice','Miles','Cecily','Simon']
 const distance = (a: Point, b: Point) => Math.hypot(a.x-b.x,a.z-b.z)
 const gate = point(0,-3)
 const insideYard = (p:Point) => Math.abs(p.x)<10 && p.z< -3 && p.z> -16
-const raidTimes = [90,340,690]
-const raidSizes = [2,5,12]
+const openingRaids = [
+  {at:90, size:2, fields:true},
+  {at:340, size:5, fields:true},
+  {at:690, size:12, fields:false},
+]
+const laterRaids = [
+  {at:1080, size:14, fields:true},
+  {at:1360, size:18, fields:false},
+  {at:1605, size:22, fields:true},
+]
+const extraSites:Partial<Record<ProjectKind,Point[]>> = {
+  cottage:[16,21].flatMap(z=>[point(-5,z),point(5,z)]),
+  farm:[point(-25.5,11)],
+}
 const emptyStock = (): Stock => ({food:0,timber:0,gold:0,stone:0})
-const duration = 900
+const seasonLength = 900
 const stockKeys = ['timber','gold','stone','food'] as const
-const guardLimit = 9
+const maxGuards = 15
 
-export function createManor() {
+export function createManor(scenario:Scenario=originalScenario) {
+  const river=(z:number)=>riverAt(z,scenario.landscape)
+  const random=randomStream(scenario.seed^0x37169807)
+  const stage=stages.findIndex(s=>s.id===scenario.stage)
+  const {estate,original,layout}=scenario
+  const schedule:RaidPlan[]=original?[...openingRaids,...laterRaids]:raidSchedule(scenario)
+  const raids=schedule.filter(plan=>plan.at<seasonLength)
+  let duration = seasonLength
   const buildings: Building[] = []
   const people: Person[] = []
   const enemies: Enemy[] = []
   const log: string[] = []
   const resources: Stock = {food:65, timber:54, gold:26, stone:0}
   let time = 0, completed = 0, recalled = false, arrival = 0, withdrawAt = 0
+  let aftermath:{sheltered:number; wounded:number; shaken:number; taken:Stock; displaced:number; ruinedFarms:number; at:number}|undefined
+  let departed=0
   let phase: Phase = 'peace'
   const queue: Building[] = []
   // Record the original damage so a later raid can't change a reserved refund.
@@ -116,6 +148,50 @@ export function createManor() {
   function ready(kind: BuildingKind) {
     return buildings.find(b=>b.kind===kind && b.progress===1 && b.hp>0)
   }
+  const guardLimit=()=>ready('gatehouse')?maxGuards:9
+  const canContinue=()=>phase==='finished' && duration===seasonLength
+  function continueSeason() {
+    if(!canContinue()) return 'Continue at the end of the first season.'
+    duration+=seasonLength
+    raids.push(...schedule.filter(plan=>plan.at>=seasonLength))
+    phase='peace'
+    tell('A new season begins. Expand the village and raise a stone keep at the hall.')
+  }
+  function plots(kind:ProjectKind) {
+    const extra=extraSites[kind]
+    return duration>seasonLength && extra ? sites[kind].concat(extra) : sites[kind]
+  }
+  const herd:Horse[]=[]
+  function addHorse() {
+    const horse={id:'horse-'+herd.length,name:horseNames[herd.length]}
+    herd.push(horse)
+    return horse
+  }
+  function horses() {
+    // The first completed stable includes a horse. Repairs never replace the herd.
+    if(!herd.length && ready('stable')) addHorse()
+    return herd
+  }
+  const fodder=()=>horses().length*horseFeed
+  const availableHorse=()=>horses().find(h=>!h.riderId)
+  function releaseHorse(p:Person) {
+    const horse=herd.find(h=>h.riderId===p.id)
+    if(horse) horse.riderId=undefined
+  }
+  function horseLock(){
+    if(phase==='finished') return 'The run is over.'
+    if(!ready('stable')) return 'Needs a working stable.'
+    if(horses().length>=horseNames.length) return 'The stable is full.'
+    if(phase!=='peace' || recalled) return 'Buy horses between raids.'
+    if(resources.gold<horseCost.gold || resources.food<horseCost.food) return 'Needs '+horseCost.gold+' gold and '+horseCost.food+' food.'
+  }
+  function buyHorse(){
+    const reason=horseLock()
+    if(reason)return reason
+    resources.gold-=horseCost.gold
+    resources.food-=horseCost.food
+    tell(addHorse().name+' has arrived at the stable.')
+  }
   function place(kind: BuildingKind, at=sites[kind][count(kind)], progress = 1) {
     const i = serial.get(kind)??0
     serial.set(kind,i+1)
@@ -123,47 +199,186 @@ export function createManor() {
     buildings.push(b)
     return b
   }
-  place('hall')
-  const store=place('store'), wood=place('wood')
-  for (let i=0;i<6;i++) place('cottage')
-  place('farm'); place('farm')
+  // The inner ward and the lane remain fixed for the gate and path network.
+  // Outlying lots and work sites change while respecting the same clearance as player builds.
+  place(stage===4?'keep':'hall')
+  const store=place('store')
+  const namesForRun=names.slice()
+  let crew:Partial<Record<Job,number>>={guard:3,farm:6,wood:4,trade:2,build:2,idle:1}
+  if(original){
+    place('wood')
+    for(let i=0;i<6;i++) place('cottage')
+    place('farm'); place('farm')
+  } else {
+    for(let i=namesForRun.length-1;i>0;i--){
+      const j=Math.floor(random()*(i+1))
+      ;[namesForRun[i],namesForRun[j]]=[namesForRun[j],namesForRun[i]]
+    }
+    const buildExisting=(kind:ProjectKind,preferred?:Point)=>{
+      const at=preferred&&!canPlace(kind,preferred)?preferred:nextSite(kind)
+      if(!at)throw new Error('Missing inherited lot for '+kind)
+      return place(kind,at)
+    }
+    const own=(kind:ProjectKind,at?:Point)=>ready(kind)??buildExisting(kind,at)
+    const huts=stage?[0,8,9,10,10][stage]:estate==='woodland'?5:estate==='crossing'?7:6
+    if(stage || estate!=='breadbasket')own('wood',point(-14-random()*9,-6-random()*9))
+    for(let i=0;i<huts;i++){
+      const side=i%2?1:-1, row=Math.floor(i/2)
+      const width=[5,6.75,5+row*.75,side===1?7:4.5][layout]
+      const stagger=layout===3 && side===1?2:layout===2?side*.65:0
+      buildExisting('cottage',point(side*(width+random()*.35),.6+row*4.6+stagger+random()*.4))
+    }
+    const farms=stage>=2 || estate==='breadbasket'?3:stage===0&&['woodland','crossing','quarry'].includes(estate)?1:2
+    for(let i=0;i<farms;i++)buildExisting('farm',point(-14.5-layout*1.5-random()*2,3+i*9.5))
+    const stock:Record<string,[number,number,number,number]>={
+      breadbasket:[115,26,32,0], woodland:[46,95,26,0], crossing:[62,32,51,0],
+      fallen:[49,52,17,4], quarry:[42,38,26,25], border:[70,42,14,0],
+    }
+    const [food,timber,gold,stone]=stock[estate]
+    Object.assign(resources,{food:food+stage*30,timber:timber+stage*25,gold:gold+stage*20,stone:stone+Math.max(stage-1,0)*20})
+    if(estate==='crossing'){
+      own('market')
+      own('dock',snapSite('dock',point(0,13+random()*8)))
+    }
+    if(estate==='fallen'){
+      own('wall').hp=54
+      for(const b of buildings.filter(b=>b.kind==='cottage').slice(0,3)){
+        b.hp=40+Math.floor(random()*25)
+        if(b.hp<=55)b.grace=180 // Give inherited damage an extra minute.
+      }
+    }
+    if(estate==='quarry')own('quarry')
+    if(estate==='border'){own('stable'); own('watch')}
+    if(stage>=1){own('market'); own('mill')}
+    if(stage>=2){own('wall'); own('range'); own('stable')}
+    if(stage>=3){own('quarry'); own('yard'); own('watch'); own('gatehouse')}
+    if(ready('stable')){horses();addHorse()}
+    const jobsByEstate:Record<string,Partial<Record<Job,number>>>={
+      breadbasket:{guard:3,farm:8,build:3,trade:2},
+      woodland:{guard:3,farm:4,wood:4,build:2,trade:1},
+      crossing:{guard:2,farm:4,fish:3,wood:4,build:3,trade:4},
+      fallen:{guard:3,farm:5,wood:4,build:3,trade:2},
+      quarry:{guard:3,farm:4,wood:4,stone:2,build:2,trade:2},
+      border:{guard:5,farm:6,wood:3,build:2,trade:1},
+    }
+    crew=stage?{guard:[0,4,6,8,10][stage],farm:7,wood:4,trade:3,build:3,stone:stage>=3?2:0}:jobsByEstate[estate]
+    crew.idle=beds()-Object.values(crew).reduce((total,n)=>total+n,0)
+  }
   function beds() {
     return buildings.filter(b=>b.kind==='cottage' && b.progress===1).length*3
   }
-  function addPerson(job: Job) {
-    const i = people.length
-    const lot=buildings.filter(b=>b.kind==='cottage' && b.progress===1)[Math.floor(i/3)]
-    const home=point(lot.x+((i%3)-1)*.85,lot.z+1.7)
+  const uninhabitable=(b:Building)=>b.kind==='cottage' && b.progress===1 && b.hp<=55
+  const isDisplaced=(p:Person)=>buildings.some(b=>b.id===p.homeId && uninhabitable(b))
+  const output=(p:Person)=>productivity(p)*(p.job!=='build' && isDisplaced(p) ? .75 : 1)
+  // The original benchmark keeps proportional yields and its fixed population rules.
+  const failedFarm=(b:Building)=>!original && b.kind==='farm' && b.progress===1 && b.hp<=55
+  function household(b:Building) {
+    const residents=people.filter(p=>p.homeId===b.id)
+    const displaced=uninhabitable(b)
+    const grace=!original && displaced && residents.some(p=>p.job!=='guard' && p!==knight) ? b.grace??120 : 0
+    return {residents,displaced,grace}
+  }
+  function updateHomes(dt:number) {
+    for(const b of buildings) {
+      if(!uninhabitable(b)) {
+        if(b.grace!==undefined) {
+          delete b.grace
+          tell('A cottage is safe again. Its residents have returned home.')
+        }
+        continue
+      }
+      const {residents,grace}=household(b)
+      if(b.grace===undefined) {
+        b.grace=120
+        tell(residents.length+' displaced. Repair the cottage above 55%.'+(grace?' A worker may leave in two minutes.':''))
+      }
+      if(!grace || phase!=='peace') continue
+      b.grace=Math.max(0,grace-dt)
+      if(b.grace>1e-8) continue
+      b.grace=0
+      // Only one departure per displacement. Keep the watch and a recovery crew.
+      const civilian=residents.find(p=>p!==knight && p.job==='idle')??residents.find(p=>p!==knight && p.job!=='guard')
+      if(!civilian || people.length-jobs().guard<=4) continue
+      people.splice(people.indexOf(civilian),1)
+      lastPractice.delete(civilian)
+      for(const [role,p] of trainees) if(p===civilian) trainees.delete(role)
+      departed++
+      tell(civilian.name+' moved away after waiting for a home.')
+    }
+  }
+  function vacancy() {
+    return buildings.find(b=>b.kind==='cottage' && b.progress===1 && !uninhabitable(b) && household(b).residents.length<3)
+  }
+  function addPerson(job:Job,lot=buildings.filter(b=>b.kind==='cottage' && b.progress===1)[Math.floor(people.length/3)]) {
+    const i=people.length+departed
+    const x=[lot.x-.85,lot.x,lot.x+.85].find(x=>!people.some(p=>p.homeId===lot.id && p.home.x===x))!
+    const home=point(x,lot.z+1.7)
+    const name=namesForRun[i]??namesForRun.find(n=>!people.some(p=>p.name===n))!
     const order: Order = i===0?'fields':i===1?'gate':'village'
-    const p: Person = {...home,id:'person-'+i,name:names[i],home,job,order,hp:100,
-      age:18+(i*13+11)%38,previousJob:'idle',jobsHeld:[job],trainedGuard:job==='guard',
+    const p: Person = {...home,id:'person-'+i,name,home,homeId:lot.id,job,order,hp:100,
+      age:18+(original?(i*13+11)%38:Math.floor(randomStream(scenario.seed^0x25a300^i)()*38)),previousJob:'idle',jobsHeld:[job],trainedGuard:job==='guard',
       experience:{idle:0,farm:0,fish:0,wood:0,trade:0,build:0,stone:0,guard:0},
       get xp(){return this.experience[this.job]},
       set xp(value:number){this.experience[this.job]=Math.min(100,Math.max(0,value))},
-      specialty:'guard',practice:{archer:0,arms:0},
+      specialty:'guard',practice:{archer:0,arms:0,mounted:0},
+      get mounted(){
+        return this.job==='guard' && this.hp>0 && (this.order==='scout' ||
+          this.specialty==='mounted' && (this.trainingNow || this.practice.mounted>=qualification))
+      },
       get archer(){return this.job==='guard' && this.specialty==='archer' && this.practice.archer>=qualification},
       trainingNow:false,onWall:false,
       permanent:job==='guard',shakenUntil:0,woundedUntil:0,cooldown:0,fighting:false,sheltered:false}
     people.push(p)
     return p
   }
-  for (const [role,n] of Object.entries({guard:3,farm:6,wood:4,trade:2,build:2,idle:1})) {
+  for (const [role,n] of Object.entries(crew)) {
     for (let i=0;i<n;i++) addPerson(role as Job)
   }
-  tell('The household is ready. Choose your first works.')
+  if(!original){
+    const trade:Record<string,Job>={breadbasket:'farm',woodland:'wood',crossing:'trade',fallen:'build',quarry:'stone',border:'guard'}
+    for(const p of people){
+      if(p.job==='idle')continue
+      p.xp=Math.floor(random()*26)
+      if(p.job===trade[estate])p.xp+=25
+      if(p.job==='guard'){
+        p.xp+=stage*8
+        if(people.indexOf(p)>=3){
+          p.permanent=false
+          p.previousJob='idle'
+        }
+      }
+      if(p.xp>=40)p.age=Math.max(p.age,30)
+    }
+    const veteran=people.filter(p=>p.job!=='guard'&&p.job!=='idle')[Math.floor(random()*7)]
+    veteran.trainedGuard=true
+    veteran.jobsHeld.unshift('guard')
+    veteran.experience.guard=25+Math.floor(random()*40)
+    veteran.age=Math.max(veteran.age,32)
+    veteran.practice.archer=.4
+    const specialists:Discipline[]=[]
+    if(ready('stable'))specialists.push('mounted')
+    if(ready('range'))specialists.push('archer','archer')
+    if(ready('yard'))specialists.push('arms','arms')
+    specialists.forEach((role,i)=>{
+      const p=people[i]
+      specialise(p.id,role)
+      p.practice[role]=.4
+    })
+  }
+  tell(original?'The household is ready. Choose your first works.':scenario.description)
   function jobs(working=false) {
     const result: Record<Job,number>={idle:0,farm:0,fish:0,wood:0,trade:0,build:0,stone:0,guard:0}
     for(const p of people) {
       if(!working) result[p.job]++
       else if(p.job==='guard') result.guard++
-      else if(time>=p.shakenUntil && p.hp>0) result[p.job]+=productivity(p)
+      else if(time>=p.shakenUntil && p.hp>0) result[p.job]+=output(p)
     }
     return result
   }
   function caps(): Record<Job,number> {
     return {
       idle:people.length, farm:readyFarmCount()*4, fish:ready('dock')?3:0,
-      wood:6, trade:ready('market')?6:3, build:6, stone:ready('quarry')?4:0, guard:guardLimit,
+      wood:ready('wood')?6:0, trade:ready('market')?6:3, build:6, stone:ready('quarry')?4:0, guard:guardLimit(),
     }
   }
   function readyFarmCount() {
@@ -173,14 +388,14 @@ export function createManor() {
   const payroll=()=>people.reduce((total,p)=>total+wage(p),0)
   function rates(recruit?:Person): Stock {
     const labour=jobs(true)
-    if(recruit?.job==='trade' && time>=recruit.shakenUntil) labour.trade-=productivity(recruit)
+    if(recruit?.job==='trade' && time>=recruit.shakenUntil) labour.trade-=output(recruit)
     const production=recalled?0:hungry?.5:1
     const fields=buildings.filter(b=>b.kind==='farm' && b.progress===1)
-    const condition=fields.reduce((sum,b)=>sum+b.hp/100,0)/fields.length
-    const grain=labour.farm*condition*5*(fields.length===3?1.15:1)*(ready('mill')?1.4:1)
+    const condition=fields.reduce((sum,b)=>sum+(failedFarm(b)?0:b.hp/100),0)/fields.length
+    const grain=labour.farm*condition*5*(fields.length>=3?1.15:1)*(ready('mill')?1.4:1)
     const catchOfDay=ready('dock')?labour.fish*6:0
     return {
-      food: (recalled?0:grain+catchOfDay)-people.length*1.3,
+      food: (recalled?0:grain+catchOfDay)-people.length*1.3-fodder(),
       timber: labour.wood*5*production,
       gold: (labour.trade*(ready('market')?6:4)+people.length*.2)*production-payroll()-(recruit?wages.guard:0),
       stone: ready('quarry')?labour.stone*4*production:0,
@@ -194,6 +409,7 @@ export function createManor() {
     if(p.hp<=0 || p.woundedUntil) return 'Wait for recovery.'
     if(p.permanent) return 'Household guards stay in service.'
     if(p.job==='guard' && (phase==='raid' || p.fighting)) return 'Stand down after the raid.'
+    if(job==='wood' && !ready('wood')) return 'Build a timber yard first.'
     if(job==='fish' && !ready('dock')) return 'Build a fishing dock first.'
     if(job==='stone' && !ready('quarry')) return 'Build a quarry first.'
     if(jobs()[job]>=caps()[job]) return job==='guard'?'The watch is full.':'All positions are filled.'
@@ -217,6 +433,7 @@ export function createManor() {
       p.sheltered=false
       tell(p.name+' joined the village watch.')
     } else if(p.job==='guard') {
+      releaseHorse(p)
       p.specialty='guard'
       p.station=undefined
       p.standing=undefined
@@ -262,13 +479,16 @@ export function createManor() {
     if(p.hp<=0 || p.woundedUntil) return 'Wait for recovery.'
     if(p.order==='scout') return 'Wait for the scout to return.'
     if(specialty!=='guard' && !ready(schools[specialty]))
-      return specialty==='archer'?'Needs an archery range.':'Needs a training yard.'
+      return {archer:'Needs an archery range.',arms:'Needs a training yard.',mounted:'Needs a working stable.'}[specialty]
+    if(specialty==='mounted' && !availableHorse()) return 'No free horse. Buy one at the stable or release a rider.'
   }
   function specialise(id:string,specialty:Specialty) {
     const reason=specialtyLock(id,specialty)
     if(reason) return reason
     const p=people.find(p=>p.id===id)!
     if(p.specialty===specialty) return
+    if(specialty==='mounted') availableHorse()!.riderId=p.id
+    else if(p.specialty==='mounted') releaseHorse(p)
     p.specialty=specialty
     p.trainingNow=false
     p.aim=undefined
@@ -305,10 +525,10 @@ export function createManor() {
   }
   function scoutLock(ids:string[]) {
     if(phase==='finished') return 'The run is over.'
-    if(!raidTimes[completed]) return 'No more raids this season.'
+    if(!raids[completed]) return 'No more raids this season.'
     if(phase==='warning') return 'Raiders are marching. Scout between raids.'
     if(phase==='raid') return 'Wait for the raid to end.'
-    if(reported===completed) return 'Camp surveyed · '+raidSizes[completed]+' raiders.'
+    if(reported===completed) return 'Camp surveyed · '+raids[completed].size+' raiders.'
     const rider=people.find(p=>p.job==='guard' && p.order==='scout' && p.hp>0)
     if(rider) return rider.name+(rider.returning?' is returning with a report.':' is riding to the camp.')
     if(!ready('stable')) {
@@ -317,7 +537,15 @@ export function createManor() {
       return stable.progress<1?'Finish the stable to scout.':'Repair the stable to scout.'
     }
     if(!ids.length) return 'Select a guard to scout.'
-    if(!people.some(p=>ids.includes(p.id) && p.job==='guard' && p.hp>0)) return 'Select a healthy guard to scout.'
+    const selected=people.filter(p=>ids.includes(p.id) && p.job==='guard' && p.hp>0)
+    if(!selected.length) return 'Select a healthy guard to scout.'
+    if(!selected.some(p=>p.specialty==='mounted') && !availableHorse())
+      return 'No free horse. Select a mounted guard to scout.'
+  }
+  function endScout(p:Person) {
+    if(p.specialty!=='mounted') releaseHorse(p)
+    p.returning=false
+    p.order=p.standing??'village'
   }
   function order(ids:string[],order:Order,at?:Point & {id?:string}) {
     if(phase==='finished') return 'The run is over.'
@@ -326,31 +554,35 @@ export function createManor() {
     if(order==='scout') {
       const reason=scoutLock(ids)
       if(reason) return reason
-      company.splice(1)
+      const scout=company.find(p=>p.specialty==='mounted')??company[0]
+      if(scout.specialty!=='mounted') availableHorse()!.riderId=scout.id
+      company.splice(0,company.length,scout)
       tell(company[0].name+' is riding out to scout.')
     }
     if(!company.length) return 'Select an able guard first.'
     if(order==='attack' && !enemies.some(e=>e.id===at?.id && e.hp>0)) return 'Choose a raider to pursue.'
     if(order==='assist' && !people.some(p=>p.id===at?.id && p.hp>0)) return 'Choose a resident to protect.'
+    const spacing=company.some(p=>p.mounted)?2.65:1
     company.forEach((p,i)=>{
       if(order==='assist' && p.id===at?.id) return
+      if(p.order==='scout') endScout(p)
       if(!['move','attack','assist','scout'].includes(p.order)) p.standing=p.order
       p.targetId=order==='attack' || order==='assist' ? at?.id : undefined
       p.returning=false; p.trainingNow=false; p.onWall=false
       p.order=order
-      p.station=order==='move' && at?point(Math.max(-55,Math.min(22,at.x+i%3-Math.min(2,company.length-1)*.5)),Math.max(-55,Math.min(55,at.z+Math.floor(i/3)))):undefined
+      p.station=order==='move' && at?point(Math.max(-55,Math.min(22,at.x+spacing*(i%3-Math.min(2,company.length-1)*.5))),Math.max(-55,Math.min(55,at.z+spacing*Math.floor(i/3)))):undefined
     })
   }
   function snapSite(kind:ProjectKind, at:Point) {
     if(kind==='dock') return point(river(at.z)-3,at.z)
-    if(kind==='wall'||kind==='gatehouse') return {...sites[kind][0]}
+    if(kind==='wall'||kind==='gatehouse'||kind==='keep') return {...sites[kind][0]}
     return at
   }
   function canPlace(kind:ProjectKind, at:Point) {
-    if(count(kind)>=sites[kind].length) return 'Already built.'
+    if(count(kind)>=plots(kind).length) return 'Already built.'
     if(!Number.isFinite(at.x)||!Number.isFinite(at.z)) return 'Choose land inside the manor.'
-    if(kind==='wall'||kind==='gatehouse') {
-      return distance(at,sites[kind][0])<.01 ? undefined : 'The entrance belongs at the manor gate.'
+    if(kind==='wall'||kind==='gatehouse'||kind==='keep') {
+      return distance(at,sites[kind][0])<.01 ? undefined : kind==='keep'?'The keep replaces the hall.':'The entrance belongs at the manor gate.'
     }
     const size=footprint(kind)
     const west=at.x-size.x, east=at.x+size.x, north=at.z-size.z, south=at.z+size.z
@@ -372,8 +604,8 @@ export function createManor() {
     }
   }
   function nextSite(kind:ProjectKind):Point|undefined {
-    if(count(kind)>=sites[kind].length) return
-    const preferred=sites[kind].find(at=>!canPlace(kind,at))
+    if(count(kind)>=plots(kind).length) return
+    const preferred=plots(kind).find(at=>!canPlace(kind,at))
     if(preferred) return {...preferred}
     if(kind==='dock') {
       for(let z=-26;z<=26;z+=2) {
@@ -383,14 +615,16 @@ export function createManor() {
       return
     }
     // A custom lot may have occupied a later project's usual site.
-    for(let z=1;z<=28;z+=2) for(let x=-24;x<=20;x+=2) {
-      const at=point(x,z)
+    for(let z=1;z<=57;z+=2) for(let x=-24;x<=20;x+=2) {
+      const at=point(x,z<29?z:28-z)
       if(!canPlace(kind,at)) return at
     }
   }
   function lock(kind:ProjectKind) {
     if(phase==='finished') return 'The run is over.'
-    if(count(kind)>=sites[kind].length) return 'Already built.'
+    if(count(kind)>=plots(kind).length) return 'Already built.'
+    if(kind==='keep' && duration===seasonLength) return 'Available in the second season.'
+    if(kind==='keep' && !ready('gatehouse')) return 'Complete the stone gatehouse first.'
     if(kind==='gatehouse' && !ready('wall')) return 'Needs a sound palisade.'
     if(kind==='gatehouse' && !ready('quarry')) return 'Needs a quarry.'
     if(!jobs().build) return 'Assign a builder first.'
@@ -530,17 +764,24 @@ export function createManor() {
         tell(label+(project.repairing?' repaired.':' complete.'))
         if(project.hp>99.99999) project.hp=100
         project.progress=1
+        if(project.kind==='stable') horses()
+        if(project.kind==='keep' && !project.repairing) {
+          const hall=buildings.findIndex(b=>b.kind==='hall')
+          if(hall>=0) buildings.splice(hall,1)
+        }
         project.repairing=false
         repairDamage.delete(project)
         queue.shift()
         work=queue.length?workRequired(queue[0]):0
       }
     }
-    if(people.length<beds() && resources.food>=20) {
+    updateHomes(dt)
+    const lot=people.length<beds() && resources.food>=20 && vacancy()
+    if(lot) {
       arrival+=dt
       if(arrival>=30) {
         arrival=0
-        const p=addPerson('idle')
+        const p=addPerson('idle',lot)
         tell(p.name+' settled here and is ready for work.')
       }
     }
@@ -579,7 +820,8 @@ export function createManor() {
   }
   function occupation(p:Person,i:number) {
     if(recalled) return point((i%7-3)*.66,-6-Math.floor(i/7)*.44)
-    if(time<p.shakenUntil) return p.home
+    const lodging=isDisplaced(p)?point((i%7-3)*.66,-6-Math.floor(i/7)*.44):p.home
+    if(time<p.shakenUntil) return lodging
     const trip=(time+i*4)%42
     const offset=(i%5-2)*.6
     switch(p.job) {
@@ -588,7 +830,10 @@ export function createManor() {
         if(!farm) return p.home
         return trip<30?point(farm.x+2.7*Math.sin(time*.22+i),farm.z+offset):point(store.x+offset,store.z+2)
       }
-      case 'wood': return trip<30?point(wood.x+offset,wood.z+2):point(-21+offset,-16)
+      case 'wood': {
+        const yard=ready('wood')
+        return yard && trip<30?point(yard.x+offset,yard.z+2):point(-21+offset,-16)
+      }
       case 'fish': {
         const dock=ready('dock')
         if(!dock) return p.home
@@ -604,25 +849,31 @@ export function createManor() {
         return trip<23?point(2+offset,8):point(21,6+offset)
       }
       case 'build': return queue.length?builderPost(queue[0],i):point(-8+offset,-4.6)
-      default: return p.home
+      default: return lodging
     }
   }
   function station(p:Person,i:number) {
     if(p.station) return p.station
-    const offset=i%3-1
+    // Use duty slots rather than a resident's village index as the roster grows.
+    const peers=people.filter(q=>q.job==='guard' && q.hp>0 && q.order===p.order)
+    const slot=peers.indexOf(p)
+    const offset=slot%3-1
+    const gap=peers.some(q=>q.mounted)?2.5:1
+    const row=Math.floor(slot/3)
     switch(p.order) {
-      case 'fields': return point(-12+offset,8+Math.sin(time*.13+i)*5)
-      case 'gate': return point(offset,-1.4+Math.floor(i/3)*.5)
+      case 'fields': return point(-12+offset*gap-row*1.5,8+Math.sin(time*.13+i)*5)
+      case 'gate': return point(offset*gap,-1.4+row*gap)
       case 'shelter': {
         if(p.archer && ready('wall')) {
           const peers=people.filter(person=>person.job==='guard' && person.archer && person.hp>0 && person.order==='shelter')
           const slot=peers.indexOf(p)
           const side=slot%2===0?-1:1
-          return point(side*(4.2+Math.floor(slot/2)*1.15),-3.25)
+          const spacing=Math.min(1.15,5/Math.max(1,Math.floor((peers.length-1)/2)))
+          return point(side*(4.2+Math.floor(slot/2)*spacing),-3.25)
         }
-        return point(2+offset,-6.2-Math.floor(i/3)*.6)
+        return point(2+offset*gap,-5.2-row*1.4)
       }
-      default: return point(offset*1.5,6+Math.sin(time*.15+i)*5)
+      default: return point(offset*Math.max(1.5,gap),6+row*2+Math.sin(time*.15+i)*5)
     }
   }
   function strike(actor:Actor,target:Actor,power:number) {
@@ -635,11 +886,34 @@ export function createManor() {
   // guard in. Even a lone specialist returns to duty between sessions.
   const lastPractice=new Map<Person,number>()
   const trainees=new Map<Discipline,Person>()
+  function practiceStatus(p:Person) {
+    const role=p.specialty
+    if(p.job!=='guard'||role==='guard')return ''
+    if(p.practice[role]>=1)return 'Mastered'
+    if(p.woundedUntil||p.hp<=0)return 'Recovering'
+    if(phase!=='peace'||recalled)return 'Alert · paused'
+    if(p.order==='scout')return 'Scouting'
+    if(!ready(schools[role]))return {archer:'Needs range',arms:'Needs yard',mounted:'Needs stable'}[role]
+    if(!practicePosts.includes(p.order))return 'Assign a patrol'
+    if(p.trainingNow){
+      const fraction=p.practice[role]*sessions%1
+      return 'Training · '+Math.ceil((1-fraction)*sessionSeconds)+'s'
+    }
+    if(trainees.get(role)===p)return 'On the way'
+    const duty=sessionSeconds-(time-(lastPractice.get(p)??-Infinity))
+    if(duty>0)return 'On duty · '+Math.ceil(duty)+'s'
+    if(trainees.has(role))return 'Awaiting turn'
+    if(trainees.size>=practiceCapacity())return 'Covering watch'
+    return 'Next up'
+  }
+  const practicePosts:Order[]=['village','fields','gate','shelter']
+  const availableForPractice=(p:Person)=>p.job==='guard' && p.hp>0 && p.order!=='scout'
+  const practiceCapacity=()=>Math.max(0,people.filter(availableForPractice).length-1)
   function schedulePractice() {
     if(phase!=='peace' || recalled) {trainees.clear(); return}
-    const available=people.filter(p=>p.job==='guard' && p.hp>0 && p.order!=='scout')
+    const available=people.filter(availableForPractice)
     const due=available.filter(p=>p.specialty!=='guard' && p.practice[p.specialty]<1 &&
-      ['village','fields','gate','shelter'].includes(p.order) && time-(lastPractice.get(p)??-Infinity)>=sessionSeconds)
+      practicePosts.includes(p.order) && time-(lastPractice.get(p)??-Infinity)>=sessionSeconds)
       .sort((a,b)=>(lastPractice.get(a)??-Infinity)-(lastPractice.get(b)??-Infinity))
     const capacity=Math.max(0,available.length-1)
     for(const [role,p] of trainees) {
@@ -667,7 +941,7 @@ export function createManor() {
       trainees.delete(role)
       p.trainingNow=false
       p.aim=undefined
-      if(next===1) tell(p.name+(role==='archer'?' qualified as an archer.':' qualified as a man-at-arms.'))
+      if(next===1) tell(p.name+' qualified as '+({archer:'an archer',arms:'a man-at-arms',mounted:'a mounted guard'}[role])+'.')
     }
   }
   function guards(dt:number) {
@@ -678,6 +952,7 @@ export function createManor() {
       p.fighting=false
       p.cooldown-=dt
       if(p.woundedUntil) {
+        if(phase==='peace' && ready('keep')) p.woundedUntil-=dt
         if(phase==='peace' && time>=p.woundedUntil) {
           p.woundedUntil=0; p.hp=45
           tell(p.name+' is fit to return to watch.')
@@ -695,20 +970,21 @@ export function createManor() {
         practise(p,p.specialty,dt)
         continue
       }
+      const ridingSpeed=6.5+Math.floor(p.practice.mounted*sessions)*.24
       if(p.order==='scout') {
         const dest=p.returning?ready('stable')??p.home:campLocation()
         if(dest) {
-          move(p,dest,6.5,dt)
+          move(p,dest,ridingSpeed,dt)
           if(distance(p,dest)<.65) {
             if(!p.returning) {scouted=completed; p.returning=true}
             else {
-              reported=completed; p.order=p.standing??'village'
-              tell(p.name+' reports '+raidSizes[completed]+' raiders at the '+(completed<2?'western':'southern')+' camp.')
+              reported=completed; endScout(p)
+              tell(p.name+' reports '+raids[completed].size+' raiders at the '+(raids[completed]?.fields?'western':'southern')+' camp. Target · '+raidIntent()+'.')
             }
           }
           continue
         }
-        p.order=p.standing??'village'
+        endScout(p)
       }
       let post=station(p,i)
       let enemy:Enemy|undefined
@@ -720,6 +996,7 @@ export function createManor() {
       const bowPost=p.archer && p.order==='shelter' && !!ready('wall')
       p.onWall=bowPost && distance(p,post)<.65
       let reach=p.order==='assist'?8:p.station?5:p.order==='shelter'?7:p.order==='gate'?7:p.order==='fields'?12:19
+      if(p.mounted && (p.order==='fields' || p.order==='village')) reach+=5
       if(p.onWall) reach=15
       else if(watch && !p.station) reach+=6
       if(p.order==='attack') {
@@ -737,12 +1014,12 @@ export function createManor() {
         if(closedGate && !p.onWall && insideYard(p)!==insideYard(e)) continue
         if(!enemy || distance(p,e)<distance(p,enemy)) enemy=e
       }
-      if(!enemy || bowPost && !p.onWall) {move(p,post,3.9,dt); continue}
+      if(!enemy || bowPost && !p.onWall) {move(p,post,p.mounted?ridingSpeed:3.9,dt); continue}
       const shot=p.archer && distance(p,enemy)>(p.onWall?0:2) &&
         (p.onWall || !closedGate || insideYard(p)===insideYard(enemy))
       if(distance(p,enemy)>(shot?p.onWall?15:9:1.6) ||
         closedGate && !p.onWall && insideYard(p)!==insideYard(enemy)) {
-        if(!p.onWall) move(p,enemy,4.2,dt)
+        if(!p.onWall) move(p,enemy,p.mounted?ridingSpeed:4.2,dt)
         continue
       }
       const hit=p.cooldown<=0
@@ -757,51 +1034,76 @@ export function createManor() {
     }
   }
   function campLocation(): Point|undefined {
-    if(!raidTimes[completed]) return
-    return completed<2?point(-51,11):point(0,51)
+    if(!raids[completed]) return
+    return raids[completed]?.fields?point(-51,11):point(0,51)
+  }
+  function raidIntent(){
+    const plan=raids[completed]
+    return plan.intent??(plan.fields?'Farms':'Village')
+  }
+  function towerReport() {
+    const plan=raids[completed]
+    return plan && ready('watch') && time>=plan.at-(original?90:120)
+  }
+  function visibleCamp() {
+    if(scouted===completed || (!original && towerReport())) return campLocation()
   }
   function intel() {
-    const camp=campLocation()
-    if(!camp) return
-    if(reported===completed || (ready('watch') && time>=raidTimes[completed]-90)) {
-      return {camp:scouted===completed?camp:undefined,count:raidSizes[completed]}
-    }
+    const plan=raids[completed]
+    if(!plan || (reported!==completed && !towerReport())) return
+    const previous=raids[completed-1]
+    const musterFrom=Math.max(duration-seasonLength,previous?previous.at+100:0)
+    const march=plan.at-(ready('watch')?60:30)
+    const progress=Math.max(0,Math.min(1,(time-musterFrom)/Math.max(1,march-musterFrom)))
+    return {camp:visibleCamp(),count:plan.size,intent:raidIntent(),progress}
   }
   function spotRaid() {
     phase='warning'
     raidLoss=emptyStock()
-    const fields=completed<2
-    const count=raidSizes[completed]
+    const fields=raids[completed]?.fields
+    const count=raids[completed].size
+    const intent=raidIntent()
     const farms=buildings.filter(b=>b.kind==='farm' && b.progress===1 && b.hp>0)
     const cottages=buildings.filter(b=>b.kind==='cottage' && b.progress===1 && b.hp>0)
       .sort((a,b)=>b.z-a.z)
     for(let i=0;i<count;i++) {
-      const exit=fields?point(-50-i%2*2,9+i*1.5):point((i%4-1.5)*2,50+Math.floor(i/4)*1.5)
-      const approach=fields?point(-23-i%2,8+i*1.5):point(exit.x,20+Math.floor(i/4)*1.5)
-      const target=fields?farms[i%farms.length]:i%3===0?farms[i%farms.length]:cottages[i%Math.min(cottages.length,4)]
+      const row=i%6, column=Math.floor(i/6)
+      const exit=fields?point(-50-i%2*2-column,9+row*1.5):point((i%4-1.5)*2,50+Math.floor(i/4)*1.5)
+      const approach=fields?point(-23-i%2-column,8+row*1.5):point(exit.x,20+Math.floor(i/4)*1.5)
+      const target=intent==='Stores'?store:
+        intent==='Farms' || (intent==='Village' && i%3===0)?farms[i%farms.length]:
+        cottages[i%Math.min(cottages.length,4)]
       enemies.push({...exit,id:'raid-'+completed+'-'+i,exit,approach,objective:target??store,
-        hp:completed===0?45:100,cooldown:0,fighting:false,retreating:false,loot:0,cargo:emptyStock()})
+        hp:completed===0&&scenario.tutorial?45:100,cooldown:0,fighting:false,retreating:false,loot:0,cargo:emptyStock()})
     }
     tell((intel()?count+' raiders':'Raiders')+' are marching from the '+(fields?'western fields.':'southern lane.'))
   }
   function startRaid() {
     phase='raid'; recalled=true; withdrawAt=time+100
     const exposed=people.filter(p=>p.job!=='guard' && !p.sheltered &&
-      (completed<2 ? p.x < -10 && p.z>0 : p.z>0 && Math.abs(p.x)<9))
-    for(const p of exposed) p.shakenUntil=time+100
+      (raids[completed]?.fields ? p.x < -10 && p.z>0 : p.z>0 && Math.abs(p.x)<9))
+    for(const p of exposed) p.exposed=true
     if(exposed.length) tell(exposed.length+' caught outside. They need time to recover before returning to work.')
     tell('The bell sounds. Residents take shelter in the yard.')
   }
   function finishRaid() {
-    const sheltered=people.filter(p=>p.sheltered).length
+    const sheltered=people.filter(p=>p.sheltered && !p.exposed).length
     const wounded=people.filter(p=>p.woundedUntil>0).length
+    for(const p of people) if(p.exposed) {
+      p.shakenUntil=time+45
+      delete p.exposed
+    }
+    updateHomes(0)
     const shaken=people.filter(p=>p.shakenUntil>time).length
+    aftermath={sheltered,wounded,shaken,taken:{...raidLoss},at:time,displaced:people.filter(isDisplaced).length,
+      ruinedFarms:buildings.filter(failedFarm).length}
     const taken=stockKeys.filter(k=>raidLoss[k]>0).map(k=>Math.round(raidLoss[k])+' '+k).join(', ')
     tell((taken?'Raiders escaped with '+taken+'. ':'The raid is over. ')+sheltered+' sheltered, '+wounded+' wounded.'+(shaken?' '+shaken+' workers resting.':''))
     completed++; phase='peace'; recalled=false
     for(const p of people) {
       p.fighting=false; p.sheltered=false
-      if(p.station || p.order==='attack' || p.order==='scout') {p.station=undefined; p.targetId=undefined; p.order=p.standing??'village'}
+      if(p.order==='scout') endScout(p)
+      if(p.station || p.order==='attack') {p.station=undefined; p.targetId=undefined; p.order=p.standing??'village'}
     }
   }
   function takeLoot(e:Enemy, prizes:Partial<Stock>) {
@@ -837,15 +1139,16 @@ export function createManor() {
         if(!guard || distance(e,p)<distance(e,guard)) guard=p
       }
       if(guard) {
-        strike(e,guard,completed===0?4:completed===1?7:9)
+        strike(e,guard,completed===0&&scenario.tutorial?4:completed<=1?7:9)
         if(guard.hp===0) {
+          if(guard.order==='scout') endScout(guard)
           guard.woundedUntil=time+85; guard.fighting=false
           tell(guard.name+' is wounded and needs rest.')
         }
         continue
       }
       if(warning) {
-        const remaining=Math.max(dt,raidTimes[completed]-time)
+        const remaining=Math.max(dt,raids[completed].at-time)
         move(e,e.approach,Math.min(1.8,distance(e,e.approach)/remaining),dt)
         continue
       }
@@ -894,11 +1197,16 @@ export function createManor() {
     }
     if(!enemies.length) finishRaid()
   }
+  const visitors=createVisitors(scenario.seed,resources,()=>{
+    if(!ready('stable'))return 'Build a stable first.'
+    if(horses().length>=horseNames.length)return 'The stable is full.'
+  },addHorse,tell)
   function tick(dt:number) {
     time=Math.min(duration,time+dt)
     if(Math.abs(time-Math.round(time))<1e-9) time=Math.round(time)
-    if(phase==='peace' && time>=(raidTimes[completed]??Infinity)-(ready('watch')?60:30)) spotRaid()
-    if(phase==='warning' && time>=raidTimes[completed]) startRaid()
+    if(phase==='peace' && time>=(raids[completed]?.at??Infinity)-(ready('watch')?60:30)) spotRaid()
+    if(phase==='warning' && time>=raids[completed].at) startRaid()
+    if(!scenario.original)visitors.tick(dt,phase==='peace' && !recalled)
     economy(dt)
     guards(dt)
     if(phase==='raid' || phase==='warning') raid(dt)
@@ -912,21 +1220,87 @@ export function createManor() {
       dt-=step
     }
   }
+  // Store identities instead of nested copies. A restored raid must still damage
+  // the village's actual buildings and its real queue must still receive work.
+  function snapshot(){
+    return {
+      version:1,scenario,aftermath,departed,time,duration,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
+      resources,losses,raidLoss,log,raids,buildings,people,herd,visitor:visitors.state,
+      enemies:enemies.map(e=>({...e,objective:e.objective.id})),
+      queue:queue.map(b=>b.id),knight:knight?.id,serial:[...serial],
+      repairs:Array.from(repairDamage,([b,amount])=>[b.id,amount] as const),
+      practice:Array.from(lastPractice,([p,at])=>[p.id,at] as const),
+      training:Array.from(trainees,([role,p])=>[role,p.id] as const),
+    }
+  }
+  function restore(s:ReturnType<typeof snapshot>){
+    if(s.version!==1 || s.scenario.seed!==scenario.seed || s.time<0 || s.time>s.duration)
+      throw new Error('Incompatible manor save')
+    ;({time,duration,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported}=s)
+    aftermath=s.aftermath
+    departed=s.departed??0
+    Object.assign(resources,s.resources)
+    Object.assign(losses,s.losses)
+    Object.assign(raidLoss,s.raidLoss)
+    Object.assign(visitors.state,s.visitor)
+    log.splice(0,log.length,...s.log)
+    raids.splice(0,raids.length,...s.raids)
+    herd.splice(0,herd.length,...s.herd)
+    buildings.splice(0,buildings.length,...s.buildings.map(b=>b.id===store.id?Object.assign(store,b):b))
+    people.length=0
+    for(const {xp,archer,mounted,...record} of s.people){
+      // Recreate computed properties on the resident before applying saved fields.
+      Object.assign(addPerson(record.job),record)
+    }
+    function byId<T extends {id:string}>(items:T[],id:string){
+      const item=items.find(i=>i.id===id)
+      if(!item)throw new Error('Missing object in manor save')
+      return item
+    }
+    enemies.splice(0,enemies.length,...s.enemies.map(e=>({...e,objective:byId(buildings,e.objective)})))
+    queue.splice(0,queue.length,...s.queue.map(id=>byId(buildings,id)))
+    knight=s.knight?byId(people,s.knight):undefined
+    serial.clear()
+    for(const [kind,n] of s.serial)serial.set(kind,n)
+    repairDamage.clear()
+    for(const [id,n] of s.repairs)repairDamage.set(byId(buildings,id),n)
+    lastPractice.clear()
+    for(const [id,t] of s.practice)lastPractice.set(byId(people,id),t)
+    trainees.clear()
+    for(const [role,id] of s.training)trainees.set(role,byId(people,id))
+  }
   return {
-    people,buildings,enemies,resources,log,update,order,build,lock,assign,militia,repair,repairCost,recall,nextSite,guardLimit,duration,
+    snapshot,restore,household,isDisplaced,
+    get displaced(){return people.filter(isDisplaced).length},
+    get damagedHomes(){return buildings.filter(uninhabitable).length},
+    get departed(){return departed},
+    get aftermath(){return aftermath},
+    get merchant(){return visitors.current()},
+    acceptOffer:visitors.accept,
+    scenario,people,buildings,enemies,resources,log,update,order,build,lock,assign,militia,repair,repairCost,recall,nextSite,maxGuards,continueSeason,
+    practiceStatus,
+    get guardLimit(){return guardLimit()},
+    get duration(){return duration},
+    get secondSeason(){return duration>seasonLength},
+    get raidCount(){return raids.length},
+    get canContinue(){return canContinue()},
     queue,canPlace,cancel,
     get buildersOnSite(){return buildersOnSite().length},
     get workLeft(){return work},
     get loot(){return losses.food},
     losses,
     get intel(){return intel()},
-    get camp(){return scouted===completed?campLocation():undefined},
+    get camp(){return visibleCamp()},
+    get preparation(){
+      const report=intel()
+      if(report?.camp)return {...report.camp,count:report.count,intent:report.intent,progress:report.progress}
+    },
     get time(){return time},
     get phase(): Phase {return phase},
     get completed(){return completed},
     get raidNumber(){return completed+1},
-    get raidTarget(): 'fields'|'gate' {return completed<2?'fields':'gate'},
-    get nextRaid(){return raidTimes[completed]??Infinity},
+    get raidTarget(): 'fields'|'gate' {return raids[completed]?.fields?'fields':'gate'},
+    get nextRaid(){return raids[completed]?.at??Infinity},
     get sheltered(){return people.filter(p=>p.sheltered).length},
     get recalled(){return recalled},
     get beds(){return beds()},
@@ -937,15 +1311,21 @@ export function createManor() {
     get knight(){return knight},
     setJob,jobLock,hireGuard,snapSite,scoutLock,
     specialise,specialtyLock,allocate,allocationLock,wage,
+    buyHorse,horseLimit:horseNames.length,
+    get horses(){return horses()},
+    get horseLock(){return horseLock()},
+    get fodder(){return fodder()},
     get payroll(){return payroll()},
     get hireForecast(){return rates(hireLock()?undefined:candidate()).gold},
     get hireLock(){return hireLock()},
     get militiaLock(){return hireLock()},
     get summary(){
       const damaged=buildings.filter(b=>b.hp<100).length
-      const end=ready('gatehouse')?'A stone gatehouse crowns the yard.':ready('wall')?'The timber fort stands.':'The manor remains open.'
+      const end=ready('keep')?'A stone keep stands above the village.':ready('gatehouse')?'A stone gatehouse crowns the yard.':ready('wall')?'The timber fort stands.':'The manor remains open.'
       const veterans=people.filter(p=>p.experience.guard>=25).length
-      return end+(knight?' '+knight.name+' was knighted.':'')+' '+people.length+' residents, '+veterans+(veterans===1?' veteran, ':' veterans, ')+damaged+(damaged===1?' repair needed.':' repairs needed.')
+      const housing=people.filter(isDisplaced).length
+      const impact=(housing?' '+housing+' displaced.':'')+(departed?' '+departed+' moved away.':'')
+      return end+(knight?' '+knight.name+' was knighted.':'')+' '+people.length+' residents, '+veterans+(veterans===1?' veteran, ':' veterans, ')+damaged+(damaged===1?' repair needed.':' repairs needed.')+impact
     },
   }
 }

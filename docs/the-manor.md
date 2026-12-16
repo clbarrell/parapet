@@ -1,12 +1,41 @@
 # The Manor · Castle and household design
 
-A timber hall stands at the head of a busy lane. Hours later the lane still winds past the same cottages, but it leads through a stone gate beneath the keep. The player can point to each new piece of that castle and remember who built it, what it cost and what happened there.
+[Playtest priorities and castle roadmap](manor-roadmap.md)
+
+A timber hall stands at the head of a busy lane. Later the lane still winds past the same cottages, but it leads through a stone gate beneath the keep. The player can point to each new piece of that castle and remember who built it, what it cost and what happened there.
 
 **Build a home worth defending.** The castle is the visible record of a thriving settlement. Spend most of the quiet time on the map choosing where to grow, what to protect and who can be spared. Keep food, work and trade legible in a glance. Add detail when it creates a decision about the place or its people. Let households handle chores.
 
-## The opening chapter
+## Inheritances and repeatable starts
 
-Play `/?manor`. The current test lasts fifteen minutes of simulation time. The longer game should carry the same people, streets, skills and treasury past that test. Keep the opening repeatable while we compare runs.
+Open `/?manor` to preview a new holding. **Another inheritance** changes the opening problem. Settings can choose a landscape, threat, difficulty, seed and starting stage. The opening map is the actual village. The two-raider introduction is offered until you finish it or start a Manor run with it switched off. It can be selected again. Advanced starts bypass it.
+
+| Inheritance | The first question |
+| --- | --- |
+| Breadbasket | Can I spare builders to establish a timber yard before expanding the well-fed village? |
+| Woodland Manor | What will feed the next household with only one working farm? |
+| River Crossing | Should trade and fishing fund new guards or housing? |
+| Fallen Estate | Which damaged homes and timber defences deserve the first repairs? |
+| Old Quarry | How do I cover a food shortage without losing stone production? |
+| Border March | Can I pay a mounted watch on a small treasury? |
+
+Start at Manor, Established village, Fortified manor, Stone stronghold or Developed castle to test a particular stage. Higher starts supply more infrastructure, experienced residents and larger threats. All starts still have a 15-minute first season and an optional second season. A travelling cart occasionally offers one exchange on the road. Open the wagon or use Journal. Raids interrupt visits.
+
+**Replay** restarts the exact inheritance. **Journal → Copy replay link** includes the seed and overrides for this game version. A plain `/?manor&seed=40293` gives the default draw without a tutorial. Add `&estate=border` to compare a different economy. Use **Journal → Save game** for one local save in this browser. Load or Resume restores the simulation and camera paused. Saving replaces the previous slot. Replaying a seed creates a fresh village. It does not replay orders. Cosmetic foot traffic accumulates again after loading.
+
+## Raids and recovery in generated holdings
+
+A normal 15-minute season has three raids, roughly five minutes apart. Quiet Valley has two at about 5 and 11½ minutes. The optional tutorial replaces the first with two raiders at 1½ minutes. The plan is seeded. Each new raid chooses a different objective among farms, cottages and stores. The approach and the objective are separate. Camps grow as the next group gathers. Their readiness measures time to departure, and their objectives are predetermined. They do not yet adapt to the player's choices.
+
+Fog is on by default in generated holdings. It dims distant ground and hides parties outside local sight. Change it in **Journal → Fog of war**. The setting persists on this device. It affects what you can see and select. Discovering an enemy camp still requires a report. A working tower extends sight, reports preparations two minutes before arrival and doubles the marching warning from 30 to 60 seconds. Send a guard to scout earlier for a head start. Select the warning to visit the camp, visible raiders or the reported approach.
+
+**Call everyone in** early to trade production time for safety. Workers caught in the path of the raid need 45 seconds to recover afterward. Review the last raid in Journal, then use **Build → Repairs**. Farms at 55% condition or below stop yielding food. Cottages at that threshold displace their households to the hall. Affected producers work at 75%. Builders and guards keep their usual effectiveness.
+
+Restore a cottage above 55% within two minutes of peace to prevent a departure. Fallen Estate allows an extra minute for inherited damage. The countdown pauses during warnings and raids. At most one civilian leaves per damaged home until it has been restored. Guards, the household knight and a minimum of four civilians remain. Restoring empty beds lets newcomers arrive.
+
+## Original Bramblewick benchmark
+
+Choose **Settings → Original Bramblewick** or open `/?manor&seed=original` for the original household, fixed raids, fog initially off and no trade visits. This benchmark keeps proportional farm yields and excludes departures. The timings in both tables below apply to this benchmark. Generated campaigns vary timing, numbers and approach. Select **Continue to season two** at the first summary to carry the village, treasury, horses and building queue forward.
 
 | Time | Player experience |
 | --- | --- |
@@ -18,6 +47,17 @@ Play `/?manor`. The current test lasts fifteen minutes of simulation time. The l
 
 **Q/E** turn the map. **P** pauses or resumes. Click an idle marker or a resident to inspect their career. Select guards and right-click a raider to pursue or a resident to assist. Scout belongs to the selected guard. A stable enables the trip. Reaching camp reveals its location and returning reports numbers.
 
+## Season two · The keep
+
+The stone gatehouse increases the garrison limit from nine to fifteen. In the second season four extra cottages and a fourth farm allow a population of 42. The player can also commission a stone keep from **Build → Defence** or the hall itself. It needs a completed gatehouse, 60 timber, 80 stone, 70 gold and 520 units of builder work. The old hall stays in use until completion. The new keep doubles the speed of recovery from wounds during peace.
+
+| Time from opening | Raid | Playtest question |
+| --- | --- | --- |
+| 18:00 | 14 from the west | Did the original village survive the transition with enough food and wages for riders? |
+| 22:40 | 18 from the south | What did raising the keep cost in missed repairs and delayed housing? |
+| 26:45 | 22 from the west | Which of the expanded village’s jobs and households still need protection? |
+| 30:00 | Final summary | Compare the castle, returning workforce, treasury and repairs between runs. |
+
 ## Playable systems and tuning
 
 Open **Garrison → Training** to swap regular guards into specialist roles. The plus and minus controls change the roster. Select a name to decide who trains. Each 30-second turn adds 20% proficiency. A lone trainee spends at least 30 seconds back on duty between sessions. Direct movement, scouting and alerts interrupt practice.
@@ -27,12 +67,17 @@ Open **Garrison → Training** to swap regular guards into specialist roles. The
 | Guard | 1.1 | Household |
 | Archer | 1.5 | Archery range |
 | Man-at-arms | 2.5 | Training yard |
+| Mounted guard | 2.2 | Stable and one reserved horse |
+
+The stable includes one named horse and houses four. Buy another for 12 gold and 8 food. Each eats 1.5 food per minute whether stationed or free. Mounted guards keep their horses while recovering. Standing down or changing role frees the horse. A scout borrows an idle horse or uses their own. A mounted guard responds from farther away on village or field patrol. Practice increases riding speed.
+
+Click back into the map to close Build or Work. Build groups village and defence projects and surfaces repairs when needed. Work shows job capacity, net production and feed costs.
 
 First enlistment costs 5 gold and 4 food. The forecast accounts for lost trade income when a trader joins. A staffed market buys 15 food for 2 gold, 10 timber for 3 or 6 stone for 4. Each click sells one lot and shows what will remain. A recall closes the market.
 
-The stone gatehouse lists eligible guards. During peace the player can confirm one knighthood per season on a guard’s profile after 25 guard XP. This first version records an honour on the profile, roster, gatehouse and season summary. Pay and specialisation remain unchanged.
+The stone gatehouse lists eligible guards. During peace the player can confirm one knighthood per household on a guard’s profile after 25 guard XP. This first version records an honour on the profile, roster, gatehouse and season summary. Pay and specialisation remain unchanged.
 
-The following phases describe the broader design. Phase 1, market sales and the first knighthood are playable. Later castle stages, companies and the surrounding region are future work.
+The following phases describe the broader design. The garrison, market sales, mounted service, first knighthood and stone keep are playable. Later castle stages, companies and the surrounding region are future work.
 
 ## From hall to castle
 
@@ -60,7 +105,7 @@ A resident keeps their name, trades, service record and accumulated skills. Sepa
 
 Gold competes with construction. Let the market turn a chosen surplus of timber, food or stone into coin in simple lots. Show the reserve left behind. Try explicit sales before automatic trade routes. Make a market interruption visible in the forecast. Test a short period of wage arrears before considering loyalty or desertion.
 
-Start mounted service with the existing scout. Later give a stable a small number of horses shared by scouting, expeditions and mounted companies. Keep care abstract unless it produces a worthwhile choice. A mounted guard can ride without a title.
+Extend the current horses to expeditions and mounted companies once command is in place. Keep care abstract unless it produces a worthwhile choice. A mounted guard can ride without a title.
 
 Keep individual hiring as the default. **Militia is an open question.** Only trial a temporary muster if late defence involves repetitive hiring. Preview lost production and restore exact former jobs on dismissal. Compare it with a time-limited mercenary contract paid from the treasury. Avoid asking players to manage both systems until each has a distinct purpose.
 
@@ -77,3 +122,40 @@ Use the countryside already visible from home. Scouts discover persistent camps,
 ## Playtest criteria
 
 Compare a builder-led run with a specialist-heavy one. Record when the first stone is laid, when the first guard qualifies, which posts remain covered, how quickly work resumes and what the player remembers about one person. Watch for long stretches at maximum speed, automatic choices and time spent in menus. If the player spends more time servicing the garrison than shaping the castle, simplify the garrison first.
+
+## Review against the original vision
+
+[The original Crestfall brief](references/crestfall-game-design-brief.md) is a preserved design snapshot. Its strongest test is whether players feel that they built a particular castle and got to use it. The Manor gives them a much clearer reason to care about the people who live there. It still gives them too little say over the shape of the castle and too little to lose.
+
+| Original pillar | Where the playable Manor stands | Design judgement |
+| --- | --- | --- |
+| Build something you’re proud of | The same lane and people survive the change from hall to keep. Players choose house sites, but the courtyard, palisade, gate and keep have fixed footprints. The developed start still has timber perimeter walls. | **Partial.** The most consequential architectural choice is missing. |
+| Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Captains still lack delegated companies. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
+| Adapt to the landscape | Seeds change the shoreline, dock sites, roads, scenery and village layout. The main construction terrace stays flat. Every estate still uses the same two approaches and inner yard. | **Partial.** A different-looking valley should also change which homes and jobs can fit inside a boundary. |
+| Care about inhabitants | Prior careers, retained skills, injuries, repairs, named horses and personal honours make a household recognisable. An exposed worker needs rest. A damaged cottage can displace residents and cost a worker. | **Ready to test.** Can the player recognise a family at risk and recover in time? |
+| Want another round | Six starting situations, a repeatable seed, two seasons and optional trade visits break up the opening. The clock ends the run regardless of whether the village functions. | **Partial.** Variety is much stronger than the survival challenge. Permanent bonuses can wait. |
+
+### Baseline before raid consequences
+
+On 16 December 2026 I ran the first season with no orders, one-second simulation updates, seed **40293**, Manor stage, standard difficulty, tutorial off and the same seeded threat. I changed only the estate. The table counts time spent in the raid state, excluding warnings. Damaged buildings include inherited damage.
+
+| Estate | Starting food/min | Raid seconds out of 900 | Residents at start and finish | Damaged buildings at finish |
+| --- | ---: | ---: | ---: | ---: |
+| Breadbasket | +27.2 | 156 | 18 | 6 |
+| Woodland | +1.0 | 184 | 15 | 4 |
+| Crossing | +10.7 | 180 | 21 | 4 |
+| Fallen | +1.6 | 155 | 18 | 9 |
+| Quarry | −3.4 | 145 | 18 | 4 |
+| Border | +3.6 | 128 | 18 | 4 |
+
+The opening choices genuinely differ. The quarry starts with a food deficit while the farms offer a large surplus. Yet every household reaches the summary unaided. Those rules allowed injuries, lost production and stolen stock. There is still no population defeat state. The original target for a majority of time in encounters also needs revisiting. Here the raid state covered 14–20% of the first season. That measures simulation time, not player attention or enjoyment. One controlled seed cannot establish overall difficulty.
+
+### Intentional changes to retain
+
+The original decision log called for manual rounds, unknown encounters, no mid-round pause, instant builds, one resource and automatic civilian jobs. Recent playtests favour a continuous village, paid construction time, interruptible training, four shared stocks, pausing and intelligence earned through scouting. Keep the choices the player enjoyed. Watch how long they spend in Work and Garrison. A trade or job system earns its place when it helps the player make or use the castle.
+
+### Recovery check and next playtest
+
+A second simulation on seed **40293** compared the six Manor estates with the same watch orders. Across the six first seasons, the unassisted villages saw 23 departures and 60 instances of shaken workers. Calling everyone in 15 seconds before arrival and prioritising cottage repairs reduced those totals to four departures and zero shaken workers. All four departures were in Breadbasket. Opening with a timber yard and three woodcutters there prevented them. The time between a raid ending and the next warning ranged from 149 to 251 seconds.
+
+That result gives the estates different recovery problems. It cannot establish whether the time feels well spent. Play the same opening twice with different specialist assignments. Record whether scouting changed an order, whether the next training turn was understandable and which household you saved. See the [playtest checklist](manor-roadmap.md) before moving on to enclosures.

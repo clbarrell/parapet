@@ -1,5 +1,7 @@
 # Bell & Bailey design references
 
+[Playtest priorities and castle roadmap](manor-roadmap.md)
+
 [The Manor](the-manor.md) covers the playable opening and the castle, household and garrison design for the longer game.
 
 [What I learned building Bell & Bailey](Parapet-retrospective.md) follows the campaign from the first day-nine stall through the paid garrison and the illustrated build menu. It links the design decisions to the playtests that changed them. [Campaign progress and evidence](Alder-Bend-progress.md)
