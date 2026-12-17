@@ -1,4 +1,5 @@
-import {contains,hitsWall,survey,wallDistance,type Enclosure,type Gate,type Stake} from './manor-enclosure.ts'
+import {manorRadius} from './manor-bounds.ts'
+import {contains,hitsWall,survey,traceTerrain,wallDistance,type Enclosure,type Gate,type Stake} from './manor-enclosure.ts'
 import {footprint,type Building} from './manor-sim.ts'
 import type {Scenario} from './manor-scenario.ts'
 
@@ -36,13 +37,14 @@ export function chainDistance(points:Stake[],p:Stake){return project(points,p).d
 export function hitsChain(plan:Enclosure,center:Stake,halfSize:Stake):boolean{
   // Two points make a degenerate loop with only the span under test.
   for(let i=1;i<plan.points.length;i++){
-    if(hitsWall({...plan,points:[plan.points[i-1],plan.points[i]]},center,halfSize))return true
+    if(plan.natural?.includes(i-1))continue
+    if(hitsWall({...plan,natural:undefined,points:[plan.points[i-1],plan.points[i]]},center,halfSize))return true
   }
   return false
 }
 
 function price(plan:Enclosure,extraGates=0){
-  const scale=plan.points.slice(1).reduce((s,p,i)=>s+distance(plan.points[i],p),0)/66
+  const scale=plan.points.slice(1).reduce((s,p,i)=>s+(plan.natural?.includes(i)?0:distance(plan.points[i],p)),0)/66
   const gates=Math.max(0,plan.gates.length-1)+extraGates
   plan.timber=Math.round(scale*58)+4*gates
   plan.gold=Math.round(scale*12)+2*gates
@@ -64,18 +66,20 @@ function* openings(points:Stake[],winding:number){
 }
 
 export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Stake[],extras:Stake[]=[]):Result{
-  const points=chain.map(({x,z})=>({x,z}))
+  const {points,natural}=traceTerrain(scenario,chain,false)
   const addition=empty(points)
+  if(natural.length)addition.natural=natural
   const fail=(error:string,errorAt?:Stake):Result=>({plan:addition,error,errorAt,enclosed:0})
   const wall=buildings.find(b=>b.kind==='wall'&&!b.extension)
   if(!wall)return fail('Build a palisade first.')
   if(points.length<3)return fail('Draw out from the wall and return to it.')
-  if(points.length>32)return fail('Use at most 32 stakes.',points[32])
+  if(points.length-natural.length>32)return fail('Use at most 32 stakes.',points[32])
   if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)))return fail('Choose land inside the manor.')
   const yard=baseYard(wall),old=yard.points,n=old.length,last=points.length-1
   const dividers=wall.dividers??[]
   const start=project(old,points[0],true),end=project(old,points[last],true)
   for(const tie of [start,end]){
+    if(yard.natural?.includes(Math.floor(tie.index))&&tie.index%1>1e-6)return fail('Join a timber wall beside the natural edge.',tie.at)
     if(tie.d>1.25)return fail('Join both ends to the outer wall.',tie.at)
     if(yard.gates.some(g=>distance(g,tie.at)<1.7))return fail('Join the wall clear of the gate.',tie.at)
   }
@@ -91,7 +95,7 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
   }
   for(let i=1;i<=last;i++){
     const a=points[i-1],b=points[i]
-    if(Math.abs(b.x)>30||Math.abs(b.z)>30)return fail('Stay on manor land.',b)
+    if(Math.abs(b.x)>manorRadius||Math.abs(b.z)>manorRadius)return fail('Stay on manor land.',b)
     const steps=Math.ceil(distance(a,b)*5)
     for(let k=1;k<=steps;k++){
       if(i===last && k===steps)continue
@@ -113,6 +117,7 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
   const keepForward=Math.abs(area(points.concat(forward)))>Math.abs(area(points.concat(backward)))
   const loop=points.concat(keepForward?forward:backward)
   const divider=empty([start.at,...(keepForward?backward:forward).reverse(),end.at])
+  if(traceTerrain(scenario,divider.points,false).natural.length)return fail('Extend from timber. The natural edge must stay on the perimeter.',start.at)
   const winding=Math.sign(area(loop))
   const checked=survey(scenario,buildings,loop)
   const outer=checked.plan
@@ -150,7 +155,7 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
     const newGates:Stake[]=extras.map(p=>project(points,p).at)
     if(!newGates.length){
       for(const g of openings(points,winding)){
-        if(!clear(g)||wallDistance(old,g)<1.7)continue
+        if(natural.includes(g.edge)||!clear(g)||wallDistance(old,g)<1.7)continue
         newGates.push(g)
         break
       }

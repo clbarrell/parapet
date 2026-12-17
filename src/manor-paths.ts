@@ -1,3 +1,6 @@
+import {routeRadius} from './manor-bounds.ts'
+import {cottageScale,serviceScale} from './manor-scale.ts'
+import {cliffSamples} from './manor-barriers.ts'
 import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 
 type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'>
@@ -28,22 +31,23 @@ export function entrance(b:Plot,index:number){
     case 'watch':return [step(0,-1.52),step(0,-1.95)]
     case 'farm':return [step(4.36,0),step(4.85,0)]
     case 'dock':return [step(-2.63,0),step(-3,0)]
-    case 'cottage':return [step(-.59,1.41),step(-.59,2.15)]
-    case 'mill':return [step(.69,1.88),step(.82,d.z+.42)]
-    case 'wood':return [step(.29,1.48),step(.38,2.2)]
+    case 'cottage':return [step(-.59*cottageScale,1.41*cottageScale),step(-.59*cottageScale,2.15*cottageScale)]
+    case 'mill':return [step(.69*serviceScale,1.88*serviceScale),step(.82*serviceScale,d.z+.42)]
+    case 'wood':return [step(.29*serviceScale,1.48*serviceScale),step(.38*serviceScale,2.2*serviceScale)]
     default:return [step(0,d.z*.84),step(0,d.z+.4)]
   }
 }
 
 // This grid is only for painting. Building placement and unit navigation
 // never consult it. Each connected spur becomes a destination for later lots.
-const side=249,mid=124,count=side*side
+const mid=routeRadius*4,side=mid*2+1,count=side*side
 const col=(x:number)=>Math.round(x*4)+mid
+const inside=(p:Point)=>Math.abs(p.x)<=routeRadius&&Math.abs(p.z)<=routeRadius
 const cell=(p:Point)=>col(p.z)*side+col(p.x)
 const pos=(n:number)=>({x:(n%side-mid)/4,z:(Math.floor(n/side)-mid)/4})
 const moves=[1,-1,side,-side,side+1,side-1,1-side,-1-side]
 
-export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:number)=>number,layout=0,riverSide=1){
+export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:number)=>number,layout=0,riverSide=1,cliffs:Point[][]=[]){
   const target=new Uint8Array(count),blocked=new Uint8Array(count)
   const cost=new Uint16Array(count),parent=new Int32Array(count)
   const result=new Map<Site,Spur>()
@@ -93,19 +97,21 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
       const inset=b.kind==='cottage'?.18:0
       box(b.x,b.z,d.x-inset,d.z-inset)
       if(b.kind==='cottage'){
-        const garden=local(b,cottageIndex(lots,i)+layout,.72,1.9)
+        const garden=local(b,cottageIndex(lots,i)+layout,.72*cottageScale,1.9*cottageScale)
         const side=(b.turns??0)%2
-        box(garden.x,garden.z,side?.59:.77,side?.77:.59)
+        box(garden.x,garden.z,(side?.59:.77)*cottageScale,(side?.77:.59)*cottageScale)
       }
     }
   }
-  for(const p of roads)if(Math.abs(p.x)<31 && Math.abs(p.z)<31)target[cell(p)]=1
+  for(const rim of cliffs)for(const p of cliffSamples(rim))box(p.x,p.z,.3,.3)
+  for(const p of roads)if(inside(p))target[cell(p)]=1
+  if(!target.includes(1))return result
 
   // Integer distances allow a small bucket queue. Prefer a shared branch
   // over a parallel run to the high street when the distances are similar.
   function route(start:Point,allowTrees=false):Point[]{
+    if(!inside(start))return []
     const origin=cell(start)
-    if(origin<0||origin>=count||Math.max(Math.abs(start.x),Math.abs(start.z))>31)return []
     const buckets:number[][]=[[origin]]
     cost.fill(65535)
     cost[origin]=0
@@ -156,7 +162,7 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
         const f=Math.sin(Math.PI*i/(path.length-1))*amount/length
         return {x:p.x+(b.z-a.z)*f,z:p.z-(b.x-a.x)*f}
       })
-      if(bent.every(p=>!blocked[cell(p)]))return bent
+      if(bent.every(p=>inside(p)&&!blocked[cell(p)]))return bent
     }
     return path
   }

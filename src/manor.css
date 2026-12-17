@@ -222,3 +222,26 @@ html, body, #app {width:100%;height:100%;margin:0;overflow:hidden}
 @media(max-width:700px) {
   .manor-hud .mh-complete {bottom:auto;top:104px}
 }
+
+/* The bell stays visible even when a different panel is open. */
+.manor-hud .mh-status {display:flex;align-items:center;max-width:35%;font-size:12px}
+.manor-hud .mh-progress svg {width:16px;height:16px}
+.manor-hud .mh-status button+button {border-left:1px solid var(--edge)}
+.manor-hud .mh-alert {max-width:calc(65% - 2 * var(--pad) - 10px)}
+.manor-hud .mh-refuge {display:flex;width:100%;text-align:left;gap:7px;padding:5px 0;border-top:1px solid var(--edge)}
+.manor-hud .mh-refuge span {flex:1}
+.manor-hud .mh-refuge svg {width:17px;height:17px}
+.manor-hud .mh-refuge b {color:var(--gold);font-weight:500}
+@media(max-width:850px) {
+  .manor-hud .mh-progress small,.manor-hud .mh-status>.mh-wide {display:none}
+  .manor-hud .mh-status button {padding:5px}
+}
+@media(max-width:660px) {
+  .manor-hud .mh-status {max-width:calc(100% - 210px);font-size:11px;top:56px}
+  .manor-hud .mh-status button {padding:2px 3px;min-height:28px}
+  .manor-hud .mh-status .mh-progress {gap:3px}
+  .manor-hud .mh-status .mh-wide {display:none}
+  .manor-hud .mh-progress .mh-short::before {content:"!"}
+  .manor-hud .mh-time button {width:27px}
+  .manor-hud .mh-alert {max-width:calc(100% - 16px)}
+}

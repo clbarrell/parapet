@@ -1,15 +1,18 @@
+import {groundSize} from './manor-surface.ts'
+import {routeRadius} from './manor-bounds.ts'
+import {landUse} from './manor-landuse.ts'
 import * as T from 'three'
 import type {Scenario} from './manor-scenario.ts'
 import type { Spur } from './manor-paths.ts'
 import {footprint,type Building,type Person} from './manor-sim.ts'
 
 type Pair=[number,number]
-const size=512
-const density=size/64
+const density=8
 
 // A small, repeating brush sheet. Red is clustered grass, green is pebbles
 // and blue supplies continuous variation at several independent world scales.
 function brushes(random:()=>number,form?:string){
+  const size=512
   const bytes=new Uint8Array(size*size*4)
   const wrap=(v:number)=>v&(size-1)
   const index=(x:number,y:number)=>4*(wrap(y)*size+wrap(x))
@@ -66,6 +69,7 @@ function brushes(random:()=>number,form?:string){
 // The terrace uses a single small, linear data map for cumulative traffic,
 // contact shade and permanent doorsteps. Its rows run south (+z).
 export function groundWear(river:(z:number)=>number,side=1) {
+  const size=routeRadius*2*density
   const data=new Uint8Array(size*size*4)
   const texture=new T.DataTexture(data,size,size)
   texture.minFilter=texture.magFilter=T.LinearFilter
@@ -73,10 +77,10 @@ export function groundWear(river:(z:number)=>number,side=1) {
   const previous=new Map<string,Pair>()
   let refreshed=-1,regrown=0
   function region(x:number,z:number,w:number,h:number,paint:(i:number,dx:number,dz:number)=>void){
-    const left=Math.max(0,Math.floor((x+32-w)*density)),right=Math.min(size,(x+32+w)*density)
-    const top=Math.max(0,Math.floor((z+32-h)*density)),bottom=Math.min(size,(z+32+h)*density)
+    const left=Math.max(0,Math.floor((x+routeRadius-w)*density)),right=Math.min(size,(x+routeRadius+w)*density)
+    const top=Math.max(0,Math.floor((z+routeRadius-h)*density)),bottom=Math.min(size,(z+routeRadius+h)*density)
     for(let v=top;v<bottom;v++)for(let u=left;u<right;u++){
-      paint((v*size+u)*4,(u+.5)/density-32-x,(v+.5)/density-32-z)
+      paint((v*size+u)*4,(u+.5)/density-routeRadius-x,(v+.5)/density-routeRadius-z)
     }
   }
   // Most construction updates leave the grove untouched. Keep its static
@@ -160,7 +164,7 @@ export function groundWear(river:(z:number)=>number,side=1) {
       const steps=Math.ceil(distance/.19),amount=load*distance/steps
       for(let j=0;j<steps;j++){
         const t=(j+.5)/steps,u=x+dx*t,v=z+dz*t
-        if(Math.abs(v)>30||Math.abs(u)>31||side*(river(v)-u)<3.5)continue
+        if(Math.abs(v)>routeRadius-1||Math.abs(u)>routeRadius-1||side*(river(v)-u)<3.5)continue
         region(u,v,.71,.71,(i,a,b)=>{
           const strength=1-(a*a+b*b)/.49
           if(strength<=0||data[i+3]===255)return
@@ -198,8 +202,14 @@ export function groundWear(river:(z:number)=>number,side=1) {
       if(value)saved[cursor++]=value
       else cursor+=bytes.charCodeAt(++i)
     }
-    if(cursor!==saved.length)return
-    for(let i=0;i<saved.length;i++)data[i*4]=saved[i]
+    // Old maps used the same texel density on a 64-unit square. Centre
+    // the decoded patch so its tracks still meet their original doors.
+    const width=cursor===saved.length?size:512
+    if(cursor!==width*width)return
+    const offset=(size-width)/2
+    for(let y=0;y<width;y++)for(let x=0;x<width;x++){
+      data[((y+offset)*size+x+offset)*4]=saved[y*width+x]
+    }
     regrown=time-time%8
     texture.needsUpdate=true
   }
@@ -247,8 +257,9 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
   const mat=new T.MeshLambertMaterial({map:roads,color:grass})
   const form=scenario&&!scenario.original&&!scenario.legacyLand?scenario.landscape:undefined
   const detail=form?undergrowth[form]:''
+  const soils=!!landUse(scenario)
   const brush=brushes(random,form)
-  mat.customProgramCacheKey=()=> 'manor-ground-'+(form??'original')
+  mat.customProgramCacheKey=()=> 'manor-ground-'+(form??'original')+Number(soils)
   mat.onBeforeCompile=shader=>{
     shader.uniforms.brush={value:brush}
     shader.uniforms.traffic={value:traffic}
@@ -260,8 +271,13 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
         '#include <begin_vertex>\nvRelief=vec2(position.y,1.-normal.y);')
       shader.fragmentShader=varying+shader.fragmentShader
     }
+    if(soils){
+      shader.vertexShader='attribute vec2 landUse; varying vec2 vLandUse;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvLandUse=landUse;')
+      shader.fragmentShader='varying vec2 vLandUse;\n'+shader.fragmentShader
+    }
     shader.fragmentShader='uniform sampler2D brush, traffic;\n'+shader.fragmentShader.replace('#include <map_fragment>', /* glsl */`
-      vec2 p=(vMapUv-.5)*vec2(224.,-224.);
+      vec2 p=(vMapUv-.5)*vec2(${groundSize}.,-${groundSize}.);
       vec4 tuft=texture2D(brush,p/12.);
       vec3 marks=tuft.rgb-.5;
       float fine=texture2D(brush,p/84.).b-.5;
@@ -269,10 +285,10 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       float broad=texture2D(brush,p/1830.).b-.5;
       float broken=marks.r*.48+fine*.26+clumps*.17;
       vec2 jitter=vec2(fine,clumps)*.19+marks.rg*.12;
-      vec3 mapData=texture2D(map,vMapUv+jitter/224.).rgb;
+      vec3 mapData=texture2D(map,vMapUv+jitter/${groundSize}.).rgb;
       vec2 waviness=vec2(sin(p.y*1.8+p.x*.51),cos(p.x*1.27+p.y*.34))*.082;
-      vec4 local=texture2D(traffic,(p+jitter*.72+waviness)/64.+.5);
-      local*=1.-smoothstep(30.5,31.95,max(abs(p.x),abs(p.y)));
+      vec4 local=texture2D(traffic,(p+jitter*.72+waviness)/${routeRadius*2}.+.5);
+      local*=1.-smoothstep(${routeRadius-1.5},${routeRadius-.05},max(abs(p.x),abs(p.y)));
       float worn=max(local.r,local.b)*(1.-local.a);
       float lane=smoothstep(.16,.83,mapData.r+broken);
       float path=smoothstep(.14,.92,worn+broken*.89);
@@ -287,9 +303,18 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       ${detail? /* glsl */`
         float flecks=tuft.a;
         ${detail}
-        float rock=smoothstep(${form==='hill'?'.034,.16':'.09,.29'},vRelief.y+broken*.095);
-        float seam=fract(vRelief.x*.39+fine*.24+broad*.57+clumps*.49);
-        vec3 ledge=mix(vec3(.208,.183,.165),vec3(.329,.296,.25),smoothstep(.03,.93,seam));
+        ${soils? /* glsl */`
+          float fertile=smoothstep(.37,.77,vLandUse.x+broken*.26);
+          float vein=smoothstep(.54,.87,vLandUse.y+broken*.34);
+          turf*=mix(vec3(1.),vec3(.64,1.06,.82),fertile);
+          turf=mix(turf,vec3(.32,.285,.21)*(1.+lush),vein*.39);
+        `:''}
+        float grade=vRelief.y+broken*.17+clumps*.062;
+        float rock=smoothstep(${form==='hill'?'.063,.188':'.115,.32'},grade);
+        float rim=smoothstep(.036,.16,grade);
+        turf=mix(turf,turf*vec3(.82,.83,.7)+vec3(.084,.054,.016),rim);
+        float seam=sin(vRelief.x*3.1+p.x*.43+p.y*.19+fine*.8+broad*2.+clumps*2.)*.5+.5;
+        vec3 ledge=mix(vec3(.185,.182,.17),vec3(.30,.267,.21),smoothstep(.03,.93,seam));
         ledge*=1.+marks.g*.7+fine*.24+clumps*.22;
         turf=mix(turf,ledge,rock);
       `:''}

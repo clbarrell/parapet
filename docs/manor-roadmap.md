@@ -2,7 +2,7 @@
 
 17 December 2026 · [Design and controls](the-manor.md)
 
-**Build a home worth defending.** The next decision is whether shaping the first courtyard is fun across different landscapes. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
+**Build a home worth defending.** The next decision is how much courtyard space to leave open for shelter as the village grows. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
 
 ## Ongoing playtests
 
@@ -21,7 +21,7 @@ For each comparison record the replay link, first three orders, time of first qu
 
 ### Continuous play review · 17 December
 
-**First priority — let the castle determine who gets home.** The clearest prototype remnant is the invisible rectangular yard around the hall. Even before a wall exists it blocks new plots. The alarm still sends villagers to fixed rows near the hall and decides who is exposed using two fixed approach lanes. A larger village makes the mismatch more obvious. In Phase 3, derive usable shelter from entrances and completed courtyards. Test a village with homes on both sides of the old gate. Keep room for doors and roads, and let the player decide where the first perimeter goes. See [placement and shelter](../src/manor-sim.ts).
+**First priority — playtest shelter.** Extend a fort around homes on the other side of the old gate. Call everyone in early, then replay with the automatic bell. Compare stopped work, arrivals and exposed workers. Does the old wall earn its place? Try filling the new yard with cottages and check the impact on shelter space. See [shelter planning](../src/manor-shelter.ts).
 
 **Second priority — make later raids feel different.** The two camps, repeated approaches and 100-second withdrawal timer still come from the short scenario. Test the new growth curve against the same seed with a compact and a sprawling village. After the 48-person ceiling, vary objectives and behaviour before raising headcount again. Keep meaningful gaps for recovery. Give the player reasons to invest in more than one courtyard. See [raid planning](../src/manor-scenario.ts).
 
@@ -60,8 +60,18 @@ For each comparison record the replay link, first three orders, time of first qu
 
 ### Phase 3 · Working courtyards
 
-- [ ] Reconcile routes, gates, shelter capacity, patrols and repairs across multiple enclosures. Measure changed delivery times. Allow a player to inspect a gatehouse and its assigned staff.
-- [ ] Replay the same raid. Show who reached refuge, what was lost outside and which places need attention. Can players see the consequences of their plan?
+- [x] Free the inherited rectangular building reserve for player lots. Calculate shelter in the hall or keep and each usable courtyard. Route civilians through gates and record actual arrivals.
+- [x] Show capacity, stragglers, gatehouse staff and a household report with names and damaged buildings. Resume evacuations from saves.
+- [ ] Compare delivery times and patrol routes with a retained divider and after demolition. Check whether gate congestion and refuge locations are clear.
+- [x] Track independent damage and repairs for the outer circuit and each retained divider. Reroute residents, guards and raiders on successive breaches. Test both a successful fallback and a second breach exposing the stores.
+- [x] Give each timber gate and sufficiently long span independent damage and a physical opening. Compare opposite-side yards, a breached older yard, a save during retreat and one targeted repair.
+- [x] Use marked cliff rims to close new and expanded yards. Route civilians and attackers around the drop and exclude rock from timber costs, posts and breach targets.
+- [x] Trace downhill runoff, vary farm and quarry production by site and preview the yield before committing.
+- [x] Vary cliffs between three sides of the estate. Trace river defences along either bank and interrupt them at the bridge approach.
+- [x] Show open and barred timber gates, protected wall walks, bound corner posts and pennants at the ends of natural defences.
+- [ ] Use drainage basins to shape river courses.
+- [x] Survey the full rotated building pad for steep ledges. Let palisades follow steeper contours. Compare a cottage and wall at the same valley cliff.
+- [ ] Playtest simultaneous breaches, very long spans and the choice between protecting two exposed yards. Tune the slope limits on hilltop and valley estates.
 
 ### Phase 4 · Masonry
 

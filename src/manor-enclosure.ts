@@ -1,3 +1,6 @@
+import {manorRadius} from './manor-bounds.ts'
+import {barriers,cliffSide} from './manor-barriers.ts'
+import {banks} from './manor-bank.ts'
 import {manorRoads} from './manor-roads.ts'
 import type {Scenario} from './manor-scenario.ts'
 import {footprint,type Building} from './manor-sim.ts'
@@ -6,7 +9,7 @@ import {geography} from './manor-terrain.ts'
 export type Stake={x:number;z:number}
 // The first gate belongs to the hall lane. Local +Z points out of the yard.
 export type Gate=Stake & {angle:number;edge:number}
-export type Enclosure={points:Stake[];gates:Gate[];timber:number;gold:number;work:number}
+export type Enclosure={natural?:number[];edgeHP?:number[];gateHP?:number[];hp?:number;points:Stake[];gates:Gate[];timber:number;gold:number;work:number}
 
 const distance=(a:Stake,b:Stake)=>Math.hypot(b.x-a.x,b.z-a.z)
 const cross=(a:Stake,b:Stake,c:Stake)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)
@@ -35,6 +38,7 @@ export function hitsWall(plan:Enclosure,center:Stake,halfSize:Stake):boolean{
   const x=halfSize.x+.45,z=halfSize.z+.45
   const {points}=plan
   return points.some((a,i)=>{
+    if(plan.natural?.includes(i))return false
     const b=points[(i+1)%points.length]
     return Math.min(a.x,b.x)<=center.x+x && Math.max(a.x,b.x)>=center.x-x &&
       Math.min(a.z,b.z)<=center.z+z && Math.max(a.z,b.z)>=center.z-z &&
@@ -42,15 +46,93 @@ export function hitsWall(plan:Enclosure,center:Stake,halfSize:Stake):boolean{
   }) || plan.gates.some(g=>Math.hypot(Math.max(0,Math.abs(g.x-center.x)-halfSize.x),Math.max(0,Math.abs(g.z-center.z)-halfSize.z))<1.7)
 }
 
-export function survey(scenario:Scenario,buildings:Building[],points:Stake[],extras:Stake[]=[]):{plan:Enclosure;error?:string;errorAt?:Stake;enclosed:number}{
-  const plan:Enclosure={points:points.map(({x,z})=>({x,z})),gates:[],timber:0,gold:0,work:0}
+// Recover the actual rim between two stakes. A straight chord across a bend
+// would leave a hole. Only edges traced on one continuous rim count as free.
+function rimIndex(rim:Stake[],p:Stake){
+  for(let i=0;i<rim.length-1;i++){
+    const a=rim[i],b=rim[i+1],q=nearest(a,b,p)
+    if(distance(q,p)<.02)return i+distance(a,q)/distance(a,b)
+  }
+  return -1
+}
+export function traceTerrain(scenario:Scenario,stakes:Stake[],closed:boolean){
+  const rims=[...barriers(scenario),...banks(scenario)]
+  const points:Stake[]=[],natural:number[]=[]
+  for(const [i,a] of stakes.entries()){
+    points.push({x:a.x,z:a.z})
+    if(!closed&&i===stakes.length-1)break
+    const b=stakes[(i+1)%stakes.length]
+    for(const rim of rims){
+      const from=rimIndex(rim,a),to=rimIndex(rim,b)
+      if(from<0||to<0||Math.abs(from-to)<1e-6)continue
+      const step=Math.sign(to-from)
+      const first=step>0?Math.floor(from)+1:Math.ceil(from)-1
+      natural.push(points.length-1)
+      for(let k=first;(to-k)*step>1e-6;k+=step){
+        if(distance(rim[k],a)<.02||distance(rim[k],b)<.02)continue
+        points.push({...rim[k]})
+        natural.push(points.length-1)
+      }
+      break
+    }
+  }
+  return {points,natural}
+}
+export function terrainClosure(scenario:Scenario,points:Stake[]){
+  if(points.length<3)return
+  const loop=traceTerrain(scenario,points,true)
+  if(loop.natural.includes(loop.points.length-1))return loop.points
+}
+export function cliffYard(scenario:Scenario,buildings:Building[]=[]){
+  const rim=barriers(scenario)[0]
+  if(!rim)return
+  const side=cliffSide(rim)
+  if(side!=='north'){
+    const flank=side==='west'?1:-1
+    const line=flank===1?rim:[...rim].reverse()
+    const make=(tip:number,end:number,w:number,back:number,front:number)=>
+      [line[tip],{x:flank*w,z:back},{x:flank*w,z:front},line[end]].map(p=>({...p}))
+    for(const end of [5,4,3])for(const tip of [1,0,2])for(const w of [10,9,12]){
+      for(const [back,front] of [[-16,-3],[-19,-3],[-16,-2],[-22,-3],[-16,-4]]){
+        const plan=make(tip,end,w,back,front)
+        if(!survey(scenario,buildings,plan).error)return plan
+        plan.splice(3,0,{x:-flank*9,z:front})
+        if(!survey(scenario,buildings,plan).error)return plan
+      }
+    }
+    // A workshop or farm can occupy the near shoulder. Follow the
+    // short hall yard up its side before turning out onto the ridge.
+    for(const end of [3,2,4])for(const tip of [0,1]){
+      for(const back of [-26,-18,-22,-28])for(const z of [-15,-14,-17,-12]){
+        const plan=make(tip,end,10,back,-3)
+        plan.splice(3,0,{x:-flank*9,z:-3},{x:-flank*9,z})
+        if(!survey(scenario,buildings,plan).error)return plan
+      }
+    }
+    return make(1,5,10,-16,-3)
+  }
+  const left=rim[0],right=rim[rim.length-1]
+  // Follow the usual hall lane. Vary the shoulders if a seed has a
+  // workshop beside the hill or an occupied plot near the gate.
+  const layout=(west:number,east:number)=>[left,{x:west,z:-3},{x:east,z:-3},right].map(p=>({...p}))
+  for(const west of [-10,-9,-12,-8,-14])for(const east of [10,9,12,14]){
+    const stakes=layout(west,east)
+    if(!survey(scenario,buildings,stakes).error)return stakes
+  }
+  return layout(-10,10)
+}
+
+export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],extras:Stake[]=[]):{plan:Enclosure;error?:string;errorAt?:Stake;enclosed:number}{
+  const {points,natural}=traceTerrain(scenario,stakes,true)
+  const plan:Enclosure={points,gates:[],timber:0,gold:0,work:0}
+  if(natural.length)plan.natural=natural
   let enclosed=0
   const fail=(error:string,at?:Stake)=>({plan,error,enclosed,
     errorAt:at && Number.isFinite(at.x)&&Number.isFinite(at.z)?{x:at.x,z:at.z}:undefined})
   const n=points.length
-  if(n<3)return fail('Set at least three corners.')
-  if(n>32)return fail('Use at most 32 corners.',points[32])
-  const outside=points.find(p=>!(Math.abs(p.x)<=30 && Math.abs(p.z)<=30))
+  if(stakes.length<3)return fail('Set at least three corners.')
+  if(n-natural.length>32)return fail('Use at most 32 corners.',points[32])
+  const outside=points.find(p=>!(Math.abs(p.x)<=manorRadius && Math.abs(p.z)<=manorRadius))
   if(outside)return fail('Stay on manor land.',outside)
   const edges=points.map((a,i)=>{
     const b=points[(i+1)%n]
@@ -58,7 +140,7 @@ export function survey(scenario:Scenario,buildings:Building[],points:Stake[],ext
   })
   const area=edges.reduce((sum,{a,b})=>sum+a.x*b.z-a.z*b.x,0)
   const winding=Math.sign(area)
-  const scale=edges.reduce((sum,e)=>sum+e.length,0)/66
+  const scale=edges.reduce((sum,e)=>sum+(natural.includes(e.i)?0:e.length),0)/66
   function quote(){
     const extra=Math.max(0,plan.gates.length-1)
     plan.timber=Math.round(scale*58)+4*extra
@@ -68,7 +150,8 @@ export function survey(scenario:Scenario,buildings:Building[],points:Stake[],ext
   quote()
   const land=geography(scenario)
   for(const {a,b,i,length} of edges){
-    if(length<2.4)return fail('Leave more space between stakes.',b)
+    const terrain=natural.includes(i)
+    if(length<(terrain ? .05 : 2.4))return fail('Leave more space between stakes.',b)
     const c=points[(i+2)%n]
     if((a.x-b.x)*(c.x-b.x)+(a.z-b.z)*(c.z-b.z)>.88*length*distance(b,c))return fail('Open up the sharp corner.',b)
     for(let j=i+2;j<n;j++){
@@ -79,9 +162,15 @@ export function survey(scenario:Scenario,buildings:Building[],points:Stake[],ext
         const t=start/(start-end)
         return fail('Walls cannot cross.',{x:a.x+t*(b.x-a.x),z:a.z+t*(b.z-a.z)})
       }
+      if(terrain&&natural.includes(j))continue
+      // A bend beside a timber tie can be closer than the normal spacing
+      // between separate walls. It is still part of the same bank.
+      if((terrain||natural.includes(j))&&
+        ((j===i+2&&natural.includes(i+1))||(j===n+i-2&&natural.includes((j+1)%n))))continue
       for(const p of [a,b])if(distance(p,nearest(u,v,p))<1.6)return fail('Leave more room between walls.',p)
       for(const p of [u,v])if(distance(p,nearest(a,b,p))<1.6)return fail('Leave more room between walls.',p)
     }
+    if(terrain)continue
     const steps=Math.ceil(length*2)
     let previous=land.height(a.x,a.z)
     for(let k=0;k<=steps;k++){
@@ -95,6 +184,7 @@ export function survey(scenario:Scenario,buildings:Building[],points:Stake[],ext
   if(!area)return fail('Surround the hall and stores.',points[0])
   function addGate(edge:number,p:Stake){
     if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return 'Choose a point on the wall.'
+    if(natural.includes(edge))return 'Gates need a timber span.'
     const {a,b}=edges[edge]
     if(Math.min(distance(a,p),distance(b,p))<1.65)return 'Move the corner away from the gate.'
     if(plan.gates.some(g=>distance(g,p)<3.4))return 'Leave more room between gates.'

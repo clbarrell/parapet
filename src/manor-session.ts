@@ -19,6 +19,16 @@ function write(slot:string,value:unknown){
 function canonical(s:Scenario){
   return s.original?originalScenario:makeScenario(s.seed,s)
 }
+function savedScenario(saved:Save){
+  const scenario=canonical(saved.game.scenario)
+  if(!scenario.original){
+    if(!saved.landVersion)scenario.legacyLand=true
+    if(saved.landVersion===1)scenario.legacyRiver=true
+    if((saved.landVersion??0)<4)scenario.legacyBanks=true
+    if((saved.landVersion??0)<3)scenario.legacyRelief=true
+  }
+  return scenario
+}
 function launch(scenario:Scenario,mode:Launch['mode']){
   const url=new URL(scenarioQuery(scenario),location.href)
   if(mode!=='preview')url.searchParams.set('start',mode)
@@ -38,9 +48,7 @@ export function manorSession(){
   const url=new URL(location.href)
   const mode=url.searchParams.get('start')
   const saved=read<Save>('save')
-  const scenario=mode==='resume' && saved?canonical(saved.game.scenario):scenarioFromQuery(url.searchParams)??fresh()
-  if(mode==='resume' && saved && !saved.landVersion && !scenario.original)scenario.legacyLand=true
-  if(mode==='resume' && saved?.landVersion===1 && !scenario.original)scenario.legacyRiver=true
+  const scenario=mode==='resume' && saved?savedScenario(saved):scenarioFromQuery(url.searchParams)??fresh()
   currentEstate=scenario.estate
   // Only a deliberate seed link should repeat on refresh. A normal launch rolls again.
   if(mode)history.replaceState(null,'',url.pathname+'?manor')
@@ -81,7 +89,7 @@ export function manorSession(){
     get saved(){return label},
     save(camera:Save['camera'],paths:string){
       const game=sim.snapshot()
-      if(!write('save',{game,camera,paths,landVersion:scenario.legacyLand?0:scenario.legacyRiver?1:2}))return 'Could not save. Check browser storage.'
+      if(!write('save',{game,camera,paths,landVersion:scenario.legacyLand?0:scenario.legacyRiver?1:scenario.legacyRelief?2:scenario.legacyBanks?3:4}))return 'Could not save. Check browser storage.'
       label=summary(game)
       return 'Saved '+label+' on this device.'
     },
@@ -89,7 +97,7 @@ export function manorSession(){
       const entry=read<Save>('save')
       if(entry?.game?.version!==1)return 'No compatible save found.'
       try{
-        const s=canonical(entry.game.scenario)
+        const s=savedScenario(entry)
         // Verify references before leaving the current run.
         createManor(s).restore(entry.game)
         launch(s,'resume')

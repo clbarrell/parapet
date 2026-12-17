@@ -1,4 +1,5 @@
-import {needsRiver,randomStream,type Scenario} from './manor-scenario.ts'
+import {barriers,rimZ,cliffFrame,waterway} from './manor-barriers.ts'
+import {randomStream,type Scenario} from './manor-scenario.ts'
 
 // Old saves and Original Bramblewick retain their surveyed bank.
 export function river(z:number,landscape?:string) {
@@ -27,14 +28,7 @@ export function geography(scenario?:Scenario){
   const wavelength=.09+random()*.038
   // Water has its own stream so changing the bank doesn't reroll the
   // household, weather, roads or attack schedule.
-  const salt=form==='hill'?13:form==='forest'?29:form==='crossroads'?41:form==='bend'?53:0
-  const water=randomStream((scenario?.seed??0)^0x519aa^Math.imul(salt,0x9e3779b9))
-  const dryChance=form==='hill'?.78:form==='crossroads'?.62:form==='forest'?.48:.23
-  const dry=water()<dryChance,west=water()>.5
-  const fixed=!modern||scenario.legacyRiver
-  const hasRiver=fixed||needsRiver(scenario.estate,scenario.landscape)||
-    (scenario.water?scenario.water!=='dry':!dry)
-  const side:1|-1=hasRiver&&!fixed&&(scenario.water?scenario.water==='west':west)?-1:1
+  const {hasRiver,side,fixed,water}=waterway(scenario)
   const angle=(water()-.5)*1.62
   const course=water()
   const originalBank=(z:number)=>{
@@ -63,6 +57,8 @@ export function geography(scenario?:Scenario){
       x>31?33-2*Math.exp((31-x)/2):x
     return side*bounded
   }
+  const [rim]=barriers(scenario)
+  const frame=rim&&cliffFrame(rim)
   const height=(x:number,z:number)=>{
     const shore=Math.abs(x-bank(z))-2.75
     if(shore<0)return Math.max(-1.8,shore*.9)
@@ -106,9 +102,56 @@ export function geography(scenario?:Scenario){
         h=.45+.16*wave+edge*(.16+rolls*.45)
     }
     // Leave level ground at the existing enclosure and both bridge landings.
-    const land=base+(h-base)*ramp(0,9,yard)
+    let land=base+(h-base)*ramp(0,9,yard)
+    // The exposed shoulder feathers out just past the two ends, leaving
+    // a pass there. Lateral shelves rise above the lower grazing ground.
+    if(frame){
+      const {turn,points}=frame
+      const t=turn?turn*z:x,v=turn?turn*x:z
+      const offset=Math.abs(t-(points[0].x+points.at(-1)!.x)/2)
+      if(v< -14 && v> -42 && offset<16){
+        const along=1-ramp(11.5,16,offset)
+        const lip=rimZ(points,t),depth=lip-v,face=ramp(.1,1.65,depth)
+        if(turn){
+          const platform=ramp(14,-lip,-v)*(1-face)
+          if(form==='valley')land+=along*platform*(6-land)
+          else land+=along*platform*3.6
+          land-=along*face*(1-ramp(2,10,depth))*(form==='valley'?Math.max(0,land-1.6):2.5)
+        }else if(form==='hill'){
+          land-=along*face*(1-ramp(2,12,depth))*4.7
+        }else{
+          land+=along*ramp(16.5,27,-z)*(1-face)*3.8
+        }
+      }
+    }
     const landing=(1-ramp(1.5,5,Math.abs(z-bridgeZ)))*(1-ramp(2,5,shore))
     return Math.max(0,land)*ramp(.15,form==='hill'?9:5,shore)*(1-landing)
   }
   return {river:bank,bridgeZ,height,hasRiver,side}
+}
+
+// Survey the ungraded ground, before levelling a plot can hide a drop.
+// Sample both boundaries and the middle at the mesh's half-unit spacing.
+// A diagonal slope counts just as much as one facing a cardinal direction.
+export function steepSite(height:(x:number,z:number)=>number,at:{x:number;z:number},half:{x:number;z:number}){
+  const grade=.62
+  const nx=Math.ceil(half.x*4),nz=Math.ceil(half.z*4)
+  const dx=2*half.x/nx,dz=2*half.z/nz
+  const row=new Float64Array(nx+1)
+  for(let j=0;j<=nz;j++){
+    const z=at.z-half.z+j*dz
+    let previous=0
+    for(let i=0;i<=nx;i++){
+      const h=height(at.x-half.x+i*dx,z)
+      if(i&&j){
+        // Check both triangles, so a drop at either corner is visible.
+        const a=(row[i]-previous)/dx,b=(row[i-1]-previous)/dz
+        const c=(h-row[i-1])/dx,d=(h-row[i])/dz
+        if(a*a+b*b>grade*grade||c*c+d*d>grade*grade)return true
+      }
+      previous=row[i]
+      row[i]=h
+    }
+  }
+  return false
 }

@@ -1,3 +1,4 @@
+import {routeRadius} from './manor-bounds.ts'
 import {geography} from './manor-terrain.ts'
 import {manorRoads,mainRoadX} from './manor-roads.ts'
 import {randomStream,type Scenario} from './manor-scenario.ts'
@@ -90,7 +91,7 @@ export function villageLayout(s:Scenario){
   // Row index of road corridors. Keep checks cheap while dragging a plot.
   const rows=new Map<number,{x:number,z:number,r:number}[]>()
   for(const road of roads)for(const p of road.line){
-    if(Math.abs(p.x)>36||Math.abs(p.z)>34)continue
+    if(Math.max(Math.abs(p.x),Math.abs(p.z))>routeRadius)continue
     const row=Math.floor(p.z)
     if(!rows.has(row))rows.set(row,[])
     rows.get(row)!.push({x:p.x,z:p.z,r:road.width/2+.2})

@@ -63,7 +63,7 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
     revision=active?editor.revision:-1
     if(!active || !editor.draft.points.length)return
     const {plan,error,extension}=editor.result
-    const preview=editor.base&&error?{...plan,points:editor.draft.points,gates:[]}:plan
+    const preview=editor.base&&error?{...plan,gates:[]}:plan
     ghost=palisade(preview,height,true,editor.draft.closed&&!editor.base,editor.draft.closed&&!!error,
       extension?palisadeReverse(extension.outer):undefined)
     if(extension){
@@ -84,6 +84,20 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
   function pick(x:number,y:number){
     const raw=ground(x,y)
     const starting=editor.base && !editor.draft.closed
+    // A steep face can hide its lip from the ground picker. Measure a
+    // small screen-space margin along the blue guide in either direction.
+    if(!editor.draft.closed)for(const rim of editor.rims){
+      let best=12,spot:Stake|undefined
+      for(let i=1;i<rim.length;i++){
+        const a=rim[i-1],b=rim[i]
+        const left=screen(a,.1),right=screen(b,.1)
+        const dx=right.x-left.x,dy=right.y-left.y
+        const t=Math.min(1,Math.max(0,((x-left.x)*dx+(y-left.y)*dy)/(dx*dx+dy*dy||1)))
+        const d=Math.hypot(left.x+t*dx-x,left.y+t*dy-y)
+        if(d<best){best=d;spot={x:a.x+t*(b.x-a.x),z:a.z+t*(b.z-a.z)}}
+      }
+      if(spot)return spot
+    }
     if(!editor.draft.closed&&!starting)return raw
     // A player may click the illustrated gate or the tops of the logs.
     for(const g of editor.result.plan.gates){
@@ -91,7 +105,7 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
       if(Math.hypot(at.x-x,at.y-y)<11)return g
     }
     const points=starting?editor.base!.points:editor.draft.points
-    const loop=starting||!editor.base
+    const loop=starting||!editor.base&&!editor.result.plan.natural?.includes(editor.result.plan.points.length-1)
     let best=nearestSpan(points,raw,loop)
     if(best.distance>.4){
       const lift=screen(raw).y-screen(raw,2.2).y
@@ -109,7 +123,7 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
     return points.flatMap((a,edge)=>{
       const b=points[(edge+1)%points.length]
       const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
-      if(length<3.5)return []
+      if(length<3.5||editor.base?.natural?.includes(edge))return []
       const mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2}
       const at=screen(mid,2.6)
       const tip=screen({x:mid.x+sign*dz/length,z:mid.z-sign*dx/length},2.6)
@@ -148,15 +162,31 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
         pen.lineTo(pt.x,pt.y)
       }
       pen.setLineDash(dashed?[6,5]:[])
-      pen.lineWidth=2
+      if(color===blue){
+        pen.strokeStyle='#092632c9'
+        pen.lineWidth=5
+        pen.stroke()
+      }
+      pen.lineWidth=color===blue?3:2
       pen.strokeStyle=dashed?'#ffe8b5c9':color
       pen.stroke()
       pen.setLineDash([])
     }
+    const blue='#79e8ff'
     const base=editor.base
+    if(!closed){
+      for(const rim of editor.rims){
+        for(let i=1;i<rim.length;i++)cord(rim[i-1],rim[i],false,blue)
+        dot(rim[0],5,blue)
+        dot(rim[rim.length-1],5,blue)
+      }
+    }else for(const i of plan.natural??[]){
+      cord(plan.points[i],plan.points[(i+1)%plan.points.length],false,blue)
+    }
     const handle=hover&&handleAt(hover.x,hover.z)
     if(base&&!closed){
       for(const [i,a] of base.points.entries()){
+        if(base.natural?.includes(i))continue
         cord(a,base.points[(i+1)%base.points.length],false,'#ffe69b',2.34)
         dot(a,5,gold)
       }
@@ -186,19 +216,25 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
       const at=pick(hover.x,hover.z)
       const hit=base&&nearestSpan(base.points,at)
       const cursor=corner>=0?points[corner]:hit&&hit.distance<1.25?hit.at:editor.snap(at,-1,free)
-      if(points.length)cord(points[points.length-1],cursor,false)
-      if(!base&&points.length>=2&&corner!==0)cord(cursor,points[0],true)
-      if(corner<0)dot(cursor,hit&&hit.distance<1.25?9:5,hit&&hit.distance<1.25?green:gold)
+      const rim=corner<0&&editor.rimAt(cursor,.02)
+      if(points.length&&!(rim&&editor.sameRim(points[points.length-1],cursor)))cord(points[points.length-1],cursor,false)
+      const finish=!base&&points.length>=2&&rim&&editor.sameRim(points[0],cursor)
+      if(!base&&points.length>=2&&corner!==0&&!finish)cord(cursor,points[0],true)
+      if(rim&&(!hit||hit.distance>=1.25)){
+        const at=screen(rim)
+        dot(rim,9,blue)
+        caption(pen,at.x,at.y-30,finish?'Finish here':editor.bankAt(cursor)?'Riverbank':'Cliff edge')
+      }else if(corner<0)dot(cursor,hit&&hit.distance<1.25?9:5,hit&&hit.distance<1.25?green:gold)
     }else if(hover && closed && corner<0){
       const hit=nearestSpan(points,pick(hover.x,hover.z),!base)
-      if(hit.distance<1.45)dot(hit.at,editor.gates?10:5,green)
+      if(hit.distance<1.45&&!editor.rimAt(hit.at,.02))dot(hit.at,editor.gates?10:5,green)
     }
     for(const [i,p] of points.entries()){
       const first=!closed&&i===0
-      dot(p,i===corner?10:first?8:6,first?green:gold)
+      dot(p,i===corner?10:first?8:6,editor.rimAt(p,.02)?blue:first?green:gold)
     }
     for(const g of plan.gates){
-      if(!closed && g.edge===points.length-1)continue
+      if(!closed && g.edge===plan.points.length-1)continue
       const at=screen(g,3.5)
       pen.fillStyle='#35251d'
       pen.strokeStyle=gold

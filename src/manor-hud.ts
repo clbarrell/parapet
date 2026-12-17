@@ -1,3 +1,4 @@
+import {partHP,wallParts} from './manor-wall-parts.ts'
 import type { Survey } from './manor-survey.ts'
 import {geography} from './manor-terrain.ts'
 import { glyph, type HudIcon } from './manor-icons.ts'
@@ -9,6 +10,7 @@ import './manor-ledgers.css'
 type Controls = {
   survey:Survey
   divider?:number
+  wallPart?:string
   monitor:{readonly enabled:boolean;toggle():boolean;reset():void}
   following?:string
   canSee: (p:Point) => boolean
@@ -67,7 +69,12 @@ function button(action:string, label:string, options:{icon?:HudIcon, title?:stri
 const projectName = (kind: string) => kind==='hall'?'Manor hall':kind==='store'?'Storehouse':kind==='wood'?'Timber yard':projects[kind as ProjectKind].name
 const meter = (value:number) => `<progress value="${value}" max="100"></progress>`
 const help = 'WASD or middle-drag to pan · Scroll to zoom · Drag to select · Comma selects all guards · Right-click to move guards · P to pause · Q/E to turn'
-const progress = (b:Building) => Math.floor(b.repairing?b.hp:b.progress*100)
+const conditionAt=(b:Building,i?:number)=>i===undefined?b.hp:(b.dividers?.[i]?.hp??100)
+const wallName=(i?:number)=>i===undefined?'Outer wall':'Inner wall '+(i+1)
+const damagedSite=(b:Building)=>b.progress===1&&(b.hp<100||b.dividers?.some(d=>(d.hp??100)<100))
+const progress = (b:Building) => Math.floor(b.repairing?
+  (b.repairPart?partHP(b,b.repairDivider,b.repairPart):conditionAt(b,b.repairDivider)):b.progress*100)
+const repairAction=(b:Building,i?:number,part?:string)=>['repair',b.id,i??'',part??''].join(':')
 
 export function createHud(sim:Manor, controls:Controls) {
   const {hasRiver,side}=geography(sim.scenario)
@@ -107,6 +114,7 @@ export function createHud(sim:Manor, controls:Controls) {
   let nominee:string|undefined
   let held=false, trainingPage=false
   let panel='', journalView='log', returnRoster=false, rosterTop=0
+  let reportOpen=false
   let filter='Village'
   function message(text:string){
     news.textContent=text
@@ -152,7 +160,8 @@ export function createHud(sim:Manor, controls:Controls) {
   }
   function construction(){
     const tasks=sim.queue.map((b,i)=>{
-      const name=b.extension?'Palisade extension':(b.repairing?'Repair ':'')+projectName(b.kind)
+      const segment=b.repairPart?wallParts(b).find(p=>p.index===b.repairDivider&&p.part===b.repairPart):undefined
+      const name=segment?'Repair '+segment.name.toLowerCase():b.extension?'Palisade extension':b.repairing&&b.dividers?.length?'Repair '+wallName(b.repairDivider).toLowerCase():(b.repairing?'Repair ':'')+projectName(b.kind)
       const hauling=sim.people.some(p=>p.assignment===b.id && (p.cargoKind||p.activity==='loading'))
       const detail=sim.recalled?'Suspended':hauling?'Delivering supplies':i?(b.supplied?'Supplied':'Waiting'):
         !sim.jobs.build?'Needs builders':!sim.buildersOnSite?'On the way':b.repairing?'Repairing':'Building'
@@ -161,14 +170,18 @@ export function createHud(sim:Manor, controls:Controls) {
     })
     const queue=tasks.length?tasks[0]+(tasks.length>1?
       (filter==='Queue'?tasks.slice(1).join(''):button('filter:Queue',`View queue · ${tasks.length-1} waiting ›`,{className:'mh-pending'})):''):''
-    const damaged=sim.buildings.filter(b=>b.hp<100 && b.progress>=1 && !b.repairing)
+    const damaged=sim.buildings.filter(damagedSite).flatMap(b=>{
+      const parts=b.kind==='wall'?wallParts(b):[{index:undefined,part:undefined,hp:b.hp,name:projectName(b.kind)}]
+      return parts.filter(p=>p.hp<100&&(!b.repairing||b.repairDivider!==p.index||b.repairPart!==p.part))
+        .map(p=>({b,i:p.index,part:p.part,hp:p.hp,name:p.name}))
+    })
     const priority=(b:Building)=>b.kind==='cottage'&&sim.household(b).displaced?0:!scenario.original&&b.kind==='farm'&&b.hp<=55?1:2
-    const repairs=damaged.sort((a,b)=>priority(a)-priority(b)||a.hp-b.hp).map(b=>{
+    const repairs=damaged.sort((a,b)=>priority(a.b)-priority(b.b)||a.hp-b.hp).map(({b,i,hp,part,name})=>{
       const home=b.kind==='cottage'?sim.household(b):undefined
-      const effect=home?.displaced?home.residents.length+' displaced'+(home.grace>0?' · may leave in '+minutes(home.grace):''):
+      const effect=b.repairing?'Finish the current wall repair first':home?.displaced?home.residents.length+' displaced'+(home.grace>0?' · may leave in '+minutes(home.grace):''):
         !scenario.original&&b.kind==='farm'&&b.hp<=55?'No harvest':''
-      return button('repair:'+b.id,`Repair ${projectName(b.kind)} · ${Math.floor(b.hp)}% · ${sim.repairCost(b.id)} timber`+
-        (effect?'<small>'+effect+'</small>':''),{icon:'hammer',className:'mh-repair mh-damage'})
+      return button(repairAction(b,i,part),`Repair ${name} · ${b.kind==='wall'&&hp<=0?'Breached':Math.floor(hp)+'%'} · ${sim.repairCost(b.id,i,part)} timber`+
+        (effect?'<small>'+effect+'</small>':''),{icon:'hammer',className:'mh-repair mh-damage',disabled:b.repairing})
     }).join('')
     const defence:ProjectKind[]=['wall','gatehouse','keep','range','yard','stable','watch']
     const tabs=['Village','Defence']
@@ -191,7 +204,7 @@ export function createHud(sim:Manor, controls:Controls) {
             {icon:'fence',className:'mh-plan',tip:'Add a courtyard. The existing wall stays in use.'})
         }
         const cost=stocks.filter(k=>project[k]).map(k=>`<span aria-label="${project[k]} ${k}" class="${project[k]>sim.resources[k]?'mh-short':''}">${glyph(icons[k])}${project[k]}</span>`).join('')
-        const status=site?(site.repairing?'Repairing':site.progress<1?'In queue':site.hp<100?'Damaged':'Built'):''
+        const status=site?(site.repairing?'Repairing':site.progress<1?'In queue':damagedSite(site)?'Damaged':'Built'):''
         return button(site?'site:'+site.id:'build:'+kind,`<strong>${label}</strong>
           <span class="mh-price">${site?status+' ›':kind==='wall'?'Draw ›':cost||'Free'}</span>`,{icon:projectIcons[kind],className:'mh-plan',disabled:!!lock&&!site,
             tip:site?'Locate '+label+'. '+project.description:kind==='wall'?'Draw a timber enclosure. Cost depends on length and gates.':((lock?lock+' ':'')+project.description)})
@@ -204,11 +217,16 @@ export function createHud(sim:Manor, controls:Controls) {
     const quote=points.length>=3&&plan.timber>0
     const block=closed?s.lock():undefined
     const expanding=!!s.base
+    const natural=!!plan.natural?.length
+    const rimStart=!expanding&&points.length&&s.rimAt(points[0],.02)
     const hint=expanding&&!closed?
       (!points.length?'Drag an arrow, click it for a plan, or draw from the gold wall.':
         points.length===1?'Place a corner outside the yard.':'Add corners or click the old wall to finish.'):
       expanding&&closed&&!block&&!s.gates?'Keep or remove the old wall once the new yard is built.':
+      natural&&closed&&!block&&!s.gates?'Protected by terrain · No timber on the blue edge.':
       closed?(block??(s.gates?'Click a wall to add a gate or an extra gate to remove it.':'Drag stakes or click a wall to add a corner.')):
+      rimStart?'Draw around the hall and stores. Finish on the same blue line.':
+      !points.length&&s.rims.length?'Start and finish on one blue line to use it as a defence.':
       !points.length?'Set stakes around the hall and stores, or start with a yard.':
       points.length<3?'Click to add corners. Gates appear on roads.':'Return to the first stake or choose Close loop.'
     const count=plan.gates.length
@@ -219,7 +237,9 @@ export function createHud(sim:Manor, controls:Controls) {
       ${!error?`<small>${count} gate${count===1?'':'s'} · ${gain}</small>`:''}</div>
       <small class="${block?'mh-short':''}">${hint}</small>
       <div class="mh-actions">
-      ${expanding&&!closed?'':!points.length?button('yardPlan','Starter yard',{tip:'Place an editable outline around the hall and stores.'}):
+      ${expanding&&!closed?'':!points.length?button('yardPlan','Starter yard',{tip:'Place an editable outline around the hall and stores.'})+
+        (s.hasCliffPlan?button('cliffPlan','Cliff yard',{tip:'Use the cliff as one side of an editable enclosure.'}):'')+
+        (s.hasRiverPlan?button('riverPlan','River yard',{tip:'Use the riverbank as one side. Keep the bridge road clear.'}):''):
         closed?button('extraGate',s.gates?'Edit walls':'Add gate',{active:s.gates,icon:'gate',tip:'Road gates are automatic. Click a span for an additional gate.'}):
         button('closeLoop','Close loop',{disabled:points.length<3})}
       ${button('undoStake','Undo',{disabled:!s.canUndo,tip:'Undo the last change (right-click).'})}
@@ -230,6 +250,11 @@ export function createHud(sim:Manor, controls:Controls) {
     if(person.hp<=0 || person.woundedUntil>sim.time)
       return 'Wounded'+(person.woundedUntil>sim.time?' · '+minutes(person.woundedUntil-sim.time):'')
     if(person.job==='guard' && person.order==='scout')return person.returning?'Returning':'Scouting'
+    if(sim.recalled && person.job!=='guard'){
+      const destination=sim.refuges.find(r=>r.id===person.refuge)
+      if(destination)return (person.sheltered?'In ':'To ')+destination.name
+      if(sim.waitingForShelter)return 'No reachable shelter'
+    }
     if(person.shakenUntil>sim.time)return 'Resting · '+minutes(person.shakenUntil-sim.time)
     return person.sheltered?'Sheltered':person.trainingNow?'Training':person.job==='guard'?(person.activity==='watching'?'On lookout':orders[person.order]):person.task??jobs[person.job]
   }
@@ -238,7 +263,44 @@ export function createHud(sim:Manor, controls:Controls) {
     const list=stocks.filter(k=>stock[k]>0).map(k=>Math.ceil(stock[k])+' '+k)
     return list.length?list.join(', ')+' taken':'No supplies lost'
   }
-  const alarm=()=>button('recall',sim.phase==='raid'?sim.sheltered+' sheltered':sim.recalled?'All clear':'Call everyone in',{disabled:sim.phase==='raid'})
+  const civilians=()=>sim.people.length-guards().length
+  function alarm(){
+    if(sim.phase==='raid')return button('shelters','View shelters',{icon:'house'})
+    return button('recall',sim.recalled?'Resume work':'Call everyone in',{
+      tip:sim.recalled?'End the recall and return to work.':'Ring the bell. Workers stop their jobs and head for shelter.'})
+  }
+  function shelterProgress(){
+    const total=civilians(),waiting=sim.waitingForShelter
+    const travelling=Math.max(0,total-sim.sheltered-waiting)
+    const detail=travelling+' en route · '+waiting+' without a refuge'
+    return button('shelters',`<span>${sim.sheltered}/${total}<span class="mh-wide"> sheltered</span></span>`+
+      (waiting?` <span class="mh-short">${waiting}<span class="mh-wide"> left out</span></span>`:travelling?` <small>${travelling} en route</small>`:''),
+      {className:'mh-progress',icon:'house',title:sim.sheltered+' of '+total+' sheltered',tip:detail+'. View shelters in the Journal.'})
+  }
+  function shelterList(){
+    const refuges=sim.refuges
+    const total=refuges.reduce((sum,r)=>sum+r.capacity,0)
+    const population=civilians(),short=Math.max(0,population-total)
+    const heading=sim.recalled?'Sheltered':'Shelter space'
+    const places=sim.recalled?sim.sheltered+' / '+population:total+' places · '+population+' civilians'
+    const rows=refuges.map((r,i)=>{
+      const travel=r.assigned-r.arrived
+      return button('refuge:'+i,`<span>${escapeText(r.name)}</span>`+
+        (sim.recalled&&travel>0?`<small>${travel} en route</small>`:'')+
+        `<b>${sim.recalled?r.arrived+' / ':''}${r.capacity}</b>`,
+        {className:'mh-refuge',icon:r.kind==='courtyard'?'fence':r.kind==='keep'?'tower':'house',
+         tip:'Show the gathering point. '+r.capacity+' places.'})
+    }).join('')
+    const missing=sim.recalled?sim.waitingForShelter:short
+    const advice=missing>short?'Check routes to the gates and hall.':'Expand the palisade or leave more open yard space.'
+    return `<div class="mh-summary"><strong>${heading}</strong><span>${places}</span></div>`+rows+
+      (missing?`<p class="mh-short">${missing} without a place · ${advice}</p>`:'')
+  }
+  function gateDuty(b:Building){
+    const posted=sim.gateStaff(b)
+    return `<div class="mh-summary"><strong>Gate duty · ${posted.length}</strong>${button('watch','Garrison ›')}</div>`+
+      (posted.length?posted.map(p=>button('profile:'+p.id,escapeText(p.name),{icon:insignia[p.specialty]})).join(''):'<p>Select guards and choose Gate to cover the entrances.</p>')
+  }
   const insignia={guard:'helm',archer:'archer',mounted:'horse',arms:'arms'} as const
   const postIcons={village:'house',fields:'grain',gate:'gate',shelter:'tower'} as const
   function ordersFor(ids:string[]){
@@ -483,6 +545,10 @@ export function createHud(sim:Manor, controls:Controls) {
   }
   function household(b:Building){
     if(b.progress<1)return ''
+    if(b.kind==='gatehouse')return gateDuty(b)+shelterList()
+    if(b.kind==='hall'||b.kind==='keep'||b.kind==='wall'&&!b.extension){
+      return shelterList()+(b.kind==='wall'?'':'<div class="mh-actions">'+alarm()+'</div>')
+    }
     if(!scenario.original && b.kind==='farm' && b.hp<=55)return '<p class="mh-short">No harvest until repaired above 55%.</p>'
     if(b.kind==='wood' && b.hp>0){
       const crew=sim.woodCrew(b)
@@ -500,33 +566,46 @@ export function createHud(sim:Manor, controls:Controls) {
     const locked=sim.extensionLock()
     const walls=b.dividers??[]
     const index=controls.divider
+    const parts=wallParts(b).filter(p=>p.index===index)
+    const selected=parts.find(p=>p.part===controls.wallPart)
+    const status=(hp:number)=>hp<=0?'<span class="mh-short">Breached</span>':Math.ceil(hp)+'%'
+    const damaged=parts.filter(p=>p.hp<100&&p!==selected)
+    const list=damaged.sort((a,b)=>a.hp-b.hp).map(p=>
+      button('section:'+p.part,'<span>'+p.name+'</span><span>'+status(p.hp)+' ›</span>',{className:'mh-person',tip:'Locate and inspect this section.'})).join('')
+    const repairing=b.repairing&&b.repairDivider===index&&b.repairPart===selected?.part
+    const info=selected?'<div class="mh-summary"><strong>'+selected.name+'</strong><span>'+(repairing?'Repairing · ':'')+status(selected.hp)+'</span></div>'+
+      meter(selected.hp)+(!removing&&selected.hp<100&&!repairing?
+        button(repairAction(b,index,selected.part),b.repairing?'Another section under repair':'Repair · '+sim.repairCost(b.id,index,selected.part)+' timber',{disabled:b.repairing,className:'mh-gold'}):'')+
+      (repairing&&sim.queue.indexOf(b)>0?button('cancel:'+b.id,'Cancel and refund'):''):''
     if(index!==undefined && walls[index]){
       const d=walls[index],lock=sim.dividerLock(index)
       const amount='+'+d.timber+' '+glyph('rails')
       return button('showWall','‹ Palisade',{className:'mh-link'})+
-        `<p>${removing?'Remove the red wall and its timber gates? The outer wall stays in place.':'Keep the courtyard separate or open it into one larger yard.'}</p>
+        `${info}${list}
+        <p>${removing?'Remove the red wall and its timber gates? The outer wall stays in place.':'Keep the courtyard separate or open it into one larger yard.'}</p>
         <div class="mh-actions">${button('keepDivider',removing?'Cancel':'Keep courtyard')}
         ${button(removing?'removeDivider':'reviewRemoval',(removing?'Confirm ':'Pull down ')+amount,{disabled:!!lock,tip:lock??'Recover '+d.timber+' timber. The outer wall stays in place.'})}</div>
         ${lock?'<p>'+lock+'</p>':''}`
     }
     const gates=b.enclosure?.gates.length??1
-    return `<p>${b.enclosure?.points.length??4} spans · ${gates} outer gate${gates===1?'':'s'}</p>
+    return `${info}${list}
+      <p>${(b.enclosure?.points.length??4)-(b.enclosure?.natural?.length??0)} spans · ${b.enclosure?.natural?.length?'Natural defence · ':''}${gates} outer gate${gates===1?'':'s'}</p>
       <div class="mh-actions">${button('extend','Extend palisade',{icon:'fence',disabled:!!locked,tip:locked??'Draw a new yard from the existing wall.'})}</div>
-      ${walls.map((d,i)=>button('divider:'+i,'Inner wall '+(i+1)+' · '+d.gates.length+' gate'+(d.gates.length===1?'':'s')+' ›',{className:'mh-person',tip:'Inspect the divider or reclaim its timber.'})).join('')}`
+      ${walls.map((d,i)=>button('divider:'+i,'<span>'+wallName(i)+'</span><span>'+(b.repairing&&b.repairDivider===i?'Repairing ':'')+status(d.hp??100)+' ›</span>',{className:'mh-person',tip:'Inspect the divider or reclaim its timber.'})).join('')}`
   }
   function detail(){
     if(controls.building==='merchant')return merchant()
     const b=sim.buildings.find(b=>b.id===controls.building)
     if(b){
-      if(b.kind==='wall'&&controls.divider!==undefined&&b.dividers?.[controls.divider])return wallDetails(b)
-      const ongoing=b.progress<1 || b.repairing, value=ongoing?progress(b):b.hp
+      if(b.kind==='wall'&&b.progress===1&&!b.extension)return wallDetails(b)+(controls.divider===undefined?household(b):'')
+      const repairing=b.repairing&&b.repairDivider===undefined,ongoing=b.progress<1||repairing,value=ongoing?progress(b):b.hp
       const schoolSite=['range','yard','stable'].includes(b.kind)
-      return `<div class="mh-skill"><span>${b.repairing?'Repair':ongoing?'Building':'Condition'}</span>${meter(value)}<small>${Math.floor(value)}%</small></div>
+      return `<div class="mh-skill"><span>${repairing?'Repair':ongoing?'Building':b.dividers?.length?'Outer wall':'Condition'}</span>${meter(value)}<small>${Math.floor(value)}%</small></div>
         ${b.kind==='wall'?wallDetails(b):schoolSite&&!ongoing?'':`
         <p>${projects[b.kind as ProjectKind]?.description??({hall:'The household gathers here during an alarm.',wood:'Woodcutters supply timber for construction and repairs.',store:'The settlement keeps provisions here.'} as Record<string,string>)[b.kind]}</p>`}
         ${household(b)}${b.progress===1 && b.hp>0?(b.kind==='hall'?keepOffer():b.kind==='market'?market():b.kind==='gatehouse'?honours():school(b)):''}
-        ${!ongoing && b.hp<100?button('repair:'+b.id,`Repair · ${sim.repairCost(b.id)} timber`,{className:'mh-gold'}):''}
-        ${sim.queue.indexOf(b)>0?button('cancel:'+b.id,'Cancel and refund'):''}`
+        ${!ongoing && !b.repairing && b.hp<100?button('repair:'+b.id,`Repair · ${sim.repairCost(b.id)} timber`,{className:'mh-gold'}):''}
+        ${b.repairDivider===undefined&&sim.queue.indexOf(b)>0?button('cancel:'+b.id,'Cancel and refund'):''}`
     }
     const selected=sim.people.filter(p=>controls.selected.includes(p.id))
     if(selected.length===1)return profile(selected[0])
@@ -541,9 +620,14 @@ export function createHud(sim:Manor, controls:Controls) {
       raid.sheltered+' sheltered',raid.wounded+' wounded',raid.shaken+' shaken',
       raid.displaced&&raid.displaced+' displaced',raid.ruinedFarms&&raid.ruinedFarms+(raid.ruinedFarms===1?' farm idle':' farms idle')
     ].filter(Boolean)
-    const repair=sim.buildings.some(b=>b.progress===1&&b.hp<100)
+    const repair=sim.buildings.some(damagedSite)
     return `<h3>Last raid · ${elapsed(raid.at)}</h3>
       <p>${effects.join(' · ')}<br>${losses(raid.taken)}</p>
+      ${raid.refuges.length||raid.exposed.length||raid.damaged.length?button('roll',reportOpen?'Hide household report ▴':'Household report ▾',{className:'mh-link'}):''}
+      ${reportOpen?raid.refuges.filter(r=>r.residents.length).map(r=>
+        `<p><b>${escapeText(r.name)} · ${r.residents.length}</b><br>${r.residents.map(escapeText).join(', ')}</p>`).join('')+
+        (raid.exposed.length?`<p><b class="mh-short">Caught outside during the raid</b><br>${raid.exposed.map(escapeText).join(', ')}</p>`:'')+
+        (raid.damaged.length?`<p><b>Damaged</b><br>${raid.damaged.map(escapeText).join(', ')}</p>`:''):''}
       ${housingAlert()||(repair?button('repairs','Review repairs',{icon:'hammer',className:'mh-repair'}):'')}`
   }
   function journal(){
@@ -559,15 +643,21 @@ export function createHud(sim:Manor, controls:Controls) {
 `
     if(journalView==='guide')return header+`      <h3>Manor guide</h3>
       <p>Fog hides distant raiders. A watchtower extends sight and gives earlier reports. Send a scout to learn the next target sooner. Select the warning to see the approach.</p>
-      <p>Call residents in before a raid to avoid lost work. Repair homes and farms above 55% in Build → Repairs. Only peaceful time counts toward departures.</p>
-      <p>Open the hall to build a stone keep once you have the supplies. A keep speeds recovery between raids.</p><p>${help}</p>
+      <p>Call everyone in before the raid. Workers stop producing while they travel to the hall, keep or a finished courtyard. Select the shelter count to see arrivals and find anyone left outside.</p>
+      <p>Inspect the hall or palisade to check shelter space. Expand the wall for more room. Review the household report in Chronicle after a raid. Repair homes and farms above 55% in Build → Repairs. Only peaceful time counts toward departures.</p>
+      <p>Open the hall to build a stone keep once you have the supplies. A keep shelters 30 instead of 18 and speeds recovery between raids.</p><p>${help}</p>
       <p>Open the market to sell surplus goods. A stone gatehouse lets you confer knighthood on one guard with 25 XP.</p>
       <p>Select a resident and click the eye to follow them. Pan to stop. Idle residents can bring reserved supplies to the next queued project.</p>
       <p>Choose a resident and open Work to change their job. Record shows experience in each trade. Each 25 XP earns a rank.</p>
       <p>Open Garrison → Training to assign specialists. Each school trains one guard at a time for 30 seconds. Each turn adds 20% proficiency. The first qualifies them. Assign Village, Fields, Gate or Hold yard to join the rotation. Custom posts pause training. Progress stays with each person.</p>
       <p>Select a guard, then right-click a raider to pursue or a villager to assist. Hold yard keeps guards inside. The stable comes with one horse. A mounted guard reserves a horse and can scout on it. Other scouts need a free horse.</p>
 `
-    return header+`      ${raidReport()}
+    const outside=sim.recalled?sim.people.filter(p=>p.job!=='guard'&&!p.sheltered)
+      .sort((p,q)=>Number(!!p.refuge)-Number(!!q.refuge)):[]
+    return header+`
+      ${sim.recalled?shelterList()+(sim.phase==='peace'?alarm():'')+(outside.length?'<h3>Still travelling or waiting</h3>'+outside.map(p=>button('profile:'+p.id,
+        `<span>${escapeText(p.name)}</span><small>${condition(p)}</small>`,{className:'mh-person'})).join(''):''):''}
+      ${raidReport()}
       ${camp?button('threat',`Camp · ${camp.count} raiders · ${camp.intent} · ${Math.floor(camp.progress*100)}% ready`,{icon:'eye',className:'mh-repair'}):''}
       ${sim.merchant?button('merchant','Visit '+sim.merchant.name,{icon:'gold',className:'mh-repair'}):''}
       <p>${sim.completed} raid${sim.completed===1?'':'s'} resolved · ${losses()}${sim.departed?' · '+sim.departed+' moved away':''}</p>
@@ -606,7 +696,7 @@ export function createHud(sim:Manor, controls:Controls) {
   }
   function update(){
     const now=performance.now()
-    if(!controls.building)controls.divider=undefined
+    if(!controls.building){controls.divider=undefined;controls.wallPart=undefined}
     if(controls.building==='merchant' && !sim.merchant){clearSelection();page=undefined}
     if(controls.selected.some(id=>!sim.people.some(p=>p.id===id))){
       controls.selected=controls.selected.filter(id=>sim.people.some(p=>p.id===id))
@@ -617,7 +707,7 @@ export function createHud(sim:Manor, controls:Controls) {
     lastDividers=count
     complete.hidden=!pendingReview||!!controls.placing||!controls.started
     if(!complete.hidden)show(complete,button('divider:'+(count-1),'Yard complete · Review old wall ›',{icon:'fence'})+button('dismissReview','',{icon:'close',title:'Keep inner wall for now'}))
-    const current=[controls.building,...controls.selected].join('|')+(controls.divider===undefined?'':'#'+controls.divider)
+    const current=[controls.building,...controls.selected].join('|')+(controls.divider===undefined?'':'#'+controls.divider)+(controls.wallPart??'')
     const state=[current,controls.speed,controls.started,controls.placing,controls.survey.revision,sim.phase].join('/')
     if(held || (state===lastState && now<redrawAt))return
     lastState=state
@@ -654,7 +744,8 @@ export function createHud(sim:Manor, controls:Controls) {
       ${button('stop','Cancel',{icon:'close'})}`:
       (Object.keys(pages) as Page[]).map((key,i)=>button(key,pages[key],{icon:pageIcons[key],active:key===page,tip:pages[key]+' · '+(i+1)})).join(''))
     status.hidden=controls.speed!==0 && !sim.recalled
-    show(status,controls.speed===0?button('speed:1','Paused · Resume'):button(sim.phase==='raid'?'watch':'recall',sim.phase==='raid'?'Garrison':'Resume work'))
+    if(!status.hidden)show(status,(controls.speed===0?button('speed:1',sim.recalled?'▶':'Paused · Resume',{title:'Resume game'}):'')+
+      (sim.recalled?shelterProgress()+(sim.phase==='peace'?button('recall','Resume work',{className:'mh-wide'}):'') : ''))
     alert.hidden=sim.phase!=='warning'&&sim.phase!=='raid'&&!sim.intel
     if(!alert.hidden){
       const visible=sim.enemies.filter(e=>controls.canSee(e))
@@ -669,7 +760,7 @@ export function createHud(sim:Manor, controls:Controls) {
       const report=sim.intel
       const target=spoils?' · Carrying '+spoils:report?' · '+report.intent+
         (sim.phase==='peace'?' · '+Math.floor(report.progress*100)+'% ready':''):''
-      show(alert,`${button('threat',`${company}${when}${target}`,{icon:'danger',tip:sim.phase==='peace'?'View camp and preparations.':'View raiders. Select guards and right-click a raider to pursue.'})}${alarm()}`)
+      show(alert,`${button('threat',`${company}${when}${target}`,{icon:'danger',tip:sim.phase==='peace'?'View camp and preparations.':'View raiders. Select guards and right-click a raider to pursue.'})}${sim.phase==='raid'?button('watch','Garrison'):alarm()}`)
     }
     sheet.hidden=!page
     const subject=anchor()
@@ -700,10 +791,11 @@ export function createHud(sim:Manor, controls:Controls) {
     controls.selected=[]
     controls.building=undefined
     controls.divider=undefined
+    controls.wallPart=undefined
     selection=''
   }
   function command(action:string){
-    const [key,value]=action.split(':')
+    const [key,value,layer,part]=action.split(':')
     tip.hidden=true
     let reason: string|undefined
     if(action in pages && controls.placing==='wall')return
@@ -798,7 +890,7 @@ export function createHud(sim:Manor, controls:Controls) {
         } else {
           clearSelection()
           controls.placing=kind
-          if(kind==='wall')controls.focus(0,-6)
+          if(kind==='wall')controls.focus(0,controls.survey.rims.length?-12:-6)
           if(kind==='dock'){
             const bank=sim.nextSite(kind)
             if(bank)controls.focus(bank.x,bank.z)
@@ -830,7 +922,16 @@ export function createHud(sim:Manor, controls:Controls) {
         controls.focus(centre.x,centre.z)
         break
       }
-      case 'showWall':controls.divider=undefined;removing=false;break
+      case 'section':{
+        const wall=palisade()
+        const target=wall&&wallParts(wall).find(p=>p.index===controls.divider&&p.part===value)
+        if(target){
+          controls.wallPart=value
+          controls.focus(target.at.x,target.at.z)
+        }
+        break
+      }
+      case 'showWall':controls.divider=undefined;controls.wallPart=undefined;removing=false;break
       case 'keepDivider':
         if(!removing){pendingReview=false;clearSelection();page=undefined}
         removing=false
@@ -841,6 +942,15 @@ export function createHud(sim:Manor, controls:Controls) {
         removing=false
         if(!reason){clearSelection();page=undefined}
         break
+      case 'riverPlan':
+      case 'cliffPlan':{
+        if(key==='riverPlan')controls.survey.riverPlan()
+        else controls.survey.cliffPlan()
+        const pts=controls.survey.draft.points
+        const centre=(values:number[])=>(Math.min(...values)+Math.max(...values))/2
+        if(pts.length)controls.focus(centre(pts.map(p=>p.x)),centre(pts.map(p=>p.z)))
+        break
+      }
       case 'yardPlan':controls.survey.yard();break
       case 'undoStake':controls.survey.undo();break
       case 'extraGate':controls.survey.toggleGates();break
@@ -857,10 +967,29 @@ export function createHud(sim:Manor, controls:Controls) {
         break
       case 'site':{
         const b=sim.buildings.find(b=>b.id===value)
-        if(b){clearSelection();controls.building=value;controls.focus(b.x,b.z)}
+        if(b){
+          clearSelection()
+          controls.building=value
+          controls.divider=b.repairDivider
+          controls.wallPart=b.repairPart
+          const at=wallParts(b).find(p=>p.index===b.repairDivider&&p.part===b.repairPart)?.at??b
+          controls.focus(at.x,at.z)
+        }
         break
       }
-      case 'repair':reason=sim.repair(value);break
+      case 'repair':reason=sim.repair(value,layer?Number(layer):undefined,part||undefined);break
+      case 'roll':reportOpen=!reportOpen;break
+      case 'shelters':
+        clearSelection()
+        page='journal'
+        journalView='log'
+        sheet.scrollTop=0
+        break
+      case 'refuge':{
+        const r=sim.refuges[Number(value)]
+        if(r){clearSelection();controls.focus(r.at.x,r.at.z);page=undefined}
+        break
+      }
       case 'recall':reason=sim.recall();break
       case 'threat':{
         controls.placing=undefined
@@ -910,7 +1039,7 @@ export function createHud(sim:Manor, controls:Controls) {
     tip.style.left=(fits?side:Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,row.left)))+'px'
     tip.style.top=Math.max(4,Math.min(innerHeight-tip.offsetHeight-4,y))+'px'
   }
-  for(const surface of [sheet,stores,alert,nav]){
+  for(const surface of [sheet,stores,alert,nav,status]){
     surface.addEventListener('pointerover',describe)
     surface.addEventListener('focusin',describe)
     surface.addEventListener('pointerleave',()=>{tip.hidden=true})

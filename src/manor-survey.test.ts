@@ -3,6 +3,7 @@ import {deepEqual,equal,ok} from 'node:assert/strict'
 import {createManor} from './manor-sim.ts'
 import {makeScenario} from './manor-scenario.ts'
 import {createSurvey} from './manor-survey.ts'
+import {palisade} from './manor-palisade.ts'
 
 const start=()=>createManor(makeScenario(9182,{estate:'woodland',landscape:'hill'}))
 
@@ -85,4 +86,57 @@ test('freehand extension starts and ends on the wall and charges only for the ad
   equal(s.confirm(),undefined)
   equal(m.resources.timber,before-cost)
   ok(m.queue[0].extension)
+})
+
+test('drawing between cliff ends closes the same yard as the preset without building on the rim',()=>{
+  const m=start(),s=createSurvey(m)
+  ok(s.hasCliffPlan)
+  s.cliffPlan()
+  const draft=structuredClone(s.draft.points),plan=structuredClone(s.result.plan)
+  equal(s.result.error,undefined)
+  ok(plan.natural?.length)
+  s.undo()
+  equal(s.draft.points.length,0)
+  for(const {x,z} of draft){
+    const offset=s.rimAt({x,z},.02)?Math.sign(x)*.5:0
+    equal(s.click({x:x+offset,z},-1),undefined)
+  }
+  equal(s.draft.closed,true)
+  deepEqual(s.result.plan,plan)
+  s.toggleGates()
+  ok(s.click(s.rims[0][2],-1))
+  equal(s.draft.extras.length,0)
+  const timber=m.resources.timber
+  equal(s.confirm(),undefined)
+  equal(m.resources.timber,timber-plan.timber)
+  deepEqual(m.queue[0].enclosure,plan)
+  for(const preview of [true,false]){
+    const wall=palisade(plan,()=>0,preview)
+    const edges=new Set(wall.children.flatMap(mesh=>mesh.userData.edges??[]))
+    for(const i of plan.points.keys())equal(edges.has(i),!plan.natural?.includes(i))
+  }
+})
+
+test('ordinary estates without a cliff keep the original survey tools',()=>{
+  const s=createSurvey(createManor(makeScenario(9182,{estate:'woodland',landscape:'bend'})))
+  equal(s.hasCliffPlan,false)
+  s.cliffPlan()
+  equal(s.canUndo,false)
+  equal(s.draft.points.length,0)
+})
+
+test('an extension follows the cliff before the last stake rejoins the old wall',()=>{
+  const m=createManor(makeScenario(2,{estate:'woodland',landscape:'hill',stage:'fort'}))
+  const s=createSurvey(m)
+  s.reset(true)
+  const [west,east]=s.base!.points,rim=s.rims[0]
+  for(const p of [west,rim[0],rim[rim.length-1]])equal(s.click(p,-1),undefined)
+  equal(s.draft.closed,false)
+  const preview=s.result.plan.natural
+  ok(preview?.length)
+  equal(s.click(east,-1),undefined)
+  equal(s.draft.closed,true)
+  deepEqual(s.result.plan.natural,preview)
+  equal(s.confirm(),undefined)
+  deepEqual(m.queue[0].extension?.addition.natural,preview)
 })

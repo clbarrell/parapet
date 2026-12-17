@@ -1,3 +1,4 @@
+import {personScale} from './manor-scale.ts'
 import { createRoutes } from './manor-routes.ts'
 import { patrolPosts } from './manor-patrol.ts'
 import { footprint,localPoint,type Person,type Building,type Point,type Stock,type Commodity } from './manor-sim.ts'
@@ -7,7 +8,7 @@ export type Cargo=Commodity|'fish'|'goods'
 type Activity='outbound'|'working'|'loading'|'carrying'|'unloading'|'building'|'watching'|'patrol'|'visiting'|'resting'|'sheltering'
 export type Routine={
   activity?:Activity; wait?:number; cargoKind?:Cargo; pickup?:Cargo; task?:string
-  journey?:{version:number;goal:Point;points:Point[];next:number}
+  journey?:{version:number;goal:Point;points:Point[];next:number;check?:Point & {elapsed:number}}
   stop?:number
   assignment?:string
   deliveries?:number
@@ -39,8 +40,8 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     const next=route.version()
     if(next!==version){version=next;rounds.clear()}
   }
-  const space=.76
-  const visible=(p:Person)=>!p.sheltered&&!p.onWall&&p.hp>0
+  const space=.76*personScale+.05 // a little clearance for carried loads
+  const visible=(p:Person)=>(!p.sheltered||!!p.refugeSpot)&&!p.onWall&&p.hp>0
   // Look down the next stretch of road. Bias a square meeting to the
   // walker's right so people travelling opposite ways choose opposite lanes.
   function avoid(p:Person,ux:number,uz:number,step:number){
@@ -49,23 +50,25 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       const x=other.x-p.x,z=other.z-p.z
       if(Math.abs(x)>1.6||Math.abs(z)>1.6||other===p||!visible(other))continue
       const next=other.journey?.points[other.journey.next]
-      if(next&&(next.x-other.x)*ux+(next.z-other.z)*uz>0)continue
+      if(next&&p.activity!=='sheltering'&&(next.x-other.x)*ux+(next.z-other.z)*uz>0)continue
       const along=x*ux+z*uz,lateral=z*ux-x*uz
       if(along<=0||along>=ahead||Math.abs(lateral)>=space)continue
       ahead=along
       side=lateral>.05?-1:1
     }
     if(!side)return false
-    const dx=(ux*.64-uz*side*.76)*step,dz=(uz*.64+ux*side*.76)*step
-    if(!route.clear(p.x+dx,p.z+dz))return false
-    p.x+=dx;p.z+=dz
-    return true
+    for(let attempt=0;attempt<(p.activity==='sheltering'?2:1);attempt++){
+      const dx=(ux*.64-uz*side*.76)*step,dz=(uz*.64+ux*side*.76)*step
+      if(route.clear(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;return true}
+      side=-side
+    }
+    return false
   }
 
   // Resolve contact at shared destinations and crowded corners. Allow
   // motion along a wall if the full displacement would enter a blocked cell.
   function yieldSpace(p:Person,x:number,z:number){
-    if(p.job==='guard')return false
+    if(p.job==='guard'||p.sheltered)return false
     const inField=p.job==='farm'&&fields.some(b=>{
       const d=footprint('farm',b.turns)
       return Math.max(Math.abs(p.x-b.x),Math.abs(p.x+x-b.x))<d.x && Math.max(Math.abs(p.z-b.z),Math.abs(p.z+z-b.z))<d.z
@@ -97,6 +100,48 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     }
   }
 
+  const fieldAt=(at:Point)=>buildings.find(b=>{
+    if(b.kind!=='farm'||b.progress!==1)return false
+    const d=footprint(b.kind,b.turns)
+    return Math.abs(b.x-at.x)<d.x && Math.abs(b.z-at.z)<d.z
+  })
+  // A* normally snaps a blocked destination to the nearest lane. That
+  // works for visiting a workplace, but mustn't count as entering a refuge
+  // when the nearest lane is several cells away or beyond its wall.
+  function reachable(from:Point,goal:Point){
+    const farm=fieldAt(from)
+    const end=route(farm?localPoint(farm,4.95,0):from,goal).at(-1)
+    return !!end && dist(end,goal)<=.75
+  }
+  function shelter(p:Person,goal:Point,dt:number){
+    if(p.activity!=='sheltering'){
+      interrupt(p)
+      p.activity='sheltering'
+      p.task='Heading to shelter'
+    }
+    if(!walk(p,goal,3.65,dt)){
+      const trip=p.journey
+      if(trip&&!fieldAt(p)){
+        const check=trip.check??={x:p.x,z:p.z,elapsed:0}
+        check.elapsed+=dt
+        if(check.elapsed>=1){
+          if(dist(p,check)<.65){
+            const blockers=people.filter(q=>q!==p&&visible(q)&&dist(q,p)<2)
+            if(blockers.length){
+              const path=route(p,goal,blockers)
+              if(path.length){trip.points=path;trip.next=0}
+            }
+          }
+          trip.check=undefined
+        }
+      }
+      return false
+    }
+    if(dist(p,goal)<=.75)return true
+    p.journey=undefined
+    return false
+  }
+
   // Store the remaining journey with the resident so a saved walk resumes
   // at the same bend. Spend any unused movement on the next segment.
   function walk(p:Person,goal:Point,speed:number,dt:number){
@@ -104,11 +149,6 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     if(!trip||trip.version!==version||dist(trip.goal,goal)>.01){
       // Only a farmer working a row may enter the plot. Everyone else
       // follows the fence, including a worker leaving for shelter.
-      const fieldAt=(at:Point)=>buildings.find(b=>{
-        if(b.kind!=='farm'||b.progress!==1)return false
-        const d=footprint(b.kind,b.turns)
-        return Math.abs(b.x-at.x)<d.x && Math.abs(b.z-at.z)<d.z
-      })
       const from=fieldAt(p),to=p.job==='farm'?fieldAt(goal):undefined
       const sameField=from && from===to
       const points=sameField?[goal]:route(from?localPoint(from,4.95,0):p,to?localPoint(to,4.95,0):goal)
@@ -121,16 +161,25 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     while(trip.next<trip.points.length){
       const at=trip.points[trip.next],d=dist(p,at)
       if(d>left){
-        // A crowded bend can be passed alongside its centre. Keep the
-        // tighter arrival tolerance for the actual delivery or work post.
-        const tolerance=trip.next===trip.points.length-1 ? .46 : .78
+        // During a rush keep to the bends around solid walls, but allow
+        // walkers to pass side by side at a shared door or field exit.
+        const escaping=p.activity==='sheltering'
+        const final=trip.next===trip.points.length-1
+        const tolerance=final ? (escaping ? (p.refugeSpot ? .2 : .7) : .46) : (escaping && d<.78 && !fieldAt(p) ? .12 : .78)
         if(p.job!=='guard'&&d<tolerance&&people.some(q=>q!==p&&visible(q)&&dist(q,at)<space)){
           trip.next++
           if(trip.next===trip.points.length)return true
           continue
         }
         if(p.job!=='guard'&&d>.8&&avoid(p,(at.x-p.x)/d,(at.z-p.z)/d,left))return false
-        p.x+=(at.x-p.x)*left/d;p.z+=(at.z-p.z)*left/d
+        const x=p.x+(at.x-p.x)*left/d,z=p.z+(at.z-p.z)*left/d
+        // Shoulder room at a busy bend can push someone off the original
+        // line. Replan from that side of the wall instead of cutting across.
+        if(escaping&&route.clear(p.x,p.z)&&!route.clear(x,z)&&!fieldAt(p)){
+          p.journey=undefined
+          return false
+        }
+        p.x=x;p.z=z
         return false
       }
       left-=d
@@ -287,5 +336,5 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(!builder)p.assignment=undefined
     }
   }
-  return {refresh,walk,patrol,civilian,separate}
+  return {refresh,walk,patrol,civilian,separate,reachable,shelter,clear:route.clear}
 }

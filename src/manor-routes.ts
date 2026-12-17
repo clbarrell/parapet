@@ -1,4 +1,7 @@
-import {chainDistance} from './manor-extension.ts'
+import {routeRadius} from './manor-bounds.ts'
+import {barriers,cliffSamples} from './manor-barriers.ts'
+import {edgeGap,partHP} from './manor-wall-parts.ts'
+import {baseYard,chainDistance} from './manor-extension.ts'
 import {wallDistance,type Enclosure} from './manor-enclosure.ts'
 import {connections} from './manor-paths.ts'
 import {manorRoads} from './manor-roads.ts'
@@ -9,7 +12,7 @@ import type {Scenario} from './manor-scenario.ts'
 
 // Half-unit cells cover the entire settlement, including an apron beyond
 // the build boundary. Zero blocks travel. Lower weights attract walkers.
-const side=137,mid=68,total=side*side
+const mid=routeRadius*2,side=mid*2+1,total=side*side
 const cell=(x:number)=>Math.max(0,Math.min(side-1,Math.round(2*x)+mid))
 const index=(p:Point)=>cell(p.z)*side+cell(p.x)
 const point=(n:number)=>({x:(n%side-mid)/2,z:(Math.floor(n/side)-mid)/2})
@@ -21,9 +24,15 @@ const estimate=(n:number,to:number)=>{
 
 export function createRoutes(scenario:Scenario,buildings:Building[],mode:'village'|'open'|'sealed'='village'){
   const variant=scenario.original?undefined:scenario
+  const cliffs=barriers(variant)
+  // Rasterise the complete drop, including the part beyond any wall ties.
+  const drops=cliffs.flatMap(cliffSamples).map(index)
+  function closeCliffs(){
+    for(const cell of drops)ground[cell]=0
+  }
   const {river:bank,height,side:riverSide,hasRiver}=geography(variant)
   let relief:Float32Array|undefined
-  const ground=new Uint8Array(total),cost=new Int32Array(total),parent=new Int32Array(total)
+  const ground=new Uint16Array(total),cost=new Int32Array(total),parent=new Int32Array(total)
   const cache=new Map<number,Point[]>()
   let tracks:ReturnType<typeof manorRoads>|undefined
   let trunks:[number,number][]|undefined
@@ -32,8 +41,17 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
   // The version must survive a save. Fractional progress never changes
   // access until a site starts or the completed structure replaces it.
   function version(forGround=false){
-    let hash=17
+    let hash=cliffs.length?29:17
     for(const b of buildings){
+      if(b.kind==='wall'){
+        for(const line of [b,...b.dividers??[]]){
+          hash=Math.imul(hash,31)+Number((line.hp??100)>0)
+          for(const list of [line.edgeHP,line.gateHP]){
+            hash=Math.imul(hash,31)+(list?.length??0)
+            if(list)for(const hp of list)hash=Math.imul(hash,31)+Number(hp<=0)
+          }
+        }
+      }
       if(b.enclosure){
         for(const plan of [b.enclosure,...(b.dividers??[])]){
           hash=Math.imul(hash^plan.points.length,31)+plan.gates.length
@@ -43,7 +61,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
         }
       }
       if(b.loads)hash+=Math.floor(b.loads/2)
-      const phase=!forGround && b.progress===1?2:b.progress>0?1:0
+      const phase=(!forGround||b.kind==='wall') && b.progress===1?2:b.progress>0?1:0
       hash=Math.imul(hash^b.kind.charCodeAt(0),31)+b.kind.charCodeAt(1)
       hash=Math.imul(hash^Math.round(b.x*100),31)+Math.round(b.z*100)
       hash=Math.imul(hash,31)+phase*4+(b.turns??0)
@@ -56,12 +74,15 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
   }
   // Rasterise each actual span, skipping openings for residents. Raiders
   // approach from outside until the palisade is breached.
-  function palisade({points,gates}:Enclosure,divider=false){
+  function palisade(wall:Building,plan:Enclosure,index?:number){
+    const {points,gates}=plan,divider=index!==undefined
     const spans=points.length-(divider?1:0)
     for(let edge=0;edge<spans;edge++){
       const a=points[edge],b=points[(edge+1)%points.length]
       const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
-      const openings=!divider && mode==='sealed'?[]:gates.filter(g=>g.edge===edge)
+      const openings:Point[]=gates.filter((g,i)=>g.edge===edge&&(mode!=='sealed'||partHP(wall,index,'gate-'+i)<=0))
+      const gap=partHP(wall,index,'edge-'+edge)<=0?edgeGap(plan,edge):undefined
+      if(gap)openings.push(gap)
       for(let row=cell(Math.min(a.z,b.z)-.6);row<=cell(Math.max(a.z,b.z)+.6);row++){
         for(let col=cell(Math.min(a.x,b.x)-.6);col<=cell(Math.max(a.x,b.x)+.6);col++){
           const x=(col-mid)/2,z=(row-mid)/2
@@ -74,8 +95,15 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     }
   }
   function circuit(wall:Building){
-    if(wall.enclosure)palisade(wall.enclosure)
-    for(const divider of wall.dividers??[])palisade(divider,true)
+    palisade(wall,baseYard(wall))
+    wall.dividers?.forEach((d,i)=>palisade(wall,d,i))
+  }
+  function closeRiver(){
+    if(hasRiver)for(let row=0;row<side;row++){
+      const shore=cell(bank((row-mid)/2)-riverSide*2.9)
+      if(riverSide===1)ground.fill(0,row*side+shore,(row+1)*side)
+      else ground.fill(0,row*side,row*side+shore+1)
+    }
   }
   function rebuild(){
     cache.clear()
@@ -83,8 +111,14 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       // Tactical movement ignores ordinary building pads as it does on
       // inherited estates. Camps beyond the grid are reached in a final leg.
       ground.fill(10)
-      const wall=buildings.find(b=>b.enclosure)
+      // The tactical grid covers the inhabited bank. Stop at the water
+      // even if the shortest detour around a timber tie would be offshore.
+      if(hasRiver&&variant&&!variant.legacyBanks&&!variant.legacyLand&&!variant.legacyRelief){
+        closeRiver()
+      }
+      const wall=buildings.find(b=>b.kind==='wall'&&!b.extension&&b.progress===1)
       if(wall)circuit(wall)
+      closeCliffs()
       return
     }
     if(!relief && variant && !variant.legacyLand && ['hill','valley','forest'].includes(variant.landscape)){
@@ -94,9 +128,9 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     tracks??=manorRoads(variant)
     ground.fill(24)
     for(const {line} of tracks)for(const p of line){
-      if(Math.abs(p.x)>34||Math.abs(p.z)>34)continue
+      if(Math.abs(p.x)>routeRadius||Math.abs(p.z)>routeRadius)continue
       const n=index(p)
-      for(const d of steps)if(ground[n+d]>14)ground[n+d]=14
+      for(const d of steps)if(ground[n+d]>14&&Math.abs((n+d)%side-n%side)<=1)ground[n+d]=14
       ground[n]=10
     }
     trunks??=woodlandLayout(variant).grove.map(({x,z})=>[x,z])
@@ -108,15 +142,11 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       const d=footprint(b.kind,b.turns)
       return Math.abs(x-b.x)<d.x+1.2&&Math.abs(z-b.z)<d.z+1.2
     }))
-    const paths=connections(buildings,tracks.flatMap(t=>t.line),trees,bank,scenario.layout,riverSide)
+    const paths=connections(buildings,tracks.flatMap(t=>t.line),trees,bank,scenario.layout,riverSide,cliffs)
     for(const {points} of paths.values())for(const p of points)ground[index(p)]=10
-    if(hasRiver)for(let row=0;row<side;row++){
-      const shore=cell(bank((row-mid)/2)-riverSide*2.9)
-      if(riverSide===1)ground.fill(0,row*side+shore,(row+1)*side)
-      else ground.fill(0,row*side,row*side+shore+1)
-    }
+    closeRiver()
     // Keep narrow woodland approaches passable even in dense forest.
-    for(const [x,z] of trees)if(Math.abs(x)<34&&Math.abs(z)<34){
+    for(const [x,z] of trees)if(Math.abs(x)<routeRadius&&Math.abs(z)<routeRadius){
       const n=index({x,z})
       if(ground[n])ground[n]=94
     }
@@ -127,21 +157,12 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       const d=footprint(kind,b.turns)
       // While crews erect the new spans the original yard still carries
       // all the traffic. The enclosing grid switches on completion.
-      if(b.extension)continue
-      if(b.enclosure)circuit(b)
-      else if(b.gateAngle!==undefined){
-        const c=Math.cos(b.gateAngle),s=Math.sin(b.gateAngle)
+      if(kind==='wall')continue
+      if(kind==='gatehouse'){
+        const c=Math.cos(b.gateAngle??0),s=Math.sin(b.gateAngle??0)
         for(const sign of [-1,1])for(let u=1.75;u<=3.5;u+=.5){
           box(x+c*u*sign,z-s*u*sign,.6,.6)
         }
-      }else if(kind==='wall'||kind==='gatehouse'){
-        for(const s of [-1,1]){
-          if(kind==='wall'){
-            box(x+s*10,z,.32,6.75)
-            box(x+s*6.5,z+6.5,4.5,.32)
-          }else box(x+s*2.5,z,1.3,1)
-        }
-        if(kind==='wall')box(x,z-6.5,10,.32)
       }else if(kind==='dock'){
         // Accessible from land along the boardwalk, never through water.
         box(x,z,2.65,1.55)
@@ -158,6 +179,10 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
         box(x,z,d.x-inset,d.z-inset)
       }
     }
+    // Apply walls last so a dock or training path cannot punch a gap.
+    // Inherited estates use the same openings as their rendered base yard.
+    for(const b of buildings)if(b.kind==='wall' && !b.extension && b.progress===1)circuit(b)
+    closeCliffs()
   }
 
   function nearest(n:number){
@@ -227,13 +252,30 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     const stamp=version(true)
     if(built!==stamp){rebuild();built=stamp}
   }
-  function route(from:Point,to:Point):Point[]{
+  function route(from:Point,to:Point,detour?:Point[]):Point[]{
     prepare()
     const a=index(from),b=index(to)
     const start=nearest(a),end=nearest(b)
     if(start<0||end<0)return []
+    // The outermost pair exceeds signed 32 bits. Keep the full numeric key.
     const key=start*total+end
     let path=cache.get(key)
+    if(detour?.length){
+      // A stationary guard or an occupied assembly point can obstruct a
+      // narrow lane. Find a detour only when a walker actually stalls.
+      // Keep the normal route cache independent of moving people.
+      const restore=new Map<number,number>()
+      for(const p of detour){
+        const n=index(p)
+        for(const k of [n,n-1,n+1,n-side,n+side]){
+          if(k===start||k===end||!ground[k]||Math.abs(k%side-n%side)>1||restore.has(k))continue
+          restore.set(k,ground[k])
+          ground[k]=900
+        }
+      }
+      path=find(start,end)
+      for(const [n,value] of restore)ground[n]=value
+    }
     if(!path){
       path=find(start,end)
       if(cache.size>=512)cache.clear()
@@ -241,11 +283,11 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     }
     if(start!==end&&!path.length)return []
     const result=path.slice()
-    if(start!==a || mode!=='village' && (Math.abs(from.x)>34||Math.abs(from.z)>34))result.unshift(point(start))
-    const target=b===end&&Math.abs(to.x)<=34&&Math.abs(to.z)<=34?{x:to.x,z:to.z}:point(end)
+    if(start!==a || mode!=='village' && (Math.abs(from.x)>routeRadius||Math.abs(from.z)>routeRadius))result.unshift(point(start))
+    const target=b===end&&Math.abs(to.x)<=routeRadius&&Math.abs(to.z)<=routeRadius?{x:to.x,z:to.z}:point(end)
     if(start===end)result.push(target)
     else result[result.length-1]=target
-    if(mode!=='village' && (Math.abs(to.x)>34||Math.abs(to.z)>34))result.push(to)
+    if(mode!=='village' && (Math.abs(to.x)>routeRadius||Math.abs(to.z)>routeRadius))result.push(to)
     return result
   }
   // Local foot traffic can step sideways on the same grid as the route.

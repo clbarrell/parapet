@@ -1,3 +1,4 @@
+import {manorRadius} from './manor-bounds.ts'
 import {mainRoadX} from './manor-roads.ts'
 import type {Scenario} from './manor-scenario.ts'
 import type { Stock } from './manor-sim.ts'
@@ -51,7 +52,7 @@ export function createVisitors(seed:number,stock:Stock,horseCheck:()=>string|und
     const {name,description,deals}=visitor()
     const travel=Math.min(1,(95-state.remaining)/11)
     const offers=deals.map(d=>({label:amount(d.cost)+' → '+(d.horse?'1 horse':amount(d.goods)),reason:lock(d)}))
-    const z=30-21*travel
+    const z=manorRadius-(manorRadius-9)*travel
     const x=scenario?mainRoadX(scenario,z):0
     return {name,description,offers,remaining:state.remaining,x,z}
   }

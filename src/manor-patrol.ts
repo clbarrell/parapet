@@ -1,3 +1,4 @@
+import {manorRadius} from './manor-bounds.ts'
 import {chainDistance} from './manor-extension.ts'
 import {wallDistance} from './manor-enclosure.ts'
 import {manorRoads,mainRoadX} from './manor-roads.ts'
@@ -10,14 +11,14 @@ type Patrol = Pick<Person,'order'|'mounted'>
 // Posts are destinations for the pedestrian router, never direct steering
 // targets. Keep them stable while a guard is walking or looking around.
 export function patrolPosts(p:Patrol,slot:number,buildings:Building[],scenario?:Scenario):Point[] {
-  const land=scenario&&!scenario.original&&!scenario.legacyLand?geography(scenario):undefined
+  const land=geography(scenario)
   const fields=p.order==='fields'
   const margin=p.mounted?1.05:.65
   const posts:Point[]=[]
   const wall=buildings.find(b=>b.enclosure),yard=wall?.enclosure
   const open=({x,z}:Point)=>{
     if(land?.hasRiver && (land.river(z)-x)*land.side<3.6)return false
-    if(x < -30 || x>(land?30:21) || z < -30 || z>29 || Math.hypot(x-2.45,z-5)<1.25)return false
+    if(Math.max(Math.abs(x),Math.abs(z))>manorRadius || Math.hypot(x-2.45,z-5)<1.25)return false
     // The reserved hall enclosure has its own gate and yard assignments.
     if(yard?wallDistance(yard.points,{x,z})<margin:Math.abs(x)<10.6 && z< -2.4 && z> -16.6)return false
     if(wall?.dividers?.some(d=>chainDistance(d.points,{x,z})<margin))return false

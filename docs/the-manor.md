@@ -37,7 +37,7 @@ The seed shapes five different kinds of settlement. Change the landscape with th
 | Crossroads · `crossroads` | Broad lanes and a market junction divide open farmland and orchards. |
 | Valley · `valley` | A long settlement follows the valley floor between steep ridges. A pass cuts through the inland ridge. |
 
-Roads and shorelines reserve space at placement. Hilltop and Valley reject plots requiring more than 3.1 units of cut or fill at a corner. Each accepted lot levels its own footprint. Workers favour roads over steep shortcuts and the wagon follows the local main road. The inner yard and the two external approaches remain fixed for now. Estate, stage and threat still set starting resources, jobs and raid strength.
+Roads and shorelines reserve space at placement. On seeded landscapes, ordinary new foundations sample the entire rotated footprint at half-unit intervals. Local grades above 62% block placement, including ledges inside a plot. Palisades follow the contour and allow grades up to 155% along the wall. These are playtest thresholds. Inherited terraces and dock sites keep their own rules. Each accepted lot levels its own footprint. Workers favour roads over steep shortcuts and the wagon follows the local main road. The inner yard and the two external approaches remain fixed for now. Estate, stage and threat still set starting resources, jobs and raid strength.
 
 Earlier local saves keep their former shoreline, roads and flat village ground when resumed. Replaying a seed generates the current map. The playtest figures recorded before this change describe the earlier layouts.
 
@@ -48,6 +48,12 @@ Use **Journal → Game → FPS monitor** or **F3** to toggle the panel. **Shift+
 The headline covers roughly one second. P95 shows the frame time that 95% of the last 240 intervals met or beat. At 60 FPS the budget is 16.7 ms per frame. Peak and the count above 33 ms run from the last reset. The CPU rows measure simulation, scene preparation, renderer submission and interface work. GPU execution can continue after submission. Draw and triangle counts include shadows on frames that refresh them. Scale is the 3D render pixel ratio.
 
 For comparisons, replay the same seed, stage and threat at the same window size. Let the scene warm up, reset, then sample a stationary view, panning, placement and 4× speed separately. Run `window.manorPerformance.report()` in the browser console for the rolling averages, percentiles and peaks by phase.
+
+### Estate boundaries
+
+The starting village stays compact. The estate extends 50 units from the centre in each direction. Zoom out with the wheel and pan with WASD to scout room for a second courtyard, a town wall and outlying fields. A dashed line marks the estate limit during placement. A building needs its whole foundation inside the line. The inhabited riverbank, roads, cliffs and steep slopes still constrain individual plots.
+
+Camps lie beyond the boundary. Remote buildings reveal their surroundings, while a watchtower gives an earlier view of the approaches. Distant fields have longer journeys to the stores and to shelter. A field patrol can cover them even when they lie beyond the walls.
 
 ### Facing and access
 
@@ -67,7 +73,7 @@ The first half hour retains the established seed timings. After that, each raid 
 
 Fog is on by default in generated holdings. It dims distant ground and hides parties outside local sight. Change it in **Journal → Game → Fog of war**. The setting persists on this device. It affects what you can see and select. Discovering an enemy camp still requires a report. A working tower extends sight, reports preparations two minutes before arrival and doubles the marching warning from 30 to 60 seconds. Send a guard to scout earlier for a head start. Select the warning to visit the camp, visible raiders or the reported approach.
 
-**Call everyone in** early to trade production time for safety. Workers caught in the path of the raid need 45 seconds to recover afterward. Review the last raid in Journal, then use **Build → Repairs**. Farms at 55% condition or below stop yielding food. Cottages at that threshold displace their households to the hall. Affected producers work at 75%. Builders and guards keep their usual effectiveness.
+**Call everyone in** early to trade production time for safety. The bell rings automatically when the raid starts. Workers overtaken outside the perimeter or left without a refuge need 45 seconds to recover afterward. Open **Journal → Chronicle → Household report** to check arrivals, exposure and damage, then use **Build → Repairs**. Farms at 55% condition or below stop yielding food. Cottages at that threshold displace their households to the hall. Affected producers work at 75%. Builders and guards keep their usual effectiveness.
 
 Restore a cottage above 55% within two minutes of peace to prevent a departure. Fallen Estate allows an extra minute for inherited damage. The countdown pauses during warnings and raids. At most one civilian leaves per damaged home until it has been restored. Guards, the household knight and a minimum of four civilians remain. Restoring empty beds lets newcomers arrive.
 
@@ -139,9 +145,19 @@ These are pacing hypotheses for an extended game. There are no compulsory ages.
 
 Historical touchstones include [Castle Acre’s early timber enclosure and stone gatehouse](https://www.english-heritage.org.uk/siteassets/home/visit/places-to-visit/castle-acre-priory/school-visits/accordion/castle-acre-priory_self-led-gcse-resource_final.pdf#page=13) and [Chepstow’s adjoining baileys on a slope](https://cadw.gov.wales/chepstow-castle-access-guide). The design borrows the emphasis on roads, terrain and growing plots from [Manor Lords](https://store.steampowered.com/app/1363080/Manor_Lords/). Keep the economy light enough to spend quiet stretches shaping the settlement.
 
+### Reading the land
+
+Rainfall drains downhill on the original ground. Concentrated runoff cuts shallow gullies, while flatter ground downstream and riverbanks favour crops. Exposed rock and buried seams favour quarries. Compare the **Harvest** or **Stone** percentage across the entire plot before placing it. Farms yield 100–123% and quarries 85–136% of base output. Grading a foundation leaves the underlying land quality intact. Original Bramblewick and saves from earlier versions keep their previous terrain and base production.
+
 ### Surveying the first enclosure
 
-Start on an estate without an existing wall. Choose **Build → Defence → Palisade**. Stake out a circuit around the hall and store, then return to the first stake or press **Enter**. **Starter yard** gives an editable four-corner plan. Drag stakes to reshape it, hold **Shift** to bypass alignment, or click a closed span to insert another corner. **Add gate** lets you add or remove extra entrances on the wall. Road crossings keep their gates. Right-click or press **Backspace** to undo. **Escape** discards the survey. **Build** or **Queue** commissions the circuit. Save after commissioning to preserve the work. Let the terrain determine the log heights. Show the actual footprint and crossings on the ground. Quote timber and gold, count enclosed buildings and residents of enclosed cottages, and explain any invalid span. A plan should remain editable when the treasury runs short. Charge only when commissioned. The first version is a single queued project with a shared condition. A breach opens all timber gates together. The main gate on the hall road receives the stone upgrade. Established estates and player-built yards both accept extensions.
+Start on an estate without an existing wall. Choose **Build → Defence → Palisade**. Stake out a circuit around the hall and store, then return to the first stake or press **Enter**. **Starter yard** gives an editable four-corner plan. Drag stakes to reshape it, hold **Shift** to bypass alignment, or click a closed span to insert another corner. **Add gate** lets you add or remove extra entrances on the wall. Road crossings keep their gates. Right-click or press **Backspace** to undo. **Escape** discards the survey. **Build** or **Queue** commissions the circuit. Save after commissioning to preserve the work. Let the terrain determine the log heights. Show the actual footprint and crossings on the ground. Quote timber and gold, count enclosed buildings and residents of enclosed cottages, and explain any invalid span. A plan should remain editable when the treasury runs short. Charge only when commissioned. The circuit is one construction project. Each timber gate and each span with enough clear timber for a gap has its own condition. The main gate on the hall road receives the stone upgrade. Established estates and player-built yards both accept extensions.
+
+Blue lines mark defensible terrain. On new Hilltop and Valley estates, a seeded cliff lies north, east or west of the hall, away from any river. Choose **Cliff yard** or **River yard** where the ground and existing buildings allow. For a custom perimeter, start on a blue line, stake the timber sides around the hall and stores, then finish on that same line. The enclosure follows the bends automatically. The bridge breaks the river defence. Keep it outside the yard or build across its approach with a gate.
+
+Only timber spans and gates cost materials and labour. Natural edges have no gate, wall walk or breach target. To expand to a natural edge, start on timber, touch the same blue line twice and return to timber. Original and previously saved estates retain their previous geography.
+
+Timber gates swing inward in peacetime and close during raids, briefly admitting friendly traffic. The gate animation shows the watch controlling passage. Raiders still have to breach a gate or wall to enter.
 
 Give roads priority. Suggest a gate wherever the proposed perimeter crosses a road, allow extra gates and keep the route to the hall intelligible. Later let players shape curved spans, slide gates and divert minor roads. Offer alignment with roads, neighbouring walls, frontages and contours with a modifier for free placement. Introduce a pedestrian wicket, timber entrance, inhabited timber gatehouse, stone gatehouse and ceremonial great gate as choices tied to traffic, duty and household accommodation.
 
@@ -151,7 +167,7 @@ Select the outer wall or choose **Build → Defence → Extend palisade**. Click
 
 Builders work on the extension as one queued project. The original yard stays in use until the last span is ready. Road crossings get gates. If the divider would block access between yards, builders add a connecting gate. The old wall stays by default. Choose **Review old wall** on completion or click an inner wall later. **Keep courtyard** preserves the separate spaces. **Pull down** previews the exact stretch in red and shows the timber return. Confirming in peacetime opens up the yard immediately and returns half the divider's timber value, rounded down. A divider supporting a stone gatehouse must stay. Extend again to add another courtyard.
 
-Future work should let players schedule individual spans, preserve selected sections and repair a local breach. Keep unaffected paths, orders, appointments and buildings in place. Show scaffolds and deliveries where work is happening.
+Future work should let players schedule construction of individual spans and preserve selected sections. Keep unaffected paths, orders, appointments and buildings in place. Show scaffolds and deliveries where work is happening.
 
 Timber expansion should remain affordable for much longer than equivalent masonry. The following estimates are balancing experiments for future sections, separate from current prices. Compare equivalent lengths, include labour, and check what other projects or wages each price displaces.
 
@@ -168,7 +184,17 @@ Timber expansion should remain affordable for much longer than equivalent masonr
 
 Keep the hall as the social home for visitors, appointments, honours and gatherings. Grow it into a Great Hall. Later allow a keep beside it or redevelopment on its site for refuge, residence, secure storage and recovery. Let different investment sequences lead to recognition as a castle. Celebrate the first permanent fortified residence with a chronicle entry and optional renaming. Retain the existing hall replacement until that choice works.
 
-Every new gate changes daily trips to the store and market. Let foot traffic form paths. Traders, workers and patrols use real entrances. During an alarm, show the occupied wards, available shelter and interrupted work. Afterward connect losses, displaced households, repairs and people sheltered to places on the map. Distinguish residents of enclosed homes from people who actually reached shelter.
+**Working courtyards.** Inspect the hall, keep, palisade or gatehouse to check capacity before the bell. The hall holds 18 civilians and its replacement keep holds 30. A completed palisade adds about one place per eight square units of usable ground. Building plots, wall edges, the well, hall entrance and gate approaches take space out of the yard. An extension adds refuge only once finished. Keeping the divider creates two gathering areas. Removing it lets the whole yard share the ground.
+
+Workers prefer a place in their current yard, then the nearest reachable alternative. They stop their jobs, leave the fields and follow paths through real gates. Count them safe only on arrival. People stay visible in the courtyard and disappear indoors at the door. Select the shelter tally to find stragglers. Orange rings mark people without a place. If the outer palisade falls, residents of the lost yard run to free places in the next enclosed yard. Overflow heads indoors. Residents who still have a safe place stay put. If the final line fails, only indoor places remain. A worker who makes it home after being overtaken can still need rest.
+
+**Defence in depth.** Raiders favour gates, existing gaps and weak sections. A timber span between survey corners can break at the centre of its longest clear run, away from gate supports. A gate breaks at its arch. Raiders must pass through an actual opening. Only yards connected to the outside by open breaches lose shelter. A north yard can fall while the south yard stays safe, even when the south yard is newer.
+
+Residents with a safe place stay put. Displaced residents seek another secure courtyard, then indoor shelter. **Gate** guards respond at the threatened entrance or span. **Hold yard** guards regroup behind the surviving boundary and archers seek posts near it. Explicit movement orders remain in force. Watch the condition labels over damaged sections during a raid.
+
+Afterward, select a damaged gate, span or gap, or open **Build → Repairs**. Builders travel to the selected section. One palisade repair runs at a time. Other damaged sections keep their condition. The stone gatehouse keeps its existing rules.
+
+Inspect a gatehouse to see the guards posted there. A retained stone gatehouse keeps a place in the gate rotation. Next, compare daily travel through the old gate with an open yard and playtest the cost of restoring successive walls.
 
 Recognise and name each completed ward. Highlight its boundary and show residents, buildings, staffing and condition on selection. Let the player appoint an experienced individual to lead a company there. A captain handles rotations and movement while individual orders and personal honours remain available.
 

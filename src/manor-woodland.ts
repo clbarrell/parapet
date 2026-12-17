@@ -1,6 +1,8 @@
+import {routeRadius} from './manor-bounds.ts'
 import type {Scenario} from './manor-scenario.ts'
 import {geography} from './manor-terrain.ts'
 import {manorRoads} from './manor-roads.ts'
+import {barriers,rimZ,cliffFrame} from './manor-barriers.ts'
 
 const tau=Math.PI*2
 function dice(seed: number) {
@@ -12,7 +14,7 @@ function dice(seed: number) {
 
 // The same seeded sequence defines which trunks obstruct footpaths in
 // the simulation and which shapes the renderer draws at those positions.
-export function woodlandLayout(variant?:Scenario){
+export function woodlandLayout(variant?:Scenario,includeHorizon=false){
   if(variant?.original)variant=undefined
   const rand=dice(4721^(variant?.seed??0))
   const form=variant?.landscape
@@ -22,17 +24,17 @@ export function woodlandLayout(variant?:Scenario){
   const grove:{x:number,z:number,scale:number,broadleaf:boolean,yaw:number,tilt:number,palette:number,layers:Layer[]}[]=[]
   const onApproach=(x:number,z:number)=> (bankSide*x< -21 && z>5 && z<18) || (z>18 && Math.abs(x)<6)
   const pick=<T,>(palette:T[])=>palette[Math.floor(rand()*palette.length)]
-  function tree(x:number,z:number,scale:number,evergreen=.38) {
+  function tree(x:number,z:number,scale:number,evergreen=.38,random=rand) {
     if(onApproach(x,z))return
-    const broadleaf=rand()>evergreen
-    const yaw=rand()*tau,tilt=(rand()-.5)*.1
-    const palette=broadleaf?rand():0
+    const broadleaf=random()>evergreen
+    const yaw=random()*tau,tilt=(random()-.5)*.1
+    const palette=broadleaf?random():0
     const layers:Layer[]=[]
     for(let i=0;i<(broadleaf?5:3);i++){
       const spread=broadleaf && i<4 ? scale*.74 : 0
-      const radius=scale*(broadleaf ? .88+.33*rand() : 1.32-i*.24)
-      const y=scale*(broadleaf ? i===4?3.31:2.2+rand()*.56 : 1.8+i*1.15)
-      layers.push({x:x+Math.cos(i*2.4)*spread,y,z:z+Math.sin(i*2.4)*spread,radius,yaw:rand()*tau})
+      const radius=scale*(broadleaf ? .88+.33*random() : 1.32-i*.24)
+      const y=scale*(broadleaf ? i===4?3.31:2.2+random()*.56 : 1.8+i*1.15)
+      layers.push({x:x+Math.cos(i*2.4)*spread,y,z:z+Math.sin(i*2.4)*spread,radius,yaw:random()*tau})
     }
     grove.push({x,z,scale,broadleaf,yaw,tilt,palette,layers})
   }
@@ -57,8 +59,30 @@ export function woodlandLayout(variant?:Scenario){
     const radius=1+rand()*1.2
     const tint=pick([0x325a3b,0x4d773f,0x48754c])
     // Keep the southern campsite clear without changing the seeded tree sequence.
-    if(Math.abs(x)<9 && Math.abs(z-51)<7)continue
+    if(Math.abs(x)<9 && Math.abs(z-(routeRadius+6))<7)continue
     distant.push({x,z,radius,tint})
+  }
+  // Trees inside the expanded estate need trunks, canopy cutaways and
+  // felling. Keep the original grove stream intact and far trees cheap.
+  function finish(){
+    const outer=dice(0x7050^(variant?.seed??0))
+    for(let i=distant.length-1;i>=0;i--){
+      const {x,z,radius}=distant[i]
+      if(Math.max(Math.abs(x),Math.abs(z))>routeRadius)continue
+      distant.splice(i,1)
+      const scale=radius*.59
+      if(grove.some(t=>(t.x-x)**2+(t.z-z)**2<(.94*(t.scale+scale))**2))continue
+      tree(x,z,scale,form==='hill'?.8:.61,outer)
+    }
+    if(!includeHorizon)return {grove,distant,rand}
+    // Keep a cheap tree line behind the newly accessible countryside.
+    for(let i=0;i<2650*density;i++){
+      const x=outer()*256-128,z=outer()*256-128
+      if(Math.max(Math.abs(x),Math.abs(z))<72||Math.abs(x-river(z))<5)continue
+      if(Math.cos(x*.23+z*.15)+Math.sin(z*.23)<-.65)continue
+      distant.push({x,z,radius:1.4+outer()*1.4,tint:outer()<.5?0x325a3b:0x48754c})
+    }
+    return {grove,distant,rand}
   }
   if(!variant){
     // Preserve the original Bramblewick layout and subsequent decoration RNG.
@@ -72,7 +96,7 @@ export function woodlandLayout(variant?:Scenario){
     }
     for(const [x,z] of [[-8,4],[-7.9,11.8],[7.6,12.8],[12,.3],[16,3],[7,-13.1],[-5,-12.6],
       [-22,7],[-21,16],[16.1,13.9],[1.5,21.4],[3.6,23.2],[11.4,-18],[-9,17.9]])tree(x,z,.67+rand()*.28)
-    return {grove,distant,rand}
+    return finish()
   }
 
   // Choose stand centres separately from the shapes of individual trees.
@@ -155,7 +179,16 @@ export function woodlandLayout(variant?:Scenario){
       }
       break
   }
-  return {grove,distant,rand}
+  // Keep the lip exposed without advancing the seed differently elsewhere.
+  for(const edge of barriers(variant)){
+    const {local,points:rim}=cliffFrame(edge)
+    for(let i=grove.length-1;i>=0;i--){
+      const {x,z}=local(grove[i].x,grove[i].z)
+      const nearestX=Math.max(rim[0].x,Math.min(rim[rim.length-1].x,x))
+      if(Math.hypot(x-nearestX,z-rimZ(rim,nearestX))<3.5)grove.splice(i,1)
+    }
+  }
+  return finish()
 }
 
 // In a forest clearing, working the timber yard thins the nearby grove.

@@ -22,14 +22,14 @@ test('quarter turns follow the model and leave fixed buildings anchored',()=>{
 
 test('both rotated candidate and reserved footprints affect site clearance',()=>{
   const m=createManor()
-  const at={x:-26,z:22}
+  const at={x:-46,z:22}
   ok(m.canPlace('farm',at))
   const rotated=m.snapSite('farm',{...at,turns:1})
   equal(m.canPlace('farm',rotated),undefined)
   equal(m.build('farm',rotated),undefined)
   equal(m.queue[0].turns,1)
-  ok(m.canPlace('cottage',{x:-26,z:15.5}))
-  equal(m.canPlace('cottage',{x:-26,z:15}),undefined)
+  ok(m.canPlace('cottage',{x:-46,z:15.5}))
+  equal(m.canPlace('cottage',{x:-46,z:15}),undefined)
 })
 
 test('builders and new residents use the rotated cottage front across a save',()=>{
@@ -45,6 +45,6 @@ test('builders and new residents use the rotated cottage front across a save',()
   copy.update(140)
   const homes=copy.household(cottage).residents.map(p=>p.home)
   equal(homes.length,3)
-  ok(homes.every(p=>p.x===14.3))
+  ok(homes.every(p=>Math.abs(p.x-13.79)<.001))
   equal(new Set(homes.map(p=>p.z)).size,3)
 })

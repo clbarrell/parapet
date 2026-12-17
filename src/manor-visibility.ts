@@ -6,7 +6,9 @@ type Sight = Point & {radius:number}
 export function sightLines(sim:Manor):Sight[] {
   const view:Sight[]=[{x:0,z:0,radius:34}]
   for(const b of sim.buildings){
-    if(b.kind==='watch' && b.progress===1 && b.hp>0)view.push({x:b.x,z:b.z,radius:64})
+    if(b.hp<=0||b.kind==='wall')continue
+    if(b.kind==='watch'&&b.progress===1)view.push({x:b.x,z:b.z,radius:76})
+    else if(Math.hypot(b.x,b.z)>24)view.push({x:b.x,z:b.z,radius:b.progress===1?11:8})
   }
   for(const p of sim.people){
     if(p.hp<=0 || p.sheltered)continue

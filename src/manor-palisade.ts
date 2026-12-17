@@ -44,7 +44,8 @@ type Shape = keyof typeof shapes
 // Batch by profile across every span. Gates have independent visibility
 // when the wall is ruined or the mason replaces the main gatehouse.
 function timbers(group:T.Group,tint?:number){
-  const batches=new Map<Shape,{matrix:T.Matrix4,color:number}[]>()
+  let section=0
+  const batches=new Map<Shape,{matrix:T.Matrix4,color:number,section:number}[]>()
   const pose=new T.Object3D()
   function frame(start:Stake,yaw:number,height:Height){
     const c=Math.cos(yaw),s=Math.sin(yaw)
@@ -56,7 +57,7 @@ function timbers(group:T.Group,tint?:number){
       pose.scale.set(w,h,d)
       pose.updateMatrix()
       const batch=batches.get(shape)??[]
-      batch.push({matrix:pose.matrix.clone(),color})
+      batch.push({matrix:pose.matrix.clone(),color,section})
       batches.set(shape,batch)
     }
     function beam(color:number,a:number,b:number,y1:number,y2:number,v:number,h:number,d:number){
@@ -78,12 +79,13 @@ function timbers(group:T.Group,tint?:number){
         mesh.setMatrixAt(i,part.matrix)
         mesh.setColorAt(i,color)
       })
+      mesh.userData.edges=parts.map(p=>p.section)
       mesh.castShadow=mesh.receiveShadow=!tint
       mesh.computeBoundingSphere()
       group.add(mesh)
     }
   }
-  return {frame,finish}
+  return {frame,finish,edge(i:number){section=i}}
 }
 type Frame=ReturnType<ReturnType<typeof timbers>['frame']>
 
@@ -130,37 +132,74 @@ function span(frame:Frame,a:number,b:number,preview:boolean,left:number,right:nu
     const x=a+step*(i+.5),base=ground(x,.15)
     const sample=Math.sin(x*81.13+i*12.52)*43758.54
     const variation=sample-Math.floor(sample)
-    const top=base+2.045+variation*.17
+    const top=base+2.32+variation*.14+.085*Math.sin(x*1.6)+.04*Math.sin(x*4)
     const bottom=base-.32
-    const depth=.30+.026*variation,tip=.225+.08*((variation*11)%1)
+    const depth=.30+.026*variation,tip=.31+.09*((variation*11)%1)
     part(wood[Math.floor(variation*wood.length)],x,(bottom+top)/2,.15,step*1.04,top-bottom,depth,0,0,'trunk')
     part(split[Math.floor(variation*29)%split.length],x,top+tip/2,.15,step*1.03,tip,depth*.98,0,0,'tip')
+    if(!preview)part([0x68432e,0x72482d,0x5b3a2b][i%3],x,base+.055*Math.sin(x*1.6),.15,step*1.07,.5+variation*.4,depth+.012,0,0,'trunk')
     if(!preview && variation>.54){
       // Short marks follow the grain, stopping below the light cut edge.
       part(oak,x,base+1.05,.15+depth/2,.025,.36+variation*.56,.012)
       part(edge,x-.048,top-.21,.14+depth/2,.022,.31,.012)
     }
   }
-  // Follow the grade one bay at a time.
-  const bays=Math.ceil(length/1.95)
-  for(let i=0;i<=bays;i++){
+  // Keep the footing on the protected side. Only a horizontal waler
+  // and its occasional iron bindings break up the outward face.
+  const bays=Math.ceil(length/2.25)
+  for(let i=0;i<bays;i++){
     const l=a+length*i/bays,r=l+length/bays
-    const y=ground(l,.31)
-    if(i<bays){
-      for(const h of [.43,1.62])beam(oak,l,r,y+h,ground(r,.31)+h,.32,.15,.105)
-      if(!preview && r-l>1){
-        const h=i%2?1.55:.5
-        beam(0x895a3e,l,r,y+h,ground(r,.31)+2.05-h,.33,.105,.095)
-      }
-    }
+    const y=ground(l,.15),h=ground(r,.15)
+    beam(bark,l,r,y+1.73,h+1.73,.31,.145,.115)
     if(preview)continue
-    part(bark,l,y+.88,.41,.17,2.08,.14)
-    part(edge,l,y+1.938,.41,.174,.04,.145)
-    for(const h of [.43,1.62]){
-      part(iron,l,y+h,.49,.195,.1,.04)
-      part(0xc7a776,l,y+h,.515,.05,.05,.02,Math.PI/4)
-    }
+    beam(oak,l,r,y+.46,h+.46,-.055,.19,.14)
+    beam(wood[0],l,r,y+(i%2?.5:1.56),h+(i%2?1.56:.5),-.09,.15,.14)
+    part(iron,l,y+1.73,.34,.115,.195,.108)
   }
+}
+
+// Leaves are built in the same world coordinates as the growing palisade.
+// Rotate each batch around its actual hinge so even angled gates swing in.
+function hangDoors(door:T.Group,g:Gate,height:Height){
+  const groundAt=(u:number)=>height(g.x+u*Math.cos(g.angle),g.z-u*Math.sin(g.angle))
+  const lintel=Math.max(groundAt(-1.65),groundAt(0),groundAt(1.65))+2.22
+  const leaves=[-1,1].map(sign=>{
+    const leaf=new T.Group()
+    const batch=timbers(leaf)
+    const {part,beam,ground}=batch.frame(g,g.angle,height)
+    const pivot=1.49*sign
+    const x=g.x+pivot*Math.cos(g.angle),z=g.z-pivot*Math.sin(g.angle)
+    for(let j=0;j<7;j++){
+      const u=sign*(j+.5)*.213
+      const foot=ground(u)-.065
+      part(wood[(j*3+1)%8],u,(foot+lintel)/2,0,.205,lintel-foot,.14)
+    }
+    for(const face of [-1,1]){
+      beam(edge,sign*1.38,sign*.11,lintel-1.79,lintel-.32,face*.09,.16,.075)
+      for(const h of [lintel-.31,lintel-1.79]){
+        part(0x343539,sign*.76,h,face*.137,1.47,.155,.068)
+        for(const u of [.18,1.26])part(brass,sign*u,h,face*.18,.067,.067,.032,Math.PI/4)
+      }
+      part(bark,sign*.063,lintel-1.05,face*.106,.112,2.12,.065)
+      part(iron,sign*.2,lintel-1.04,face*.16,.185,.24,.068)
+    }
+    batch.finish()
+    door.add(leaf)
+    return (angle:number)=>{
+      const theta=-angle*sign
+      leaf.rotation.y=theta
+      leaf.position.set(x-x*Math.cos(theta)-z*Math.sin(theta),0,z+x*Math.sin(theta)-z*Math.cos(theta))
+    }
+  })
+  let angle=-1
+  door.userData.swing=(open:boolean,dt:number)=>{
+    const target=open?Math.PI/2:0
+    if(angle===target)return false
+    angle=angle<0?target:T.MathUtils.clamp(target,angle-dt*3.6,angle+dt*3.6)
+    for(const turn of leaves)turn(angle)
+    return true
+  }
+  door.userData.swing(true,1)
 }
 
 function entrance({ground,part,beam}:Frame,preview:boolean){
@@ -185,16 +224,16 @@ function entrance({ground,part,beam}:Frame,preview:boolean){
       part(edge,x,eave-.39,v,.4,.15,.42)
       part(0xb27b4b,x,eave-.28,v,.5,.08,.51)
     }
-    part(oak,0,eave-.15,side*.43,3.95,.32,.36)
+    part(oak,0,eave-.15,side*.43,4.05,.41,.38)
     part(bark,0,eave,side*.74,4.23,.14,.15)
     part(navy,0,eave+.225,side*.39,4.22,.09,.98,0,side*.555)
     if(!preview){
       // Stepped fascia and a blue escutcheon on both approaches.
       part(edge,0,eave-.293,side*.617,3.89,.061,.064)
       part(bark,0,eave-.14,side*.62,3.73,.18,.035)
-      part(brass,0,eave-.177,side*.68,.395,.395,.075,Math.PI/4)
-      part(navy,0,eave-.177,side*.724,.321,.321,.042,Math.PI/4)
-      part(brass,0,eave-.177,side*.752,.115,.115,.027,Math.PI/4)
+      part(brass,0,eave-.27,side*.91,.48,.48,.075,Math.PI/4)
+      part(navy,0,eave-.27,side*.953,.39,.39,.042,Math.PI/4)
+      part(brass,0,eave-.27,side*.982,.155,.155,.027,Math.PI/4)
       for(const u of [-1.65,-.84,.84,1.65])part(brass,u,eave-.15,side*.648,.078,.078,.045,Math.PI/4)
       for(let row=0;row<3;row++)for(let j=0;j<12;j++){
         const tile=(j*3+row*2+Math.floor(j/3))%slate.length
@@ -242,13 +281,29 @@ export function palisadeReverse(plan:Enclosure){
   return T.ShapeUtils.area(plan.points.map(p=>new T.Vector2(p.x,p.z)))>0
 }
 
-export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,invalid=false,reverse=palisadeReverse(plan)):T.Group{
+// Keep broken timber close to the shoulders of the actual navigation gap.
+function splinters({ground,part,yaw}:Frame,x:number,r:number){
+  for(const sign of [-1,1]){
+    for(let j=0;j<3;j++){
+      const u=x+sign*(r-.14-j*.24),v=.15+j*.09,h=[.82,.39,.19][j],y=ground(u,v)
+      part(wood[2*j],u,y+h/2-.1,v,.24,h+.2,.24,.08*sign,0,'trunk')
+      part(split[j],u,y+h+.07,v,.19,.19,.21,.48*sign,0,'tip')
+    }
+    for(let j=0;j<4;j++){
+      const u=x+sign*(r-.28-j*.1),v=(j%2?1:-1)*(.45+.12*j)
+      part(wood[j+1],u,ground(u,v)+.1,v,1.02+.13*j,.15,.19,.08*sign,0,'beam',yaw+sign*(1.25+j*.24))
+    }
+  }
+}
+
+export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,invalid=false,reverse=palisadeReverse(plan),breaches:{part:string;at:Stake}[]=[]):T.Group{
   const group=new T.Group()
   group.name=preview?'Palisade survey':'Timber palisade'
   const tint=preview?(invalid?0xff5140:0xcde774):undefined
   const walls=timbers(group,tint)
   const {points,gates}=plan,n=points.length
   const miters=points.map((p,i)=>{
+    if(plan.natural?.includes(i)||plan.natural?.includes((i+n-1)%n))return 0
     if(preview || n<3 || (!closed && (i===0 || i===n-1)))return 0
     const prev=points[(i+n-1)%n],next=points[(i+1)%n]
     const ax=p.x-prev.x,az=p.z-prev.z,bx=next.x-p.x,bz=next.z-p.z
@@ -258,40 +313,76 @@ export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,
   function gate(g:Gate){
     const door=new T.Group()
     const index=gates.indexOf(g)
+    if(breaches.some(p=>p.part==='gate-'+index)){
+      splinters(walls.frame(g,g.angle,height),0,1.65)
+      return
+    }
+    door.userData.part='gate-'+index
     door.name=index?'timber-gate-'+index:'timber-gate'
     const timber=timbers(door,tint)
     entrance(timber.frame(g,g.angle,height),preview)
     timber.finish()
+    if(!preview)hangDoors(door,g,height)
     group.add(door)
   }
   points.forEach((point,i)=>{
+    const natural=plan.natural?.includes(i)
+    const prior=(i+n-1)%n
+    if(natural&&plan.natural?.includes(prior))return
+    walls.edge(natural?prior:i)
     const y=height(point.x,point.z)
     const {part}=walls.frame(point,0,height)
-    const top=y+(preview?2.87:2.37)
+    const terminus=natural||plan.natural?.includes(prior)
+    const major=terminus||Math.abs(miters[i])>.4
+    const top=y+(preview?2.87:major?3.14:2.7)
     part(bark,0,(y+top-.28)/2,0,.55,top-y+.28,.55)
     if(preview){
       part(invalid?0xa42d26:0x6f552b,0,top-.23,0,.72,.18,.72,0,0,'marker')
       part(invalid?0xffb89d:0xffefad,0,top-.04,0,.72,.2,.72,0,0,'marker')
     }else{
-      part(0x9e8061,0,y-.08,0,.68,.6,.68)
+      if(major){
+        for(const dx of [-.23,.23])for(const dz of [-.23,.23]){
+          part(dx===dz?oak:wood[0],dx,y+1.39,dz,.4,3.32,.4,0,0,'trunk')
+          part(split[0],dx,y+3.18,dz,.4,.26,.4,0,0,'tip')
+        }
+        for(const level of [.48,2.35,2.91]){
+          part(0x404749,0,y+level,0,.89,.16,.89)
+          part(0x987352,0,y+level+.09,0,.91,.04,.91)
+        }
+        if(terminus||Math.abs(miters[i])>.8){
+          part(bark,0,top+.61,0,.088,1.54,.088)
+          part(brass,0,top+1.38,0,.15,.15,.15,Math.PI/4)
+          part(0xffffff,0,top+1.29,0,.83,.83,.83,0,0,'cloth',-.36)
+        }
+      }
+      part(0x9e8061,0,y-.08,0,major?.97:.68,.78,major?.97:.68)
       part(iron,0,top-.19,0,.585,.13,.585)
       part(oak,0,top-.04,0,.64,.105,.64)
       part(edge,0,top+.125,0,.62,.25,.62,0,0,'tip')
     }
-    if(!closed && i===n-1)return
+    if(natural||!closed && i===n-1)return
     const next=points[(i+1)%n]
     const [a,b]=reverse?[next,point]:[point,next]
     const yaw=Math.atan2(a.z-b.z,b.x-a.x)
     const frame=walls.frame(a,yaw,height)
     const along=(p:Stake)=>Math.hypot(p.x-a.x,p.z-a.z)
     let start=0,left=miters[reverse?(i+1)%n:i]
+    const gap=breaches.find(p=>p.part==='edge-'+i)
+    function run(end:number,right:number){
+      const x=gap&&along(gap.at)
+      if(x!==undefined&&x>start&&x<end){
+        span(frame,start,x-1.2,preview,left,0)
+        splinters(frame,x,1.2)
+        span(frame,x+1.2,end,preview,0,right)
+      }else span(frame,start,end,preview,left,right)
+    }
     for(const g of gates.filter(g=>g.edge===i).sort((u,v)=>along(u)-along(v))){
-      span(frame,start,along(g)-1.65,preview,left,0)
+      run(along(g)-1.65,0)
       gate(g)
       start=along(g)+1.65
       left=0
     }
-    span(frame,start,along(b),preview,left,miters[reverse?i:(i+1)%n])
+    run(along(b),miters[reverse?i:(i+1)%n])
   })
   walls.finish()
   if(tint && closed && n>=3)group.add(yardWash(points,height,tint))

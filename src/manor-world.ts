@@ -1,3 +1,8 @@
+import {routeRadius} from './manor-bounds.ts'
+import {buildingScale} from './manor-scale.ts'
+import {barriers} from './manor-barriers.ts'
+import {landUse} from './manor-landuse.ts'
+import {cragGeometry} from './manor-crags.ts'
 import {obscures} from './manor-cutaway.ts'
 import {chainDistance} from './manor-extension.ts'
 import {wallDistance} from './manor-enclosure.ts'
@@ -10,11 +15,10 @@ import { localPoint, footprint, type Building } from './manor-sim.ts'
 import { connections, cottageYaw } from './manor-paths.ts'
 import { groundMaterial, groundWear } from './manor-ground.ts'
 import { geography } from './manor-terrain.ts'
-import { createSurface } from './manor-surface.ts'
+import { createSurface,groundSize } from './manor-surface.ts'
 import type { Scenario } from './manor-scenario.ts'
 
 type Point = [number, number]
-const groundSize = 224
 const tau = Math.PI * 2
 
 function dice(seed: number) {
@@ -92,9 +96,9 @@ function roadMap({river,variant,hasRiver}:Terrain) {
   // Linear mask. Red carries compacted soil, green the wheel lines,
   // blue the damp verge and gravel at the waterline.
   ctx.fillStyle='#000'
-  ctx.fillRect(-112,-112,224,224)
+  ctx.fillRect(-groundSize/2,-groundSize/2,groundSize,groundSize)
   ctx.lineCap=ctx.lineJoin='round'
-  if(hasRiver)for(let i=-560;i<=560;i++){
+  if(hasRiver)for(let i=-groundSize*2.5;i<=groundSize*2.5;i++){
     const z=i/5
     for(const [w,c] of [[5,'#000024'],[4,'#000058'],[3.25,'#0000c4'],[3,'#0000ff']] as const){
       ctx.fillStyle=c
@@ -145,12 +149,24 @@ function roadMap({river,variant,hasRiver}:Terrain) {
 function landscape(scene:T.Scene,t:Terrain,traffic:T.Texture) {
   const {geometry:surface,season}=t
   const map=roadMap(t)
+  const sample=landUse(t.variant)
+  if(sample){
+    const pos=surface.attributes.position
+    const ground=new T.BufferAttribute(new Float32Array(pos.count*2),2)
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=pos.getZ(i)
+      if(Math.max(Math.abs(x),Math.abs(z))>routeRadius)continue
+      const {soil,stone}=sample(x,z)
+      ground.setXY(i,soil,stone)
+    }
+    surface.setAttribute('landUse',ground)
+  }
   const meadow=new T.Mesh(surface,groundMaterial(map.texture,season?.grass??'#87a660',traffic,dice(1943),t.variant))
   meadow.receiveShadow=true
   scene.add(meadow)
   if(!t.hasRiver)return map.roads
   // Follow the river centreline so pale shallows stay against the bank.
-  const stream=new T.PlaneGeometry(8,groundSize,20,320).rotateX(-Math.PI/2)
+  const stream=new T.PlaneGeometry(8,groundSize,20,groundSize*2).rotateX(-Math.PI/2)
   const pos=stream.attributes.position
   const colours=new T.BufferAttribute(new Float32Array(pos.count*3),3)
   const deep=new T.Color(season?.water??0x4b9fa3),shallow=new T.Color(0x9dbda0)
@@ -334,7 +350,7 @@ export function stableHorse(index:number){
 }
 
 function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiver,side:bankSide}:Terrain,lots:Building[],sites:ReturnType<typeof groundWear>['sites']) {
-  const {grove,distant,rand}=woodlandLayout(variant)
+  const {grove,distant,rand}=woodlandLayout(variant,true)
   const land=new Scenery(), details=new Scenery()
   const orchard=new Scenery()
   const trunks:Point[]=[]
@@ -343,10 +359,11 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
   const pick=<T,>(palette:T[])=>palette[Math.floor(rand()*palette.length)]
   const leaves=season?.leaves??[[0x547b39,0x739640,0x88a848],[0x336643,0x4f803c,0x6d9846],
     [0x527236,0x89a33f,0xa9b146],[0x316044,0x427848,0x638c43]]
+  const skyline=new Scenery()
   for(const {x,z,radius,tint} of distant){
     const y=height(x,z)
-    land.add(fir,tint,x,y+radius,z,radius,2.6*radius,radius)
-    land.add(fir,0x58834b,x,y+1.9*radius,z,.72*radius,1.9*radius,.72*radius)
+    skyline.add(fir,tint,x,y+radius,z,radius,2.6*radius,radius)
+    skyline.add(fir,0x58834b,x,y+1.9*radius,z,.72*radius,1.9*radius,.72*radius)
   }
   for(const {x,z,scale,broadleaf,yaw,tilt,palette,layers} of grove){
     const y=height(x,z)
@@ -366,15 +383,13 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
   }
   if(variant){
     if(form==='hill'||form==='valley'||variant.estate==='quarry'){
-      for(let i=0;i<145;i++){
-        const x=rand()*53-30,z=-31-rand()*5+Math.cos(x*.31)*2
-        const r=rand()*2.6+.5
-        land.add(rock,pick([0xa0a096,0xb8ac96,0x868576,0x968f86]),x,height(x,z)+r*.37,z,r,r*1.1,r,rand()*tau)
-      }
+      // Preserve the detail stream of existing seeds after moving the ridge
+      // to its own generator (five random samples per former boulder).
+      for(let i=0;i<145*5;i++)rand()
     }
     if(hasRiver&&(form==='bend'||form==='valley')){
-      for(let i=0;i<140;i++){
-        const z=rand()*65-32,x=river(z)+bankSide*2.7
+      for(let i=0;i<220;i++){
+        const z=rand()*108-54,x=river(z)+bankSide*2.7
         if(Math.abs(z-bridgeZ)<2)continue
         for(let j=0;j<4;j++)land.add(fir,pick([0xb39e4d,0x9a9941,0x799345]),x+bankSide*rand()*.48,.16,z+rand()*.5,.16,.52+rand()*.9,.14,0,rand()-.5)
       }
@@ -399,8 +414,8 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
     const z=rand()*120-60,x=river(z)+(rand()-.5)*4.4
     details.add(cube,pick([0x79bcb6,0x91c5bf,0x5eaaa8]),x,-.35,z,.024+rand()*.07,.008,.14+rand()*.63,.15*Math.cos(z*.2))
   }
-  for(let i=0;i<860;i++){
-    const x=rand()*68-34,z=rand()*68-34
+  for(let i=0;i<1360;i++){
+    const x=rand()*108-54,z=rand()*108-54
     if(Math.abs(x-river(z))<3.5||Math.abs(x)<2.6||Math.abs(x)<10&&z<14&&z>-16||x<-11&&x>-21&&z>-2&&z<28)continue
     const blossom=rand()>(season ? .53 : .8)
     for(let j=0;j<4;j++){
@@ -465,6 +480,7 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
       for(let j=0;j<6;j++)land.add(pole,0x765132,crossing-4+1.6*j,.02,bridgeZ+s*1.18,.22,1.98,.22)
     }
   }
+  skyline.finish(scene,false)
   land.finish(scene)
   details.finish(scene,false)
   const trees=new T.Group()
@@ -702,9 +718,11 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   const {season,form}=t
   scene.background=new T.Color(0xcee1ce)
   const sun=new T.DirectionalLight(season?.sun??0xffe6bc,form==='forest'?2.08:2.36)
-  sun.position.set(form==='bend'?29:-32,scenario?.palette==='autumn'&&!scenario.original?37:50,23)
+  sun.position.set(form==='bend'?29:-32,scenario?.palette==='autumn'&&!scenario.original?37:50,23).multiplyScalar(1.8)
   sun.castShadow=true
-  Object.assign(sun.shadow.camera,{left:-42,right:42,top:40,bottom:-40,near:1,far:135})
+  // A diagonal view of the estate projects both axes onto the shadow map.
+  const extent=Math.ceil(routeRadius*Math.SQRT2)
+  Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:1,far:200})
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048,2048)
   sun.shadow.normalBias=.035
@@ -714,13 +732,25 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   scene.add(sun,sky)
   const {texture,wear,sites,pack,restore}=groundWear(t.river,t.side)
   const roads=landscape(scene,t,texture)
+  const crags=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({vertexColors:true}))
+  crags.castShadow=crags.receiveShadow=true
+  crags.name='Hillside outcrops'
+  let reliefKey=''
   let visibleTrees:Point[]=[]
   let previewKey=''
   const {clearTrees,reveal}=woodland(scene,t,lots,(plots,trees)=>{
     visibleTrees=trees
     previewKey=''
-    const paths=connections(plots,roads,trees,t.river,t.variant?.layout,t.side)
+    const paths=connections(plots,roads,trees,t.river,t.variant?.layout,t.side,barriers(t.variant))
     sites(plots,trees,paths.values())
+    const key=plots.map(b=>b.id+':'+Number(b.progress>0)+':'+(b.dividers?.length??0)).join('/')
+    if(t.variant&&!t.variant.legacyLand&&reliefKey!==key){
+      reliefKey=key
+      crags.geometry.dispose()
+      crags.geometry=cragGeometry(t.variant,t,plots,paths.values())
+      crags.visible=crags.geometry.attributes.position.count>0
+      if(!crags.parent)scene.add(crags)
+    }
   })
   function clearSites(plots:Building[]){t.fit(plots);clearTrees(plots)}
   // Cache the snapped lot. Camera motion alone doesn't need another search.
@@ -740,7 +770,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     const d=footprint(b.kind,b.turns)
     const trees=visibleTrees.filter(([x,z])=>Math.abs(x-b.x)>=d.x+1.2||Math.abs(z-b.z)>=d.z+1.2)
     const planned=lots.map(l=>l.progress?l:{...l,progress:1})
-    const path=connections([...planned,extra],roads,trees,t.river,t.variant?.layout,t.side).get(extra)
+    const path=connections([...planned,extra],roads,trees,t.river,t.variant?.layout,t.side,barriers(t.variant)).get(extra)
     if(!path)return
     const matrix=new T.Matrix4()
     let distance=0
@@ -758,6 +788,11 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
 
   const wheels:T.Object3D[]=[]
   function building(kind:string,index=0,preview=false) {
+    const model=buildingModel(kind,index,preview)
+    model.scale.multiplyScalar(buildingScale(kind))
+    return model
+  }
+  function buildingModel(kind:string,index:number,preview:boolean) {
     const model=new T.Group()
     switch(kind){
       case 'yard': return trainingYard()

@@ -1,3 +1,6 @@
+import {manorRadius} from './manor-bounds.ts'
+import {landUse,siteYield} from './manor-landuse.ts'
+import {wallParts} from './manor-wall-parts.ts'
 import {baseYard,chainDistance} from './manor-extension.ts'
 import {createSurvey} from './manor-survey.ts'
 import {surveyView,disposePalisade,innerLine} from './manor-survey-view.ts'
@@ -8,6 +11,7 @@ import { createCrowd } from './manor-crowd.ts'
 import { createPerformanceMonitor } from './manor-performance.ts'
 import * as T from 'three'
 import { createActivity } from './manor-activity.ts'
+import { personScale,serviceScale } from './manor-scale.ts'
 import { resident } from './architecture.ts'
 import { manorSession } from './manor-session.ts'
 import { canRotate, localPoint, qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
@@ -43,6 +47,8 @@ function updateMist(){
     mist.style.display='none'
     return
   }
+  // Show the survey ground without revealing enemies beyond our scouts.
+  mist.style.opacity=controls.placing?'.25':'1'
   mist.style.display='block'
   sight=sightLines(sim)
   const key=[centre.x,centre.y,centre.z,view,yaw,...sight.flatMap(p=>[p.x,p.z,p.radius])].join(',')
@@ -56,7 +62,7 @@ const pen = overlay.getContext('2d')!
 const world = createManorWorld(scene,sim.scenario,sim.buildings)
 if(session.paths)world.restore(session.paths,sim.time)
 const {height}=world
-const camera = new T.OrthographicCamera(-1,1,1,-1,.5,220)
+const camera = new T.OrthographicCamera(-1,1,1,-1,.5,400)
 const centre = new T.Vector3(0,0,1)
 let view = sim.scenario.original?35:42
 let yaw = .32
@@ -69,10 +75,10 @@ if(session.camera){
   centre.set(innerWidth>800?-8*world.side:0,0,innerWidth>800?2:12)
   view=innerWidth>800?48:52
 }
-const cameraRise=46,cameraRun=52
+const cameraRise=92,cameraRun=104
 function positionCamera(){
-  centre.x = T.MathUtils.clamp(centre.x,-56,56)
-  centre.z = T.MathUtils.clamp(centre.z,-56,56)
+  centre.x = T.MathUtils.clamp(centre.x,-manorRadius-15,manorRadius+15)
+  centre.z = T.MathUtils.clamp(centre.z,-manorRadius-15,manorRadius+15)
   centre.y = T.MathUtils.clamp(centre.y,-2,18)
   const width = view * innerWidth / innerHeight
   camera.left = -width/2
@@ -107,6 +113,7 @@ let placing:ProjectKind|undefined
 const survey=createSurvey(sim)
 const controls = {
   divider:undefined as number|undefined,
+  wallPart:undefined as string|undefined,
   survey,
   monitor,
   following:undefined as string|undefined,
@@ -130,7 +137,7 @@ const controls = {
   get saved(){return session.saved},
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
-const saddleHeight=.78
+const saddleHeight=.78+.64*(1-personScale)
 const hud = createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
@@ -245,6 +252,7 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms', in
     trim.rotation.x=Math.PI/2
     model.add(cape,trim)
   }
+  model.scale.setScalar(personScale)
   model.position.set(at.x,0,at.z)
   model.rotation.y = index*2.4
   scene.add(model)
@@ -269,7 +277,7 @@ function syncHorses(){
     const riding=h.riderId && sim.people.some(p=>p.id===h.riderId && p.mounted)
     if(riding)continue
     const {horse,legs}=mount
-    const post=localPoint(stable,(index-1.5)*1.42,1.25)
+    const post=localPoint(stable,(index-1.5)*1.42*serviceScale,1.25*serviceScale)
     horse.position.set(post.x,height(post.x,post.z),post.z)
     horse.rotation.y=(stable.turns??0)*Math.PI/2+(index%2?-.18:.18)+.06*Math.sin(sim.time*.8+index)
     horse.scale.setScalar(.92)
@@ -289,7 +297,7 @@ const pose=new T.Object3D()
 const up=new T.Vector3(0,1,0)
 const wagon=merchantWagon()
 scene.add(wagon)
-function syncModels(){
+function syncModels(dt:number){
   const visitor=sim.merchant
   wagon.visible=!!visitor
   if(visitor){
@@ -307,11 +315,15 @@ function syncModels(){
     campKey=key
     renderer.shadowMap.needsUpdate=true
   }
+  const circuit=sim.buildings.find(b=>b.kind==='wall'&&b.progress===1)
+  const breaches=circuit&&(circuit.hp===0||circuit.dividers?.some(d=>d.hp===0))
+    ?wallParts(circuit).filter(p=>p.hp<=0):[]
+  const breachKey=breaches.map(p=>p.index+'-'+p.part).join('/')
   const stoneGate = sim.buildings.find(b=>b.kind==='gatehouse' && b.progress>=1 && b.hp>0)
   let changed=false
   for(const [id,model] of buildings){
     const lot=sim.buildings.find(b=>b.id===id)
-    if(lot && (lot.kind!=='wall'||(model.userData.shape===lot.enclosure&&model.userData.dividers===(lot.dividers?.length??0))))continue
+    if(lot && (lot.kind!=='wall'||(model.userData.breachKey===breachKey&&model.userData.shape===lot.enclosure&&model.userData.dividers===(lot.dividers?.length??0))))continue
     sites.get(id)?.finish()
     sites.delete(id)
     if(model.userData.customWall)disposePalisade(model)
@@ -329,7 +341,7 @@ function syncModels(){
       changed=true
       const plan=b.extension?.addition??(b.kind==='wall'&&b.progress===1?baseYard(b):b.enclosure)
       if(plan){
-        model=palisade(plan,height,false,!b.extension,false,b.extension&&palisadeReverse(b.extension.outer))
+        model=palisade(plan,height,false,!b.extension,false,b.extension&&palisadeReverse(b.extension.outer),b===circuit?breaches.filter(p=>p.index===undefined):[])
         model.userData.customWall=true
         model.userData.shape=b.enclosure
         for(const [i,d] of (b.dividers??[]).entries()){
@@ -337,7 +349,7 @@ function syncModels(){
           // its original side using the outward normal of its own gate.
           const g=d.gates[0],a=d.points[g.edge],b=d.points[g.edge+1]
           const reverse=Math.sin(g.angle)*(b.z-a.z)-Math.cos(g.angle)*(b.x-a.x)>0
-          const inside=palisade(d,height,false,false,false,reverse)
+          const inside=palisade(d,height,false,false,false,reverse,breaches.filter(p=>p.index===i))
           inside.userData.divider=i
           model.add(inside)
         }
@@ -346,6 +358,7 @@ function syncModels(){
         model.rotation.y+=b.gateAngle??(b.turns??0)*Math.PI/2
         model.position.set(b.x,b.kind==='dock'?0:height(b.x,b.z),b.z)
       }
+      model.userData.breachKey=breachKey
       model.userData.dividers=b.dividers?.length??0
       scene.add(model)
       buildings.set(b.id,model)
@@ -368,23 +381,25 @@ function syncModels(){
       sites.delete(b.id)
     }else site?.update()
     model.scale.y = model.userData.scaleY * (b.kind==='wall' ? 1 : .15+.85*b.hp/100)
-    if(b.kind==='wall'){
-      if(model.userData.ruined!==(b.hp<=0)||model.userData.stoneGate!==stoneGate?.id){
-        model.userData.ruined=b.hp<=0
-        model.userData.stoneGate=stoneGate?.id
-        if(!b.enclosure){
-          const gate=model.getObjectByName('timber-gate')
-          if(gate)gate.visible=(!stoneGate||!!b.extension)&&b.hp>0
-        }else{
-          for(const part of [model,...model.children.filter(c=>c.userData.divider!==undefined)]){
-            const plan=part===model?b.enclosure:b.dividers![part.userData.divider]
-            for(const [i,g] of plan.gates.entries()){
-              const gate=part.children.find(c=>c.name===(i?'timber-gate-'+i:'timber-gate'))
-              if(gate)gate.visible=b.hp>0&&(!stoneGate||Math.hypot(g.x-stoneGate.x,g.z-stoneGate.z)>.1)
-            }
-          }
+    if(b.kind==='wall'&&model.userData.customWall){
+      for(const part of [model,...model.children.filter(c=>c.userData.divider!==undefined)]){
+        const plan=part===model?(b.extension?.addition??baseYard(b)):b.dividers![part.userData.divider]
+        for(const [i,g] of plan.gates.entries()){
+          const gate=part.children.find(c=>c.userData.part==='gate-'+i)
+          if(!gate)continue
+          const visible=!stoneGate||!!b.extension||Math.hypot(g.x-stoneGate.x,g.z-stoneGate.z)>.1
+          if(gate.visible!==visible){gate.visible=visible;changed=true}
+          if(!visible||!gate.userData.swing)continue
+          // Admit moving residents during a raid. A stationary sentry
+          // posted beside the hinges should never hold the gates open.
+          const passing=sim.phase==='raid'&&sim.people.some(p=>{
+            if(p.hp<=0||p.sheltered||(p.x-g.x)**2+(p.z-g.z)**2>3.6)return false
+            const prev=actors.get(p.id)?.model.position
+            return prev&&Math.abs((p.x-prev.x)*Math.sin(g.angle)+(p.z-prev.z)*Math.cos(g.angle))>.0001
+          })
+          if(passing)gate.userData.admitUntil=sim.time+.6
+          if(gate.userData.swing(sim.phase!=='raid'||sim.time<gate.userData.admitUntil,dt))renderer.shadowMap.needsUpdate=true
         }
-        changed=true
       }
     }
   }
@@ -420,7 +435,7 @@ function syncModels(){
     const model = actor.model
     const wounded = 'woundedUntil' in unit && unit.woundedUntil>0
     const selected=controls.selected.includes(unit.id)
-    model.visible = (role!=='Raider'||controls.canSee(unit)) && (unit.hp>0 || wounded) && !('sheltered' in unit && unit.sheltered)
+    model.visible = (role!=='Raider'||controls.canSee(unit)) && (unit.hp>0 || wounded) && !('sheltered' in unit && unit.sheltered && !unit.refugeSpot)
     const marker=actor.marker
     marker.visible=model.visible && !wounded && (role!=='Civilian'||selected)
     if(marker.visible){
@@ -443,7 +458,7 @@ function syncModels(){
       model.rotation.y+=turn*(unit.fighting?1:1-Math.exp(-elapsed*14))
     }
     if(moving)face(Math.atan2(dx,dz))
-    actor.stride += distance*3.8
+    actor.stride += distance*3.8/personScale
     const swing = moving ? Math.sin(actor.stride)*.52 : 0
     const {legs,leftArm,rightArm} = model.userData
     legs[0].rotation.x = swing
@@ -483,7 +498,7 @@ function syncModels(){
       const release=unit.trainingNow ? Math.floor(sim.time/2)*2 : sim.time+unit.cooldown-1.8
       if(release>actor.lastShot+.1 && (unit.trainingNow || unit.cooldown>1.2)){
         actor.lastShot=release
-        actor.from.copy(model.position).y+=1.15
+        actor.from.copy(model.position).y+=1.15*personScale
         actor.to.set(unit.aim.x,height(unit.aim.x,unit.aim.z)+1,unit.aim.z)
       }
       const t=(sim.time-actor.lastShot)/.52
@@ -617,7 +632,7 @@ function clearSelection(){
 function hit(x:number,y:number){
   let best = 19, person:string|undefined
   for(const p of sim.people){
-    if(p.sheltered) continue
+    if(p.sheltered&&!p.refugeSpot) continue
     const at = screen(p,p.woundedUntil ? .25 : .87)
     const dist = Math.hypot(at.x-x,Math.max(0,Math.abs(at.y-y)-(p.mounted?9:0)))
     const marked=p.job==='idle' ? Math.hypot(at.x-x,screen(p,2).y-y-10) : Infinity
@@ -632,7 +647,7 @@ function hit(x:number,y:number){
   if(wagon.visible && ray.intersectObject(wagon,true).length)return {building:'merchant'}
   for(const b of sim.queue){
     if(b.extension && chainDistance(b.extension.addition.points,lot)<.9)return {building:b.id}
-    if(b.enclosure && wallDistance(b.enclosure.points,lot)<.9)return {building:b.id}
+    if(b.enclosure && !b.repairing && wallDistance(b.enclosure.points,lot)<.9)return {building:b.id}
     const size=footprint(b.kind,b.turns)
     if(b.progress===0 && b.kind!=='wall' && Math.abs(lot.x-b.x)<=size.x && Math.abs(lot.z-b.z)<=size.z)return {building:b.id}
   }
@@ -643,14 +658,23 @@ function hit(x:number,y:number){
     return {building:sim.buildings.find(b=>b.kind==='stable')?.id}
   }
   const hit = ray.intersectObjects([...buildings.values()].filter(model=>model.visible && ray.ray.intersectsBox(model.userData.bounds)),true)[0]
+  const wall=sim.buildings.find(b=>b.kind==='wall'&&b.progress===1)
+  if(wall && (wall.hp===0||wall.dividers?.some(d=>d.hp===0)) && (!hit||height(lot.x,lot.z)+.6>=hit.point.y)){
+    const gap=wallParts(wall).find(p=>p.hp<=0&&Math.hypot(p.at.x-lot.x,p.at.z-lot.z)<1.45)
+    if(gap)return {building:wall.id,divider:gap.index,wallPart:gap.part}
+  }
   if(!hit) return {}
   let obj = hit.object
   let divider:number|undefined
+  const edge=hit.instanceId===undefined?undefined:obj.userData.edges?.[hit.instanceId]
+  let wallPart:string|undefined=edge===undefined?undefined:'edge-'+edge
   while(obj.parent && obj.parent!==scene){
+    if(obj.userData.part)wallPart=obj.userData.part
     if(obj.userData.divider!==undefined)divider=obj.userData.divider
     obj=obj.parent
   }
-  return {divider,building:[...buildings].find(([,model])=>model===obj)?.[0]}
+  if(wallPart&&wall&&!wallParts(wall).some(p=>p.index===divider&&p.part===wallPart))wallPart=undefined
+  return {divider,wallPart,building:[...buildings].find(([,model])=>model===obj)?.[0]}
 }
 function enemyAt(x:number,y:number){
   let best=20
@@ -757,6 +781,7 @@ canvas.addEventListener('pointerup',e=>{
     } else {
       controls.building=target.building
       controls.divider=target.divider
+      controls.wallPart=target.wallPart
     }
   }else if(mode==='box'){
     if(!e.shiftKey) clearSelection()
@@ -771,7 +796,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('wheel',e=>{
   e.preventDefault()
   const before=ground(e.clientX,e.clientY)
-  view=T.MathUtils.clamp(view*Math.exp(e.deltaY*.001),10,68)
+  view=T.MathUtils.clamp(view*Math.exp(e.deltaY*.001),10,92)
   positionCamera()
   centre.add(before.sub(ground(e.clientX,e.clientY)))
   positionCamera()
@@ -831,6 +856,31 @@ function health(p:Point & {hp:number},colour:string){
   pen.fillStyle=colour
   pen.fillRect(at.x-12,at.y-3,24*p.hp/100,3)
 }
+// A surveyor’s dashed line makes the last buildable row legible while
+// placing a plot or wall. Never draw a boundary across the river.
+function drawBoundary(){
+  pen.save()
+  pen.beginPath()
+  for(const sign of [-1,1])for(const vertical of [true,false]){
+    let drawing=false
+    for(let t=-manorRadius;t<=manorRadius;t++){
+      const x=vertical?sign*manorRadius:t,z=vertical?t:sign*manorRadius
+      if((world.river(z)-x)*world.side<3){drawing=false;continue}
+      const p=screen({x,z},.08)
+      if(drawing)pen.lineTo(p.x,p.y)
+      else pen.moveTo(p.x,p.y)
+      drawing=true
+    }
+  }
+  pen.setLineDash([8,6])
+  pen.strokeStyle='#302416a0'
+  pen.lineWidth=4
+  pen.stroke()
+  pen.strokeStyle='#ffe4a9de'
+  pen.lineWidth=2
+  pen.stroke()
+  pen.restore()
+}
 let threatLabel:Point|undefined
 function paintOverlay(placement?:Placement){
   threatLabel=undefined
@@ -839,11 +889,36 @@ function paintOverlay(placement?:Placement){
   const over=hover && !drag && !controls.placing ? hit(hover.x,hover.z):undefined
   canvas.style.cursor=controls.placing||enemy?'crosshair':over?.person||over?.building?'pointer':drag?.mode==='pan'?'grabbing':'default'
   if(!controls.started)return
+  if(controls.placing)drawBoundary()
   if(controls.placing==='wall'){
     drawing.draw(pen,drag?undefined:hover,keys.has('ShiftLeft')||keys.has('ShiftRight'))
     if(hover&&drawing.handleAt(hover.x,hover.z))canvas.style.cursor='grab'
     if(hover&&drawing.cornerAt(hover.x,hover.z)>=0)canvas.style.cursor=drag?'grabbing':'grab'
     return
+  }
+  if(sim.recalled && !placement){
+    const labels:{x:number;y:number}[]=[]
+    // Leave room above units at the opening for their health bars.
+    for(const e of sim.enemies)if(e.hp>0&&e.hp<100&&controls.canSee(e))labels.push(screen(e,1.85))
+    function tag(at:Point,lift:number,text:string,hue:string){
+      const pos=screen(at,lift)
+      if(pos.x<0||pos.x>innerWidth||pos.y<0||pos.y>innerHeight)return
+      while(labels.some(q=>Math.abs(q.x-pos.x)<126 && Math.abs(q.y-pos.y)<26))pos.y-=27
+      labels.push(pos)
+      label({x:pos.x,z:pos.y},text,hue)
+    }
+    const wall=sim.buildings.find(b=>b.kind==='wall'&&b.progress===1&&!b.extension)
+    if(wall&&sim.phase==='raid'&&wall.id!==controls.building&&wall.id!==over?.building){
+      for(const p of wallParts(wall)){
+        if(p.hp>=100)continue
+        tag(p.at,p.hp<=0?1:3.7,p.hp<=0?'Breach':p.name+' · '+Math.ceil(p.hp)+'%',p.hp<50?'#ffad87':'#ffe09b')
+      }
+    }
+    for(const r of sim.refuges){
+      if(!r.assigned)continue
+      const hue=r.arrived===r.assigned?'#c0efca':'#ffe09b'
+      tag(r.at,r.kind==='courtyard'?2.6:4.4,r.name+' · '+r.arrived+' safe',hue)
+    }
   }
   const visitor=sim.merchant
 
@@ -852,7 +927,7 @@ function paintOverlay(placement?:Placement){
     label({x:at.x,z:at.y-10},over?.building==='merchant'?visitor.name:'Trade', '#f6d48e')
   }
   for(const p of sim.people){
-    if(p.sheltered)continue
+    if(p.sheltered&&!p.refugeSpot)continue
     const selected=controls.selected.includes(p.id)
     if(p.woundedUntil){
       const at=screen(p,.9)
@@ -863,7 +938,8 @@ function paintOverlay(placement?:Placement){
       continue
     }
     health(p,'#8ee9ec')
-    if(p.job==='idle' && !selected && p.id!==over?.person){
+    if(sim.recalled && !p.refuge && p.job!=='guard')ring(p,'#ff9c64',10)
+    if(!sim.recalled && p.job==='idle' && !selected && p.id!==over?.person){
       const at=screen(p,2)
       pen.fillStyle='#f6cb62'
       pen.strokeStyle='#563917'
@@ -921,6 +997,18 @@ function paintOverlay(placement?:Placement){
   for(const b of sim.buildings){
     if(b.id===controls.building){
       const divider=controls.divider===undefined?undefined:b.dividers?.[controls.divider]
+      if(b.kind==='wall'&&controls.wallPart&&!hud.removing){
+        const plan=divider??baseYard(b)
+        const [type,key]=controls.wallPart.split('-'),i=Number(key)
+        const g=plan.gates[i]
+        const points=type==='gate'&&g?[-1.65,1.65].map(t=>({x:g.x+t*Math.cos(g.angle),z:g.z-t*Math.sin(g.angle)})):
+          [plan.points[i],plan.points[(i+1)%plan.points.length]]
+        const selected=wallParts(b).find(p=>p.index===controls.divider&&p.part===controls.wallPart)
+        if(selected&&points.every(Boolean)){
+          innerLine(pen,points,screen,selected.name)
+          continue
+        }
+      }
       if(divider){
         innerLine(pen,divider.points,screen,hud.removing?'Pull down':'Inner wall '+(controls.divider!+1),hud.removing)
         continue
@@ -959,16 +1047,25 @@ function paintOverlay(placement?:Placement){
       continue
     }
     if(b.id!==over?.building)continue
-    const at=screen(b,b.kind==='farm'?1:3)
-    const waiting=sim.queue.indexOf(b)
-    const status=waiting>0?' · Queued '+(waiting+1):b.progress<1?' · '+Math.floor(b.progress*100)+'%':b.hp<100?' · '+Math.floor(b.hp)+'% intact':''
-    if(at.x>0 && at.x<innerWidth)label({x:at.x,z:at.y-12},(b.extension?'Palisade extension':over.divider!==undefined?'Inner wall':buildingName(b))+status,b.hp<100?'#ffb390':'#fff3cb')
+    const divider=over.divider===undefined?undefined:b.dividers?.[over.divider]
+    const part=over.wallPart&&b.kind==='wall'?wallParts(b).find(p=>p.index===over.divider&&p.part===over.wallPart):undefined
+    const at=screen(part?.at??divider?.gates[0]??b,b.kind==='farm'?1:3)
+    const hp=part?.hp??(divider?(divider.hp??100):b.hp)
+    const waiting=b.repairDivider===over.divider&&b.repairPart===over.wallPart?sim.queue.indexOf(b):-1
+    const status=waiting>0?' · Queued '+(waiting+1):b.progress<1?' · '+Math.floor(b.progress*100)+'%':b.kind==='wall'&&hp<=0?' · Breached':hp<100?' · '+Math.ceil(hp)+'% intact':''
+    const name=b.extension?'Palisade extension':over.divider!==undefined?'Inner wall '+(over.divider+1):b.dividers?.length?'Outer wall':buildingName(b)
+    if(at.x>0 && at.x<innerWidth)label({x:at.x,z:at.y-12},(part?.name??name)+status,hp<100?'#ffb390':'#fff3cb')
   }
   if(placement && hover){
     const arrow=paintEntrance(placement)
     const {blocked,kind}=placement
     const y=arrow && arrow.y<hover.z ? hover.z+42 : hover.z-Math.max(48,innerHeight/view*3.7)
-    label({x:hover.x,z:T.MathUtils.clamp(y,22,innerHeight-22)},blocked??projects[kind].name,blocked?'#ffb390':'#caffe3')
+    let text=blocked??projects[kind].name
+    if(!blocked&&(kind==='farm'||kind==='quarry')&&landUse(sim.scenario)){
+      const pct=Math.round(siteYield(sim.scenario,kind,placement.site,placement.size)*100)
+      text+=' · '+(kind==='farm'?'Harvest ':'Stone ')+pct+'%'
+    }
+    label({x:hover.x,z:T.MathUtils.clamp(y,22,innerHeight-22)},text,blocked?'#ffb390':'#caffe3')
   }
   if(destination && performance.now()<markerUntil)ring(destination,'#fff6ac',17)
   if(drag?.mode==='box'){
@@ -1007,9 +1104,10 @@ function frame(now:number){
   centre.z+=(forward*Math.cos(yaw)-lateral*Math.sin(yaw))*dt*view*.65
   positionCamera()
   updateMist()
-  syncModels()
+  syncModels(dt)
   const placement=previewSite()
-  world.reveal(yaw,cameraRise/cameraRun,dt,placement)
+  const gap=sim.breach
+  world.reveal(yaw,cameraRise/cameraRun,dt,placement??(gap?{site:gap,size:{x:1.4,z:1.4}}:undefined))
   // Match the current crowd pose, including the first resting pose on pause.
   // Static frames still honour explicit scene changes made while paused.
   if(animating || wasAnimating)renderer.shadowMap.needsUpdate=true

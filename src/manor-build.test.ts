@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { createManor, projects } from './manor-sim.ts'
 
-test('custom lots respect the settlement, the lane and the reserved palisade',()=>{
+test('custom lots respect the settlement, the lane and the hall entrance',()=>{
   const m=createManor()
   const stock={...m.resources}
   for(const at of [{x:5,z:1},{x:0,z:21},{x:10,z:-10},{x:24,z:18},{x:NaN,z:3}]) {
@@ -11,6 +11,8 @@ test('custom lots respect the settlement, the lane and the reserved palisade',()
   }
   ok(m.canPlace('wall',{x:8,z:0}))
   equal(m.canPlace('watch',{x:-6,z:-12}),undefined)
+  equal(m.canPlace('cottage',{x:-6,z:-12}),undefined)
+  ok(m.canPlace('cottage',{x:0,z:-5}))
   deepEqual(m.resources,stock)
   equal(m.queue.length,0)
 })
@@ -54,7 +56,8 @@ test('builders travel to the active site, pause for shelter and resume there',()
   m.update(80)
   equal(cottage.progress,1)
   const settler=m.people[18]
-  ok(Math.hypot(settler.home.x-at.x,settler.home.z-at.z)<2)
+  ok(Math.abs(settler.home.x-at.x+.767)<.001)
+  ok(Math.abs(settler.home.z-at.z-2.21)<.001)
 })
 
 test('repairs keep buildings standing, reserve the initial price and restore health gradually',()=>{

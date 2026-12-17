@@ -1,3 +1,6 @@
+import {routeRadius} from './manor-bounds.ts'
+import {landUse} from './manor-landuse.ts'
+import {barriers,rimZ,cliffFrame} from './manor-barriers.ts'
 import * as T from 'three'
 import {footprint,type Building} from './manor-sim.ts'
 import {geography} from './manor-terrain.ts'
@@ -5,19 +8,24 @@ import type {Scenario} from './manor-scenario.ts'
 
 // Half-unit vertices throughout the settlement. Use a coarser apron beyond
 // it, including the camps. The same triangles support picking and movement.
-const half=72,outer=32,mid=half+outer,side=mid*2+1
-const coordinate=(n:number)=>Math.sign(n)*(Math.min(half,Math.abs(n))*.5+Math.max(0,Math.abs(n)-half)*76/outer)
-const index=(x:number)=>mid+Math.sign(x)*(Math.min(36,Math.abs(x))*2+Math.max(0,Math.abs(x)-36)*outer/76)
+export const groundSize=380
+const half=routeRadius*2,apron=groundSize/2-routeRadius,outer=50,mid=half+outer,side=mid*2+1
+const coordinate=(n:number)=>Math.sign(n)*(Math.min(half,Math.abs(n))*.5+Math.max(0,Math.abs(n)-half)*apron/outer)
+const index=(x:number)=>mid+Math.sign(x)*(Math.min(routeRadius,Math.abs(x))*2+Math.max(0,Math.abs(x)-routeRadius)*outer/apron)
 export function createSurface(scenario:Scenario|undefined,lots:Building[]){
   const land=geography(scenario)
-  const geometry=new T.PlaneGeometry(224,224,side-1,side-1).rotateX(-Math.PI/2)
+  const [edge]=barriers(scenario)
+  const frame=edge&&cliffFrame(edge)
+  const geometry=new T.PlaneGeometry(groundSize,groundSize,side-1,side-1).rotateX(-Math.PI/2)
   const {position,uv}=geometry.attributes
+  const drainage=landUse(scenario)
   const natural=new Float32Array(side*side)
   for(let i=0;i<natural.length;i++){
     const x=coordinate(i%side-mid),z=coordinate(Math.floor(i/side)-mid)
-    natural[i]=land.height(x,z)
+    const cut=drainage&&Math.max(Math.abs(x),Math.abs(z))<=routeRadius?drainage(x,z).erosion:0
+    natural[i]=land.height(x,z)-cut
     position.setXYZ(i,x,natural[i],z)
-    uv.setXY(i,.5+x/224,.5-z/224)
+    uv.setXY(i,.5+x/groundSize,.5-z/groundSize)
   }
   // Level each occupied plot independently. Blend shoulders into the
   // surrounding ground, with the nearest foundation taking precedence.
@@ -30,6 +38,15 @@ export function createSurface(scenario:Scenario|undefined,lots:Building[]){
         const distance=Math.max(Math.abs(position.getX(i)-x)-w,Math.abs(position.getZ(i)-z)-d)
         const weight=1-T.MathUtils.smoothstep(distance,.22,margin)
         if(weight<=strength[i]||natural[i]<0)continue
+        // A plot may terrace the plateau, but its blended shoulder must
+        // never fill the cliff face or turn its lip into a traversable ramp.
+        if(frame){
+          const {points,local}=frame,p=local(position.getX(i),position.getZ(i))
+          if(p.x>=points[0].x && p.x<=points.at(-1)!.x){
+            const delta=p.z-rimZ(points,p.x)
+            if(delta<.45&&delta> -2)continue
+          }
+        }
         strength[i]=weight
         position.setY(i,natural[i]+(y-natural[i])*weight)
       }
@@ -66,7 +83,7 @@ export function createSurface(scenario:Scenario|undefined,lots:Building[]){
   }
   fit(lots)
   function height(x:number,z:number){
-    if(Math.abs(x)>=112||Math.abs(z)>=112)return land.height(x,z)
+    if(Math.abs(x)>=groundSize/2||Math.abs(z)>=groundSize/2)return land.height(x,z)
     const a=index(x),b=index(z),i=Math.floor(a)+side*Math.floor(b)
     const u=a%1,v=b%1
     const right=position.getY(i+1),below=position.getY(i+side)

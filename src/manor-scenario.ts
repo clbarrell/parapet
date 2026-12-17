@@ -28,7 +28,7 @@ export const needsRiver=(estate:string,landscape:string)=>estate==='crossing'||l
 export type Scenario = {
   water?:string; legacyRiver?:boolean
   seed:number; estate:string; landscape:string; stage:string; threat:string; difficulty:string
-  legacyLand?:boolean; tutorial:boolean; original:boolean; name:string; description:string; palette:string; layout:number
+  legacyLand?:boolean; legacyRelief?:boolean; legacyBanks?:boolean; tutorial:boolean; original:boolean; name:string; description:string; palette:string; layout:number
 }
 type Options = Partial<Pick<Scenario,'estate'|'landscape'|'stage'|'threat'|'difficulty'|'tutorial'|'water'>>
 export const originalScenario:Scenario = {
