@@ -12,7 +12,7 @@ import * as T from 'three'
 import { building as house, campHearth, campTent, campStores, provisionCart, masonsYard, musterBuilding, timberLoad, tower, wall } from './architecture.ts'
 import { localPoint, footprint, type Building } from './manor-sim.ts'
 
-import { connections, cottageYaw } from './manor-paths.ts'
+import { connections, cottageYaw, keepDepthScale, treeOnPlot } from './manor-paths.ts'
 import { groundMaterial, groundWear } from './manor-ground.ts'
 import { geography } from './manor-terrain.ts'
 import { createSurface,groundSize } from './manor-surface.ts'
@@ -541,7 +541,7 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
     const occupied=lots.filter(b=>b.kind!=='wall').map(b=>({...b,size:footprint(b.kind,b.turns)}))
     const removed=felledTrees(trunks,...lots.filter(b=>b.kind==='wood'))
     const covered=(x:number,z:number)=>removed.has(x+","+z)||
-      !!enclosure&&wallDistance(enclosure.points,{x,z})<1.4||chains.some(c=>chainDistance(c.points,{x,z})<1.4)||occupied.some(b=>Math.abs(b.x-x)<b.size.x+1.2 && Math.abs(b.z-z)<b.size.z+1.2)
+      !!enclosure&&wallDistance(enclosure.points,{x,z})<1.4||chains.some(c=>chainDistance(c.points,{x,z})<1.4)||occupied.some(b=>treeOnPlot(b,x,z,b.size))
     plots=occupied.map(({x,z,size})=>({x,z,size,y:height(x,z)}))
     last=''
     for(const tree of roots){
@@ -768,7 +768,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     guide.count=0
     const extra={...b,progress:1}
     const d=footprint(b.kind,b.turns)
-    const trees=visibleTrees.filter(([x,z])=>Math.abs(x-b.x)>=d.x+1.2||Math.abs(z-b.z)>=d.z+1.2)
+    const trees=visibleTrees.filter(([x,z])=>!treeOnPlot(b,x,z,d))
     const planned=lots.map(l=>l.progress?l:{...l,progress:1})
     const path=connections([...planned,extra],roads,trees,t.river,t.variant?.layout,t.side,barriers(t.variant)).get(extra)
     if(!path)return
@@ -819,7 +819,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
       case 'dock': return fishingDock()
       case 'keep':
         model.add(house('hall',true))
-        model.scale.set(1.23,1.08,1.2)
+        model.scale.set(1.23,1.08,keepDepthScale)
         break
       case 'hall':
         model.add(house('hall',false))

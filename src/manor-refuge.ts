@@ -16,14 +16,18 @@ export function refugeAt(sites:Refuge[],p:Point){
 type Clearance=(x:number,z:number)=>boolean
 export function refuges(buildings:Building[],clear?:Clearance):Refuge[]{
   const sites:Refuge[]=[]
-  const home=buildings.find(b=>b.kind==='keep'&&b.progress===1)??buildings.find(b=>b.kind==='hall')
-  if(!home)return sites
-  const keep=home.kind==='keep'
-  const door=entrance(home,0)![1]
-  if(home.progress===1&&home.hp>0){
-    sites.push({kind:keep?'keep':'hall',id:home.id,name:keep?'Stone keep':'Manor hall',
-      at:door,capacity:keep?30:18})
+  const keep=buildings.find(b=>b.kind==='keep'&&b.progress===1)
+  const hall=buildings.find(b=>b.kind==='hall'&&b.progress===1)
+  // An on-site rebuild shares one doorway. Keep the hall available until
+  // the keep opens, but never count the same building twice in old saves.
+  const replaced=hall&&keep&&Math.hypot(hall.x-keep.x,hall.z-keep.z)<.01
+  if(hall&&!replaced&&hall.hp>0){
+    sites.push({kind:'hall',id:hall.id,name:'Great Hall',at:entrance(hall,0)![1],capacity:18})
   }
+  if(keep&&keep.hp>0){
+    sites.push({kind:'keep',id:keep.id,name:'Stone keep',at:entrance(keep,0)![1],capacity:30})
+  }
+  const doors=sites.map(s=>s.at)
   const wall=buildings.find(b=>b.kind==='wall'&&!b.extension&&b.progress===1)
   if(!wall)return sites
   const dividers=wall.dividers??[]
@@ -46,7 +50,7 @@ export function refuges(buildings:Building[],clear?:Clearance):Refuge[]{
       const p={x,z}
       if(!contains(points,p)||wallDistance(points,p)<.9)continue
       if(pads.some(b=>Math.abs(x-b.x)<b.w&&Math.abs(z-b.z)<b.d))continue
-      if(Math.hypot(x-door.x,z-door.z)<1.5)continue
+      if(doors.some(door=>Math.hypot(x-door.x,z-door.z)<1.5))continue
       if(gates.some(g=>Math.hypot(x-g.x,z-g.z)<1.5))continue
       if(dividers.some(d=>chainDistance(d.points,p)<.9))continue
       if(clear&&!clear(x,z))continue

@@ -1,13 +1,12 @@
 import {routeRadius} from './manor-bounds.ts'
-import {cottageScale,serviceScale} from './manor-scale.ts'
+import {buildingScale,cottageScale,serviceScale} from './manor-scale.ts'
 import {cliffSamples} from './manor-barriers.ts'
 import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 
 type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'|'masonry'>
 type Pair=[number,number]
 export type Spur={points:Point[],radius:number,started:boolean}
-// The hall can disappear during an upgrade. Keep each cottage's small
-// decorative cant independent of unrelated lots being added or removed.
+// Keep each cottage's small decorative cant independent of unrelated lots.
 export function cottageIndex(lots:Pick<Building,'kind'>[],end=lots.length){
   let index=3
   for(let i=0;i<end;i++)if(lots[i].kind==='cottage')index++
@@ -16,6 +15,14 @@ export function cottageIndex(lots:Pick<Building,'kind'>[],end=lots.length){
 export const cottageYaw=(index:number)=>[.14,-.2,.06,-.09,.23,-.19][index%6]
 
 type Plot=Pick<Site,'x'|'z'|'turns'|'kind'>
+// The keep's twin turrets project beyond its main block. Clear enough
+// canopy for the approach as well, in both the preview and the route grid.
+export function treeOnPlot(b:Plot,x:number,z:number,d=footprint(b.kind,b.turns)){
+  const margin=b.kind==='keep'?1.65:1.2
+  return Math.abs(x-b.x)<d.x+margin&&Math.abs(z-b.z)<d.z+margin
+}
+
+export const keepDepthScale=1.2
 function local(b:Plot,index:number,u:number,v:number):Point{
   const a=b.kind==='cottage'?cottageYaw(index):0
   return localPoint(b,u*Math.cos(a)+v*Math.sin(a),v*Math.cos(a)-u*Math.sin(a))
@@ -28,6 +35,8 @@ export function entrance(b:Plot,index:number){
   const step=(u:number,v:number)=>local(b,index,u,v)
   switch(b.kind){
     case 'wall':case 'gatehouse':return
+    // The sandstone model has a central door 1.5 units ahead of its origin.
+    case 'keep':return [{x:b.x,z:b.z+1.5*keepDepthScale*buildingScale('keep')},{x:b.x,z:b.z+d.z+.4}]
     case 'watch':return [step(0,-1.52),step(0,-1.95)]
     case 'farm':return [step(4.36,0),step(4.85,0)]
     case 'dock':return [step(-2.63,0),step(-3,0)]
@@ -174,7 +183,7 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
     // A closely neighbouring plot may leave less than a step of clearance.
     if(!path.length)path=route(entry[0])
     if(!path.length)continue
-    const radius=b.kind==='cottage'||b.kind==='watch' ? .61 : b.kind==='market'||b.kind==='farm' ? .91 : .77
+    const radius=b.kind==='cottage'||b.kind==='watch' ? .61 : b.kind==='market'||b.kind==='farm'||b.kind==='keep' ? .91 : .77
     result.set(b,{points:[entry[0],...path],radius,started:b.progress<1})
     for(const p of path)if(!blocked[cell(p)])target[cell(p)]=2
   }

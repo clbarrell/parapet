@@ -42,7 +42,13 @@ export function shelterPlan(buildings:Building[],people:Person[],life:ReturnType
       if(p.job==='guard')continue
       const room=free.find(r=>r.site.id===p.refuge)
       const slot=room?.places.findIndex(at=>!p.refugeSpot||distance(at,p.refugeSpot)<.01)??-1
-      if(room&&slot>=0){room.places.splice(slot,1);continue}
+      if(room&&slot>=0){
+        const goal=room.places[slot]
+        // A reservation survives a reload or a breach, but the route to
+        // its particular door can change. Never count a distant arrival.
+        if(p.sheltered&&distance(p,goal)>.75)p.sheltered=false
+        if(p.sheltered||life.reachable(p,goal)){room.places.splice(slot,1);continue}
+      }
       if(p.refugeSpot&&!room)displaced.add(p)
       if(p.refuge||p.sheltered)release(p)
       waiting.push(p)
@@ -54,10 +60,11 @@ export function shelterPlan(buildings:Building[],people:Person[],life:ReturnType
       const choices=free.filter(r=>r.places.length).map(room=>{
         const {site,places}=room
         const at=site.spots?places.reduce((a,b)=>distance(p,a)<=distance(p,b)?a:b):site.at
-        // Fill surviving yards before sending overflow through the hall door.
-        const indoorFallback=displaced.has(p)&&!site.spots
-        return {room,at,score:site===here?-1:indoorFallback?Infinity:distance(p,at)}
-      }).sort((a,b)=>a.score-b.score)
+        // Fill surviving yards first. Overflow uses the nearest available
+        // indoor door, which may be the keep in another part of the castle.
+        const priority=site===here?0:displaced.has(p)&&!site.spots?2:1
+        return {room,at,priority,travel:distance(p,at)}
+      }).sort((a,b)=>a.priority-b.priority||a.travel-b.travel)
       for(const {room,at} of choices){
         const slot=life.reachable(p,at)?room.places.indexOf(at):
           room.site.spots?room.places.findIndex(q=>life.reachable(p,q)):-1

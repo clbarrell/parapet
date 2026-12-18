@@ -68,7 +68,7 @@ function button(action:string, label:string, options:{icon?:HudIcon, title?:stri
     ${tip?`data-tip="${tip}" aria-description="${tip}"`:''}
     ${disabled?'disabled':''} ${active===undefined?'':`aria-pressed="${active}"`}>${icon?glyph(icon):''}${label}</button>`
 }
-const projectName = (kind: string) => kind==='hall'?'Manor hall':kind==='store'?'Storehouse':kind==='wood'?'Timber yard':projects[kind as ProjectKind].name
+const projectName = (kind: string) => kind==='hall'?'Great Hall':kind==='store'?'Storehouse':kind==='wood'?'Timber yard':projects[kind as ProjectKind].name
 const meter = (value:number) => `<progress value="${value}" max="100"></progress>`
 const help = 'WASD or middle-drag to pan · Scroll to zoom · Drag to select · Comma selects all guards · Right-click to move guards · P to pause · Q/E to turn'
 const conditionAt=(b:Building,i?:number)=>i===undefined?b.hp:(b.dividers?.[i]?.hp??100)
@@ -87,13 +87,22 @@ export function createHud(sim:Manor, controls:Controls) {
   hud.classList.toggle('mh-west',side<0)
   hud.innerHTML = `
     <header>
-      ${button('home', '', {icon:'crest', title:'Return to the manor hall',className:'mh-home'})}
+      ${button('home', '', {icon:'crest', title:'Return to the manor',className:'mh-home'})}
       <div class="mh-stocks"></div>
       <div class="mh-time"></div>
     </header>
     <div class="mh-status" aria-live="polite"></div>
     <div class="mh-alert" aria-live="polite"></div>
     <div class="mh-complete" hidden></div>
+    <form class="mh-charter" hidden aria-label="Castle charter">
+      <div>${glyph('crest')}<h2 aria-live="polite"></h2>${button('dismissCharter','',{icon:'close',title:'Dismiss'})}</div>
+      <div class="mh-invitation"><span></span>${button('renameCastle','Rename ›',{className:'mh-link'})}</div>
+      <div class="mh-name" hidden>
+        <input maxlength="32" placeholder="Castle name" aria-label="Castle name" autocomplete="off">
+        <button type="submit">Save</button>
+      </div>
+      <small role="alert"></small>
+    </form>
     <div class="mh-news" role="status"></div>
     <div class="mh-tip" hidden role="tooltip"></div>
     <aside class="mh-sheet" hidden></aside>
@@ -104,6 +113,39 @@ export function createHud(sim:Manor, controls:Controls) {
   const sheet=find('aside'), book=find('section'), nav=find('nav'), news=find('.mh-news')
   const status=find('.mh-status'), alert=find('.mh-alert'), time=find('.mh-time'), stores=find('.mh-stocks')
   const tip=find('.mh-tip'),complete=find('.mh-complete')
+  // This form lives outside the live sheet so a simulation tick cannot replace the input.
+  const charter=find('.mh-charter') as HTMLFormElement
+  const castleName=charter.querySelector('input')!
+  const charterError=charter.querySelector('small')!
+  let naming=false
+  function updateCharter(){
+    charter.hidden=!controls.started||!sim.castle||!!controls.placing||(!naming&&!sim.castle.pending)
+    if(charter.hidden)return
+    const title=charter.querySelector('h2')!
+    const label=naming?'Name your castle':'Your manor is now a castle'
+    if(title.textContent!==label)title.textContent=label
+    const suggested=find('.mh-invitation span')
+    if(sim.castle&&suggested.textContent!==sim.castle.name)suggested.textContent=sim.castle.name
+    find('.mh-invitation').hidden=naming
+    find('.mh-name').hidden=!naming
+  }
+  function finishCharter(name:string){
+    const error=sim.nameCastle(name)
+    charterError.textContent=error??''
+    if(error){castleName.focus();return}
+    naming=false
+    castleName.blur()
+    redrawAt=0
+    update()
+  }
+  charter.addEventListener('submit',event=>{
+    event.preventDefault()
+    if(naming)finishCharter(castleName.value.trim())
+  })
+  charter.addEventListener('keydown',event=>{
+    event.stopPropagation()
+    if(event.key==='Escape'&&!event.isComposing)finishCharter('')
+  })
   const palisade=()=>sim.buildings.find(b=>b.kind==='wall'&&!b.extension&&!b.masonry)
   let lastDividers=palisade()?.dividers?.length??0
   let pendingReview=false,removing=false
@@ -228,6 +270,7 @@ export function createHud(sim:Manor, controls:Controls) {
             {icon:'fence',className:'mh-plan',tip:'Add a courtyard. The existing wall stays in use.'})
         }
         const cost=stocks.filter(k=>project[k]).map(k=>`<span aria-label="${project[k]} ${k}" class="${project[k]>sim.resources[k]?'mh-short':''}">${glyph(icons[k])}${project[k]}</span>`).join('')
+        if(kind==='keep'&&!site)return keepOffer()
         const status=site?(site.repairing?'Repairing':site.progress<1?'In queue':damagedSite(site)?'Damaged':'Built'):''
         return button(site?'site:'+site.id:'build:'+kind,`<strong>${label}</strong>
           <span class="mh-price">${site?status+' ›':kind==='wall'?'Draw ›':cost||'Free'}</span>`,{icon:projectIcons[kind],className:'mh-plan',disabled:!!lock&&!site,
@@ -483,8 +526,27 @@ export function createHud(sim:Manor, controls:Controls) {
     if(sim.buildings.some(b=>b.kind==='keep'))return ''
     const cost=projects.keep
     const lock=sim.lock('keep')
-    return `<p>Stone keep · ${cost.timber} timber · ${cost.stone} stone · ${cost.gold} gold</p>`+
-      button('build:keep','Raise stone keep',{className:'mh-gold',disabled:!!lock,tip:lock??cost.description})
+    const price=stocks.filter(k=>cost[k]).map(k=>`<span aria-label="${cost[k]} ${k}" class="${cost[k]>sim.resources[k]?'mh-short':''}">${glyph(icons[k])}${cost[k]}</span>`).join('')
+    return `<div class="mh-keep">
+      <div class="mh-summary"><strong>${glyph('tower')}Stone keep</strong><span class="mh-price">${price}</span></div>
+      <small>3 beds · Faster recovery · Protected stores</small>
+      <div class="mh-actions">
+        ${button('build:keep','Place separately<small>Shelter 18 + 30</small>',{disabled:!!lock,tip:lock??'Choose a new site. The Great Hall stays open.'})}
+        ${button('rebuild:keep','Rebuild hall<small>Shelter 30</small>',{disabled:!!lock,tip:lock??'Replace the Great Hall on its current site.'})}
+      </div>
+    </div>`
+  }
+  function castleRecord(rename=false){
+    const castle=sim.castle
+    if(!castle)return `<p>Castle charter · ${escapeText(sim.castleGoal)}</p>`
+    return `<div class="mh-summary mh-record"><strong>${glyph('crest')}${escapeText(castle.name||'Castle')}</strong>
+      ${rename?button('renameCastle',castle.name?'Rename':'Name castle',{className:'mh-link'}):`<span>Founded ${elapsed(castle.at)}</span>`}</div>`
+  }
+  function keepDetails(b:Building){
+    const residents=sim.household(b).residents
+    const household=b.progress===1?`<p>${residents.length} / 3 beds · ${residents.map(p=>escapeText(p.name)).join(', ')||'Unoccupied'}</p>`:'<p>Adds 3 beds.</p>'
+    return (b.progress===1?castleRecord(true):'')+household+
+      '<p>Shelters 30. Doubles wounded guards’ recovery speed in peacetime and protects 25 of each resource from looting.</p>'
   }
   const scenario=sim.scenario
   const display=(choices:readonly {id:string,name:string}[],id:string)=>choices.find(o=>o.id===id)?.name
@@ -658,8 +720,8 @@ export function createHud(sim:Manor, controls:Controls) {
       const repairing=b.repairing&&b.repairDivider===undefined,ongoing=b.progress<1||repairing,value=ongoing?progress(b):b.hp
       const schoolSite=['range','yard','stable'].includes(b.kind)
       return `<div class="mh-skill"><span>${repairing?'Repair':ongoing?'Building':b.dividers?.length?'Outer wall':'Condition'}</span>${meter(value)}<small>${Math.floor(value)}%</small></div>
-        ${b.kind==='wall'?wallDetails(b):schoolSite&&!ongoing?'':`
-        <p>${projects[b.kind as ProjectKind]?.description??({hall:'The household gathers here during an alarm.',wood:'Woodcutters supply timber for construction and repairs.',store:'The settlement keeps provisions here.'} as Record<string,string>)[b.kind]}</p>`}
+        ${b.kind==='wall'?wallDetails(b):schoolSite&&!ongoing?'':b.kind==='keep'?keepDetails(b):`
+        <p>${projects[b.kind as ProjectKind]?.description??({hall:'Shelters 18 during raids.',wood:'Woodcutters supply timber for construction and repairs.',store:'The settlement keeps provisions here.'} as Record<string,string>)[b.kind]}</p>`}
         ${household(b)}${b.progress===1 && b.hp>0?(b.kind==='hall'?keepOffer():b.kind==='market'?market():b.kind==='gatehouse'?honours():school(b)):''}
         ${!ongoing && !b.repairing && b.hp<100?repairButton(b):''}
         ${b.repairDivider===undefined&&sim.queue.indexOf(b)>0?button('cancel:'+b.id,'Cancel and refund',{tip:refundTip(b)}):''}`
@@ -702,7 +764,7 @@ export function createHud(sim:Manor, controls:Controls) {
       <p>Fog hides distant raiders. A watchtower extends sight and gives earlier reports. Send a scout to learn the next target sooner. Select the warning to see the approach.</p>
       <p>Call everyone in before the raid. Workers stop producing while they travel to the hall, keep or a finished courtyard. Select the shelter count to see arrivals and find anyone left outside.</p>
       <p>Inspect the hall or palisade to check shelter space. Expand the wall for more room. Review the household report in Chronicle after a raid. Repair homes and farms above 55% in Build → Repairs. Only peaceful time counts toward departures.</p>
-      <p>Open the hall to build a stone keep once you have the supplies. A keep shelters 30 instead of 18 and speeds recovery between raids.</p><p>${help}</p>
+      <p>Build → Defence lets you replace the Great Hall with a keep for 30, or place it separately to shelter 48 across both. A keep adds three beds, doubles recovery in peace and protects 25 of each resource from raids. Enclose it with a gatehouse, tower or stone span to earn castle status.</p><p>${help}</p>
       <p>Open the market to sell surplus goods. A stone gatehouse lets you confer knighthood on one guard with 25 XP.</p>
       <p>Select a resident and click the eye to follow them. Pan to stop. Idle residents can bring reserved supplies to the next queued project.</p>
       <p>Choose a resident and open Work to change their job. Record shows experience in each trade. Each 25 XP earns a rank.</p>
@@ -712,6 +774,7 @@ export function createHud(sim:Manor, controls:Controls) {
     const outside=sim.recalled?sim.people.filter(p=>p.job!=='guard'&&!p.sheltered)
       .sort((p,q)=>Number(!!p.refuge)-Number(!!q.refuge)):[]
     return header+`
+      ${castleRecord()}
       ${sim.recalled?shelterList()+(sim.phase==='peace'?alarm():'')+(outside.length?'<h3>Still travelling or waiting</h3>'+outside.map(p=>button('profile:'+p.id,
         `<span>${escapeText(p.name)}</span><small>${condition(p)}</small>`,{className:'mh-person'})).join(''):''):''}
       ${raidReport()}
@@ -719,7 +782,7 @@ export function createHud(sim:Manor, controls:Controls) {
       ${sim.merchant?button('merchant','Visit '+sim.merchant.name,{icon:'gold',className:'mh-repair'}):''}
       <p>${sim.completed} raid${sim.completed===1?'':'s'} resolved · ${losses()}${sim.departed?' · '+sim.departed+' moved away':''}</p>
       `+
-      sim.log.map(line=>`<div class="mh-person">${line}</div>`).join('')
+      sim.log.map(line=>`<div class="mh-person">${escapeText(line)}</div>`).join('')
   }
   function anchor(){
     if(page!=='detail')return
@@ -762,13 +825,14 @@ export function createHud(sim:Manor, controls:Controls) {
     if(count>lastDividers)pendingReview=true
     if(count<lastDividers)pendingReview=false
     lastDividers=count
-    complete.hidden=!pendingReview||!!controls.placing||!controls.started
-    if(!complete.hidden)show(complete,button('divider:'+(count-1),'Yard complete · Review old wall ›',{icon:'fence'})+button('dismissReview','',{icon:'close',title:'Keep inner wall for now'}))
     const current=[controls.building,...controls.selected].join('|')+(controls.divider===undefined?'':'#'+controls.divider)+(controls.wallPart??'')
     const state=[current,controls.speed,controls.started,controls.placing,controls.survey.revision,sim.phase].join('/')
     if(held || (state===lastState && now<redrawAt))return
     lastState=state
     redrawAt=now+200
+    updateCharter()
+    complete.hidden=!charter.hidden||!pendingReview||!!controls.placing||!controls.started
+    if(!complete.hidden)show(complete,button('divider:'+(count-1),'Yard complete · Review old wall ›',{icon:'fence'})+button('dismissReview','',{icon:'close',title:'Keep inner wall for now'}))
     if(current!==selection){
       nominee=undefined
       removing=false
@@ -939,9 +1003,20 @@ export function createHud(sim:Manor, controls:Controls) {
         reason=sim.setJob(controls.selected[0],value as Job)
         if(!reason)panel=''
         break
+      case 'renameCastle':
+        if(!sim.castle)break
+        naming=true
+        charterError.textContent=''
+        castleName.value=sim.castle.name
+        updateCharter()
+        castleName.focus()
+        castleName.select()
+        break
+      case 'dismissCharter':finishCharter('');break
+      case 'rebuild':
       case 'build':{
         const kind=value as ProjectKind
-        if(kind==='gatehouse'||kind==='keep'){
+        if(kind==='gatehouse'||key==='rebuild'){
           reason=sim.build(kind)
           if(!reason){const site=sim.buildings.find(b=>b.kind===kind)!;controls.focus(site.x,site.z)}
         } else {

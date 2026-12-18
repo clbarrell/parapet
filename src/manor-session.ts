@@ -76,7 +76,7 @@ export function manorSession(){
   }
   let label=saved && saved.game?.version===1?summary(saved.game):undefined
   function summary(s:Save['game']){
-    return s.scenario.name+' · '+Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0')
+    return (s.castle?.name??s.scenario.name)+' · '+Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0')
   }
   return {
     sim, camera, track, previous, tutorialDue, paths:camera?saved?.paths:undefined,

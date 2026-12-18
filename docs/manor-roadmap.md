@@ -1,6 +1,6 @@
 # The Manor · playtest priorities
 
-17 December 2026 · [Design and controls](the-manor.md)
+18 December 2026 · [Design and controls](the-manor.md)
 
 **Build a home worth defending.** The next decision is how much courtyard space to leave open for shelter as the village grows. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
 
@@ -82,8 +82,10 @@ For each comparison record the replay link, first three orders, time of first qu
 
 ### Phase 5 · Castle recognition
 
-- [ ] Separate the Great Hall’s household functions from an independent keep with refuge, residence, storage and recovery. Offer rebuilding on the hall site too.
-- [ ] Recognise the castle, offer a new name and record the occasion. Test multiple routes to this milestone.
+- [x] Separate the Great Hall’s household functions from an independent keep with refuge, residence, storage and recovery. Offer rebuilding on the hall site too.
+- [x] Recognise the castle, offer a new name and record the occasion. Test multiple routes to this milestone.
+
+- [ ] Compare the compact rebuild with a second courtyard on the same seed. Are 18 extra places and a second refuge worth defending a larger perimeter?
 
 ### Phase 6 · Wards and companies
 

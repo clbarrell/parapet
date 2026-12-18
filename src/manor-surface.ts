@@ -63,7 +63,7 @@ export function createSurface(scenario:Scenario|undefined,lots:Building[]){
       level(0,-9.5,10.35,6.85,land.height(0,-9.5))
       level(2.45,5,.83,.83,land.height(2.45,5))
       for(const b of plots){
-        if(['hall','wall','keep','gatehouse'].includes(b.kind))continue
+        if(['hall','wall','gatehouse'].includes(b.kind)||b.kind==='keep'&&b.x===0&&b.z===-10)continue
         const d=footprint(b.kind,b.turns)
         level(b.x,b.z,d.x,d.z,b.kind==='dock'?0:land.height(b.x,b.z))
       }

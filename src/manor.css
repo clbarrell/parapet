@@ -255,3 +255,28 @@ html, body, #app {width:100%;height:100%;margin:0;overflow:hidden}
 }
 .manor-hud .mh-spans button[aria-pressed=true] {border-color:var(--gold)}
 .manor-hud .mh-spans svg {width:17px;height:17px}
+
+.manor-hud .mh-keep {border-bottom:1px solid var(--edge);padding-bottom:7px}
+.manor-hud .mh-keep .mh-actions {margin:0}
+.manor-hud .mh-keep button {flex-direction:column;gap:2px;padding:5px}
+.manor-hud .mh-keep small {font-size:11px}
+.manor-hud .mh-record strong {overflow-wrap:anywhere;min-width:0}
+.manor-hud .mh-record :is(button,span) {white-space:nowrap}
+.manor-hud .mh-charter {
+  position:absolute;right:var(--pad);bottom:calc(var(--pad) + 72px);z-index:3;
+  width:min(320px,100% - 2 * var(--pad));background:var(--panel);padding:9px 12px;
+  border:1px solid #d2ad6b;pointer-events:auto;color:var(--cream);
+  box-shadow:0 0 0 2px #21190f,0 6px 16px #170f0b78,inset 0 0 0 3px #f4ce8521
+}
+.manor-hud .mh-charter>div {display:flex;align-items:center;gap:7px}
+.manor-hud .mh-charter h2 {font-size:18px}
+.manor-hud .mh-charter button {padding:4px;color:var(--gold)}
+.manor-hud .mh-invitation {padding-left:27px;color:var(--dim);overflow-wrap:anywhere}
+.manor-hud .mh-invitation button {margin-left:auto;white-space:nowrap}
+.manor-hud .mh-name {margin-top:6px}
+.manor-hud .mh-name input {
+  min-width:0;flex:1;border:1px solid var(--edge);padding:6px 8px;user-select:text;
+  color:var(--cream);font:16px var(--serif);background:linear-gradient(#1b1511,#33291e)
+}
+.manor-hud .mh-name input:focus {outline:1px solid var(--gold)}
+.manor-hud .mh-name button {background:var(--rail);padding:6px 10px;border:1px solid var(--edge)}

@@ -233,7 +233,7 @@ export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],ext
     if(b.kind==='wall'||b.kind==='gatehouse')continue
     if(hitsWall(plan,b,footprint(b.kind,b.turns)))return fail('Leave room around the '+b.kind+'.',b)
     if(contains(points,b))enclosed++
-    else if(b.kind==='hall'||b.kind==='store'||b.kind==='keep')return fail('Enclose the hall and stores.',b)
+    else if(b.kind==='hall'||b.kind==='store'||b.kind==='keep'&&!buildings.some(lot=>lot.kind==='hall'))return fail('Enclose the hall and stores.',b)
   }
   return {plan,enclosed}
 }

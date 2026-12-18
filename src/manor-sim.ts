@@ -1,3 +1,4 @@
+import {entrance} from './manor-paths.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {cottageScale} from './manor-scale.ts'
 import {siteYield} from './manor-landuse.ts'
@@ -45,7 +46,7 @@ export const projects = {
   wall: { name: 'Palisade', food: 0, timber: 58, gold: 12, stone: 0, work: 205, description: 'Enclose the hall and stores behind a timber gate.' },
   mill: { name: 'Windmill', food: 0, timber: 37, gold: 12, stone: 0, work: 160, description: 'Mill the harvest to feed 40% more people with the same fields.' },
   quarry: { name: 'Quarry', food: 0, timber: 36, gold: 16, stone: 0, work: 145, description: 'Opens four stone jobs. Assign workers to supply the masons.' },
-  keep: { name: 'Stone keep', food: 0, timber: 60, gold: 70, stone: 80, work: 520, description: 'Rebuild the hall in stone. Wounded guards recover twice as quickly during peace.' },
+  keep: { name: 'Stone keep', food: 0, timber: 60, gold: 70, stone: 80, work: 520, description: 'House three residents, shelter 30 and safeguard 25 of each resource. Wounded guards recover twice as fast during peace.' },
   gatehouse: { name: 'Stone gatehouse', food: 0, timber: 42, gold: 42, stone: 36, work: 295, description: 'Reinforces the entrance and unlocks knighthood.' },
 }
 export type ProjectKind = keyof typeof projects
@@ -88,7 +89,7 @@ export function rank(p:Person) {
 const productivity=(p:Person)=>1+Math.floor(p.xp/25)*.1
 const footprints: Record<BuildingKind, Point> = {
   // Reserve the stone foundations from day one. Eaves can overhang the pad.
-  keep: point(3.45,2.8), hall: point(3.45,2.8), store: point(2,1.7), wood: point(3.3,1.7),
+  keep: point(4.2,3.2), hall: point(3.45,2.8), store: point(2,1.7), wood: point(3.3,1.7),
   cottage: point(1.8,1.65), farm: point(4.4,3.75), market: point(2.2,1.9),
   mill: point(3,2.5), quarry: point(3.6,3.6), watch: point(1.45,1.45),
   wall: point(10,6.5), gatehouse: point(4,1.5),
@@ -198,6 +199,33 @@ export function createManor(scenario:Scenario=originalScenario) {
   const people: Person[] = []
   const enemies: Enemy[] = []
   const log: string[] = []
+  let castle:{name:string;at:number;pending:boolean}|undefined
+  function castleGoal(){
+    const keep=ready('keep')
+    if(!keep)return 'Complete a stone keep.'
+    const wall=ready('wall')
+    if(!wall)return 'Finish a perimeter and close any breaches.'
+    const line=baseYard(wall)
+    if(!contains(line.points,keep))return 'Extend the outer wall around the keep.'
+    if(!ready('gatehouse')&&![line,...wall.dividers??[]].some(d=>d.stoneEdges?.length||d.towerEdges?.length))
+      return 'Build a stone gatehouse, tower or parapet.'
+    return ''
+  }
+  function recogniseCastle(inherited=false){
+    if(castle||castleGoal())return
+    castle={name:scenario.name+' Castle',at:time,pending:!inherited}
+    if(!inherited)tell('Your fortified household is recognised as a castle.')
+  }
+  function nameCastle(name:string){
+    if(!castle)return 'The household has yet to earn its charter.'
+    const title=name.trim().replace(/\s+/g,' ')
+    if(title.length>32||/[<>"&\x00-\x1f]/.test(title))return 'Use up to 32 characters. Omit double quotes, ampersands and angle brackets.'
+    if(title&&title!==castle.name){
+      castle.name=title
+      tell('The household has named its castle '+title+'.')
+    }
+    castle.pending=false
+  }
   const resources: Stock = {food:65, timber:54, gold:26, stone:0}
   let time = 0, completed = 0, recalled = false, arrival = 0, withdrawAt = 0
   let damaged:string[]=[]
@@ -329,8 +357,10 @@ export function createManor(scenario:Scenario=originalScenario) {
     crew.idle=beds()-Object.values(crew).reduce((total,n)=>total+n,0)
   }
   inheriting=false
+  recogniseCastle(true)
+  function residence(b:Building){return b.progress===1&&(b.kind==='cottage'||b.kind==='keep')}
   function beds() {
-    return buildings.filter(b=>b.kind==='cottage' && b.progress===1).length*3
+    return buildings.filter(residence).length*3
   }
   const uninhabitable=(b:Building)=>b.kind==='cottage' && b.progress===1 && b.hp<=55
   // Occupied cottages persist through raids and repairs. Read their live
@@ -380,7 +410,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   function vacancy() {
     const occupancy=new Map<string,number>()
     for(const p of people)occupancy.set(p.homeId,(occupancy.get(p.homeId)??0)+1)
-    return buildings.find(b=>b.kind==='cottage' && b.progress===1 && !uninhabitable(b) && (occupancy.get(b.id)??0)<3)
+    return buildings.find(b=>residence(b) && b.hp>0 && !uninhabitable(b) && (occupancy.get(b.id)??0)<3)
   }
   function residentName(i:number){
     if(i<namesForRun.length)return namesForRun[i]
@@ -388,11 +418,13 @@ export function createManor(scenario:Scenario=originalScenario) {
     const suffix=Math.floor(family/surnames.length)
     return namesForRun[i%namesForRun.length]+' '+surnames[family%surnames.length]+(suffix?' '+(suffix+1):'')
   }
-  function addPerson(job:Job,lot=buildings.filter(b=>b.kind==='cottage' && b.progress===1)[Math.floor(people.length/3)]) {
+  function addPerson(job:Job,lot=buildings.filter(residence)[Math.floor(people.length/3)]) {
     homes.set(lot.id,lot)
     const i=people.length+departed
     // Leave the vegetable bed to the right of the front step clear.
-    const home=[-.59,-1.15,-.03].map(x=>localPoint(lot,x*cottageScale,1.7*cottageScale))
+    const steps=lot.kind==='keep'?[0,-.75,.75].map(x=>localPoint(entrance(lot,0)![1],x,0)):
+      [-.59,-1.15,-.03].map(x=>localPoint(lot,x*cottageScale,1.7*cottageScale))
+    const home=steps
       .find(at=>!people.some(p=>p.homeId===lot.id && p.home.x===at.x && p.home.z===at.z))!
     const name=residentName(i)
     const order: Order = i===0?'fields':i===1?'gate':'village'
@@ -720,7 +752,8 @@ export function createManor(scenario:Scenario=originalScenario) {
       const entrance=enclosure()?.gates[0]??gate
       return point(entrance.x,entrance.z)
     }
-    if(kind==='wall'||kind==='keep') return {...sites[kind][0]}
+    if(kind==='wall')return {...sites.wall[0]}
+    if(kind==='keep')return point(at.x,at.z)
     return at
   }
   function terraceCut(at:Point,size:Point){
@@ -737,8 +770,9 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(!Number.isInteger(at.turns??0)) return 'Rotate by a whole quarter turn.'
     if(!Number.isFinite(at.x)||!Number.isFinite(at.z)) return 'Choose land inside the manor.'
     if(kind==='gatehouse'&&towerSites().some(t=>distance(t,at)<gatehouseClearance))return 'Leave room for the stone tower.'
-    if(kind==='wall'||kind==='gatehouse'||kind==='keep') {
-      return distance(at,snapSite(kind,at))<.01 ? undefined : kind==='keep'?'The keep replaces the hall.':'The entrance belongs at the manor gate.'
+    if(kind==='keep'&&at.turns)return 'The keep entrance faces south.'
+    if(kind==='wall'||kind==='gatehouse') {
+      return distance(at,snapSite(kind,at))<.01 ? undefined : 'The entrance belongs at the manor gate.'
     }
     const size=footprint(kind,at.turns)
     const west=at.x-size.x, east=at.x+size.x, north=at.z-size.z, south=at.z+size.z
@@ -1003,11 +1037,14 @@ export function createManor(scenario:Scenario=originalScenario) {
     for(const actor of [...people,...enemies])delete actor.march
     for(const enemy of enemies){delete enemy.gateIndex;delete enemy.obstruction}
   }
-  function build(kind:ProjectKind, at=nextSite(kind)) {
+  function build(kind:ProjectKind, site?:Point) {
+    // Only the explicit hall rebuild can reuse an occupied footprint.
+    const rebuild=kind==='keep'&&!site
+    const at=rebuild?ready('hall'):site??nextSite(kind)
     const reason=lock(kind)
     if(reason) return reason
     if(!at) return 'Choose a free site.'
-    const blocked=canPlace(kind,at)
+    const blocked=!rebuild&&canPlace(kind,at)
     if(blocked) return blocked
     for(const k of stockKeys) resources[k]-=projects[kind][k]
     enqueue(place(kind,at,0))
@@ -1232,9 +1269,10 @@ export function createManor(scenario:Scenario=originalScenario) {
         if(project.extension)finishExtension(project,project.extension)
         if(project.kind==='stable') horses()
         if(project.kind==='keep' && !project.repairing) {
-          const hall=buildings.findIndex(b=>b.kind==='hall')
+          const hall=buildings.findIndex(b=>b.kind==='hall'&&distance(b,project)<.01)
           if(hall>=0) buildings.splice(hall,1)
         }
+        recogniseCastle()
         delete project.supplied
         project.repairing=false
         repairDamage.delete(project)
@@ -1281,7 +1319,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   function move(actor:Actor,destination:Point,speed:number,dt:number) {
     let target=destination
     const wall=buildings.find(b=>b.kind==='wall' && b.progress===1)
-    if(wall?.enclosure || wall && 'objective' in actor || cliffs.length){
+    if(wall?.enclosure || wall && 'objective' in actor || cliffs.length || buildings.some(b=>b.kind==='keep'&&b.progress>0)){
       return tactical(actor,destination,speed,dt,'objective' in actor)
     }
     if(wall) {
@@ -1719,8 +1757,9 @@ export function createManor(scenario:Scenario=originalScenario) {
     }
   }
   function takeLoot(e:Enemy, prizes:Partial<Stock>) {
+    const reserve=ready('keep')?25:0
     for(const k of stockKeys) {
-      const amount=Math.min(resources[k],prizes[k]??0)
+      const amount=Math.min(Math.max(0,resources[k]-reserve),prizes[k]??0)
       e.cargo[k]+=amount; resources[k]-=amount
     }
     e.loot=e.cargo.food
@@ -1892,7 +1931,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   // the village's actual buildings and its real queue must still receive work.
   function snapshot(){
     return {
-      version:1,scenario,aftermath,damaged,lastBreach,departed,time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
+      version:1,scenario,castle,aftermath,damaged,lastBreach,departed,time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
       resources,losses,raidLoss,log,upcoming,previousRaidAt,buildings,people,herd,visitor:visitors.state,
       enemies:enemies.map(e=>({...e,objective:e.objective.id})),
       queue:queue.map(b=>b.id),knight:knight?.id,serial:[...serial],
@@ -1925,11 +1964,13 @@ export function createManor(scenario:Scenario=originalScenario) {
     herd.splice(0,herd.length,...s.herd)
     buildings.splice(0,buildings.length,...s.buildings.map(b=>b.id===store.id?Object.assign(store,b):b))
     homes.clear()
-    for(const b of buildings)if(b.kind==='cottage')homes.set(b.id,b)
+    castle=s.castle?{...s.castle}:undefined
+    recogniseCastle(true)
+    for(const b of buildings)if(residence(b))homes.set(b.id,b)
     people.length=0
     for(const {xp,archer,mounted,...record} of s.people){
       // Recreate computed properties on the resident before applying saved fields.
-      Object.assign(addPerson(record.job),record)
+      Object.assign(addPerson(record.job,homes.get(record.homeId)),record)
     }
     function byId<T extends {id:string}>(items:T[],id:string){
       const item=items.find(i=>i.id===id)
@@ -1951,6 +1992,8 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(recalled)shelter.assign()
   }
   return {
+    get castle(){return castle},nameCastle,
+    get castleGoal(){return castle?'':castleGoal()},
     get breach(){return phase==='raid'?lastBreach:undefined},
     wallParts,snapshot,restore,household,isDisplaced,woodCrew,
     get displaced(){return people.filter(isDisplaced).length},

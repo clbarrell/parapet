@@ -3,7 +3,7 @@ import {barriers,cliffSamples} from './manor-barriers.ts'
 import {edgeGap,partHP} from './manor-wall-parts.ts'
 import {baseYard,chainDistance} from './manor-extension.ts'
 import {wallDistance,type Enclosure} from './manor-enclosure.ts'
-import {connections} from './manor-paths.ts'
+import {connections,treeOnPlot} from './manor-paths.ts'
 import {manorRoads} from './manor-roads.ts'
 import {woodlandLayout,felledTrees} from './manor-woodland.ts'
 import {geography} from './manor-terrain.ts'
@@ -105,6 +105,13 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       else ground.fill(0,row*side,row*side+shore+1)
     }
   }
+  // Keep the door accessible between the projecting turrets. Only the
+  // main block spans the full depth to the rear of the building.
+  function keepPad({x,z}:Point){
+    const size=footprint('keep')
+    box(x,z,size.x-.75,size.z-.52)
+    for(const side of [-1,1])box(x+side*(size.x-1.15),z+size.z-1.2,1.15,1.16)
+  }
   function rebuild(){
     cache.clear()
     if(mode!=='village'){
@@ -116,6 +123,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       if(hasRiver&&variant&&!variant.legacyBanks&&!variant.legacyLand&&!variant.legacyRelief){
         closeRiver()
       }
+      for(const b of buildings)if(b.kind==='keep'&&b.progress)keepPad(b)
       const wall=buildings.find(b=>b.kind==='wall'&&!b.extension&&b.progress===1)
       if(wall)circuit(wall)
       closeCliffs()
@@ -139,8 +147,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       if(b.kind==='wall')return (b.enclosure&&wallDistance(b.enclosure.points,{x,z})<1.4)
         || b.dividers?.some(d=>chainDistance(d.points,{x,z})<1.4)
         || (b.extension&&chainDistance(b.extension.addition.points,{x,z})<1.4)
-      const d=footprint(b.kind,b.turns)
-      return Math.abs(x-b.x)<d.x+1.2&&Math.abs(z-b.z)<d.z+1.2
+      return treeOnPlot(b,x,z)
     }))
     const paths=connections(buildings,tracks.flatMap(t=>t.line),trees,bank,scenario.layout,riverSide,cliffs)
     for(const {points} of paths.values())for(const p of points)ground[index(p)]=10
@@ -158,7 +165,9 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       // While crews erect the new spans the original yard still carries
       // all the traffic. The enclosing grid switches on completion.
       if(kind==='wall')continue
-      if(kind==='gatehouse'){
+      if(kind==='keep'){
+        keepPad(b)
+      }else if(kind==='gatehouse'){
         const c=Math.cos(b.gateAngle??0),s=Math.sin(b.gateAngle??0)
         for(const sign of [-1,1])for(let u=1.75;u<=3.5;u+=.5){
           box(x+c*u*sign,z-s*u*sign,.6,.6)

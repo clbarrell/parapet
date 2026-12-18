@@ -864,7 +864,7 @@ function label(at:Point,text:string,colour='#fff3cb'){
   pen.fillText(text,x,at.z+4)
 }
 function buildingName(b:Building){
-  return projects[b.kind as ProjectKind]?.name ?? ({hall:'Manor hall',store:'Storehouse',wood:'Timber yard'} as Record<string,string>)[b.kind]
+  return projects[b.kind as ProjectKind]?.name ?? ({hall:'Great Hall',store:'Storehouse',wood:'Timber yard'} as Record<string,string>)[b.kind]
 }
 function ring(p:Point,colour:string,radius:number){
   const at=screen(p)

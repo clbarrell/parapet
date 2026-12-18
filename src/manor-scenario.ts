@@ -64,7 +64,7 @@ export function makeScenario(seed:number,options:Options={}):Scenario {
     'An established market and working mill support eight households. Choose how to spend the surplus.',
     'A palisade protects the hall. Your stable and archery range are ready for training.',
     'A stone gatehouse and working quarry support a veteran garrison. Plan the next stage of the castle.',
-    'The keep stands above ten households. Manage experienced riders, archers and men-at-arms from day one.',
+    'The keep houses a family above ten cottages. Manage experienced riders, archers and men-at-arms from day one.',
   ]
   const water=waterways.find(w=>w.id===options.water)?.id
   const permitted=water && !(water==='dry' && needsRiver(estate.id,landscape.id))
