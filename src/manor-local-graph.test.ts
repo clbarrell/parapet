@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import {deepEqual,equal,ok} from 'node:assert/strict'
 import {wardGraph,protectedWards} from './manor-layers.ts'
 import {setPartHP} from './manor-wall-parts.ts'
-import type {Building} from './manor-sim.ts'
+import {createManor,type Building} from './manor-sim.ts'
 import type {Enclosure} from './manor-enclosure.ts'
 
 // North was built before south. Each annex shares only one wall with
@@ -76,4 +76,26 @@ test('a long detour or a weakened span changes the preferred crossing, even with
   equal(graph.route(approach,yard)[0].gate,undefined)
   setPartHP(wall,undefined,'gate-0',0)
   ok(wardGraph(wall).route(approach,yard)[0].broken)
+})
+
+test('companies in opposite wards respond only to a breach on their own side',()=>{
+  const m=createManor(),wall=estate()
+  m.buildings.push(wall)
+  const [hall,north,south]=m.wards
+  const [a,b]=m.people.filter(p=>p.job==='guard')
+  for(const [guard,ward] of [[a,north],[b,south]] as const){
+    equal(m.createCompany(guard.name,[guard.id]),undefined)
+    equal(m.defendWard(m.companies.at(-1)!.id,ward.id),undefined)
+  }
+  m.update(15)
+  ok(m.wards[1].guards.includes(a.id))
+  ok(m.wards[2].guards.includes(b.id))
+  setPartHP(wall,undefined,'gate-0',28)
+  equal(m.wards[1].damaged[0].hp,28)
+  equal(m.wards[2].damaged.length,0)
+  setPartHP(wall,undefined,'gate-0',0)
+  m.update(15)
+  equal(m.wards[1].fallbackId,hall.id)
+  ok(m.wards[0].guards.includes(a.id))
+  ok(m.wards[2].guards.includes(b.id))
 })

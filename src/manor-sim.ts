@@ -1,3 +1,4 @@
+import {commandLedger} from './manor-command.ts'
 import {assaultRoute,attackingAt,defendersAt,exposedPrize} from './manor-assault.ts'
 import {keepSecure} from './manor-keep-security.ts'
 import {entrance} from './manor-paths.ts'
@@ -21,7 +22,7 @@ import {createRoutes} from './manor-routes.ts'
 import { createVisitors } from './manor-visitors.ts'
 export type Point = { x: number; z: number; turns?: number }
 export type Job = 'idle' | 'farm' | 'fish' | 'wood' | 'trade' | 'build' | 'stone' | 'guard'
-export type Order = 'village' | 'fields' | 'gate' | 'move' | 'shelter' | 'scout' | 'attack' | 'assist'
+export type Order = 'ward' | 'village' | 'fields' | 'gate' | 'move' | 'shelter' | 'scout' | 'attack' | 'assist'
 export const wages = {guard:1.1,archer:1.5,arms:2.5,mounted:2.2}
 export type Specialty = keyof typeof wages
 type Discipline = Exclude<Specialty,'guard'>
@@ -307,6 +308,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   const store=place('store')
   const life=villageLife(scenario,buildings,store,resources,people)
   const shelter=shelterPlan(buildings,people,life)
+  const command=commandLedger(people,buildings,circuit,shelter.layout,life.clear)
   let inheriting=true
   const namesForRun=names.slice()
   let crew:Partial<Record<Job,number>>={guard:3,farm:6,wood:4,trade:2,build:2,idle:1}
@@ -595,6 +597,7 @@ export function createManor(scenario:Scenario=originalScenario) {
       p.sheltered=false
       tell(p.name+' joined the village watch.')
     } else if(p.job==='guard') {
+      command.detach(p.id)
       if(p.order==='scout')endScout(p)
       releaseHorse(p)
       p.specialty='guard'
@@ -775,6 +778,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   function order(ids:string[],order:Order,at?:Point & {id?:string}) {
     if(order==='move' && !at) return 'Choose a destination.'
     const company=people.filter(p=>ids.includes(p.id) && p.job==='guard' && p.hp>0)
+    if(order==='ward'&&company.some(p=>!command.membership(p.id)?.wardId))return 'Assign a ward to the company first.'
     if(order==='scout') {
       const reason=scoutLock(ids)
       if(reason) return reason
@@ -1525,6 +1529,10 @@ export function createManor(scenario:Scenario=originalScenario) {
   }
   function station(p:Person,i:number):WallPost {
     if(p.station) return p.station
+    if(p.order==='ward'){
+      const post=command.post(p,wallPosts)
+      if(post)return post
+    }
     // Use duty slots rather than a resident's village index as the roster grows.
     const peers=people.filter(q=>q.job==='guard' && q.hp>0 && q.order===p.order)
     const slot=peers.indexOf(p)
@@ -1598,7 +1606,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(trainees.size>=practiceCapacity())return 'Covering watch'
     return 'Next up'
   }
-  const practicePosts:Order[]=['village','fields','gate','shelter']
+  const practicePosts:Order[]=['village','fields','gate','shelter','ward']
   const availableForPractice=(p:Person)=>p.job==='guard' && p.hp>0 && p.order!=='scout'
   const practiceCapacity=()=>Math.max(0,people.filter(availableForPractice).length-1)
   function schedulePractice() {
@@ -1648,6 +1656,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     const watch=ready('watch'), closedGate=circuit()?wardGraph(circuit()!).exposed.length>0:!enclosure()&&!!ready('gatehouse')
     const fallingBack=!!lastBreach && phase==='raid'
     schedulePractice()
+    command.beginWatch()
     life.refresh()
     if(recalled)shelter.assign()
     const yards=timberYards()
@@ -1710,9 +1719,9 @@ export function createManor(scenario:Scenario=originalScenario) {
         if(ally) post=point(ally.x+1.2,ally.z+1.2)
         else p.order=p.standing??'village'
       }
-      const bowPost=p.archer && p.order==='shelter' && !!closedGate
+      const bowPost=p.archer && (p.order==='shelter' && !!closedGate || p.order==='ward' && !!post.deck)
       p.onWall=bowPost && distance(p,post)<.65
-      let reach=p.order==='assist'?8:p.station?5:p.order==='shelter'?7:p.order==='gate'?7:p.order==='fields'?12:19
+      let reach=p.order==='assist'?8:p.station?5:p.order==='shelter'?7:p.order==='gate'||p.order==='ward'?7:p.order==='fields'?12:19
       if(p.mounted && (p.order==='fields' || p.order==='village')) reach+=5
       if(p.onWall){
         p.wallHeight=post.deck??1.85
@@ -1732,6 +1741,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           if(!canHelp || distance(p,e)>14 || !people.some(ally=>ally!==p && ally.job==='guard' &&
             ally.hp>0 && distance(ally,e)<2.4)) continue
         }
+        if(p.order==='ward' && !p.onWall && !command.canEngage(post,e))continue
         if(p.order==='shelter' && !p.onWall && closedGate && !insideYard(e)) continue
         if(closedGate && !p.onWall && insideYard(p)!==insideYard(e)) continue
         if(!enemy || distance(p,e)<distance(p,enemy)) enemy=e
@@ -1741,7 +1751,7 @@ export function createManor(scenario:Scenario=originalScenario) {
         else {
           if(p.activity)interrupt(p)
           const localMove=p.order==='move' && Math.max(Math.abs(post.x),Math.abs(post.z))<=manorRadius && bank*(post.x-shore(post.z))<=0
-          if(patrol||localMove||p.order==='gate')life.walk(p,post,p.mounted?ridingSpeed:3.9,dt)
+          if(patrol||localMove||p.order==='gate'||p.order==='ward'&&!bowPost)life.walk(p,post,p.mounted?ridingSpeed:3.9,dt)
           else {p.journey=undefined;move(p,post,p.mounted?ridingSpeed:3.9,dt)}
         }
         continue
@@ -1839,7 +1849,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     }
   }
   function finishRaid() {
-    const refuges=shelter.layout().map(site=>({name:site.name,
+    const refuges=shelter.layout().map(site=>({name:command.refugeName(site),
       residents:people.filter(p=>p.refuge===site.id && p.sheltered).map(p=>p.name)}))
     const sheltered=refuges.reduce((n,r)=>n+r.residents.length,0)
     const exposed=people.filter(p=>p.exposed).map(p=>p.name)
@@ -2090,7 +2100,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   // the village's actual buildings and its real queue must still receive work.
   function snapshot(){
     return {
-      version:1,scenario,castle,aftermath,damaged,lastBreach,departed,time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
+      version:1,command:command.snapshot(),scenario,castle,aftermath,damaged,lastBreach,departed,time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
       resources,losses,raidLoss,raidCasualties,log,upcoming,previousRaidAt,buildings,people,herd,visitor:visitors.state,
       enemies:enemies.map(e=>({...e,objective:e.objective.id})),
       queue:queue.map(b=>b.id),knight:knight?.id,serial:[...serial],
@@ -2134,6 +2144,7 @@ export function createManor(scenario:Scenario=originalScenario) {
       // Older scouting trips began immediately on horseback.
       if(p.order==='scout')p.scoutStage??=p.returning?'return':'outbound'
     }
+    command.restore(s.command)
     function byId<T extends {id:string}>(items:T[],id:string){
       const item=items.find(i=>i.id===id)
       if(!item)throw new Error('Missing object in manor save')
@@ -2154,6 +2165,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(recalled)shelter.assign()
   }
   return {
+    get wards(){return command.wards()},get companies(){return command.companies()},...command.actions,
     get castle(){return castle},nameCastle,
     get castleGoal(){return castle?'':castleGoal()},
     get breach(){return phase==='raid'?lastBreach:undefined},
@@ -2186,7 +2198,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     gateStaff,gatehouseFor,gateRelief,reinforceGate,
     get gatePressure(){return gatePressure()},
     get keepSecure(){return keepSecure(buildings,enemies)},
-    get refuges(){return shelter.status()},
+    get refuges(){return shelter.status().map(site=>({...site,name:command.refugeName(site)}))},
     get waitingForShelter(){return recalled?people.filter(p=>p.job!=='guard'&&!p.refuge).length:0},
     get sheltered(){return people.filter(p=>p.sheltered).length},
     get recalled(){return recalled},

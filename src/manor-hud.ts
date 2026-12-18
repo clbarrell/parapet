@@ -1,3 +1,4 @@
+import {commandBook} from './manor-command-ui.ts'
 import {scoutLabels} from './manor-rider.ts'
 import {keepForecast,keepProtection,type KeepPlan} from './manor-keep-preview.ts'
 import type {TowerTarget} from './manor-tower-tool.ts'
@@ -45,7 +46,7 @@ const icons = {food:'grain', timber:'rails', gold:'gold', stone:'stone'} as cons
 const names = {fish:'Fishers',farm:'Farmers', wood:'Woodcutters', build:'Builders', trade:'Traders', stone:'Quarriers', guard:'Guards', idle:'Available'}
 const trades = ['farm','wood','build','trade','stone','fish'] as const
 const jobs = {farm:'Farmer',wood:'Woodcutter',build:'Builder',trade:'Trader',stone:'Quarrier',guard:'Guard',fish:'Fisher',idle:'Available'}
-const orders = {scout:'Scouting',attack:'Attacking',assist:'Assisting',village:'Village', fields:'Fields', gate:'Gate', shelter:'Hold yard', move:'On station'}
+const orders = {ward:'Ward duty',scout:'Scouting',attack:'Attacking',assist:'Assisting',village:'Village', fields:'Fields', gate:'Gate', shelter:'Hold yard', move:'On station'}
 const specialistRoles = ['archer','arms','mounted'] as const
 const benefits={archer:'Ranged attacks',arms:'Stronger melee',mounted:'Faster travel',guard:'Regular duty'}
 const roles = {guard:'Guard',archer:'Archer',arms:'Man-at-arms',mounted:'Mounted guard'}
@@ -64,7 +65,7 @@ function elapsed(seconds:number){
   const stamp=minutes(Math.floor(seconds%3600))
   return hours?hours+':'+stamp.padStart(5,'0'):stamp
 }
-function button(action:string, label:string, options:{icon?:HudIcon, title?:string, active?:boolean, disabled?:boolean, className?:string, tip?:string}={}) {
+export function button(action:string, label:string, options:{icon?:HudIcon, title?:string, active?:boolean, disabled?:boolean, className?:string, tip?:string}={}) {
   const {icon, title, active, disabled, className, tip} = options
   const labelText=title??(!label?tip:undefined)
   return `<button type="button" data-action="${action}" class="${className??''}" ${title&&!tip?`title="${title}"`:''} ${labelText?`aria-label="${labelText}"`:''}
@@ -159,7 +160,7 @@ export function createHud(sim:Manor, controls:Controls) {
   let page: Page|'detail'|undefined
   let selection='', lastLog=sim.log[0], toastUntil=0, redrawAt=0, lastState=''
   let nominee:string|undefined
-  let held=false, trainingPage=false
+  let held=false, trainingPage=false,commandPage=false
   let panel='', journalView='log', returnRoster=false, rosterTop=0
   let reportOpen=false
   let filter='Village'
@@ -175,7 +176,18 @@ export function createHud(sim:Manor, controls:Controls) {
     const active=node.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined
     const scroll=node.scrollTop
     const rosterScroll=node.querySelector('.mh-roster')?.scrollTop
+    const input=node.querySelector<HTMLInputElement>('.mc-name')
+    const typing=input===document.activeElement
     node.innerHTML=html
+    const field=node.querySelector<HTMLInputElement>('.mc-name')
+    if(field){
+      field.value=commands.draft
+      if(typing||!input){
+        field.focus({preventScroll:true})
+        if(input)field.setSelectionRange(input.selectionStart,input.selectionEnd)
+        else field.select()
+      }
+    }
     node.scrollTop=scroll
     if(rosterScroll)node.querySelector('.mh-roster')?.scrollTo(0,rosterScroll)
     if(active) node.querySelector<HTMLElement>(`[data-action="${active}"]`)?.focus({preventScroll:true})
@@ -435,9 +447,24 @@ export function createHud(sim:Manor, controls:Controls) {
         ${!trainees.length?'<p>Assign a regular guard with + to begin training.</p>':''}</div>`
   }
   const tabs=(items:[string,string][],active:string)=>'<div class="mh-tabs">'+items.map(([key,label])=>button(key,label,{active:key===active})).join('')+'</div>'
+  const commands=commandBook(sim,{button,condition,escape:escapeText,focus:(x,z)=>controls.focus(x,z),message,projectName,
+    select(c){
+      const active=guards().filter(p=>c.members.includes(p.id))
+      if(!active.length){message('This company has no guards.');return}
+      clearSelection()
+      controls.selected=active.map(p=>p.id)
+      selection=['',...controls.selected].join('|')
+      returnRoster=true
+      panel='panel:orders'
+      page='detail'
+      sheet.scrollTop=0
+      message(c.name+' · '+active.length+' selected')
+    }
+  })
   function watch(){
     const company=guards()
-    const header=tabs([['roster','Roster'],['training','Training']],trainingPage?'training':'roster')
+    const header=tabs([['roster','Roster'],['cmd:companies','Companies'],['cmd:wards','Wards'],['training','Training']],commandPage?'cmd:'+commands.tab:trainingPage?'training':'roster')
+    if(commandPage)return header+commands.render()
     if(trainingPage)return header+training(company)
     const hire=sim.hireLock,standDown=sim.allocationLock('guard',-1)
     const recruit=sim.nextRecruit
@@ -485,7 +512,7 @@ export function createHud(sim:Manor, controls:Controls) {
     const identity=guard?roleName(p):rank(p)
     const head=`<div class="mh-summary"><strong>${glyph(guard?insignia[p.specialty]:'people')}${identity}</strong><span>${condition(p)===identity?'':condition(p)}</span></div>`
     const menu=tabs(views,active)
-    if(active==='panel:orders')return head+ordersFor([p.id])+menu
+    if(active==='panel:orders')return head+commands.selectionLink([p.id])+ordersFor([p.id])+menu
     if(active==='panel:training')return head+specialties(p)+menu
     if(active==='panel:work'){
       const choices=(['guard',...occupations,'idle'] as Job[]).map(job=>{
@@ -655,7 +682,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(b.progress<1)return ''
     if(b.kind==='gatehouse')return gateDuty(b)+shelterList()
     if(b.kind==='hall'||b.kind==='keep'||b.kind==='wall'&&!b.extension&&!b.masonry){
-      return shelterList()+(b.kind==='wall'?'':'<div class="mh-actions">'+alarm()+'</div>')
+      return (sim.wards.length?button('cmd:wards','Inspect wards ›',{className:'mh-link',icon:'gate'}):'')+shelterList()+(b.kind==='wall'?'':'<div class="mh-actions">'+alarm()+'</div>')
     }
     if(!scenario.original && b.kind==='farm' && b.hp<=55)return '<p class="mh-short">No harvest until repaired above 55%.</p>'
     if(b.kind==='wood' && b.hp>0){
@@ -755,7 +782,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(selected.length===1)return profile(selected[0])
     const ids=selected.filter(p=>p.job==='guard').map(p=>p.id)
     return (ids.length?tabs([['panel:orders','Orders'],['panel:members','Members']],panel||'panel:orders'):'')+
-      (ids.length && panel!=='panel:members'?ordersFor(ids):selected.map(p=>button('profile:'+p.id,p.name+' · '+condition(p),{className:'mh-person'})).join(''))
+      (ids.length && panel!=='panel:members'?commands.selectionLink(ids)+ordersFor(ids):selected.map(p=>button('profile:'+p.id,p.name+' · '+condition(p),{className:'mh-person'})).join(''))
   }
   function raidReport(){
     const raid=sim.aftermath
@@ -788,6 +815,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(journalView==='guide')return header+`      <h3>Manor guide</h3>
       <p>Fog hides distant raiders. A watchtower extends sight and gives earlier reports. Send a scout to learn the next target sooner. Select the warning to see the approach.</p>
       <p>Call everyone in before the raid. Workers stop producing while they travel to the hall, keep or a finished courtyard. Select the shelter count to see arrivals and find anyone left outside.</p>
+      <p>Form a company from selected guards or open Garrison → Companies. Shift + 1–9 selects a company in list order. Assign a ward to defend its entrances and wall walks. Direct orders override duty until you send guards back.</p>
       <p>Inspect the hall or palisade to check shelter space. Expand the wall for more room. Review the household report in Chronicle after a raid. Repair homes and farms above 55% in Build → Repairs. Only peaceful time counts toward departures.</p>
       <p>Build → Defence lets you replace the Great Hall with a keep for 30, or place it separately to shelter 48 across both. A keep adds three beds, doubles recovery in peace and protects 25 of each resource from raids. Enclose it with a gatehouse, tower or stone span to earn castle status.</p><p>${help}</p>
       <p>Open the market to sell surplus goods. A stone gatehouse lets you confer knighthood on one guard with 25 XP.</p>
@@ -916,6 +944,7 @@ export function createHud(sim:Manor, controls:Controls) {
     sheet.dataset.page=page??''
     sheet.classList.toggle('mh-profile',!!person)
     sheet.classList.toggle('mh-watch',page==='watch')
+    sheet.classList.toggle('mh-command',page==='watch'&&commandPage)
     sheet.classList.toggle('mh-work',page==='work')
     if(!floating)sheet.style.transform=''
     if(page){
@@ -949,9 +978,21 @@ export function createHud(sim:Manor, controls:Controls) {
       controls.following=undefined
       controls.placing=undefined
       clearSelection()
-      if(key==='watch')trainingPage=false
+      if(key==='watch')trainingPage=commandPage=false
       page=page===key?undefined:key as Page
     } else switch(key){
+      case 'cmd':{
+        const ids=controls.selected.slice()
+        if(value!=='recall'){
+          clearSelection()
+          trainingPage=false
+          commandPage=true
+          page='watch'
+        }
+        reason=commands.run(value,layer,ids)
+        if(value!=='toggle')sheet.scrollTop=0
+        break
+      }
       case 'start':controls.started=true;controls.speed=1;page=undefined;break
       case 'panel':panel=action;nominee=undefined;sheet.scrollTop=0;break
       case 'journalTab':journalView=value;sheet.scrollTop=0;break
@@ -1000,6 +1041,7 @@ export function createHud(sim:Manor, controls:Controls) {
       case 'more':case 'less':reason=sim.assign(value as Job,key==='more'?1:-1);break
       case 'training':case 'roster':
         clearSelection()
+        commandPage=false
         trainingPage=key==='training'
         page='watch'
         sheet.scrollTop=0
@@ -1105,7 +1147,12 @@ export function createHud(sim:Manor, controls:Controls) {
           page=undefined
         }else if(value==='stone')reason=sim.upgradeWall(controls.divider,controls.wallPart,value)
         break
-      case 'section':{
+      case 'wardDamage':case 'section':{
+        if(key==='wardDamage'){
+          clearSelection()
+          controls.building=palisade()?.id
+          controls.divider=layer?Number(layer):undefined
+        }
         const wall=palisade()
         const target=wall&&wallParts(wall).find(p=>p.index===controls.divider&&p.part===value)
         if(target){
@@ -1250,11 +1297,24 @@ export function createHud(sim:Manor, controls:Controls) {
   hud.addEventListener('pointerdown',()=>{held=true})
   window.addEventListener('pointerup',()=>{held=false})
   window.addEventListener('pointercancel',()=>{held=false})
+  sheet.addEventListener('input',event=>{
+    if(event.target instanceof HTMLInputElement&&event.target.classList.contains('mc-name'))commands.draft=event.target.value
+  })
   hud.addEventListener('click',event=>{
     const button=(event.target as Element).closest<HTMLButtonElement>('button[data-action]')
     if(button)command(button.dataset.action!)
   })
   window.addEventListener('keydown',event=>{
+    if(event.isComposing)return
+    if(event.key==='Escape'&&page==='watch'&&commandPage&&commands.editing){
+      event.stopImmediatePropagation()
+      command('cmd:cancel')
+      return
+    }
+    if(event.target instanceof HTMLInputElement){
+      if(event.key==='Enter'&&event.target.classList.contains('mc-name'))command('cmd:save')
+      return
+    }
     if(event.key==='Escape'){
       configuring=false
       if(page==='detail' && returnRoster){
@@ -1282,9 +1342,14 @@ export function createHud(sim:Manor, controls:Controls) {
       command('muster')
       return
     }
+    if(event.shiftKey&&/^Digit[1-9]$/.test(event.code)&&!controls.placing){
+      const c=sim.companies[Number(event.code.slice(-1))-1]
+      if(c){event.preventDefault();command('cmd:select:'+c.id)}
+      return
+    }
     const key=(Object.keys(pages) as Page[])[Number(event.key)-1]
     if(key)command(key)
   })
   update()
-  return {update,message,position,get removing(){return removing}}
+  return {update,message,position,get ward(){return page==='watch'&&commandPage?commands.highlight:undefined},get removing(){return removing}}
 }

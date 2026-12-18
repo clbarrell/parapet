@@ -1,0 +1,31 @@
+.manor-hud :is(.mc-row,.mc-head,.mc-stats){display:flex;align-items:center;gap:6px}
+.manor-hud .mc-head {padding:6px 0;border-bottom:1px solid var(--edge)}
+.manor-hud .mc-head h3 {flex:1;margin:0;overflow-wrap:anywhere}
+.manor-hud .mc-head button {color:var(--dim);font-size:12px}
+.manor-hud .mc-head button:first-child {font:22px var(--serif);padding:0 6px}
+.manor-hud .mc-entry {width:100%;display:flex;justify-content:flex-start;text-align:left;padding:9px 4px;border-bottom:1px solid var(--edge);gap:9px;font:16px var(--serif)}
+.manor-hud .mc-entry span {flex:1;overflow-wrap:anywhere}
+.manor-hud .mc-entry small {display:block;font:12px/1.4 system-ui;overflow-wrap:anywhere}
+.manor-hud .mc-entry b {width:15px;text-align:center;color:var(--gold)}
+.manor-hud .mc-row {border-bottom:1px solid var(--edge)}
+.manor-hud .mc-row .mc-entry {border:0;flex:1}
+.manor-hud .mc-select {background:var(--rail);border:1px solid var(--edge);color:var(--gold)}
+.manor-hud .mc-name {font:17px var(--serif);width:100%;padding:8px 9px;margin:8px 0;background:linear-gradient(#140f0ac9,#3120177a);border:1px solid #aa8751;color:var(--cream);outline-color:var(--gold)}
+.manor-hud .mc-stats {text-align:center;border-block:1px solid var(--edge);padding:9px 0;margin:5px 0}
+.manor-hud .mc-stats span {flex:1;color:var(--dim);font-size:12px}
+.manor-hud .mc-stats span+span {border-left:1px solid var(--edge)}
+.manor-hud .mc-stats b {display:block;font:19px var(--serif);color:var(--cream)}
+.manor-hud .mh-sheet.mh-command {width:min(376px,100% - 2 * var(--pad));height:auto;max-height:min(520px,100% - 195px);overflow:auto}
+.manor-hud .mh-command .mh-roster {
+  flex:0 1 auto;min-height:0;scrollbar-gutter:stable;
+  background:linear-gradient(#2e241b,transparent) top/100% 16px local,
+    radial-gradient(ellipse at bottom,#120903ae,transparent 75%) bottom/100% 10px scroll;
+  background-repeat:no-repeat
+}
+.manor-hud .mh-command .mh-roster:empty {display:none}
+.manor-hud .mh-command .mc-entry:has(b) {min-height:38px}
+.manor-hud .mh-command h3,.manor-hud .mh-command p,.manor-hud .mc-row,.manor-hud .mh-link {overflow-wrap:anywhere}
+@media(max-height:670px),(max-width:680px){
+  .manor-hud .mh-sheet.mh-command {display:block;max-height:calc(100% - 170px)}
+  .manor-hud .mh-command .mh-roster {max-height:35vh}
+}

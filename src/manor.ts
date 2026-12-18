@@ -152,7 +152,7 @@ const controls = {
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
 
-const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false} : createHud(sim,controls)
+const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false,ward:undefined} : createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
 function ground(x:number,y:number){
@@ -1008,6 +1008,32 @@ function paintOverlay(placement?:Placement){
   if(controls.tower){
     towers.draw(pen,controls.tower,placement&&'corner' in placement?placement:undefined,label)
     return
+  }
+  const ward=hud.ward
+  if(ward&&!controls.placing){
+    pen.save()
+    pen.beginPath()
+    for(const [i,a] of ward.points.entries()){
+      const b=ward.points[(i+1)%ward.points.length]
+      const steps=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z))
+      for(let j=0;j<steps;j++){
+        const at=screen({x:a.x+(b.x-a.x)*j/steps,z:a.z+(b.z-a.z)*j/steps},.15)
+        pen.lineTo(at.x,at.y)
+      }
+    }
+    pen.closePath()
+    pen.fillStyle=ward.secure?'#eac46c24':'#fc644831'
+    pen.fill()
+    pen.lineWidth=4
+    pen.strokeStyle='#251c1499'
+    pen.stroke()
+    const colour=ward.secure?'#ffe092':'#ff9378'
+    pen.lineWidth=2
+    pen.strokeStyle=colour
+    pen.stroke()
+    const place=screen(ward.center,2.4)
+    label({x:place.x,z:place.y},ward.name,colour)
+    pen.restore()
   }
   if(controls.placing)drawBoundary()
   if(controls.placing==='wall'){

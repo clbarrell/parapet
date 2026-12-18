@@ -2,7 +2,7 @@
 
 18 December 2026 · [Design and controls](the-manor.md)
 
-**Build a home worth defending.** The next decision is how much courtyard space to leave open for shelter as the village grows. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
+**Build a home worth defending.** The next playtest is whether a player can protect two wards during the same raid and still direct an individual guard. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
 
 ## Ongoing playtests
 
@@ -100,7 +100,13 @@ For each comparison record the replay link, first three orders, time of first qu
 
 ### Phase 6 · Wards and companies
 
-- [ ] Name and inspect wards. Appoint captains to delegate company duties while keeping named careers, personal appointments and direct control. Can the player run a large settlement without tending every post?
+- [x] **6.1 · Wards.** Inspect and name completed courtyards. Highlight their boundaries, show residents, buildings, shelter, guards and damaged defences. Preserve names across extensions and reassign companies on a merge.
+- [x] **6.2 · Companies.** Form named groups from a selection or roster. Transfer guards, give shared orders and assign a ward. Cover entrances and wall walks, withdraw to a secure ward after a breach and return after repair. Keep individual orders and training available.
+- [ ] Playtest two companies during one raid. Send a scout, divert the other guards to the fields, then recall them. Can you tell how many are on ward duty, how many have arrived and which gate needs repair? Try both retaining and removing the divider.
+- [ ] **6.3 · Captains.** Personally appoint a named guard to coordinate rotations and relief. Let the player override the captain's orders.
+- [ ] **6.4 · Coordinated defence.** Test pressure from two approaches and requests for reinforcements before introducing larger sieges.
+
+**Review checks.** On dry Crossroads seed 16, Woodland Stronghold, form a company from Wards. Compare the posted and present counts while members train. Select the company and order Fields. The ward assignment should remain and the duty count should drop. In the opposite-side simulation test, a north gate breach moved only the northern company back to the hall.
 
 ### Phase 7 · Castle towns
 

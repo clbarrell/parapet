@@ -127,7 +127,7 @@ First enlistment costs 5 gold and 4 food. The forecast accounts for lost trade i
 
 The stone gatehouse lists eligible guards. During peace the player can confirm one knighthood per household on a guard’s profile after 25 guard XP. This first version records an honour on the profile, roster and gatehouse. Pay and specialisation remain unchanged.
 
-The following phases describe the broader design. The garrison, market sales, mounted service, first knighthood and stone keep are playable. Later castle stages, companies and the surrounding region are future work.
+The following phases describe the broader design. The garrison, market sales, mounted service, first knighthood and stone keep are playable. Named wards and companies are playable. Appointed captains, later castle stages and the surrounding region are future work.
 
 ## Castle design · a home worth defending
 
@@ -216,7 +216,15 @@ Preview either keep choice and confirm the site before paying. The forecast show
 
 **Last reserve.** A stores raid can split off a party to reach an exposed keep. Active raiders within six units in the same ward threaten the last 25 of each resource. Intercept them before they finish looting or stop the carriers on their way out. Shelter places remain available during the attack.
 
-Recognise and name each completed ward. Highlight its boundary and show residents, buildings, staffing and condition on selection. Let the player appoint an experienced individual to lead a company there. A captain handles rotations and movement while individual orders and personal honours remain available.
+### Wards and companies
+
+In **Garrison → Wards**, select a courtyard to highlight its boundary, rename it or inspect its buildings. Residents are counted at home. Shelter numbers show actual arrivals and available places. Guards here counts guards physically inside, including visitors from other companies. Select a damaged gate or span to inspect repairs. Retain a divider to keep two wards. Removing it combines them under the surviving inner name and brings both companies into the merged ward.
+
+Choose **Assign company** to post an existing company or form one for this ward. You can also select guards on the map and choose **Form company**, or start in **Garrison → Companies**. Adding a guard who belongs to another company transfers them. Disbanding a company keeps its guards employed. Names, memberships and assignments persist in saves.
+
+Choose **Select** or press **Shift + 1–9** in company list order. Give group orders as usual, or select a single member for a personal order. **Locate** moves the camera. **Return to** resumes ward duty after a diversion. Scouts finish their patrol. Guards still rotate through training. The duty count shows who is serving under the ward order, including guards walking to their posts.
+
+Ground guards cover entrances. Trained archers take wall positions. When a ward falls, guards move to a secure ward and return after repairs. If every ward falls, they defend the hall ward. Appointing a captain to manage relief is planned for phase 6.3.
 
 ### The shape of a town
 
@@ -262,7 +270,7 @@ Compare a builder-led run with a specialist-heavy one. Record when the first sto
 | Original pillar | Where the playable Manor stands | Design judgement |
 | --- | --- | --- |
 | Build something you’re proud of | The same lane and people survive the change from hall to keep. Players choose house sites, draw enclosures and keep or remove old inner walls. The developed start has a gatehouse and timber perimeter. A separate keep preserves the Great Hall. | **Partial.** Expansion and independent keeps remain to be tested. |
-| Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Captains still lack delegated companies. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
+| Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Named companies can defend a ward. Captain appointments are pending. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
 | Adapt to the landscape | Seeds change the shoreline, dock sites, roads, scenery and village layout. Individual sites cut into the slopes. Every estate still uses the same two approaches and inner yard. | **Partial.** A different-looking valley should also change which homes and jobs can fit inside a boundary. |
 | Care about inhabitants | Prior careers, retained skills, injuries, repairs, named horses and personal honours make a household recognisable. An exposed worker needs rest. A damaged cottage can displace residents and cost a worker. | **Ready to test.** Can the player recognise a family at risk and recover in time? |
 | Want another round | Six starting situations, a repeatable seed and optional trade visits vary the opening. The player can keep building indefinitely. Long-term goals beyond the keep still need work. | **Partial.** Variety is much stronger than the survival challenge. Permanent bonuses can wait. |
