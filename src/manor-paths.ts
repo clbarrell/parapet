@@ -3,9 +3,24 @@ import {buildingScale,cottageScale,serviceScale} from './manor-scale.ts'
 import {cliffSamples} from './manor-barriers.ts'
 import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 
-type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'|'masonry'>
+type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'|'masonry'|'paved'>
 type Pair=[number,number]
-export type Spur={points:Point[],radius:number,started:boolean}
+export type Spur={points:Point[],radius:number,started:boolean,paved?:boolean}
+// A commission covers one frontage. Stop at the first shared lane even
+// if there is money left, or at eight units for an outlying cottage.
+export function pavingPoints({points}:Spur):Point[]{
+  let remaining=8
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i]
+    const length=Math.hypot(b.x-a.x,b.z-a.z)
+    if(length>remaining){
+      const t=remaining/length
+      return [...points.slice(0,i),{x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}]
+    }
+    remaining-=length
+  }
+  return points
+}
 // Keep each cottage's small decorative cant independent of unrelated lots.
 export function cottageIndex(lots:Pick<Building,'kind'>[],end=lots.length){
   let index=3
@@ -46,14 +61,15 @@ export function entrance(b:Plot,index:number){
     case 'farm':return [step(4.36,0),step(4.85,0)]
     case 'dock':return [step(-2.63,0),step(-3,0)]
     case 'cottage':return [step(-.59*cottageScale,1.41*cottageScale),step(-.59*cottageScale,2.15*cottageScale)]
+    case 'chapel':return [step(0,2.48),step(0,d.z+.4)]
     case 'mill':return [step(.69*serviceScale,1.88*serviceScale),step(.82*serviceScale,d.z+.42)]
     case 'wood':return [step(.29*serviceScale,1.48*serviceScale),step(.38*serviceScale,2.2*serviceScale)]
     default:return [step(0,d.z*.84),step(0,d.z+.4)]
   }
 }
 
-// This grid is only for painting. Building placement and unit navigation
-// never consult it. Each connected spur becomes a destination for later lots.
+// These paths feed both the ground material and the village walking grid.
+// Each connected spur becomes a destination for later lots.
 const mid=routeRadius*4,side=mid*2+1,count=side*side
 const col=(x:number)=>Math.round(x*4)+mid
 const inside=(p:Point)=>Math.abs(p.x)<=routeRadius&&Math.abs(p.z)<=routeRadius
@@ -187,10 +203,38 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
     let path=route(entry[1])
     // A closely neighbouring plot may leave less than a step of clearance.
     if(!path.length)path=route(entry[0])
-    if(!path.length)continue
+    // A later wall can cut off the lane. The commissioned stone threshold
+    // remains, but it must not extend through an obstruction.
+    if(!path.length&&!b.paved)continue
     const radius=b.kind==='cottage'||b.kind==='watch' ? .61 : b.kind==='market'||b.kind==='farm'||b.kind==='keep' ? .91 : .77
-    result.set(b,{points:[entry[0],...path],radius,started:b.progress<1})
+    result.set(b,{points:[entry[0],...path],radius,started:b.progress<1,paved:b.paved})
     for(const p of path)if(!blocked[cell(p)])target[cell(p)]=2
   }
   return result
+}
+
+// Let adjacent paved frontages grow into a street. Trace the existing lane
+// between the two junctions, never a straight line across neighbouring plots.
+export function pavedStreets(spurs:Iterable<Spur>,roads:{line:Point[],width:number}[],preview?:Spur){
+  const ends=new Set<number>(),links:Spur[]=[]
+  for(const path of spurs)if(path.paved||path===preview){
+    const point=path.points.at(-1)!
+    if(path.points.length>1&&pavingPoints(path)===path.points)ends.add(cell(point))
+  }
+  if(ends.size<2)return links
+  const focus=preview&&cell(preview.points.at(-1)!)
+  for(const {line,width} of roads){
+    let start=-1,length=0
+    for(const [i,p] of line.entries()){
+      if(start!==-1)length+=Math.hypot(p.x-line[i-1].x,p.z-line[i-1].z)
+      if(!inside(p)||!ends.has(cell(p)))continue
+      if(start!==-1&&cell(line[start])===cell(p))continue
+      if(start!==-1&&length<=7.5&&(focus===undefined||focus===cell(line[start])||focus===cell(p))){
+        links.push({points:line.slice(start,i+1),radius:Math.min(1.35,width*.48),paved:true,started:false})
+      }
+      start=i
+      length=0
+    }
+  }
+  return links
 }

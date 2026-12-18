@@ -32,3 +32,10 @@
 .manor-hud .mh-price span {gap:2px;color:var(--cream)}
 .manor-hud .mh-price .mh-short {color:#ffab86}
 .manor-hud .mh-price svg {width:15px;height:15px}
+.manor-hud .mh-residents {
+  display:flex;align-items:center;flex-wrap:wrap;gap:2px 0;
+  margin:-4px 0 3px;padding:0 0 5px;border-bottom:1px solid var(--edge);color:var(--dim)
+}
+.manor-hud .mh-residents button {padding:3px 5px;color:var(--gold);min-height:23px}
+.manor-hud .mh-residents button+button {border-left:1px solid var(--edge)}
+.manor-hud .mh-anchor .mh-plan small {font:12px 'Segoe UI',system-ui,sans-serif}

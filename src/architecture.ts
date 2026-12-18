@@ -1126,7 +1126,155 @@ function turretRoof(m: Model, x: number, y: number, z: number, radius: number) {
   m.oval(brass, x, y + h + .031, z, .1, .125, .1);
 }
 
-export function building(kind: Kind, stone: boolean): THREE.Group {
+export function chapel() {
+  const m = new Model();
+  // Nave, slate ridge and a lower, narrower chancel at the far end.
+  facade(m, 3.46, 3.15, 4.18, true);
+  roof(m, 0, 3.15, 0, 4.58, 3.91, 2.13, slate, sand[3], Math.PI / 2);
+  masonry(m, -1.05, 1.05, 0, 2.13, -2.4, .70);
+  roof(m, 0, 2.13, -2.4, .97, 2.37, 1.21, slate, sand[1], Math.PI / 2);
+  for (const s of [-1, 1]) {
+    // Raised stone ribs frame three tall blue windows on each flank.
+    for (const z of [-1.94, -.64, .64, 1.94]) {
+      m.box(sand[1], s * 1.77, 1.29, z, .39, 2.58, .31);
+      m.box(mortar, s * 1.84, .21, z, .46, .42, .42);
+      m.box(pale, s * 1.80, 2.60, z, .48, .17, .39, 0, 0, -s * .61);
+    }
+    for (const z of [-1.29, 0, 1.29]) {
+      m.box(pale, s * 1.76, 1.62, z, .16, 1.72, .68);
+      m.box(dark, s * 1.84, 1.62, z, .06, 1.57, .49);
+      m.box(navy, s * 1.87, 1.64, z, .04, 1.46, .39);
+      m.box(brass, s * 1.9, 1.70, z, .025, .26, .26, Math.PI / 4);
+      m.box(sand[3], s * 1.79, .77, z, .31, .12, .81);
+      for (const t of [-1, 1]) {
+        m.beam(pale, [s * 1.80, 2.43, z + t * .31], [s * 1.80, 2.76, z], .13);
+      }
+    }
+  }
+  // Round-headed, iron-bound double doors and the fan of stone above.
+  m.box(sand[2], 0, .065, 2.31, 1.56, .13, .41);
+  m.box(pale, 0, .15, 2.23, 1.34, .09, .34);
+  m.box(dark, 0, .80, 2.14, 1.12, 1.24, .11);
+  m.part(round, dark, 0, 1.42, 2.14, 1.12, .11, 1.12, Math.PI / 2);
+  for (let i = 0; i < 10; i++) {
+    const x = (i - 4.5) * .107, h = 1.22 + Math.sqrt(.54 ** 2 - x * x);
+    m.box(pick(wood, i), x, .19 + h / 2, 2.20, .096, h, .05);
+  }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 5; j++) m.box(pick(sand, j + 12), s * .65, .317 + j * .246, 2.19, .21, .23, .25);
+    for (const y of [.47, 1.16]) m.box(iron, s * .33, y, 2.24, .45, .075, .04);
+    m.oval(brass, s * .105, .85, 2.27, .079, .081, .054);
+  }
+  for (let i = -5; i <= 5; i++) {
+    const a = i * Math.PI / 11;
+    m.box(i === 0 ? pale : pick(sand, 25 + i), .649 * Math.sin(a), 1.42 + .649 * Math.cos(a), 2.19,
+      .18, i === 0 ? .36 : .23, .26, 0, 0, -a);
+  }
+  // Wheel window over the door, three narrow lights in the chancel.
+  m.part(round, mortar, 0, 3.45, 2.21, 1.48, .14, 1.48, Math.PI / 2);
+  m.part(round, navy, 0, 3.45, 2.30, 1.23, .07, 1.23, Math.PI / 2);
+  for (let i = 0; i < 4; i++) m.box(pale, 0, 3.45, 2.35, .069, 1.26, .055, 0, 0, i * Math.PI / 4);
+  m.part(round, brass, 0, 3.45, 2.395, .29, .06, .29, Math.PI / 2);
+  for (const s of [-1, 0, 1]) {
+    const h = s ? .77 : 1.16;
+    m.box(pale, s * .51, .75 + h / 2, -2.78, .4, h, .17);
+    m.box(navy, s * .51, .75 + h / 2, -2.87, .24, h - .14, .04);
+    m.box(brass, s * .51, .75 + h / 2, -2.90, .14, .14, .04, 0, 0, Math.PI / 4);
+  }
+  // The offset bell tower shares the nave's left corner. Keep the stage
+  // open on all sides so the gilt bell silhouettes against the sky.
+  const x = -1.46, z = 1.80;
+  masonry(m, x - .71, x + .71, 0, 4.94, z, 1.42, 82);
+  for (const y of [.19, 3.15, 4.91]) m.box(sand[3], x, y, z, 1.64, .21, 1.66);
+  arrowSlit(m, x, 4.02, z + .75, .87);
+  for (const s of [-1, 1]) m.box(sand[1], x - .72, 1.64, z + s * .60, .19, 2.91, .24);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    m.box(bark, x + s * .62, 5.68, z + t * .62, .18, 1.48, .18);
+    m.beam(oak, [x + s * .62, 5.92, z + t * .62], [x + s * .16, 6.35, z + t * .62], .106);
+  }
+  m.box(bark, x, 6.40, z, 1.72, .18, 1.72);
+  m.log(iron, x, 6.15, z, .14, .44);
+  m.part(tapered, brass, x, 5.77, z, .84, .69, .84);
+  m.log(brass, x, 5.44, z, .95, .12);
+  m.oval(dark, x, 5.32, z, .19, .19, .19);
+  m.part(spire, slate[2], x, 6.45, z, 1.94, 2.14, 1.94);
+  m.log(brass, x, 8.87, z, .09, .82);
+  m.box(brass, x, 9.03, z, .53, .09, .09);
+  m.oval(brass, x, 8.57, z, .23, .23, .23);
+  m.group.name = 'Chapel of the bell';
+  return m.finish();
+}
+
+export type Household = { upper?: boolean; residents: number; extending?: boolean };
+
+// The jetty sits on the original frame. All decoration stays clear of the
+// step, kitchen garden and lane so the household can remain in residence.
+function upperStorey(m: Model, index: number) {
+  const lime = [0xe7c797, 0xd1ada0, 0xe6d2ac, 0xdbc48f][index % 4];
+  m.box(lime, 0, 2.13, 0, 2.58, 1.14, 2.23);
+  m.box(bark, 0, 1.60, 0, 2.73, .17, 2.35);
+  m.box(oak, 0, 2.67, 0, 2.76, .14, 2.37);
+  for (let i = -3; i <= 3; i++) m.box(wood[3], i * .39, 1.48, 0, .12, .14, 2.47);
+  for (const s of [-1, 1]) {
+    for (const j of [-1, 0, 1]) {
+      m.box(bark, j * 1.28, 2.14, s * 1.11, .1, 1.05, .1);
+      m.box(bark, s * 1.28, 2.14, j * 1.11, .1, 1.05, .1);
+    }
+    for (const t of [-1, 1]) {
+      m.beam(oak, [s * 1.28, 1.65, t * 1.09], [s * 1.28, 2.61, 0], .087);
+      m.beam(oak, [s * 1.23, 1.68, t * 1.11], [s * .82, 2.06, t * 1.11], .078);
+    }
+    window(m, s * .62, 2.22, 1.14, .4, .5, false);
+    m.box(bark, s * .62, 2.22, -1.14, .55, .63, .09);
+    m.box(navy, s * .62, 2.22, -1.19, .41, .51, .03);
+    m.box(oak, s * .62, 2.22, -1.22, .057, .54, .04);
+    m.box(edge, s * .62, 1.93, -1.21, .61, .07, .21);
+  }
+  // Narrow gables turn towards the street in alternate rows.
+  const endOn = index % 3 !== 1;
+  roof(m, 0, 2.73, 0, endOn ? 2.66 : 3, endOn ? 3 : 2.66, 1.29, clay, lime, endOn ? Math.PI / 2 : 0);
+  if (endOn) window(m, 0, 3.16, 1.28, .31, .34, false, false);
+  chimney(m, .76, 2.91, -.45, 1.23, false);
+}
+
+function cottagePlot(m: Model, home: Household, index: number) {
+  if (home.extending) {
+    for (const s of [-1, 1]) {
+      for (const z of [-1.17, 0, 1.19]) m.log(oak, s * 1.47, 1.37, z, .09, 2.74);
+      m.box(wood[2], s * 1.46, 1.39, 0, .39, .1, 2.59);
+      m.beam(bark, [s * 1.47, .12, -1.12], [s * 1.47, 1.38, 1.13], .087);
+      m.beam(edge, [s * 1.47, 2.21, -1.2], [s * 1.47, 2.21, 1.2], .072);
+    }
+    boards(m, -1.57, 1.57, 1.46, 1.25, .36);
+    m.beam(bark, [-1.48, 2.07, 1.2], [1.48, 2.07, 1.2], .075);
+    for (const x of [.61, .97]) m.beam(oak, [x, .16, 1.99], [x, 1.91, 1.44], .069);
+    for (let i = 0; i < 7; i++) m.box(edge, .79, .32 + i * .23, 1.94 - i * .072, .39, .056, .06);
+    return;
+  }
+  if (home.residents < 1) return;
+  // Tuck firewood beneath the kitchen window and peg the washing to
+  // the back wall. Even at an angle the sides stay clear for neighbours.
+  for (let i = 0; i < 5; i++) {
+    const y = .14 + i * .092;
+    m.beam(wood[i], [.08, y, 1.21], [.76 - .09 * sample(i), y, 1.21], .102, .102, round);
+  }
+  if (home.residents >= 2) {
+    for (const x of [-1.17, 1.17]) m.box(oak, x, 1.18, -1.12, .065, .068, .28);
+    m.beam(bark, [-1.17, 1.16, -1.23], [1.17, 1.16, -1.23], .028);
+    for (let i = 0; i < 3; i++) {
+      const h = [.39, .54, .33][(i + index) % 3], x = (i - 1) * .56;
+      const cloth = i === 1 ? [0xb75241, 0x497191, 0xd69b3f][index % 3] : linen;
+      m.box(cloth, x, 1.16 - h / 2, -1.23, .415, h, .043, .12);
+      m.box(oak, x + .13, 1.18, -1.23, .045, .09, .063);
+    }
+  }
+  if (home.residents >= 3) {
+    barrel(m, 1.07, 1.17, .31, .43);
+    if (home.upper) banner(m, 1.25, 2.54, 1.22, .29, .56);
+  }
+}
+
+export function building(kind: Kind, stone: boolean, home?: Household, index = 0): THREE.Group {
   const m = new Model();
   const tiles = stone ? slate : clay;
   const gable = stone ? sand[1] : plaster;
@@ -1188,10 +1336,13 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
     barrel(m, 1.51, 1.94, .39, .42);
   } else if (kind === 'cottage') {
     facade(m, 2.42, 1.52, 1.98, stone);
-    roof(m, 0, 1.52, 0, 2.82, 2.49, 1.11, tiles, gable);
+    if (home?.upper) upperStorey(m, index);
+    else {
+      roof(m, 0, 1.52, 0, 2.82, 2.49, 1.11, tiles, gable);
+      chimney(m, .76, 1.77, -.45, .92, stone);
+    }
     door(m, -.55, 1.03, .99, .43, stone);
     window(m, .43, .93, 1.03, .4, .4, stone);
-    chimney(m, .76, 1.77, -.45, .92, stone);
     m.box(oak, .43, .64, 1.17, .62, .135, .19);
     for (let i = 0; i < 6; i++) {
       const x = .43 + (i - 2.5) * .092;
@@ -1200,6 +1351,7 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
     }
     crate(m, -.91, 1.15, .275);
     kitchenGarden(m, stone);
+    if (home) cottagePlot(m, home, index);
   } else if (kind === 'market') {
     facade(m, 2.56, 1.61, 1.62, stone);
     roof(m, 0, 1.61, -.07, 2.94, 2.08, .72, tiles, gable);

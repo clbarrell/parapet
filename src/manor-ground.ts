@@ -3,7 +3,7 @@ import {routeRadius} from './manor-bounds.ts'
 import {landUse} from './manor-landuse.ts'
 import * as T from 'three'
 import type {Scenario} from './manor-scenario.ts'
-import type { Spur } from './manor-paths.ts'
+import {pavingPoints,type Spur} from './manor-paths.ts'
 import {footprint,type Building,type Person} from './manor-sim.ts'
 
 type Pair=[number,number]
@@ -100,9 +100,11 @@ export function groundWear(river:(z:number)=>number,side=1) {
       data[i+1]=shade[i>>2]
       data[i+2]=data[i+3]=0
     }
+    // Blue uses the lower half for soil, the upper half for paving. Both
+    // survive grass regrowth without a second ground texture or draw call.
     function apron(x:number,z:number,w:number,h:number,strength:number){
       region(x,z,w,h,(i,a,b)=>{
-        data[i+2]=Math.max(data[i+2],strength*(1-(a/w)**2-(b/h)**2))
+        data[i+2]=Math.max(data[i+2],strength*.5*(1-(a/w)**2-(b/h)**2))
       })
     }
     apron(2.45,5,2,1.65,238)
@@ -122,7 +124,8 @@ export function groundWear(river:(z:number)=>number,side=1) {
     }
     // Separate permanent access from the red traffic channel. Pruning
     // a connection never erases the traces of actual journeys.
-    for(const {points,radius,started} of paths){
+    for(const path of paths){
+      const {points,radius,started}=path
       const intensity=started?147:239
       for(let i=0;i<points.length;i++){
         const a=points[i],b=points[i+1]??a
@@ -134,6 +137,20 @@ export function groundWear(river:(z:number)=>number,side=1) {
       }
       const door=points[0]
       apron(door.x,door.z,radius*1.7,radius*1.45,intensity)
+      if(path.paved){
+        const stones=pavingPoints(path)
+        for(let i=0;i<stones.length;i++){
+          const a=stones[i],b=stones[i+1]??a
+          const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.18))
+          for(let j=0;j<steps;j++){
+            const r=Math.max(radius,i===0&&j===0?1:.8)
+            region(a.x+(b.x-a.x)*j/steps,a.z+(b.z-a.z)*j/steps,r,r,(k,x,z)=>{
+              const fill=Math.min(1,1.25-(x*x+z*z)/(r*r))
+              data[k+2]=Math.max(data[k+2],255*fill)
+            })
+          }
+        }
+      }
     }
     texture.needsUpdate=true
   }
@@ -289,7 +306,7 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       vec2 waviness=vec2(sin(p.y*1.8+p.x*.51),cos(p.x*1.27+p.y*.34))*.082;
       vec4 local=texture2D(traffic,(p+jitter*.72+waviness)/${routeRadius*2}.+.5);
       local*=1.-smoothstep(${routeRadius-1.5},${routeRadius-.05},max(abs(p.x),abs(p.y)));
-      float worn=max(local.r,local.b)*(1.-local.a);
+      float worn=max(local.r,min(1.,local.b*2.))*(1.-local.a);
       float lane=smoothstep(.16,.83,mapData.r+broken);
       float path=smoothstep(.14,.92,worn+broken*.89);
       float shore=smoothstep(.44,.88,mapData.b+broken);
@@ -325,7 +342,27 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       soil*=1.+clumps*.14+fine*.17+marks.g*(.78+edge*.6)+broad*.16;
       soil*=1.-mapData.g*.28;
       float gravel=smoothstep(.14,.4,marks.g)*edge;
-      diffuseColor.rgb=mix(turf,soil,max(dirt,gravel))*(1.-local.g*.56);
+      vec3 surface=mix(turf,soil,max(dirt,gravel));
+      // Stagger warm grey setts. A common origin keeps the joints aligned
+      // where neighbours meet, and distant courses blend to a single tone.
+      float settScale=max(fwidth(p.x),fwidth(p.y));
+      if(local.b>.5){
+        vec2 grid=(p+marks.rg*.018+vec2(clumps,fine)*.045)*vec2(2.95,4.16);
+        grid.x+=.5*mod(floor(grid.y),2.);
+        vec2 key=floor(grid);
+        float tint=fract(52.982*fract(dot(key,vec2(.06711,.00584))));
+        vec2 tile=fract(grid)-.5;
+        vec2 corner=abs(tile)-vec2(.32,.27);
+        float joint=length(max(corner,0.))+min(max(corner.x,corner.y),0.)-.146;
+        float mortar=smoothstep(-.045,.04,joint);
+        float bevel=smoothstep(-.135,-.035,joint)*(tile.x*.36+tile.y*.49);
+        float stone=mix((.95+tint*.27-bevel),.60,mortar);
+        stone=mix(stone,.93,smoothstep(.045,.165,settScale));
+        vec3 cobble=vec3(.446,.397,.317)*stone*(1.+fine*.19+clumps*.22);
+        float bed=local.b+((.5-tint)*.17+marks.g*.13)*smoothstep(.50,.69,local.b);
+        surface=mix(surface,cobble,smoothstep(.60,.86,bed)*(1.-local.a));
+      }
+      diffuseColor.rgb=surface*(1.-local.g*.56);
     `)
   }
   return mat

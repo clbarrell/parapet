@@ -1,4 +1,4 @@
-import { reliefDrill } from './manor-drill.ts'
+import { reliefDrill, townDrill } from './manor-drill.ts'
 import { createManor, type Manor } from './manor-sim.ts'
 import { scenarioFromQuery, scenarioQuery, makeScenario, originalScenario, type Scenario } from './manor-scenario.ts'
 
@@ -47,11 +47,12 @@ function launch(scenario:Scenario,mode:Launch['mode']){
   location.replace(url)
 }
 export function manorSession(){
-  if(import.meta.env?.DEV && new URLSearchParams(location.search).get('drill')==='relief'){
+  const drill=import.meta.env?.DEV && new URLSearchParams(location.search).get('drill')
+  if(drill==='relief'||drill==='town'){
     // A rehearsal never reads or writes the player's session or preferences.
     const noop=()=>{}
     return {
-      ...reliefDrill(),started:true,paths:undefined,track:noop,previous:undefined,
+      ...(drill==='town'?townDrill():reliefDrill()),started:true,paths:undefined,track:noop,previous:undefined,
       tutorialDue:false,fog:false,rememberFog:noop,saved:undefined,
       preview:(s:Scenario)=>launch(s,'preview'),
       random:()=>location.replace('?manor'),

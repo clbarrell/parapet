@@ -39,7 +39,10 @@ export const saleLots = {
 } as const
 export type Commodity = keyof typeof saleLots
 
+export const storeyCost:Stock={timber:16,gold:4,food:0,stone:0}
+export const pavingCost:Stock={stone:2,gold:0,timber:0,food:0}
 export const projects = {
+  chapel: { name: 'Chapel', food: 0, timber: 18, gold: 6, stone: 6, work: 92, description: 'A bell tower for the town skyline. Residents visit in their free time.' },
   wood: { name: 'Timber yard', food: 0, timber: 0, gold: 0, stone: 0, work: 80, description: 'Clear a yard for up to six woodcutters. The crew uses timber from the site.' },
   cottage: { name: 'Cottage', food: 0, timber: 14, gold: 3, stone: 0, work: 66, description: 'Room for three new workers. Keep 20 food in store to attract settlers.' },
   farm: { name: 'Farm', food: 8, timber: 18, gold: 2, stone: 0, work: 86, description: 'Four farming jobs. Three working farms give a 15% harvest bonus.' },
@@ -58,7 +61,7 @@ export const projects = {
 export type ProjectKind = keyof typeof projects
 export type BuildingKind = ProjectKind | 'hall' | 'store' | 'wood'
 export type Masonry={index?:number;part:string;kind:'stone'|'tower';at:Point;angle:number;timber:number;gold:number;stone:number;work:number}
-export type Building = Point & { masonry?:Masonry; enclosure?:Enclosure; extension?:Extension; dividers?:Enclosure[]; edgeHP?:number[]; gateHP?:number[]; repairStock?:Pick<Stock,'timber'|'stone'>; repairPart?:string; repairDivider?:number; gateAngle?:number; id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean; supplied?:boolean; loads?:number; grace?: number }
+export type Building = Point & { upper?:boolean; upperWork?:number; paved?:boolean; masonry?:Masonry; enclosure?:Enclosure; extension?:Extension; dividers?:Enclosure[]; edgeHP?:number[]; gateHP?:number[]; repairStock?:Pick<Stock,'timber'|'stone'>; repairPart?:string; repairDivider?:number; gateAngle?:number; id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean; supplied?:boolean; loads?:number; grace?: number }
 type March={goal:Point;closed:boolean;points:Point[];next:number;at:Point}
 type Actor = Point & { meleeId?:string; facing?:number; struckAt?:number; hitAt?:number; march?:March; id: string; hp: number; fighting: boolean; cooldown: number }
 export type Horse = {id:string; name:string; riderId?:string}
@@ -98,7 +101,7 @@ const productivity=(p:Person)=>1+Math.floor(p.xp/25)*.1
 const footprints: Record<BuildingKind, Point> = {
   // Reserve the stone foundations from day one. Eaves can overhang the pad.
   keep: point(4.2,3.2), hall: point(3.45,2.8), store: point(2,1.7), wood: point(3.3,1.7),
-  cottage: point(1.8,1.65), farm: point(4.4,3.75), market: point(2.2,1.9),
+  chapel: point(2.45,3), cottage: point(1.8,1.65), farm: point(4.4,3.75), market: point(2.2,1.9),
   mill: point(3,2.5), quarry: point(3.6,3.6), watch: point(1.45,1.45),
   wall: point(10,6.5), gatehouse: point(4,1.5),
   dock: point(2.5,1.8), yard: point(3.8,3.1), range: point(3.8,3.1), stable: point(3.3,2.6),
@@ -122,6 +125,7 @@ export function localPoint(b:Point,x:number,z:number):Point {
 }
 const sites: Record<BuildingKind, Point[]> = {
   keep: [point(0,-10)], hall: [point(0,-10)], store: [point(6,-8)], wood: [point(-17,-10)],
+  chapel: [point(-11,6),point(12,12)],
   cottage: [1,6,11].flatMap(z=>[point(-5,z),point(5,z)]).concat([15,20].flatMap(z=>[point(-10,z),point(10,z)]),[16,21].flatMap(z=>[point(-5,z),point(5,z)])),
   farm: [point(-16,3),point(-16,13),point(-18,23),point(-25.5,11)],
   watch: [point(-7,-7)], wall: [point(0,-9.5)], gatehouse: [point(0,-3)],
@@ -152,7 +156,7 @@ const emptyStock = (): Stock => ({food:0,timber:0,gold:0,stone:0})
 const surnames=['Brook','Hale','Reed','Wood','Hill','Dale','Field','Ash','Ford','Marsh','Stone','Wells','Vale','West','Shaw','Moss']
 const stockKeys = ['timber','gold','stone','food'] as const
 
-export function createManor(scenario:Scenario=originalScenario) {
+export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
   const {river,height,side:bank,hasRiver}=geography(scenario)
   const cliffs=barriers(scenario)
   const starterEast=hasRiver && bank===1?22:29
@@ -167,7 +171,8 @@ export function createManor(scenario:Scenario=originalScenario) {
   const random=randomStream(scenario.seed^0x37169807)
   const stage=stages.findIndex(s=>s.id===scenario.stage)
   const {estate,original}=scenario
-  const schedule:RaidPlan[]=original?[...openingRaids,...laterRaids]:raidSchedule(scenario)
+  const raids=original?[...openingRaids,...laterRaids]:raidSchedule(scenario)
+  const schedule:RaidPlan[]=truce?raids.map(raid=>({...raid,at:raid.at+truce})):raids
   // Keep only the upcoming raid. Later plans are seeded from its index
   // and the previous raid, so save size is independent of elapsed time.
   let upcoming=schedule[0],previousRaidAt:number|null=null
@@ -259,7 +264,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     return buildings.find(b=>b.kind===kind && b.progress===1 && b.hp>0)
   }
   function reachedLimit(kind:ProjectKind){
-    return kind!=='wood' && kind!=='farm' && kind!=='cottage' && count(kind)>0
+    return kind!=='wood' && kind!=='farm' && kind!=='cottage' && kind!=='chapel' && count(kind)>0
   }
   const herd:Horse[]=[]
   function addHorse() {
@@ -371,8 +376,9 @@ export function createManor(scenario:Scenario=originalScenario) {
   inheriting=false
   recogniseCastle(true)
   function residence(b:Building){return b.progress===1&&(b.kind==='cottage'||b.kind==='keep')}
+  function capacity(b:Building){return b.kind==='cottage'&&b.upper?5:3}
   function beds() {
-    return buildings.filter(residence).length*3
+    return buildings.reduce((n,b)=>n+(residence(b)?capacity(b):0),0)
   }
   const uninhabitable=(b:Building)=>b.kind==='cottage' && b.progress===1 && b.hp<=55
   // Occupied cottages persist through raids and repairs. Read their live
@@ -389,7 +395,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     const residents=people.filter(p=>p.homeId===b.id)
     const displaced=uninhabitable(b)
     const grace=!original && displaced && residents.some(p=>p.job!=='guard' && p!==knight) ? b.grace??120 : 0
-    return {residents,displaced,grace}
+    return {residents,displaced,grace,capacity:capacity(b)}
   }
   function updateHomes(dt:number) {
     for(const b of buildings) {
@@ -422,7 +428,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   function vacancy() {
     const occupancy=new Map<string,number>()
     for(const p of people)occupancy.set(p.homeId,(occupancy.get(p.homeId)??0)+1)
-    return buildings.find(b=>residence(b) && b.hp>0 && !uninhabitable(b) && (occupancy.get(b.id)??0)<3)
+    return buildings.find(b=>residence(b) && b.hp>0 && !uninhabitable(b) && (occupancy.get(b.id)??0)<capacity(b))
   }
   function residentName(i:number){
     if(i<namesForRun.length)return namesForRun[i]
@@ -430,12 +436,13 @@ export function createManor(scenario:Scenario=originalScenario) {
     const suffix=Math.floor(family/surnames.length)
     return namesForRun[i%namesForRun.length]+' '+surnames[family%surnames.length]+(suffix?' '+(suffix+1):'')
   }
-  function addPerson(job:Job,lot=buildings.filter(residence)[Math.floor(people.length/3)]) {
+  function addPerson(job:Job,lot:Building) {
     homes.set(lot.id,lot)
     const i=people.length+departed
     // Leave the vegetable bed to the right of the front step clear.
     const steps=lot.kind==='keep'?[0,-.75,.75].map(x=>localPoint(entrance(lot,0)![1],x,0)):
       [-.59,-1.15,-.03].map(x=>localPoint(lot,x*cottageScale,1.7*cottageScale))
+    if(lot.upper)for(const x of [-.9,-.3])steps.push(localPoint(lot,x*cottageScale,2.18*cottageScale))
     const home=steps
       .find(at=>!people.some(p=>p.homeId===lot.id && p.home.x===at.x && p.home.z===at.z))!
     const name=residentName(i)
@@ -457,8 +464,9 @@ export function createManor(scenario:Scenario=originalScenario) {
     people.push(p)
     return p
   }
+  const startingHomes=buildings.filter(residence).flatMap(b=>Array<Building>(capacity(b)).fill(b))
   for (const [role,n] of Object.entries(crew)) {
-    for (let i=0;i<n;i++) addPerson(role as Job)
+    for (let i=0;i<n;i++) addPerson(role as Job,startingHomes[people.length])
   }
   // Start the building crew at the storeyard, ready for the first commission.
   people.forEach((p,i)=>{
@@ -1039,15 +1047,46 @@ export function createManor(scenario:Scenario=originalScenario) {
     }
     buildings.splice(buildings.indexOf(project),1)
   }
+  // Improvements retain the original lot, access, damage and occupants.
+  // The upper floor has its own progress so the ground floor stays in use.
+  function cottageLock(b?:Building){
+    if(!b||b.kind!=='cottage'||b.progress!==1)return 'Choose a finished cottage.'
+    if(b.repairing||b.hp<=55)return 'Repair the cottage first.'
+  }
+  function storeyLock(id:string){
+    const b=buildings.find(lot=>lot.id===id)
+    return cottageLock(b)??(b?.upper?'Already a townhouse.':b?.upperWork!==undefined?'Upper storey already ordered.':constructionCost(storeyCost))
+  }
+  function raiseStorey(id:string){
+    const reason=storeyLock(id)
+    if(reason)return reason
+    const b=buildings.find(lot=>lot.id===id)!
+    for(const k of stockKeys)resources[k]-=storeyCost[k]
+    b.upperWork=0
+    enqueue(b)
+  }
+  function paveLock(id:string){
+    const b=buildings.find(lot=>lot.id===id)
+    return cottageLock(b)??(b?.paved?'Already paved.':resources.stone<pavingCost.stone?'Needs '+pavingCost.stone+' stone.':undefined)
+  }
+  function pave(id:string){
+    const reason=paveLock(id)
+    if(reason)return reason
+    resources.stone-=pavingCost.stone
+    buildings.find(lot=>lot.id===id)!.paved=true
+    tell('The doorstep approach is paved.')
+  }
   function workRequired(b:Building) {
+    if(b.upperWork!==undefined)return 88
     if(b.repairing)return Math.max(10,repairDamage.get(b)!*.65)
     return b.masonry?.work??b.extension?.addition.work??b.enclosure?.work??projects[b.kind as ProjectKind].work
   }
   function enqueue(b:Building) {
     queue.push(b)
     if(queue.length===1) work=workRequired(b)
-    const action=b.repairing?'Repairs to the ':'Construction of the '
-    tell(action+(b.masonry?(b.masonry.kind==='tower'?'stone tower':'stone parapet'):b.extension?'extension':b.kind)+(queue.length===1?' started.':' queued.'))
+    const subject=b.masonry?(b.masonry.kind==='tower'?'stone tower':'stone parapet'):b.extension?'extension':b.kind
+    const action=b.upperWork!==undefined?'Upper storey':(b.repairing?'Repairs to the ':'Construction of the ')+subject
+    tell(action+(queue.length===1?' started.':' queued.'))
   }
   function buildEnclosure(points:Stake[],extras:Stake[]=[]){
     const {plan:yard,error}=survey(scenario,buildings,points,extras)
@@ -1203,6 +1242,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     }else if(part||index!==undefined)return 'No repairs needed.'
     const hp=part?partHP(b,index,part):b.hp
     if(hp>=100)return 'No repairs needed.'
+    if(b.upperWork!==undefined)return uninhabitable(b)||queue[0]!==b?'Finish or cancel the upper storey first.':'Finish the upper storey first.'
     if(b.repairing) return 'Repairs already scheduled.'
     if(phase==='raid') return 'Repairs need peacetime.'
     if(!jobs().build) return 'Assign a builder first.'
@@ -1220,9 +1260,16 @@ export function createManor(scenario:Scenario=originalScenario) {
   }
   function cancel(id:string) {
     const index=queue.findIndex(b=>b.id===id)
-    if(index<1) return 'Only waiting work can be cancelled.'
+    const displaced=index===0&&queue[0].upperWork!==undefined&&uninhabitable(queue[0])
+    if(index<1&&!displaced)return 'Only waiting work can be cancelled.'
     const [b]=queue.splice(index,1)
-    if(b.repairing) {
+    if(b.upperWork!==undefined){
+      for(const k of stockKeys)resources[k]+=Math.floor(storeyCost[k]*(1-b.upperWork))
+      for(const p of people)if(p.assignment===id)interrupt(p)
+      if(displaced)work=queue.length?workRequired(queue[0]):0
+      delete b.upperWork
+      delete b.supplied
+    }else if(b.repairing) {
       const paid=repairMaterials(id,b.repairDivider,b.repairPart)
       resources.timber+=paid.timber
       resources.stone+=paid.stone
@@ -1241,7 +1288,7 @@ export function createManor(scenario:Scenario=originalScenario) {
       }else for(const k of stockKeys) resources[k]+=projects[b.kind as ProjectKind][k]
       buildings.splice(buildings.indexOf(b),1)
     }
-    tell('Cancelled work on the '+b.kind+'. Materials returned.')
+    tell(displaced?'Upper storey stopped. Unused materials returned.':'Cancelled work on the '+b.kind+'. Materials returned.')
   }
   function builderPost(b:Building,i:number) {
     const offset=(i%4-1.5)*.8
@@ -1337,9 +1384,10 @@ export function createManor(scenario:Scenario=originalScenario) {
           setPartHP(project,project.repairDivider,project.repairPart,hp+gain>99.99999?100:hp+gain)
         }else target.hp=Math.min(100,(target.hp??100)+gain)
         if(project.kind==='gatehouse')syncGatehouse(project)
-      } else project.progress=1-work/total
+      } else if(project.upperWork!==undefined)project.upperWork=1-work/total
+      else project.progress=1-work/total
       if(work<1e-8) {
-        const label=project.masonry?(project.masonry.kind==='tower'?'Stone tower':'Stone parapet'):project.repairDivider!==undefined?'Inner wall '+(project.repairDivider+1):project.extension?'Palisade extension':project.kind in projects?projects[project.kind as ProjectKind].name:'Storehouse'
+        const label=project.upperWork!==undefined?'Upper storey':project.masonry?(project.masonry.kind==='tower'?'Stone tower':'Stone parapet'):project.repairDivider!==undefined?'Inner wall '+(project.repairDivider+1):project.extension?'Palisade extension':project.kind in projects?projects[project.kind as ProjectKind].name:'Storehouse'
         tell(label+(project.repairing?' repaired.':' complete.'))
         const target=conditionTarget(project,project.repairDivider)!
         if((target.hp??0)>99.99999)target.hp=100
@@ -1347,6 +1395,7 @@ export function createManor(scenario:Scenario=originalScenario) {
         delete project.repairDivider
         delete project.repairPart
         project.progress=1
+        if(project.upperWork!==undefined){project.upper=true;delete project.upperWork}
         if(project.masonry)finishMasonry(project,project.masonry)
         if(project.extension)finishExtension(project,project.extension)
         if(project.kind==='gatehouse')syncGatehouse(project)
@@ -2243,7 +2292,9 @@ export function createManor(scenario:Scenario=originalScenario) {
     people.length=0
     for(const {xp,archer,mounted,...record} of s.people){
       // Recreate computed properties on the resident before applying saved fields.
-      const p=Object.assign(addPerson(record.job,homes.get(record.homeId)),record)
+      // Pre-household records used the original three-bed ordering.
+      const lot=record.homeId?byId(buildings,record.homeId):buildings.filter(residence)[Math.floor(people.length/3)]
+      const p=Object.assign(addPerson(record.job,lot),record)
       // Older scouting trips began immediately on horseback.
       if(p.order==='scout')p.scoutStage??=p.returning?'return':'outbound'
     }
@@ -2273,7 +2324,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     get castle(){return castle},nameCastle,
     get castleGoal(){return castle?'':castleGoal()},
     get breach(){return phase==='raid'?lastBreach:undefined},
-    wallParts,snapshot,restore,household,isDisplaced,woodCrew,
+    wallParts,snapshot,restore,household,storeyLock,raiseStorey,paveLock,pave,isDisplaced,woodCrew,
     get displaced(){return people.filter(isDisplaced).length},
     get damagedHomes(){return buildings.filter(uninhabitable).length},
     get departed(){return departed},

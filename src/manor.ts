@@ -124,6 +124,7 @@ let placementTurns=0
 let placing:ProjectKind|undefined
 const survey=createSurvey(sim)
 const controls = {
+  canPave:world.canPave,
   keepPlan:undefined as KeepPlan|undefined,
   tower:undefined as TowerTarget|undefined,
   divider:undefined as number|undefined,
@@ -154,7 +155,7 @@ const controls = {
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
 
-const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false,ward:undefined} : createHud(sim,controls)
+const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false,ward:undefined,paving:false} : createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
 function ground(x:number,y:number){
@@ -318,6 +319,7 @@ chips.frustumCulled=false
 scene.add(chips)
 const pose=new T.Object3D()
 const up=new T.Vector3(0,1,0)
+const residentCounts=new Map<string,number>()
 const wagon=merchantWagon()
 scene.add(wagon)
 function syncModels(dt:number){
@@ -344,9 +346,22 @@ function syncModels(dt:number){
   const breachKey=breaches.map(p=>p.index+'-'+p.part).join('/')
   const stoneGate = sim.buildings.find(b=>b.kind==='gatehouse' && b.progress>=1)
   let changed=false
+  residentCounts.clear()
+  for(const p of sim.people)residentCounts.set(p.homeId,Math.min(3,(residentCounts.get(p.homeId)??0)+1))
+  const household=(lot:Building)=>({
+    residents:residentCounts.get(lot.id)??0,upper:lot.upper,extending:lot.upperWork!==undefined&&sim.queue[0]===lot
+  })
   for(const [id,model] of buildings){
     const lot=sim.buildings.find(b=>b.id===id)
-    if(lot && (lot.kind!=='wall'||(model.userData.breachKey===breachKey&&model.userData.shape===lot.enclosure&&model.userData.dividers===(lot.dividers?.length??0))))continue
+    if(lot?.kind==='cottage'){
+      const prior=model.userData.household
+      if(model.userData.paved!==lot.paved){
+        model.userData.paved=lot.paved
+        changed=true
+      }
+      if(prior.upper===lot.upper&&prior.residents===(residentCounts.get(lot.id)??0)&&
+         prior.extending===(lot.upperWork!==undefined&&sim.queue[0]===lot))continue
+    }else if(lot && (lot.kind!=='wall'||(model.userData.breachKey===breachKey&&model.userData.shape===lot.enclosure&&model.userData.dividers===(lot.dividers?.length??0))))continue
     sites.get(id)?.finish()
     sites.delete(id)
     if(model.userData.customWall)disposePalisade(model)
@@ -382,7 +397,10 @@ function syncModels(dt:number){
           model.add(inside)
         }
       }else{
-        model = world.building(b.kind,b.kind==='cottage'?cottageIndex(sim.buildings,index):index)
+        const home=b.kind==='cottage'?household(b):undefined
+        model = world.building(b.kind,home?cottageIndex(sim.buildings,index):index,false,home)
+        model.userData.household=home
+        model.userData.paved=b.paved
         model.rotation.y+=b.gateAngle??(b.turns??0)*Math.PI/2
         model.position.set(b.x,b.kind==='dock'?0:height(b.x,b.z),b.z)
       }
@@ -691,7 +709,7 @@ function plotAt(x:number,y:number){
   return sim.snapSite(kind,at)
 }
 function previewSite(){
-  world.previewPath()
+  world.previewPath(hud.paving?sim.buildings.find(b=>b.id===controls.building):undefined,true)
   plot.visible=false
   for(const preview of previews.values())preview.visible=false
   const kind=controls.placing
@@ -1005,6 +1023,7 @@ function label(at:Point,text:string,colour='#fff3cb'){
   pen.fillText(text,x,at.z+4)
 }
 function buildingName(b:Building){
+  if(b.upper)return 'Townhouse'
   return projects[b.kind as ProjectKind]?.name ?? ({hall:'Great Hall',store:'Storehouse',wood:'Timber yard'} as Record<string,string>)[b.kind]
 }
 function ring(p:Point,colour:string,radius:number){
@@ -1258,7 +1277,7 @@ function paintOverlay(placement?:Placement){
     const at=screen(part?.at??divider?.gates[0]??b,b.kind==='farm'?1:3)
     const hp=part?.hp??(divider?(divider.hp??100):b.hp)
     const waiting=b.repairDivider===over.divider&&b.repairPart===over.wallPart?sim.queue.indexOf(b):-1
-    const status=waiting>0?' · Queued '+(waiting+1):b.progress<1?' · '+Math.floor(b.progress*100)+'%':b.kind==='wall'&&hp<=0?' · Breached':hp<100?' · '+Math.ceil(hp)+'% intact':''
+    const status=waiting>0?' · Queued '+(waiting+1):b.upperWork!==undefined?' · Upper storey '+Math.floor(b.upperWork*100)+'%':b.progress<1?' · '+Math.floor(b.progress*100)+'%':b.kind==='wall'&&hp<=0?' · Breached':hp<100?' · '+Math.ceil(hp)+'% intact':''
     const name=b.extension?'Palisade extension':over.divider!==undefined?'Inner wall '+(over.divider+1):b.dividers?.length?'Outer wall':buildingName(b)
     if(at.x>0 && at.x<innerWidth)label({x:at.x,z:at.y-12},(part?.name??name)+status,hp<100?'#ffb390':'#fff3cb')
   }
@@ -1363,7 +1382,7 @@ if(workshop){
     view=zoom
     cameraRise=139*Math.sin(pitch)
     cameraRun=139*Math.cos(pitch)
-    centre.set(x+dx,height(x+dx,z+dz)+(kind==='keep'?5:['watch','mill','gatehouse','hall'].includes(kind)?3:1.1),z+dz)
+    centre.set(x+dx,height(x+dx,z+dz)+(kind==='chapel'?3.7:workshop.target.upper?2.4:kind==='keep'?5:['watch','mill','gatehouse','hall'].includes(kind)?3:1.1),z+dz)
     positionCamera()
   })
 }

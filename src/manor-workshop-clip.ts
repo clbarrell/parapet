@@ -5,9 +5,10 @@ import {createManor,localPoint,projects,type BuildingKind,type Manor,type Person
 import {makeScenario} from './manor-scenario.ts'
 import {personScale} from './manor-scale.ts'
 
-export type WorkshopModel=BuildingKind|'scout'|'assault'|'melee'
+export type WorkshopModel=BuildingKind|'scout'|'assault'|'melee'|'townhouse'
 export const models=[{id:'hall',name:'Great hall'},{id:'store',name:'Storehouse'},
   ...Object.entries(projects).map(([id,p])=>({id,name:p.name})),{id:'scout',name:'Scout patrol'},
+  {id:'townhouse',name:'Townhouse'},
   {id:'assault',name:'Gate assault'},{id:'melee',name:'Guard skirmish'}]
 
 export const fps=30
@@ -15,7 +16,7 @@ export function recordClip(model:WorkshopModel,env:string){
   const scout=model==='scout'
   const assault=model==='assault'
   const melee=model==='melee'
-  const id=scout?'stable':assault||melee?'wall':model
+  const id=model==='townhouse'?'cottage':scout?'stable':assault||melee?'wall':model
   const isolated=env==='isolated'
   const role=id==='range'?'archer':id==='yard'?'arms':id==='stable'?'mounted':undefined
   const stage=id==='keep' || env==='castle'&&id!=='hall'?'castle':
@@ -45,6 +46,10 @@ export function recordClip(model:WorkshopModel,env:string){
     if(!site)throw Error('No workshop site for '+id)
     target={...site,kind:id,id:'study-'+id,hp:100,progress:1,repairing:false}
     lots.push(target)
+  }
+  if(model==='townhouse'){
+    target.upper=true
+    target.paved=true
   }
   // Put the schools on matching plots for a consistent scale reference.
   const trainee=game.people.find(p=>p.job==='guard')!

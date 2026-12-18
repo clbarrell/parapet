@@ -26,13 +26,15 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
   let version=0
   const rounds=new Map<string,Point[]>()
   const fields:Building[]=[]
+  const chapels:Building[]=[]
   const workplaces=new Map<Building['kind'],Building>()
   function refresh(){
     // A single pass for the whole workforce, including raid damage changes.
-    fields.length=0
+    fields.length=chapels.length=0
     workplaces.clear()
     for(const b of buildings){
       if(b.progress!==1)continue
+      if(b.kind==='chapel'&&b.hp>0)chapels.push(b)
       if(b.kind==='farm' && (scenario.original||b.hp>55))fields.push(b)
       if(b.hp>0 && !workplaces.has(b.kind))workplaces.set(b.kind,b)
     }
@@ -271,7 +273,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
         if(site&&post){
           source=stores;destination=post
           const stone=site.repairing?site.repairStock?.stone&&(!site.repairStock.timber||i%2):
-            (site.kind==='gatehouse'||site.kind==='keep'||site.masonry)&&i%2
+            (site.kind==='gatehouse'||site.kind==='keep'||site.kind==='chapel'||site.masonry)&&i%2
           kind=stone?'stone':'timber'
           task='Collecting supplies';place=site.repairing?'repair site':'building site'
         }
@@ -285,9 +287,12 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     if(!task){
       // Between assignments, visit the well and market and return home.
       const stops=[home,well,trade]
+      const chapel=chapels.reduce<Building|undefined>((nearest,c)=>
+        !nearest||dist(c,p.home)<dist(nearest,p.home)?c:nearest,undefined)
+      if(chapel&&p.job==='idle')stops.push(localPoint(chapel,offset,3.35))
       const stop=((p.stop??0)+i)%stops.length
       if(p.activity!=='visiting'){interrupt(p);p.activity='visiting'}
-      p.task=p.job==='idle'?['Going home','Visiting the well',market?'Visiting the market':'At the crossroads'][stop]:'Waiting for repairs'
+      p.task=p.job==='idle'?['Going home','Visiting the well',market?'Visiting the market':'At the crossroads','Visiting the chapel'][stop]:'Waiting for repairs'
       if(walk(p,stops[stop],1.32,dt)){
         p.wait=(p.wait??(7+i%6))-dt
         if(p.wait<=0){p.stop=(p.stop??0)+1;p.wait=undefined}

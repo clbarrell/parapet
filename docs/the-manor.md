@@ -226,7 +226,21 @@ Choose **Select** or press **Shift + 1–9** in company list order. Give group o
 
 Ground guards cover entrances. Trained archers take wall positions. When a ward falls, guards move to a secure ward and return after repairs. If every ward falls, they defend the hall ward. A delegated captain manages training rotations and relief within this assignment.
 
+### Fighting at the gate
+
+Three raiders can work abreast. Others wait behind, take a vacant place or seek another way in. A guard in pursuit closes to striking distance, sets a shield and steps through a cut. Nearby allies look for clear space around the same foe. Raiders answer at their own pace. Only a landed hit causes recoil. Trained archers switch to a blade in close quarters. The workshop studies `melee` and `assault` replay both encounters with live simulation rules.
+
 ### The shape of a town
+
+**Build out or build up.** A new cottage costs 14 timber and 3 gold and houses three. Open a finished cottage and choose **Add storey** for 16 timber and 4 gold. Builders haul materials and work on the existing plot. A timber-framed upper floor adds two beds without moving the household, door or garden. The extra cost per bed buys space inside a defended ward. It also puts up to five residents at risk if one home is ransacked. A townhouse adds no shelter space to the castle.
+
+Household names on the card open individual profiles. Escape returns to the house. New households settle one person at a time when at least 20 food remains. Firewood, washing and other signs of occupation appear as homes fill. A waiting extension can be cancelled for a full refund. At 55% condition or below, **Stop extension** also lets an occupied worksite release the builders for repairs. Only the unused share of materials comes back, rounded down. Completing an extension never heals damage.
+
+**Shape a street.** Hover **Pave approach** to see the proposed surface. Two stone immediately pave the doorstep branch up to the next lane or eight map units. Nearby paved approaches on the same road also surface the stretch between them when the junctions are within 7.5 road units. Cobbles follow the bend and favour that route for residents. The improvement stays attached to the door when paths change. No speed or production bonus applies.
+
+**Mark a neighbourhood.** Choose **Build → Village → Chapel**. The chapel costs 18 timber, 6 stone and 6 gold. Rotate the doorway toward the street. Idle residents add the nearest finished, standing chapel to their rounds. The belfry gives the ward a landmark without adding another occupation.
+
+**Further exploration.**
 
 Test a compact hilltop court above a hillside village, a sweeping riverside quay, a valley high street, a clearing that expands with the timber trade and a crossroads market with several entrances. Grow buildable land ahead of large towns and explore lakeshores, islands and peninsulas. Give cottages plots with gardens, fences, washing, woodpiles or poultry where space allows. Turn foot wear into lanes, then commission gravel or paving on important streets. Offer inexpensive heraldry, roofs, parapet styles, wells, courtyard trees, gardens, monuments, arches, chapels and churches. Players should have reasons to keep building after the economy is secure.
 

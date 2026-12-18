@@ -2,9 +2,15 @@
 
 Run `npm ci` and `npm run dev` with Node.js 22.18 or newer. The root URL and `?manor` open The Manor. Take possession of the offered estate, roll another inheritance or resume a manual save on this device. The original camp remains at `?camp` and the villager game at `?village`.
 
+## Castle town rehearsal
+
+Open [the castle town](?manor&drill=town) on the development server and press **P**. Try **Add storey** and **Pave approach** on a cottage, or place a chapel under **Build → Village**. The rehearsal gives you 30 minutes before a raid warning and disables saving. These improvements also work in regular saved games.
+
 ## Manor workshop
 
 In the development server, open [Training yard](?manor&workshop=yard), [Archery range](?manor&workshop=range), [Stable](?manor&workshop=stable&camera=action) or [Scout patrol](?manor&workshop=scout). Pick a building or activity, then compare its isolated, village and castle surroundings. **Game** shows ordinary playing distance. **Action** frames the trainee. Drag to orbit and scroll to zoom. The riding clips keep following the rider when you adjust the Action camera. Select Free orbit to hold the camera in place.
+
+Inspect the [townhouse](?manor&workshop=townhouse) and [chapel](?manor&workshop=chapel) in the same village.
 
 Watch [three guards meet three raiders](?manor&workshop=melee&camera=action) or [five raiders assault a gate](?manor&workshop=assault&camera=action). Jump to Strike or Exchange to compare the guard’s sword with the raider’s answering blow. These scenes replay real combat orders.
 

@@ -30,7 +30,7 @@ for(const env of ['isolated','village','castle'])for(const id of ['range','yard'
 test('each catalogue entry isolates the selected building',()=>{
   for(const model of models){
     const clip=recordClip(model.id as WorkshopModel,'isolated')
-    deepEqual(clip.sim.buildings.map(b=>b.kind),[model.id==='scout'?'stable':model.id==='assault'||model.id==='melee'?'wall':model.id])
+    deepEqual(clip.sim.buildings.map(b=>b.kind),[model.id==='townhouse'?'cottage':model.id==='scout'?'stable':model.id==='assault'||model.id==='melee'?'wall':model.id])
   }
 })
 

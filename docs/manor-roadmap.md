@@ -114,8 +114,12 @@ For each comparison record the replay link, first three orders, time of first qu
 
 ### Phase 7 · Castle towns
 
-- [ ] Increase buildable land, explore islands and lakeshores, grow inhabited plots and improve streets. Add affordable architectural and civic embellishments.
-- [ ] Try a half hour of peaceful building. Does the player want to keep shaping the skyline?
+- [x] **7.1 · Inhabited streets.** Grow cottages into five-person townhouses on the same plots. Show occupation, keep families in place during work and allow emergency repairs. Pave frontages, link nearby ones along the existing road and give each neighbourhood a chapel residents can visit.
+- [x] **Rehearsal.** Open `/?manor&drill=town` on the development server. Press **P**. Dry Crossroads seed 229 opens with two townhouses and a third under construction. There are thirty minutes before the warning. The rehearsal leaves personal saves untouched. Normal games keep their raid schedules.
+- [ ] **Hands-on review.** Compare adding two beds behind a defended gate with three on a fresh plot. Follow a resident to the chapel. Try connecting two streets, then check which homes and walking routes the next wall should protect. After half an hour, does the player want to keep shaping the skyline?
+- [ ] **Later slices.** Expand buildable land, explore islands and lakeshores, and try deliberate high-street paving, civic squares, gardens and architectural choices. Check the cost of crowded routes and rebuilding the ground before increasing the map size.
+
+**Simulation check.** In a scripted half hour of the rehearsal, builders completed the remaining upper floors on the original ten homes, ten new cottages, four farms, a timber yard and a second chapel. The population grew from 34 to 83 and the queue cleared. With workers assigned as households arrived, resources accumulated rapidly. Compare a defended run before changing the economy.
 
 ## Later campaign questions
 

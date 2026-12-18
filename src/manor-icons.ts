@@ -76,6 +76,17 @@ const emblems={
     shape('#48593e','M3 20 10 10 14 18 8 22Z')+shape(ink,'M8 11 13 5 19 10 16 16 12 18Z')+
     trim(light,'M11 11 13 12M16 11 15 12')+trim('#c3c884','M5 11Q6 5 13 3'),
   house:cottage,
+  chapel:shape(parchment,'M3 21V13L12 6 21 13V21Z',true)+
+    shape(indigo,'M1 14 12 5 23 14H19L12 9 5 14Z',true)+
+    shape(ink,'M12 21V17Q15 12 18 17V21Z')+
+    shape(light,'M3 7H10V21H3Z',true)+shape(indigo,'M1 8 6.5 1 12 8Z',true)+
+    shape(ink,'M5 14V11Q6.5 8 8 11V14Z')+trim(ochre,'M3 16H10')+disc(brass,6.5,1.5,1.2),
+  storey:shape(parchment,'M5 21V10H19V21Z',true)+shape(oak,'M3 9H21V15H3Z',true)+
+    shape(madder,'M1 10 11 2H13L23 10Z',true)+trim(skin,'M5 8 12 3 19 8')+
+    shape(ink,'M6 11H9V14H6ZM15 11H18V14H15ZM10 21V17H14V21Z'),
+  cobbles:shape(steel,'M2 9 10 4 15 7 7 12Z',true)+shape(iron,'M9 12 17 7 22 10 14 15Z',true)+
+    shape(steel,'M2 17 8 13 13 16 7 20Z',true)+shape(iron,'M9 21 15 17 20 20 14 23Z',true)+
+    trim(glint,'M4 9 10 5M11 12 17 8M4 17 8 14M11 21 15 18'),
   stable:cottage+shape(ink,'M7 21V14Q12 10 17 14V21Z')+trim(brass,'M9 15V17A3 3 0 0 0 15 17V15',2),
   farm:shape(sage,'M1 16 12 10 23 16 12 23Z',true)+trim(light,'M6 17 15 12M10 19 19 14')+
     group('translate(4 -1) scale(.65)',cottage),

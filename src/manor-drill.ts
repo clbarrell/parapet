@@ -43,3 +43,22 @@ export function reliefDrill(){
   sim.restore(state)
   return {sim,camera:{x:0,y:1,z:0,yaw:.12,view:32}}
 }
+
+// A playable half-hour building study. Let working villagers build the
+// first street, then hand over before the last upper storey is complete.
+export function townDrill(){
+  const scenario=makeScenario(229,{stage:'castle',estate:'woodland',landscape:'crossroads',water:'dry',threat:'quiet',tutorial:false})
+  const sim=createManor(scenario,{truce:1680})
+  const homes=sim.buildings.filter(b=>b.kind==='cottage')
+  function commission(reason?:string){
+    if(reason)throw Error('Town rehearsal: '+reason)
+  }
+  commission(sim.build('chapel'))
+  for(const index of [0,4,1]){
+    commission(sim.raiseStorey(homes[index].id))
+    commission(sim.pave(homes[index].id))
+  }
+  for(const index of [3,5,6])commission(sim.pave(homes[index].id))
+  sim.update(133)
+  return {sim,camera:{x:-1,y:2,z:-.6,yaw:.24,view:36}}
+}

@@ -29,7 +29,7 @@ export function workshop(){
   for(const flag of query.getAll('inspect'))if(!tools.flags[flag])tools.toggle(flag)
   const riding=target.kind==='stable'
   const size=footprint(target.kind)
-  const close=id==='melee'?9.5:Math.max(9.5,size.x*2.6,size.z*3.2,id==='keep'?18:['watch','mill','gatehouse','hall'].includes(id)?14:0)
+  const close=id==='melee'?9.5:Math.max(9.5,size.x*2.6,size.z*3.2,id==='keep'?18:['watch','mill','gatehouse','hall','chapel'].includes(id)?14:0)
   const pitch0=Math.atan2(92,104)
   let yaw=-.63,pitch=pitch0,zoom=close,dx=0,dz=0
   let position:Camera=()=>{}
@@ -85,6 +85,8 @@ export function workshop(){
           case 'side':pitch=.38;yaw=-Math.PI/2;break
           case 'rear':pitch=.42;yaw=Math.PI;break
         }
+        if(['front','side','rear'].includes(name)&&(id==='chapel'||id==='townhouse'))zoom*=1.15
+        if(name!=='game'&&target.kind==='cottage')yaw+=(target.turns??0)*Math.PI/2
       }
       position(yaw,pitch,zoom*Math.max(1,1.1*innerHeight/innerWidth),dx,dz)
     }
