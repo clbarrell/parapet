@@ -1,3 +1,6 @@
+import type * as T from 'three'
+import {createTools,modelTuner,type WorkshopTools} from './manor-workshop-tools.ts'
+import {inspect,shotTarget} from './manor-workshop-inspect.ts'
 import {models,recordClip,fps} from './manor-workshop-clip.ts'
 import {dummyX,dummyZ,stanceZ} from './manor-yard.ts'
 import {mountWorkshop} from './manor-workshop-ui.ts'
@@ -5,7 +8,7 @@ import {footprint,type BuildingKind} from './manor-sim.ts'
 import type {manorSession} from './manor-session.ts'
 
 export type WorkshopApi={
-  models:typeof models,id:string,name:string,env:string,view:string,ready:boolean,
+  tools:WorkshopTools,models:typeof models,id:string,name:string,env:string,view:string,ready:boolean,
   poses:{name:string,time:number}[],duration:number,time:number,playing:boolean,speed:number,loop:boolean,
   seek:(time:number)=>void,camera:(name:string)=>void,select:(id:string,env:string)=>void
 }
@@ -18,6 +21,12 @@ export function workshop(){
   const clip=recordClip(id,env)
   const {sim,target,duration,poses}=clip
   const capture=query.get('capture')==='1'
+  const tools=createTools(id)
+  if(query.has('tune')){
+    try{tools.import(JSON.stringify({version:1,model:id,values:JSON.parse(query.get('tune')!)}))}
+    catch{console.warn('Ignoring invalid workshop settings')}
+  }
+  for(const flag of query.getAll('inspect'))if(!tools.flags[flag])tools.toggle(flag)
   const size=footprint(id)
   const close=Math.max(9.5,size.x*2.6,size.z*3.2,id==='keep'?18:['watch','mill','gatehouse','hall'].includes(id)?14:0)
   const pitch0=Math.atan2(92,104)
@@ -26,13 +35,15 @@ export function workshop(){
   let refresh=()=>{}
   let clock=0
   const api:WorkshopApi={
-    models,id,name:models.find(m=>m.id===id)!.name,env,ready:false,poses,duration,time:0,
+    tools,models,id,name:models.find(m=>m.id===id)!.name,env,ready:false,poses,duration,time:0,
     playing:!capture,speed:1,loop:true,view:'close',
     select(model,environment){
       const url=new URL(location.href)
       url.searchParams.set('workshop',model)
       url.searchParams.set('env',environment)
       if(model!==id){
+        url.searchParams.delete('tune')
+        url.searchParams.delete('inspect')
         url.searchParams.delete('action')
         url.searchParams.delete('time')
       }
@@ -74,10 +85,27 @@ export function workshop(){
   const session:ReturnType<typeof manorSession>={sim,camera:undefined,paths:undefined,track:noop,previous:undefined,
     tutorialDue:false,started:true,fog:false,rememberFog:noop,preview:noop,random:noop,replay:noop,
     saved:undefined,save:()=>'',load:()=>undefined}
+  function updatePoses(){
+    if(!clip.traineeId)return
+    const arrival=poses[1].time
+    const {releaseAt,drawEnd,flight,impactTime}=tools.values
+    // Snap named beats to the same frame grid as the recorder so extreme
+    // settings still land before the next practice cycle.
+    const offsets=id==='range'?
+      [Math.min(drawEnd+.08,releaseAt-.02),releaseAt+flight*.42,Math.min(releaseAt+flight+.06,2-1/fps)]:
+      [.6,impactTime,impactTime+.1]
+    offsets.forEach((t,i)=>{
+      const pose=poses[i+2]
+      const pinned=!api.playing&&Math.abs(pose.time-api.time)<1/(fps*2)
+      pose.time=Math.round((arrival+t)*fps)/fps
+      if(pinned)api.seek(pose.time)
+    })
+  }
   function attach(canvas:HTMLCanvasElement,move:Camera){
     position=move
     document.title=api.name+' · Manor Workshop'
     canvas.ariaLabel='Workshop model. Drag to orbit, scroll to zoom.'
+    updatePoses()
     const pose=poses.find(p=>p.name.toLowerCase()===query.get('action')?.toLowerCase())
     if(pose || query.has('time')){
       api.playing=false
@@ -110,7 +138,11 @@ export function workshop(){
   let lastState='',timer=0
   function remember(){
     const orbit=api.view==='free'?[yaw,pitch,zoom,dx,dz].map(v=>v.toFixed(4)).join(','):''
-    const state=[api.view,orbit,api.playing?'play':api.time].join('/')
+    const changes=JSON.stringify(tools.changed())
+    const flags=Object.keys(tools.flags).filter(k=>tools.flags[k])
+    const panel=document.getElementById('mw-tools')
+    const tab=panel&&!panel.hidden?(panel.querySelector<HTMLElement>('.mw-tune')?.hidden?'inspect':'tune'):''
+    const state=[tab,api.view,orbit,api.playing?'play':api.time,changes,flags.join(',')].join('/')
     if(lastState===state)return
     lastState=state
     clearTimeout(timer)
@@ -118,6 +150,12 @@ export function workshop(){
       const url=new URL(location.href)
       const params=url.searchParams
       params.set('camera',api.view)
+      if(tab)params.set('tools',tab)
+      else params.delete('tools')
+      if(changes!=='{}')params.set('tune',changes)
+      else params.delete('tune')
+      params.delete('inspect')
+      for(const flag of flags)params.append('inspect',flag)
       if(orbit)params.set('orbit',orbit)
       else params.delete('orbit')
       params.delete('action')
@@ -130,7 +168,21 @@ export function workshop(){
       history.replaceState(null,'',url)
     },100)
   }
+  let tuneModel:ReturnType<typeof modelTuner>|undefined
+  function prepare(model:T.Group){
+    tuneModel??=modelTuner(model,target.x,target.z)
+    tuneModel(tools.values)
+  }
+  function diagnose(pen:CanvasRenderingContext2D,camera:T.Camera,building:T.Group,actor:Parameters<typeof inspect>[5]){
+    if(!capture){
+      const root=document.getElementById('mw')
+      if(root?.hidden||root?.classList.contains('mw-clean'))pen.clearRect(0,0,innerWidth,innerHeight)
+      else inspect(pen,camera,tools,target,building,actor,sim.time)
+      refresh()
+    }
+  }
   function frame(dt:number){
+    updatePoses()
     if(api.playing){
       const next=clock+dt*api.speed
       if(next>=duration&&!api.loop)api.playing=false
@@ -138,7 +190,6 @@ export function workshop(){
     }
     if(!capture)remember()
     api.ready=true
-    refresh()
   }
-  return {session,attach,frame,capture,env,target,motion:clip.motion}
+  return {tools,prepare,diagnose,trainee:clip.traineeId,shotTarget:(b:T.Group)=>shotTarget(b,tools),session,attach,frame,capture,env,target,motion:clip.motion}
 }

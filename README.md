@@ -8,6 +8,10 @@ In the development server, open [Training yard](?manor&workshop=yard) or [Archer
 
 Press **Space** to pause, **←** or **→** to step one frame at 30 fps, and **H** to hide or restore controls. Pause on a pose and copy the URL to share the view or reload after editing. Try [sword contact](?manor&workshop=yard&action=strike&camera=action) and [arrow release](?manor&workshop=range&action=release&camera=action).
 
+Press **T** to open **Tools**. **Tune** adjusts model proportions, elevation and colour. The two schools also expose stance, pose and timing controls. In **Inspect**, enable overlays, then switch back to **Tune** to watch them move as you edit. Try [sword reach](?manor&workshop=yard&camera=action&action=strike&tools=inspect&inspect=Contact&inspect=Weapon+path) or [bow alignment](?manor&workshop=range&camera=action&action=draw&tools=inspect&inspect=Joints&inspect=Weapon+path). **Esc** closes the panel. **H** also hides the diagnostic lines.
+
+The link includes the edited values, visible overlays and paused pose. **Export** downloads a model-specific JSON preset that **Import** can restore. **Reset all** restores the default values. Edits are previews only. They leave the game's balance, navigation footprints and saved games unchanged.
+
 The workshop records a short simulation from seed 16 in memory. The two schools start with a partly trained guard so you can see entry, practice and departure in six seconds. Other buildings have a four-second ambient preview. The workshop never loads or writes the player's save. Production builds omit the workshop.
 
 For automated stills, videos, the full catalogue and before/after sheets, see [Workshop captures](docs/workshop-capture.md).

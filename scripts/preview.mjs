@@ -10,13 +10,15 @@ import { createServer } from 'vite'
 
 const {values:flags, positionals} = parseArgs({
   allowPositionals:true,
-  options:{all:{type:'boolean'}, 'no-video':{type:'boolean'}, baseline:{type:'string'}, out:{type:'string'}, help:{type:'boolean'}}
+  options:{preset:{type:'string'},all:{type:'boolean'}, 'no-video':{type:'boolean'}, baseline:{type:'string'}, out:{type:'string'}, help:{type:'boolean'}}
 })
 if(flags.help){
-  console.log('npm run preview -- [training-yard | archery-range | MODEL | --all] [--no-video] [--out FOLDER] [--baseline FOLDER]')
+  console.log('npm run preview -- [training-yard | archery-range | MODEL | --all] [--no-video] [--preset FILE] [--out FOLDER] [--baseline FOLDER]')
   process.exit(0)
 }
 if(positionals.length>1 || flags.all && positionals.length) throw Error('Choose one model or --all.')
+if(flags.all && flags.preset)throw Error('A preset applies to one model. Choose a model instead of --all.')
+const preset=flags.preset?await readFile(flags.preset,'utf8'):undefined
 const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g,'-')
 const requested = slug(positionals[0] || 'training-yard')
 if(!/^[a-z0-9]/.test(requested)) throw Error('Expected a model name.')
@@ -38,6 +40,10 @@ try {
   async function open(id,env='isolated'){
     await page.goto(url+'?manor&workshop='+encodeURIComponent(id)+'&env='+env+'&capture=1')
     await page.waitForFunction(()=>window.workshop?.ready===true).catch(err=>{throw failure || err})
+    if(preset!==undefined)await page.evaluate(async preset=>{
+      window.workshop.tools.import(preset)
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+    },preset)
     return page.evaluate(()=>{
       const {models,name,duration,poses}=window.workshop
       return {models,name,duration,poses}
@@ -62,7 +68,7 @@ try {
     frames.push({label,image:image.toString('base64'),file})
   }
 
-  const aliases={'training-yard':'yard','archery-range':'range'}
+  const aliases={'training-yard':'yard','archery-range':'range','great-hall':'hall','storehouse':'store','timber-yard':'wood','fishing-dock':'dock','palisade':'wall','stone-keep':'keep','stone-gatehouse':'gatehouse','windmill':'mill','watchtower':'watch'}
   let id=aliases[requested] || requested
   let info=await open(flags.all?'hall':id)
   const model=info.models.find(m=>m.id===id || slug(m.name)===requested)

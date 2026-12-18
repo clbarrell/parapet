@@ -24,3 +24,16 @@ npm run preview -- training-yard --baseline workshop-output/before --no-video
 ```
 
 Open `workshop-output/training-yard/comparison.png`. Each row pairs a baseline PNG on the left with the corresponding new image on the right. Use the same building and pose names in both captures. Run both on the same computer for comparable lighting and antialiasing.
+
+## Compare a tuning preset
+
+Pause on a named pose, open Tools with **T**, then switch between **Inspect** and **Tune**. The joint markers follow the posed meshes. The dotted line shows the sampled blade sweep or the arrow's predicted arc. On the yard, the contact rings approximate the dummy's padded torso. A negative tip reading means the point has entered that volume. The range reports distance to the bullseye at the target plane. Foot gaps are measured from the boot to the practice surface. Distances use world units. Model bounds follow the visible model while the plot boundary stays fixed.
+
+Choose **Export** to save the settings. To compare the same motion with and without a preset, run the following commands with the path to your downloaded JSON file.
+
+```sh
+npm run preview -- training-yard --no-video --out workshop-output/original
+npm run preview -- training-yard --preset ~/Downloads/manor-yard.json --no-video --baseline workshop-output/original --out workshop-output/tuned
+```
+
+The result is in `workshop-output/tuned/comparison.png`. Both sides use matching named poses, including when the preset changes strike timing. The capture command omits diagnostic overlays. A preset belongs to one model, so it cannot be combined with `--all`.

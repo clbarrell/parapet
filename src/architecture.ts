@@ -1258,7 +1258,7 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
   return m.finish();
 }
 
-export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant: number, articulated = false, study = false): THREE.Group {
+export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant: number, articulated = false, study = false, customBow = false): THREE.Group {
   const m = new Model();
   function mount(part: Model, x: number, y: number, z: number) {
     const joint = part.finish();
@@ -1333,7 +1333,8 @@ export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant
   const right: Point = raider ? [.37, 1.035, .17] : role === 'Archer' ? [.285, .757, .14] : role === 'Swordsman' ? [.361, .813, .123] : [.4, .86, .066];
   const rightArm = study || role === 'Raider' && articulated ? new Model() : m;
   const leftArm = study ? new Model() : m;
-  for (const [side, hand] of [[-1, left], [1, right]] as const) {
+  if (customBow) m.group.userData.archerColours = { coat, skin };
+  else for (const [side, hand] of [[-1, left], [1, right]] as const) {
     const shoulder: Point = [side * .226, 1.003, -.017];
     const elbow: Point = [hand[0] * .87, (hand[1] + .91) / 2 - .045, -.005];
     const arm = side === 1 ? rightArm : leftArm;
@@ -1347,7 +1348,7 @@ export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant
     rightArm.box(edge, .48, 1.68, .32, .24, .23, .46, .23, 0, -.13);
     rightArm.box(iron, .48, 1.68, .48, .25, .25, .12, .23, 0, -.13);
     if (articulated) m.group.userData.axeArm = mount(rightArm, .226, 1.003, -.017);
-  } else if (role === 'Archer') {
+  } else if (role === 'Archer' && !customBow) {
     const [x, y, z] = left;
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(x + .132, y - .49, z), new THREE.Vector3(x - .018, y - .31, z),

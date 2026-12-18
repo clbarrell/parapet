@@ -6,6 +6,9 @@ const paths={
   isolated:'M12 2 6 11h3l-5 7h16l-5-7h3ZM12 18v4',
   village:'M2 12 9 5l7 7M4 10v10h10V10M8 20v-5h2v5M13 7l3-3 6 7m-2-2v10h-3',
   castle:'M3 20V4h3v3h3V4h2v6h2V4h2v3h3V4h3v16h-7v-4a2 2 0 0 0-4 0v4Z',
+  tools:'M3 5h4m4 0h10M3 12h11m4 0h3M3 19h4m4 0h10M7 3h4v4H7zM14 10h4v4h-4zM7 17h4v4H7z',
+  inspect:'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  close:'M5 5l14 14M5 19 19 5',
   camera:'M2 8h5l2-3h6l2 3h5v12H2ZM16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   hide:'M3 3l18 18M9 5q7-2 13 7l-3 4M5 8l-3 4q6 9 14 6M9 10a3 3 0 0 0 5 4',
   previous:'M5 5v14M18 5 8 12l10 7Z',
@@ -33,6 +36,7 @@ export function mountWorkshop(api:WorkshopApi){
       </nav>
       <div class="mw-frame mw-camera">
         <label title="Camera preset · Drag to orbit · Scroll to zoom">${icon('camera')}<select aria-label="Camera"></select>${icon('down')}</label>
+        <button data-act="tools" aria-label="Tools" aria-expanded="false" aria-controls="mw-tools" title="Workshop tools · T">${icon('tools')}<span>Tools</span></button>
         ${action('hide','Hide or show controls · H')}
       </div>
     </header>
@@ -78,8 +82,10 @@ export function mountWorkshop(api:WorkshopApi){
   root.querySelector('section')!.hidden=api.duration<=0
   scrub.max=String(api.duration)
   scrub.oninput=()=>pauseAt(scrub.valueAsNumber)
+  const inspector=mountInspector(root,api)
   function command(action:string){
     switch(action){
+      case 'tools':inspector.toggle();break
       case 'hide':
         if(matchMedia('(pointer:coarse)').matches)root.classList.toggle('mw-clean')
         else root.hidden=!root.hidden
@@ -104,6 +110,9 @@ export function mountWorkshop(api:WorkshopApi){
   }
   window.addEventListener('keydown',event=>{
     if(event.ctrlKey||event.metaKey||event.altKey)return
+    if(event.code==='Escape'&&inspector.open){inspector.toggle();return}
+    if(event.target instanceof HTMLInputElement && event.target!==scrub)return
+    if(event.code==='KeyT'&&!event.repeat){inspector.toggle();return}
     if(event.code==='KeyH'){
       if(!event.repeat)command('hide')
       return
@@ -117,6 +126,7 @@ export function mountWorkshop(api:WorkshopApi){
   let previousTime=-1
   return ()=>{
     if(root.hidden)return
+    inspector.refresh()
     if(camera.value!==api.view)camera.value=api.view
     if(!api.duration)return
     const label=api.playing?'Pause':'Play'
@@ -132,4 +142,181 @@ export function mountWorkshop(api:WorkshopApi){
       if(button.matches('.is-beat')!==active)button.classList.toggle('is-beat',active)
     })
   }
+}
+
+function mountInspector(root:HTMLElement,{tools,id}:WorkshopApi){
+  const trigger=root.querySelector<HTMLButtonElement>('[data-act=tools]')!
+  const panel=document.createElement('aside')
+  panel.className='mw-frame'
+  panel.id='mw-tools'
+  panel.hidden=true
+  panel.setAttribute('aria-label','Workshop tools')
+  panel.innerHTML=`
+    <div class="mw-tabs">
+      <button aria-pressed="true">${icon('tools')}Tune</button>
+      <button aria-pressed="false">${icon('inspect')}Inspect</button>
+      ${action('close','Close tools')}
+    </div>
+    <div class="mw-scroll mw-tune"></div>
+    <div class="mw-scroll mw-inspect" hidden>
+      <h2>Overlays</h2><div class="mw-flags"></div>
+      <h2>Live readings</h2><dl></dl>
+    </div>
+    <footer>
+      <button title="Restore all defaults">Reset all</button>
+      <button title="Copy settings as JSON">Copy</button>
+      <button title="Download settings as JSON">Export</button>
+      <button title="Load settings from JSON">Import</button>
+      <input type="file" accept=".json,application/json" hidden>
+    </footer>
+    <output role="status" hidden></output>`
+  root.append(panel)
+  const [tune,inspect]=panel.querySelectorAll<HTMLElement>('.mw-scroll')
+  const [edit,diagnostics,close]=panel.querySelectorAll<HTMLButtonElement>('.mw-tabs button')
+  const [reset,copy,save,load]=panel.querySelectorAll<HTMLButtonElement>('footer button')
+  const file=panel.querySelector<HTMLInputElement>('input[type=file]')!
+  const status=panel.querySelector('output')!
+  let timer=0
+  function announce(message:string){
+    status.textContent=message
+    status.hidden=false
+    window.clearTimeout(timer)
+    timer=window.setTimeout(()=>status.hidden=true,3200)
+  }
+  function tab(display:boolean){
+    tune.hidden=display
+    inspect.hidden=!display
+    edit.setAttribute('aria-pressed',String(!display))
+    diagnostics.setAttribute('aria-pressed',String(display))
+  }
+  edit.onclick=()=>tab(false)
+  diagnostics.onclick=()=>tab(true)
+  function toggle(){
+    panel.hidden=!panel.hidden
+    trigger.setAttribute('aria-expanded',String(!panel.hidden))
+    if(panel.hidden)trigger.focus()
+  }
+  close.onclick=toggle
+  const initial=new URLSearchParams(location.search).get('tools')
+  if(initial==='inspect'||initial==='tune'){
+    toggle()
+    tab(initial==='inspect')
+  }
+
+  const groups=new Map<string,HTMLElement>()
+  const rows=tools.fields.map(({group,key,label,min,max,step,initial})=>{
+    let box=groups.get(group)
+    if(!box){
+      box=document.createElement('div')
+      const heading=document.createElement('h2')
+      heading.textContent=group
+      box.append(heading)
+      groups.set(group,box)
+      tune.append(box)
+    }
+    const row=document.createElement('div')
+    row.className='mw-field'
+    row.innerHTML=`<label></label><input type="number"><input type="range">${action('restart','Reset')}`
+    box.append(row)
+    const title=row.querySelector('label')!
+    const [number,slider]=row.querySelectorAll('input')
+    const undo=row.querySelector('button')!
+    // Per-field reset must never trigger playback restart.
+    delete undo.dataset.act
+    title.textContent=label
+    number.id='mw-value-'+key
+    title.htmlFor=number.id
+    slider.setAttribute('aria-label',label)
+    undo.title='Reset '+label+' to '+initial
+    undo.setAttribute('aria-label',undo.title)
+    for(const input of [number,slider]){
+      input.min=String(min)
+      input.max=String(max)
+      input.step=String(step)
+      input.oninput=()=>{
+        if(Number.isFinite(input.valueAsNumber))tools.set(key,Math.max(min,Math.min(max,input.valueAsNumber)))
+        sync()
+      }
+      input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
+    }
+    slider.onchange=()=>slider.blur()
+    number.onblur=()=>sync()
+    undo.onclick=()=>{tools.set(key,initial);sync()}
+    function sync(){
+      const value=tools.values[key]
+      if(number!==document.activeElement)number.value=String(value)
+      slider.value=String(value)
+      slider.style.setProperty('--fill',100*(value-min)/(max-min)+'%')
+      undo.disabled=value===initial
+      row.classList.toggle('mw-changed',!undo.disabled)
+    }
+    sync()
+    return sync
+  })
+  const sync=()=>rows.forEach(refresh=>refresh())
+  reset.onclick=()=>{tools.reset();sync();announce('Defaults restored')}
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(tools.export());announce('Settings copied')}
+    catch{announce('Clipboard unavailable. Use Export to save a file.')}
+  }
+  save.onclick=()=>{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([tools.export()],{type:'application/json'}))
+    link.download='manor-'+id+'.json'
+    link.click()
+    window.setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+  }
+  load.onclick=()=>file.click()
+  file.onchange=async()=>{
+    const selected=file.files?.[0]
+    if(!selected)return
+    try{
+      if(selected.size>100000)throw Error('Choose a small workshop settings file.')
+      tools.import(await selected.text())
+      sync()
+      announce('Settings loaded')
+    }catch(error){announce(error instanceof Error?error.message:'Invalid workshop file')}
+    file.value=''
+  }
+  const activeCount=document.createElement('small')
+  activeCount.setAttribute('aria-hidden','true')
+  diagnostics.append(activeCount)
+  const flags=Object.keys(tools.flags).map(key=>{
+    const button=document.createElement('button')
+    button.textContent=key
+    button.onclick=()=>tools.toggle(key)
+    panel.querySelector('.mw-flags')!.append(button)
+    return {key,button}
+  })
+  const list=panel.querySelector('dl')!
+  const readings=new Map<string,HTMLElement>()
+  function refresh(){
+    if(panel.hidden)return
+    const count=flags.filter(({key})=>tools.flags[key]).length
+    const text=count?String(count):''
+    if(activeCount.textContent!==text)activeCount.textContent=text
+    if(inspect.hidden)return
+    for(const {key,button} of flags){
+      const pressed=String(tools.flags[key])
+      if(pressed!==button.getAttribute('aria-pressed'))button.setAttribute('aria-pressed',pressed)
+    }
+    const data=tools.readouts()
+    for(const [key,node] of readings){
+      const hide=!(key in data)
+      if(node.hidden!==hide)node.hidden=hide
+    }
+    for(const [key,value] of Object.entries(data)){
+      let node=readings.get(key)
+      if(!node){
+        node=document.createElement('div')
+        node.innerHTML='<dt></dt><dd></dd>'
+        node.firstElementChild!.textContent=key
+        readings.set(key,node)
+        list.append(node)
+      }
+      const out=node.lastElementChild!
+      if(out.textContent!==value)out.textContent=value
+    }
+  }
+  return {get open(){return !panel.hidden},toggle,refresh}
 }

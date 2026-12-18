@@ -62,6 +62,6 @@ export function recordClip(id:BuildingKind,env:string){
     people:{get:()=>frames[index].people},time:{get:()=>index/fps},
     horses:{get:()=>frames[index].horses},buildings:{value:isolated?[target]:lots}
   })
-  return {sim,target,duration,poses,motion:(key:string)=>frames[index].tracks.get(key),
+  return {sim,target,duration,poses,traineeId:role?trainee.id:undefined,motion:(key:string)=>frames[index].tracks.get(key),
     seek(t:number){index=Math.round(t*fps)}}
 }

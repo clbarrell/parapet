@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import {swordDrill} from './manor-sword.ts'
+import {archeryRig,releaseAt} from './manor-archery.ts'
 import {bullseyeY} from './manor-range.ts'
 import {keepProtection,type KeepPlan} from './manor-keep-preview.ts'
 import {towerTool,type TowerTarget} from './manor-tower-tool.ts'
@@ -253,7 +255,8 @@ const livery = new T.MeshLambertMaterial({color:0x224584,flatShading:true})
 const braid = new T.MeshLambertMaterial({color:0xf6c35e})
 const collar = new T.TorusGeometry(.22,.043,5,10)
 function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms', index:number, at:Point){
-  const model = resident(role==='ManAtArms'?'Swordsman':role,index,true,true)
+  const model = resident(role==='ManAtArms'?'Swordsman':role,index,true,true,role==='Archer')
+  const bow=role==='Archer'?archeryRig(model,workshop?.tools.bow):undefined
   if(role==='ManAtArms'){
     const cape=new T.Mesh(mantle,livery)
     cape.position.set(0,.75,-.17)
@@ -269,7 +272,7 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms', in
   scene.add(model)
   const marker=new T.Mesh(ringShape,rings[0])
   scene.add(marker)
-  return {model,role,marker,parts:crowd.register(model),activity:role==='Raider'?undefined:createActivity(model),stride:0,lastUpdate:sim.time,lastShot:-1,practiceStart:-1,from:new T.Vector3(),to:new T.Vector3()}
+  return {model,role,bow,marker,parts:crowd.register(model),activity:role==='Raider'?undefined:createActivity(model),stride:0,lastUpdate:sim.time,lastShot:-1,practiceStart:-1,from:new T.Vector3(),to:new T.Vector3()}
 }
 let camp:T.Group|undefined
 let campKey=''
@@ -430,6 +433,7 @@ function syncModels(dt:number){
     world.clearSites(sim.buildings)
     renderer.shadowMap.needsUpdate=true
   }
+  if(workshop)workshop.prepare(buildings.get(workshop.target.id)!)
   const yard=sim.buildings.find(b=>b.kind==='yard')
   const dummies:T.Group[]|undefined=yard && buildings.get(yard.id)?.userData.dummies
   if(dummies)for(const dummy of dummies)dummy.rotation.x=0
@@ -526,67 +530,62 @@ function syncModels(dt:number){
     if(shooting || drilling){
       if(actor.practiceStart<0)actor.practiceStart=sim.time
     }else actor.practiceStart=-1
+    model.position.set(unit.x,elevation+lift,unit.z)
+    if(workshop && workshop.trainee===unit.id){
+      const {size,offset,distance:stepBack,sole}=workshop.tools.values
+      model.scale.setScalar(personScale*size)
+      const weight=T.MathUtils.smoothstep(4.3-(unit.z-workshop.target.z),0,2.4)
+      model.position.x+=offset*weight
+      model.position.y+=sole*weight
+      model.position.z+=stepBack*weight
+    }
     if(role==='Swordsman'||role==='ManAtArms'){
       rightArm.rotation.y=0
       model.userData.figure.position.z=0
       if(drilling && unit.aim && yard && dummies){
         // Set the shield, wind up, then cut diagonally into the padded chest.
         const beat=(sim.time-actor.practiceStart)%1.6
-        const ease=T.MathUtils.smoothstep
-        const wind=ease(beat,.12,.64)
-        const cut=ease(beat,.64,.9)
-        const recover=ease(beat,.97,1.48)
-        const lunge=cut-recover
-        const raised=wind-cut
-        leftArm.rotation.x=-.46*wind+.46*recover
-        rightArm.rotation.set(-1.48*raised+.33*lunge,.28*raised-.81*lunge,0,'YXZ')
-        model.userData.figure.position.z=.14*lunge
-        legs[0].rotation.x=-.24*lunge
-        legs[1].rotation.x=.24*lunge
         const angle=(yard.turns??0)*Math.PI/2
         const side=(unit.aim.x-yard.x)*Math.cos(angle)-(unit.aim.z-yard.z)*Math.sin(angle)
-        const impact=beat-.9
-        if(impact>0)dummies[side>0?1:0].rotation.x=-.23*Math.sin(impact*16)*Math.exp(-impact*6)
+        swordDrill(model,beat,dummies,side,workshop?.tools.sword)
       }
     }
     const cycle=(sim.time-actor.practiceStart)%2
-    if(isArcher){
-      // Raise the bow, draw to the cheek, then relax after release at 1.4s.
-      const ease=T.MathUtils.smoothstep
-      const raise=shooting?ease(cycle,.08,.78)*(1-ease(cycle,1.55,2)):0
-      const draw=shooting?ease(cycle,.55,1.18)*(1-ease(cycle,1.4,1.72)):0
-      leftArm.rotation.y=1.78*raise
-      leftArm.scale.x=1+.48*raise
-      leftArm.rotation.x-=.44*raise
-      rightArm.rotation.set(rightArm.rotation.x-1.42*raise-.76*draw,-.87*raise,-.3*draw)
+    if(actor.bow && isArcher){
+      const combatPhase=(releaseAt+1.8-unit.cooldown)%1.8
+      const aiming=shooting||!!unit.aim
+      const stance=shooting?T.MathUtils.smoothstep(sim.time-actor.practiceStart,0,.45):Number(aiming)
+      const phase=combatPhase>releaseAt?releaseAt+(combatPhase-releaseAt)*1.5:combatPhase
+      actor.bow.update(shooting?cycle:phase,aiming,swing,stance)
     }
-    model.position.set(unit.x,elevation+lift,unit.z)
     model.updateMatrixWorld()
     crowd.add(actor.parts)
-    if(isArcher && unit.aim){
-      const release=shooting ? sim.time-cycle+1.4 : sim.time+unit.cooldown-1.8
-      if(release>actor.lastShot+.1 && (shooting ? cycle>=1.4 : unit.cooldown>1.2)){
+    if(isArcher && unit.aim && actor.bow){
+      const fire=workshop?.tools.bow.releaseAt??releaseAt
+      const release=shooting ? sim.time-cycle+fire : sim.time+unit.cooldown-1.8
+      if(release>actor.lastShot+.1 && (shooting ? cycle>=fire : unit.cooldown>1.2)){
         actor.lastShot=release
+        actor.from.copy(actor.bow.releasePoint).applyMatrix4(model.matrixWorld)
         if(shooting){
-          actor.from.set(-.448,.943,.118).applyMatrix4(leftArm.matrixWorld)
           const range=sim.buildings.find(b=>b.kind==='range')!
-          actor.to.set(unit.aim.x,height(range.x,range.z)+bullseyeY,unit.aim.z)
+          if(workshop && workshop.trainee===unit.id)actor.to.copy(workshop.shotTarget(buildings.get(range.id)!))
+          else actor.to.set(unit.aim.x,height(range.x,range.z)+bullseyeY,unit.aim.z)
         }else{
-          actor.from.copy(model.position).y+=1.15*personScale
           actor.to.set(unit.aim.x,height(unit.aim.x,unit.aim.z)+1,unit.aim.z)
         }
       }
       const age=sim.time-actor.lastShot
       // Let the shaft sit in the straw for the follow-through.
       if(age>=0 && age<(shooting ? .92 : .52) && actor.lastShot>=0){
-        const t=Math.min(1,age/(shooting ? .24 : .52))
+        const t=Math.min(1,age/(shooting ? workshop?.tools.values.flight??.24 : .52))
         pose.position.lerpVectors(actor.from,actor.to,t)
-        const arc=shooting ? .36 : 4
+        const arc=shooting ? 4*(workshop?.tools.values.arc??.09) : 4
         pose.position.y+=arc*t*(1-t)
         const direction=actor.to.clone().sub(actor.from)
         direction.y+=arc*(1-2*t)
         pose.quaternion.setFromUnitVectors(up,direction.normalize())
-        pose.scale.setScalar(shooting ? .7 : 1)
+        if(shooting)pose.scale.set(.4,.69,.4)
+        else pose.scale.setScalar(1)
         if(shooting)pose.position.addScaledVector(direction,-.32)
         pose.updateMatrix()
         flights.setMatrixAt(flights.count++,pose.matrix)
@@ -1201,11 +1200,24 @@ function frame(now:number){
   const before=sim.phase
   if(workshop){
     workshop.frame(dt)
+    const panel=document.getElementById('mw-tools')?.getBoundingClientRect()
+    if(panel?.width){
+      const bottom=panel.width>innerWidth*.75
+      const w=bottom?innerWidth:panel.left,h=bottom?panel.top:innerHeight
+      camera.setViewOffset(w,h,0,0,innerWidth,innerHeight)
+      camera.left=-view*w/h/2
+      camera.right=-camera.left
+      camera.updateProjectionMatrix()
+    }else if(camera.view?.enabled){
+      camera.clearViewOffset()
+      positionCamera()
+    }
     syncModels(dt)
     world.reveal(yaw,cameraRise/cameraRun,workshop.capture?1:dt)
     renderer.shadowMap.needsUpdate=true
     renderer.info.reset()
     renderer.render(scene,camera)
+    workshop.diagnose(pen,camera,buildings.get(workshop.target.id)!,workshop.trainee?actors.get(workshop.trainee):undefined)
     return
   }
   if(controls.started)session.track()
