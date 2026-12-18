@@ -4,9 +4,14 @@ dist/
 .DS_Store
 
 # Keep playtest recordings and raw participant sessions local.
-docs/evidence/**/*.mp4
-docs/evidence/**/*.webm
-docs/evidence/**/*.mov
+*.[mM][pP]4
+*.[wW][eE][bB][mM]
+*.[mM][oO][vV]
+*.[mM]4[vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[mM][pP][gG]
+*.[mM][pP][eE][gG]
 docs/evidence/**/*.jsonl
 docs/evidence/camp-to-castle/human/
 
