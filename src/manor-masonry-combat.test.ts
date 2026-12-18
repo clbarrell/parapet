@@ -78,8 +78,10 @@ test('masonry and tower reinforcement resist strikes locally without strengtheni
   const raider=m.enemies[0]
   function strike(edge:number,gate?:number){
     const span=wardGraph(wall).segments.find(s=>s.edge===edge&&s.gate===gate)!
-    Object.assign(raider,{x:span.x,z:span.z,cooldown:0,obstruction:span})
-    m.update(.1)
+    Object.assign(raider,{x:span.x,z:span.z,cooldown:0,obstruction:span,checkedGateAt:undefined,assaultSlot:undefined})
+    const previous=raider.struckAt
+    for(let i=0;i<60&&raider.struckAt===previous;i++)m.update(.05)
+    ok(raider.struckAt!==previous)
     return partHP(wall,undefined,gate===undefined?'edge-'+edge:'gate-'+gate)
   }
   const timber=strike(1),stone=strike(0),tower=strike(2),gate=strike(2,0)

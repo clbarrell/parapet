@@ -13,7 +13,7 @@ const {values:flags, positionals} = parseArgs({
   options:{preset:{type:'string'},all:{type:'boolean'}, 'no-video':{type:'boolean'}, baseline:{type:'string'}, out:{type:'string'}, help:{type:'boolean'}}
 })
 if(flags.help){
-  console.log('npm run preview -- [training-yard | archery-range | stable | scout | MODEL | --all] [--no-video] [--preset FILE] [--out FOLDER] [--baseline FOLDER]')
+  console.log('npm run preview -- [training-yard | archery-range | stable | scout | assault | melee | MODEL | --all] [--no-video] [--preset FILE] [--out FOLDER] [--baseline FOLDER]')
   process.exit(0)
 }
 if(positionals.length>1 || flags.all && positionals.length) throw Error('Choose one model or --all.')
@@ -90,7 +90,7 @@ try {
     for(const camera of ['Game','Close','High','Front','Side','Rear'])await shot(camera,camera.toLowerCase(),at)
     const isolated=await frame('context',at)
     const village=await open(id,'village')
-    const detail=id==='range'||id==='yard'||id==='stable'||id==='scout'?'action':'close'
+    const detail=id==='range'||id==='yard'||id==='stable'||id==='scout'||id==='assault'||id==='melee'?'action':'close'
     for(const pose of action)await shot(pose.name,detail,pose.time)
     if(detail==='action'){
       const beats=[]
@@ -103,7 +103,7 @@ try {
     }
     if(duration>0 && !flags['no-video']){
       console.log('Recording activity')
-      await movie(join(output,'activity.webm'),duration,t=>frame(t===0?(id==='stable'||id==='scout'?'action':'close'):null,t,true))
+      await movie(join(output,'activity.webm'),duration,t=>frame(t===0?(id==='stable'||id==='scout'||id==='assault'||id==='melee'?'action':'close'):null,t,true))
     }
     await shot('Village','context',at)
     await shot('Isolated','context',at,isolated)

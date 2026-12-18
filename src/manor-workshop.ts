@@ -29,7 +29,7 @@ export function workshop(){
   for(const flag of query.getAll('inspect'))if(!tools.flags[flag])tools.toggle(flag)
   const riding=target.kind==='stable'
   const size=footprint(target.kind)
-  const close=Math.max(9.5,size.x*2.6,size.z*3.2,id==='keep'?18:['watch','mill','gatehouse','hall'].includes(id)?14:0)
+  const close=id==='melee'?9.5:Math.max(9.5,size.x*2.6,size.z*3.2,id==='keep'?18:['watch','mill','gatehouse','hall'].includes(id)?14:0)
   const pitch0=Math.atan2(92,104)
   let yaw=-.63,pitch=pitch0,zoom=close,dx=0,dz=0
   let position:Camera=()=>{}
@@ -48,7 +48,7 @@ export function workshop(){
         url.searchParams.delete('action')
         url.searchParams.delete('time')
         url.searchParams.delete('orbit')
-        if(model==='scout'||api.view==='free'||api.view==='follow')url.searchParams.delete('camera')
+        if(model==='scout'||model==='assault'||model==='melee'||api.view==='free'||api.view==='follow')url.searchParams.delete('camera')
       }
       location.assign(url)
     },
@@ -64,10 +64,13 @@ export function workshop(){
         pitch=pitch0
         yaw=id==='range'?.54:-.68
         zoom=close
+        if(id==='assault'&&name==='close'){yaw=.52;zoom=10;dz=2}
         if(riding&&name==='close'){zoom=13;dz=2.8}
         switch(name){
           case 'action':
-            if(riding){yaw=1.04;pitch=id==='scout'?.58:.39;zoom=id==='scout'?7:5.4}
+            if(id==='melee'){yaw=.83;pitch=.68;zoom=6.5}
+            else if(id==='assault'){yaw=.48;pitch=.78;zoom=6;dz=1.9}
+            else if(riding){yaw=1.04;pitch=id==='scout'?.58:.39;zoom=id==='scout'?7:5.4}
             else if(id==='yard'){
               yaw=-1.05;pitch=.54;zoom=4.2
               dx=dummyX;dz=(stanceZ+dummyZ)/2
@@ -122,7 +125,7 @@ export function workshop(){
       pitch=Math.max(.18,Math.min(1.54,pitch))
       zoom=Math.max(3,Math.min(68,zoom))
     }
-    api.camera(query.get('camera')??(id==='scout'?'action':'close'))
+    api.camera(query.get('camera')??(id==='scout'||id==='assault'||id==='melee'?'action':'close'))
     window.addEventListener('resize',()=>api.camera(api.view))
     if(!capture)refresh=mountWorkshop(api)
     canvas.addEventListener('pointerdown',e=>canvas.setPointerCapture(e.pointerId))

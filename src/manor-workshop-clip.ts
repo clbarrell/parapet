@@ -1,22 +1,42 @@
+import {reliefDrill} from './manor-drill.ts'
+import {raiderGait} from './manor-raider.ts'
 import {mountSeconds} from './manor-riding.ts'
 import {createManor,localPoint,projects,type BuildingKind,type Manor,type Person} from './manor-sim.ts'
 import {makeScenario} from './manor-scenario.ts'
 import {personScale} from './manor-scale.ts'
 
-export type WorkshopModel=BuildingKind|'scout'
+export type WorkshopModel=BuildingKind|'scout'|'assault'|'melee'
 export const models=[{id:'hall',name:'Great hall'},{id:'store',name:'Storehouse'},
-  ...Object.entries(projects).map(([id,p])=>({id,name:p.name})),{id:'scout',name:'Scout patrol'}]
+  ...Object.entries(projects).map(([id,p])=>({id,name:p.name})),{id:'scout',name:'Scout patrol'},
+  {id:'assault',name:'Gate assault'},{id:'melee',name:'Guard skirmish'}]
 
 export const fps=30
 export function recordClip(model:WorkshopModel,env:string){
   const scout=model==='scout'
-  const id=scout?'stable':model
+  const assault=model==='assault'
+  const melee=model==='melee'
+  const id=scout?'stable':assault||melee?'wall':model
   const isolated=env==='isolated'
   const role=id==='range'?'archer':id==='yard'?'arms':id==='stable'?'mounted':undefined
   const stage=id==='keep' || env==='castle'&&id!=='hall'?'castle':
     id==='gatehouse'||id==='wall'||id==='watch'?'stronghold':'village'
-  const game=createManor(makeScenario(16,{stage,estate:id==='dock'?'crossing':'woodland',
+  const game=assault||melee?reliefDrill().sim:createManor(makeScenario(16,{stage,estate:id==='dock'?'crossing':'woodland',
     landscape:'crossroads',threat:'quiet',water:id==='dock'?'east':'dry',tutorial:false}))
+  if(assault)game.enemies.splice(5)
+  // The same positions and attack orders are replayed by the ordinary raid AI.
+  const field={x:-4,z:29}
+  const line=melee?game.people.filter(p=>p.job==='guard').slice(0,3):[]
+  if(melee){
+    game.enemies.splice(3)
+    for(const [i,p] of line.entries()){
+      const e=game.enemies[i]
+      p.x=field.x+(i-1)*2;p.z=field.z-3.4+.34*i
+      e.x=p.x+[.38,-.38,.47][i];e.z=field.z+[2.41,1.95,1.03][i]
+      const reason=game.order([p.id],'attack',e)
+      if(reason)throw Error(reason)
+    }
+  }
+  const startTime=game.time
   const lots=game.buildings
   let target=lots.find(b=>b.kind===id)
   if(!target){
@@ -40,17 +60,21 @@ export function recordClip(model:WorkshopModel,env:string){
       if(reason)throw Error(reason)
     }
   }
-  // Finish the scout clip when the rider releases the horse. Different
-  // estates take different amounts of time to reach the raiders' camp.
-  let duration=scout?60:id==='stable'?10:role?6:4
+  // Record the end of the actual fight or scout trip, with room to see the return.
+  let duration=melee?12:assault?14:scout?60:id==='stable'?10:role?6:4
   let finished=false
   const stages=new Map<string,number>()
-  const cast=isolated?(role?[trainee]:[]):game.people
+  const cast=isolated?(melee?line:role?[trainee]:[]):game.people
   const tracks=new Map<string,{yaw:number,stride:number,moving:boolean,start:number}>()
-  const frames:{people:Person[],tracks:typeof tracks,horses:Manor["horses"],camp:Manor["camp"],preparation:Manor["preparation"]}[]=[]
+  const frames:{phase:Manor["phase"],people:Person[],enemies:Manor["enemies"],tracks:typeof tracks,horses:Manor["horses"],camp:Manor["camp"],preparation:Manor["preparation"]}[]=[]
   let arrival=0,mountAt=0
   const route:{x:number,z:number}[]=[]
   for(let i=0;i<=Math.round(duration*fps);i++){
+    if(melee&&!finished&&!game.enemies.length){
+      finished=true
+      stages.set('clear',i/fps)
+      duration=(i+24)/fps
+    }
     if(scout&&!finished){
       const stage=trainee.scoutStage
       if(stage&&!stages.has(stage))stages.set(stage,i/fps)
@@ -66,6 +90,9 @@ export function recordClip(model:WorkshopModel,env:string){
       const distance=Math.hypot(dx,dz)
       const last=tracks.get(p.id)
       let yaw=p.aim?Math.atan2(p.aim.x-p.x,p.aim.z-p.z):distance>.0001?Math.atan2(dx,dz):last?.yaw??Math.PI
+      if(!last&&line.includes(p))yaw=0
+      if(p.facing!==undefined)yaw=p.facing
+      if(melee&&p.struckAt!==undefined&&!stages.has('strike'))stages.set('strike',i/fps)
       // Match the game renderer's eased steering between course waypoints.
       if(p.mounted && p.scoutStage!=='turn' && last){
         const delta=yaw-last.yaw
@@ -77,19 +104,48 @@ export function recordClip(model:WorkshopModel,env:string){
         if(!mountAt && p.mountProgress!==undefined)mountAt=i/fps
         if((scout?p.mounted:p.trainingNow) && i%3===0)route.push({x:p.x,z:p.z})
       }
-      tracks.set(p.id,{yaw,stride:(last?.stride??0)+distance*3.8/personScale,moving:distance>.0001,start})
-      return {...p}
+      const gait=melee&&p.job==='guard'?raiderGait(p.id):undefined
+      const stride=(last?.stride??gait?.phase??0)+distance*(gait?.rate??3.8/personScale)
+      tracks.set(p.id,{yaw,stride,moving:distance>.0001,start})
+      return {...p,aim:p.aim&&{x:p.aim.x,z:p.aim.z}}
     })
-    frames.push({people,tracks:new Map(tracks),horses:game.horses.map(h=>({...h})),camp:game.camp,preparation:game.preparation})
+    const enemies=game.enemies.map(e=>{
+      const prev=frames[i-1]?.enemies.find(old=>old.id===e.id)
+      const dx=prev?e.x-prev.x:0,dz=prev?e.z-prev.z:0
+      const distance=Math.hypot(dx,dz),moving=distance>.0001
+      const last=tracks.get(e.id)
+      const {phase,rate}=raiderGait(e.id)
+      const stride=(last?.stride??phase)+distance*rate
+      let yaw=moving?Math.atan2(dx,dz):e.obstruction&&e.assaultSlot!==undefined?e.obstruction.angle+Math.PI:last?.yaw??Math.PI
+      if(e.fighting&&e.facing!==undefined)yaw=e.facing
+      else if(last){
+        const turn=yaw-last.yaw
+        yaw=last.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-14/fps))
+      }
+      tracks.set(e.id,{yaw,stride,moving,start:-1})
+      if(e.struckAt!==undefined&&!stages.has('impact'))stages.set('impact',i/fps)
+      if(melee&&prev?.struckAt!==undefined&&e.struckAt!==prev.struckAt&&!stages.has('exchange'))stages.set('exchange',i/fps)
+      if(e.diverted&&!stages.has('turn'))stages.set('turn',i/fps)
+      return {...e}
+    })
+    frames.push({phase:game.phase,people,enemies,tracks:new Map(tracks),horses:game.horses.map(h=>({...h})),camp:game.camp,preparation:game.preparation})
     if(i<duration*fps)game.update(1/fps)
   }
   function mark(name:string){
     const time=stages.get(name)
-    if(time===undefined)throw Error('Scout did not reach '+name+' in '+env)
+    if(time===undefined)throw Error(model+' did not reach '+name+' in '+env)
     return time
   }
   const middle=(a:string,b:string)=>(mark(a)+mark(b))/2
-  const poses=scout?[{name:'Approach',time:0},{name:'Mount',time:middle('mount','outbound')},
+  const poses=melee?[
+    {name:'Approach',time:.2},{name:'Wind-up',time:mark('strike')-.2},
+    {name:'Strike',time:mark('strike')},{name:'Recoil',time:mark('strike')+.16},
+    {name:'Exchange',time:mark('exchange')},{name:'Regroup',time:mark('clear')+.3}
+  ]:assault?[
+    {name:'Approach',time:1.6},{name:'Wind-up',time:mark('impact')-.2},
+    {name:'Impact',time:mark('impact')},{name:'Recovery',time:mark('impact')+.3},
+    {name:'Ranks',time:mark('impact')+1.2},{name:'Diversion',time:mark('turn')+1.4}
+  ]:scout?[{name:'Approach',time:0},{name:'Mount',time:middle('mount','outbound')},
     {name:'Ride',time:middle('outbound','return')},{name:'Camp',time:mark('return')},
     {name:'Return',time:middle('return','turn')},
     {name:'Dismount',time:middle('dismount','finish')},{name:'Finish',time:duration}]:id==='stable'?[{name:'Approach',time:0},{name:'Stirrup',time:mountAt+mountSeconds*.26},
@@ -101,10 +157,14 @@ export function recordClip(model:WorkshopModel,env:string){
   // Feed recorded transforms into the ordinary renderer. Rewinding never touches a save.
   let index=0
   const sim:Manor=Object.create(game,{
-    people:{get:()=>frames[index].people},time:{get:()=>index/fps},
+    phase:{get:()=>frames[index].phase},
+    people:{get:()=>frames[index].people},enemies:{get:()=>frames[index].enemies},time:{get:()=>startTime+index/fps},
     camp:{get:()=>frames[index].camp},preparation:{get:()=>frames[index].preparation},
     horses:{get:()=>frames[index].horses},buildings:{value:isolated?[target]:lots}
   })
-  return {route,sim,target,duration,poses,traineeId:role?trainee.id:undefined,motion:(key:string)=>frames[index].tracks.get(key),
+  // Frame the attacked opening without relocating the actual wall.
+  const gate=assault?frames[0].enemies[0].obstruction:undefined
+  const focus=melee?{...target,...field}:gate?{...target,x:gate.x,z:gate.z}:target
+  return {route,sim,target:focus,duration,poses,traineeId:role?trainee.id:undefined,motion:(key:string)=>frames[index].tracks.get(key),
     seek(t:number){index=Math.max(0,Math.min(frames.length-1,Math.round(t*fps)))}}
 }

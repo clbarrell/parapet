@@ -90,7 +90,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
         for(let col=cell(Math.min(a.x,b.x)-.6);col<=cell(Math.max(a.x,b.x)+.6);col++){
           const x=(col-mid)/2,z=(row-mid)/2
           const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(length*length)))
-          if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)>.45)continue
+          if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)>(mode==='sealed'?.66:.45))continue
           if(openings.some(g=>Math.hypot(g.x-x,g.z-z)<1.35))continue
           ground[row*side+col]=0
         }

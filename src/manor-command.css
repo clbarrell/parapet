@@ -39,3 +39,12 @@
 .manor-hud .mc-post {text-align:left;overflow-wrap:anywhere;color:var(--gold)}
 .manor-hud .mc-authority.mc-paused {color:#ffbf74}
 .manor-hud .mh-actions button.mc-confirm {color:#ffda88;border-color:#ba9356;background:linear-gradient(#83623977,#54361866)}
+.manor-hud .mc-aid {display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--edge);padding:3px 0;font-size:12px}
+.manor-hud .mc-dispatch {flex:1;justify-content:flex-start;text-align:left;overflow-wrap:anywhere;color:var(--gold);gap:6px}
+.manor-hud .mc-dispatch svg {height:15px;width:15px}
+.manor-hud .mc-dispatch.mc-request {color:#ffbf74}
+.manor-hud .mc-aid .mc-select {flex:none}
+
+@media(max-height:670px){
+  .manor-hud .mh-command .mh-roster .mc-entry {padding-block:5px}
+}

@@ -103,6 +103,9 @@ test('a north span falls before the newer south yard, preserving its residents a
   setPartHP(w,undefined,span.part,.5)
   for(const e of m.enemies)Object.assign(e,{x:4,z:-26,objective:m.buildings.find(b=>b.kind==='store')})
   m.update(.15)
+  equal(partHP(w,undefined,span.part),.5)
+  // Stop on the first impact, before the displaced villagers reach shelter.
+  for(let i=0;i<60&&partHP(w,undefined,span.part)>0;i++)m.update(.05)
   equal(partHP(w,undefined,span.part),0)
   ok(!runner.sheltered && runner.refuge==='yard-0')
   ok(south.every(p=>p.sheltered&&p.refuge==='yard-2'))

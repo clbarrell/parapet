@@ -257,6 +257,14 @@ Captains schedule training so at least half the company, rounded up, stays on wa
 
 Direct orders override assignments. Sending the captain elsewhere, scouting or being wounded pauses delegated command. Resume ward duty recalls diverted members. Take command ends delegation and releases relief while keeping the appointment. Shift + 1–9 selects a company in list order. C opens the selected company or company list. Shift + C opens appointments for the current company. R returns selected diverted members of one company to ward duty. During placement R still rotates buildings.
 
+### Coordinated defence
+
+During a raid, at least two raiders must close within eight units of the same intact section and outnumber its nearby defenders for one second before a delegated captain requests help. Each ward deals with one request at a time. If the target is a wall span, a local guard can move to brace it. Guards within 4.5 units on the protected side reduce damage, including guards the player stations there. The stone gatehouse keeps its existing stronger defence.
+
+A captain in another secure, unthreatened ward can send one available ground guard. The captain keeps at least half the company home, rounded up. Archers stay on their posts. The helper walks to the attacked section and remains on their original roster. A new attack at home, a breach, loss of command or the end of the raid releases the helper. A four-second delay after the attackers move away avoids repeated changes of direction.
+
+Click the pennant report to locate the attack without changing the selection. In Companies or Wards, Recall sends the helper home and pauses that request. R does the same for a selected helper. Resume reopens the call. A captain never cancels a player's direct orders to fill a request.
+
 **Only the player can confer knighthood.** Experience may make a household member eligible. Neither rank, mounted service nor a full skill meter automatically grants it. Make the occasion visible in the great hall and record it in the resident’s life and the castle chronicle. An honour and a command are separate decisions.
 
 ## Household development 4 · Beyond the walls
@@ -274,7 +282,7 @@ Compare a builder-led run with a specialist-heavy one. Record when the first sto
 | Original pillar | Where the playable Manor stands | Design judgement |
 | --- | --- | --- |
 | Build something you’re proud of | The same lane and people survive the change from hall to keep. Players choose house sites, draw enclosures and keep or remove old inner walls. The developed start has a gatehouse and timber perimeter. A separate keep preserves the Great Hall. | **Partial.** Expansion and independent keeps remain to be tested. |
-| Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Named companies can defend a ward. Captains can manage relief and training. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
+| Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Named companies can defend a ward. Captains manage relief, training and mutual support during assaults. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
 | Adapt to the landscape | Seeds change the shoreline, dock sites, roads, scenery and village layout. Individual sites cut into the slopes. Every estate still uses the same two approaches and inner yard. | **Partial.** A different-looking valley should also change which homes and jobs can fit inside a boundary. |
 | Care about inhabitants | Prior careers, retained skills, injuries, repairs, named horses and personal honours make a household recognisable. An exposed worker needs rest. A damaged cottage can displace residents and cost a worker. | **Ready to test.** Can the player recognise a family at risk and recover in time? |
 | Want another round | Six starting situations, a repeatable seed and optional trade visits vary the opening. The player can keep building indefinitely. Long-term goals beyond the keep still need work. | **Partial.** Variety is much stronger than the survival challenge. Permanent bonuses can wait. |

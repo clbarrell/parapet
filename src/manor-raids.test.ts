@@ -30,6 +30,8 @@ test('a wounded guard stays down until rested and receives no orders while wound
   Object.assign(guard,{x:enemy.x,z:enemy.z})
   m.order([guard.id],'move',enemy)
   m.update(.2)
+  equal(guard.hp,1)
+  m.update(1.2)
   equal(guard.hp,0)
   ok(guard.woundedUntil>m.time)
   ok(m.order([guard.id],'village'))

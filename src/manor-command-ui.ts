@@ -4,6 +4,7 @@ import type {button} from './manor-hud.ts'
 import {glyph} from './manor-icons.ts'
 import './manor-command.css'
 
+type Request=Manor['reinforcements'][number]
 type Tab='companies'|'wards'
 type Editor='captains'|'appoint'|'dismiss'|'handoff'|'form'|'members'|'renameCompany'|'renameWard'|'disband'|'posting'|'assign'
 type Options={
@@ -47,12 +48,34 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
   }
   const person=(key?:string)=>sim.people.find(p=>p.id===key)
   const captain=(c:Company)=>person(c.captainId)
-  function authority(c:Company){
+  const support=(c:Company)=>sim.reinforcements.find(r=>r.companyId===c.id||r.donorId===c.id)
+  const diverted=(p:Person)=>fit(p)&&p.order!=='scout'&&(p.order!=='ward'||sim.reinforcements.some(r=>r.guardId===p.id))
+  function dispatch(r:Request,outgoing=false){
+    const guard=person(r.guardId)
+    if(r.held)return 'Request paused'
+    if(!r.attackers)return 'Pressure easing'
+    if(!guard)return 'Requesting help · No spare yet'
+    if(outgoing)return escape(guard.name)+(r.arrived?' defending ':' → ')+escape(ward(r.wardId)?.name??'another ward')
+    const donor=r.donorId&&company(r.donorId)
+    const from=donor?' from '+escape(donor.name):''
+    return escape(guard.name)+from+(r.arrived?' · Arrived':' · En route')
+  }
+  function supportLine(r:Request,outgoing=false){
+    const tip='Locate '+escape(ward(r.wardId)?.name??'the ward')+(r.attackers?' · '+r.attackers+' raider'+(r.attackers===1?'':'s'):'')
+    return '<div class="mc-aid">'+act('locateHelp:'+r.companyId,dispatch(r,outgoing),{
+      icon:'eye',className:'mc-dispatch'+(r.guardId?'':' mc-request'),tip})+
+      act((r.held?'resumeHelp:':'holdHelp:')+r.companyId,r.held?'Resume':r.guardId?'Recall':'Pause request',{
+        className:'mc-select',tip:r.held?'Ask other captains for help again.':
+          (r.guardId?'Send the guard home and pause':'Pause')+' this request. Resume from the threatened ward.'})+'</div>'
+  }
+  function authority(c:Company,nested=false){
     const leader=captain(c)
     if(!leader)return ''
     if(!c.delegated)return 'You lead'
     const status=sim.commandStatus(c.id)
-    return status.active?escape(leader.name)+' leads':escape(status.reason??'Command paused')
+    if(!status.active)return escape(status.reason??'Command paused')
+    const r=support(c)
+    return escape(leader.name)+(r&&!nested?' · '+dispatch(r,r.donorId===c.id):' leads')
   }
   function commandLine(c:Company){
     const leader=captain(c)
@@ -60,6 +83,7 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
       icon:'pennant',className:'mc-officer',tip:'Choose or relieve a captain · Shift + C'})
     if(!leader)return '<div class="mc-command">'+manage+'</div>'
     const status=sim.commandStatus(c.id)
+    const r=support(c)
     const relief=person(status.reliefId)
     const short=status.minimum-status.onDuty-(relief?1:0)
     const detail=short>0?'Short '+short+' on watch':
@@ -67,12 +91,13 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
       status.trainees.length>2?status.trainees.length+' training':
       status.trainees.length?status.trainees.map(key=>escape(person(key)?.name??'')).join(' and ')+' training':
       'Keeping '+status.minimum+' on watch'
-    const action=c.delegated?act('resume','Take command',{className:'mc-select',tip:'End delegated rotations and relief. Keep the captain and ward.'}):
+    const action=c.delegated?act('resume','Take command',{className:'mc-select',tip:'End rotations, relief and reinforcement orders. Keep the captain and ward.'}):
       c.wardId?act('handoff','Delegate',{className:'mc-select',tip:'Review the handover of ward defence.'}):
       act('posting','Choose ward',{className:'mc-select',tip:'Assign a ward before delegating.'})
-    return '<div class="mc-command">'+manage+action+'</div><div class="mc-authority'+(c.delegated&&!status.active?' mc-paused':'')+'">'+
-      (c.delegated&&!status.active?'Command paused · ':'')+authority(c)+
-      (status.active?' · '+detail:'')+'</div>'+
+    const report=r&&status.active?supportLine(r,r.donorId===c.id):
+      '<div class="mc-authority'+(c.delegated&&!status.active?' mc-paused':'')+'">'+
+        (c.delegated&&!status.active?'Command paused · ':'')+authority(c)+(status.active?' · '+detail:'')+'</div>'
+    return '<div class="mc-command">'+manage+action+'</div>'+report+
       (c.delegated&&fit(leader)&&leader.order!=='ward'&&leader.order!=='scout'?
         act('returnCompany:'+c.id,'Resume ward duty',{className:'mh-link',tip:'Recall all diverted members. Scouts finish their patrol.'}):'')
   }
@@ -86,7 +111,8 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
       return heading+'<p>'+escape(leader.name)+' will call guards back to '+escape(ward(c.wardId)?.name??'the ward')+
         (c.members.length===1?'. A lone captain stays on watch and cannot train.':
           ' and stagger training to keep '+status.minimum+' of '+c.members.length+' on watch.')+'</p>'+
-        '<p>A spare village guard can cover a wound or scouting trip. Scouts finish their patrol. You can still give direct orders.</p>'+
+        '<p>Scouts finish their patrol. Village guards can cover for scouts and wounded guards.</p>'+
+        '<p>During raids, captains can request help or send a spare guard to another ward. Your orders take priority.</p>'+
         actions(act('delegate','Delegate to '+escape(leader.name),{className:'mc-confirm'}))
     }
     if(editor==='dismiss'&&leader)return heading+'<p>Relieve '+escape(leader.name)+' of command? They stay with the company as a guard. You take command.</p>'+
@@ -106,24 +132,31 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
     return heading+'<p>Choose a '+(leader?'new ':'')+'captain with at least 25 guard XP.</p><div class="mh-roster">'+
       (candidates||'<p>Add guards to this company first.</p>')+'</div>'+actions(leader?act('dismiss','Relieve captain…'):'')
   }
-  function row(c:Company){
+  function row(c:Company,nested=false){
     const group=roster(c),slot=sim.companies.indexOf(c)+1
     return '<div class="mc-row">'+act('company:'+c.id,
-      glyph('crest')+'<span>'+escape(c.name)+(c.captainId?'<small>'+glyph('pennant')+authority(c)+'</small>':'')+'<small>'+duty(c,group)+'</small></span>›',{className:'mc-entry'})+
+      glyph('crest')+'<span>'+escape(c.name)+(c.captainId?'<small>'+glyph('pennant')+authority(c,nested)+'</small>':'')+'<small>'+duty(c,group)+'</small></span>›',{className:'mc-entry'})+
       act('select:'+c.id,'Select',{disabled:!group.length,className:'mc-select',tip:'Select the whole company for direct orders.'+(slot<=9?' Shift + '+slot:'')})+'</div>'
   }
   function header(name:string,back:Tab,rename:Editor){
     return '<div class="mc-head">'+act(back,'‹',{title:'Back to '+back})+'<h3>'+escape(name)+'</h3>'+act(rename,'Rename')+'</div>'
   }
+  function wardStatus(w:NamedWard){
+    const r=sim.reinforcements.find(r=>r.wardId===w.id)
+    return !w.secure?'Breached':r?.attackers?'Under attack · '+r.attackers+' raider'+(r.attackers===1?'':'s'):'Secure'
+  }
   function entry(w:NamedWard,post=false){
-    const status=w.secure?'Secure':'Breached'
+    const status=wardStatus(w)
     return act((post?'post:':'ward:')+w.id,glyph('gate')+'<span>'+escape(w.name)+
-      '<small class="'+(w.secure?'':'mh-short')+'">'+status+' · '+w.residents.length+' residents · '+w.guards.length+' guards here</small></span>›',{className:'mc-entry'})
+      '<small class="'+(status==='Secure'?'':'mh-short')+'">'+status+' · '+(status==='Secure'?w.residents.length+' residents · ':'')+w.guards.length+' guards here</small></span>›',{className:'mc-entry'})
   }
   const needWall='<p>Complete a palisade to establish a ward. Keep an inner wall when you expand to create another.</p>'
   function wardView(w:NamedWard){
     const fallback=ward(w.fallbackId)
+    const status=wardStatus(w)
     const posted=sim.companies.filter(c=>c.wardId===w.id)
+    const help=sim.reinforcements.filter(r=>r.wardId===w.id||posted.some(c=>c.id===r.donorId))
+      .map(r=>supportLine(r,r.wardId!==w.id)).join('')
     const sites=new Map<string,number>()
     for(const b of sim.buildings)if(w.buildings.includes(b.id)){
       const name=projectName(b.kind)
@@ -134,10 +167,10 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
       {className:'mh-person',tip:'Inspect damage and repairs.'})).join('')
     const contents=[...sites].map(([name,n])=>(n>1?n+' × ':'')+name).join(' · ')
     return header(w.name,'wards','renameWard')+
-      '<div class="mh-summary"><strong class="'+(w.secure?'':'mh-short')+'">'+(w.secure?'Secure':'Breached')+'</strong>'+act('locateWard','Locate',{icon:'eye'})+'</div>'+
+      '<div class="mh-summary"><strong class="'+(status==='Secure'?'':'mh-short')+'">'+status+'</strong>'+act('locateWard','Locate',{icon:'eye'})+'</div>'+
       (fallback?'<p>Fallback · '+escape(fallback.name)+'</p>':'')+
       '<div class="mc-stats"><span>Residents<b>'+w.residents.length+'</b></span><span>In shelter<b>'+w.sheltered.length+' / '+w.capacity+'</b></span><span>Guards here<b>'+w.guards.length+'</b></span></div>'+
-      '<div class="mh-roster">'+damage+'<p>'+ (contents||'Open ground')+'</p>'+posted.map(row).join('')+'</div>'+
+      '<div class="mh-roster">'+help+damage+'<p>'+ (contents||'Open ground')+'</p>'+posted.map(c=>row(c,true)).join('')+'</div>'+
       '<div class="mh-actions">'+act('assign','Assign company',{icon:'crest'})+'</div>'
   }
   function companyView(c:Company){
@@ -195,7 +228,7 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
     if(c)return companyView(c)
     if(tab==='wards')return '<div class="mh-roster">'+(sim.wards.map(w=>entry(w)).join('')||needWall)+'</div>'
     return '<div class="mh-actions">'+act('form','Form company',{icon:'crest'})+'</div><div class="mh-roster">'+
-      (sim.companies.map(row).join('')||'<p>Group guards for shared orders or give them a ward to defend.</p>')+'</div>'
+      (sim.companies.map(c=>row(c)).join('')||'<p>Group guards for shared orders or give them a ward to defend.</p>')+'</div>'
   }
   function show(key:Tab,target=''){
     tab=key;id=target;editor=undefined
@@ -227,6 +260,16 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
       case 'companies':case 'wards':show(key);break
       case 'company':show('companies',value);break
       case 'ward':show('wards',value);if(ward(value))locate(ward(value)!.center);break
+      case 'locateHelp':case 'holdHelp':case 'resumeHelp':{
+        const r=sim.reinforcements.find(q=>q.companyId===value)
+        if(!r)return 'This request has ended.'
+        if(key==='locateHelp'){locate(r.at);break}
+        const recall=!!r.guardId
+        const error=sim.holdReinforcements(value,key==='holdHelp')
+        if(error)return error
+        message((recall?'Guard recalled · Resume in ':key==='holdHelp'?'Request paused · ':'Request resumed · ')+(ward(r.wardId)?.name??''))
+        break
+      }
       case 'locateWard':if(w)locate(w.center);break
       case 'locateCompany':if(c){const group=roster(c),p=group.find(ready)??group[0];if(p)locate(p)}break
       case 'select':{
@@ -246,7 +289,7 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
       case 'returnCompany':case 'recall':{
         const unit=company(value),home=ward(unit?.wardId)
         if(!home||!unit)return 'Choose a ward first.'
-        const group=roster(unit).filter(p=>(key==='returnCompany'||selection.includes(p.id))&&fit(p)&&p.order!=='scout'&&p.order!=='ward')
+        const group=roster(unit).filter(p=>(key==='returnCompany'||selection.includes(p.id))&&diverted(p))
         if(!group.length)return 'No guards to recall. Scouts finish their patrol first.'
         const error=sim.order(group.map(p=>p.id),'ward')
         if(error)return error
@@ -292,9 +335,8 @@ export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,se
       const home=ward(c.wardId)
       const link=act('company:'+c.id,'<span>'+escape(c.name)+(c.captainId?'<small>'+authority(c)+'</small>':'')+'</span>›',
         {className:'mc-entry',icon:c.captainId?'pennant':'crest',tip:'Open company · C'})
-      const diverted=home&&guards().some(p=>ids.includes(p.id)&&fit(p)&&p.order!=='ward'&&p.order!=='scout')
-      const recall=diverted?act('recall:'+c.id,'Return to '+escape(home.name),{
-        className:'mh-link',tip:'Resume ward duty · R. Scouts finish their patrol first.'}):''
+      const recall=home&&guards().some(p=>ids.includes(p.id)&&diverted(p))?act('recall:'+c.id,'Return to '+escape(home.name),{
+        className:'mh-link',tip:'Resume ward duty · R. Recalling a reinforcement pauses the request. Scouts finish their patrol first.'}):''
       return '<div class="mc-row">'+link+'</div>'+recall
     }
     return act('form','Form company ›',{className:'mh-link',icon:'crest'})

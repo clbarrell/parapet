@@ -1347,7 +1347,7 @@ export function resident(role: Role | 'Rider' | 'Civilian' | 'Raider' | 'Prowler
     rightArm.beam(bark, [.34, .7, .08], [.48, 1.7, .32], .084, .084, round);
     rightArm.box(edge, .48, 1.68, .32, .24, .23, .46, .23, 0, -.13);
     rightArm.box(iron, .48, 1.68, .48, .25, .25, .12, .23, 0, -.13);
-    if (articulated) m.group.userData.axeArm = mount(rightArm, .226, 1.003, -.017);
+    if (articulated && !study) m.group.userData.axeArm = mount(rightArm, .226, 1.003, -.017);
   } else if (role === 'Archer' && !customBow) {
     const [x, y, z] = left;
     const curve = new THREE.CatmullRomCurve3([
@@ -1385,6 +1385,7 @@ export function resident(role: Role | 'Rider' | 'Civilian' | 'Raider' | 'Prowler
     m.group.userData.leftArm = mount(leftArm, -.226, 1.003, -.017);
     const arm = mount(rightArm, .226, 1.003, -.017);
     m.group.userData.rightArm = arm;
+    if (role === 'Raider') m.group.userData.axeArm = arm;
     const grip = new THREE.Object3D();
     grip.position.set(...right).sub(arm.position);
     arm.add(grip);

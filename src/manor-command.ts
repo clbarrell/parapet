@@ -1,8 +1,9 @@
+import {createReinforcements,type ReinforcementRequest} from './manor-reinforcements.ts'
 import {wallParts} from './manor-wall-parts.ts'
 import {contains,type Enclosure} from './manor-enclosure.ts'
 import {wardGraph} from './manor-layers.ts'
 import type {Refuge} from './manor-refuge.ts'
-import type {Building,Order,Person,Point} from './manor-sim.ts'
+import type {Building,Order,Person,Point,Enemy} from './manor-sim.ts'
 import {interrupt} from './manor-life.ts'
 
 type Place={id:string,name:string,center:Point}
@@ -15,7 +16,7 @@ export type Company={
   id:string,name:string,members:string[],wardId?:string,captainId?:string,delegated?:boolean
   declinedRelief?:string[]
 }
-type Ledger={places:Place[],companies:Company[],wardSerial:number,companySerial:number}
+type Ledger={places:Place[],companies:Company[],wardSerial:number,companySerial:number,support?:ReinforcementRequest[]}
 const title=(value:string)=>value.trim().replace(/\s+/g,' ')
 function nameError(value:string,others:{id:string,name:string}[],id?:string){
   if(!value||value.length>32||/[<>"&\x00-\x1f]/.test(value))return 'Choose a name of 1–32 characters without special punctuation.'
@@ -40,7 +41,7 @@ function anchor(points:Point[]){
 }
 
 export function commandLedger(people:Person[],buildings:Building[],circuit:()=>Building|undefined,
-  shelters:()=>Refuge[],clear:(x:number,z:number)=>boolean,training:(p:Person)=>boolean){
+  shelters:()=>Refuge[],clear:(x:number,z:number)=>boolean,training:(p:Person)=>boolean,reachable:(a:Point,b:Point)=>boolean,tell:(message:string)=>void){
   let places:Place[]=[],companies:Company[]=[],wardSerial=0,companySerial=0
   let previous:ReturnType<typeof wardGraph>|undefined
   const perimeters=new Map<number,Enclosure>()
@@ -145,11 +146,16 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
   const minimum=(c:Company)=>Math.ceil(c.members.length/2)
   const members=(c:Company)=>people.filter(p=>c.members.includes(p.id))
   const onPost=(p:Person)=>fit(p)&&p.order==='ward'&&!training(p)
+  const support=createReinforcements({people,companies:()=>companies,active:c=>!pause(c),
+    minimum,ready:onPost,clear,reachable,tell})
+  function coordinate(enemies:Enemy[],time:number){
+    support.tick(sync(),places,enemies,time)
+  }
   function commandStatus(id:string){
     const c=company(id)
     const reason=c?pause(c):'Choose an existing company.'
     const roster=c?members(c):[]
-    return {active:!reason,reason,minimum:c?minimum(c):0,onDuty:roster.filter(onPost).length,
+    return {active:!reason,reason,minimum:c?minimum(c):0,onDuty:roster.filter(p=>onPost(p)&&!support.loan(p.id)).length,
       trainees:roster.filter(training).map(p=>p.id),reliefId:people.find(p=>p.reliefFor===id)?.id}
   }
   const needsRelief=(c:Company)=>!pause(c)&&members(c).some(p=>!fit(p)||p.order==='scout')
@@ -170,6 +176,7 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
     delete c.declinedRelief
   }
   function stopDelegating(c:Company){
+    support.cancel(c.id)
     delete c.delegated
     clearRelief(c)
   }
@@ -227,6 +234,7 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
     return !c||!!pause(c)||members(c).filter(q=>q!==p&&onPost(q)).length>=minimum(c)
   }
   function detach(id:string){
+    support.override(id)
     const c=membership(id)
     if(c?.captainId===id)appointCaptain(c.id)
     if(c)c.members=c.members.filter(member=>member!==id)
@@ -270,6 +278,7 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
     const c=company(id)
     if(!c)return 'Choose an existing company.'
     if(wardId!==undefined&&!places.some(w=>w.id===wardId))return 'Choose an existing ward.'
+    if(c.wardId!==wardId)support.cancel(id)
     if(!wardId)stopDelegating(c)
     c.wardId=wardId
     for(const member of c.members)duty(guard(member)!,!!wardId)
@@ -283,6 +292,8 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
   const ranks=new Map<number,{bows:number,foot:number,taken:Point[]}>()
   function beginWatch(){ranks.clear()}
   function post(p:Person,wallPosts:(yard:Enclosure)=>(Point & {deck?:number})[]){
+    const reinforcement=support.post(p.id)
+    if(reinforcement)return reinforcement
     const graph=sync(),home=wardIndex(p)
     if(!graph||home<0)return
     // If every ward is overrun, make a last stand in the hall ward.
@@ -336,7 +347,7 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
   }
   function snapshot():Ledger{
     sync()
-    return {places,companies,wardSerial,companySerial}
+    return {places,companies,wardSerial,companySerial,support:support.snapshot()}
   }
   function restore(data?:Ledger){
     previous=undefined
@@ -370,6 +381,7 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
       else delete c.declinedRelief
     }
     sync()
+    support.restore(data?.support)
     const covered=new Set<string>()
     for(const p of people)if(p.reliefFor){
       if(!company(p.reliefFor)?.delegated||seen.has(p.id)||p.job!=='guard'||p.order!=='ward'||covered.has(p.reliefFor))
@@ -378,6 +390,6 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
     }
     for(const p of people)if(!p.reliefFor&&(p.order==='ward'||p.standing==='ward')&&!membership(p.id)?.wardId)duty(p,false)
   }
-  return {beginWatch,wards,refugeName,mayTrain,relief,releaseRelief,companies:()=>{sync();return companies},post,canEngage,snapshot,restore,detach,membership,
-    actions:{captainLock,appointCaptain,delegate,commandStatus,createCompany,renameCompany,setCompanyMembers,disbandCompany,defendWard,renameWard}}
+  return {support,coordinate,beginWatch,wards,refugeName,mayTrain,relief,releaseRelief,companies:()=>{sync();return companies},post,canEngage,snapshot,restore,detach,membership,
+    actions:{holdReinforcements:support.holdReinforcements,captainLock,appointCaptain,delegate,commandStatus,createCompany,renameCompany,setCompanyMembers,disbandCompany,defendWard,renameWard}}
 }

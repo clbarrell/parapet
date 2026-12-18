@@ -8,6 +8,11 @@ const active=(p:Person)=>p.job==='guard'&&p.hp>0&&!p.trainingNow&&p.order!=='sco
 export function defendersAt(at:Point,people:Person[]){
   return people.filter(p=>active(p)&&distance(at,p)<4.5).length
 }
+// A manual post counts too, but a guard on the far side of the wall
+// cannot brace it. Use the same count for requests and damage mitigation.
+export function bracingAt(s:WallSegment,people:Person[],graph:Graph){
+  return people.filter(p=>active(p)&&distance(s,p)<4.5&&graph.at(p)===s.to).length
+}
 export function attackingAt(at:Point,enemies:Enemy[]){
   return enemies.filter(e=>e.hp>0&&!e.retreating&&e.obstruction&&distance(e.obstruction,at)<.1&&distance(e,at)<2.95)
 }
@@ -41,4 +46,29 @@ export function exposedPrize(e:Enemy,graph:Graph,buildings:Building[],people:Per
     if(score<best){best=score;target=lot}
   }
   return target
+}
+
+// Claim one of three striking positions on arrival. The second rank can
+// fill a vacancy without shuffling everyone else when one raider falls.
+export function assaultPlace(e:Enemy,s:WallSegment,enemies:Enemy[]){
+  const taken=new Set<number>()
+  for(const other of enemies){
+    if(other===e||other.hp<=0||other.retreating||!other.obstruction||other.assaultSlot===undefined)continue
+    if(distance(other.obstruction,s)<.1)taken.add(other.assaultSlot)
+  }
+  const side=(e.x-s.x)*Math.cos(s.angle)-(e.z-s.z)*Math.sin(s.angle)
+  let slot=e.assaultSlot
+  if(slot===undefined||slot>=3){
+    const open=[0,1,2].filter(i=>!taken.has(i))
+    if(open.length){
+      slot=open.sort((a,b)=>Math.abs(side-(a-1))-Math.abs(side-(b-1)))[0]
+    }else if(slot===undefined){
+      slot=3
+      while(taken.has(slot))slot++
+    }
+  }
+  e.assaultSlot=slot
+  if(slot<3)return {along:(slot-1)*.94,out:[.97,1.04,.94][slot]}
+  const row=Math.floor((slot-3)/3),file=(slot-3)%3
+  return {along:[-.62,.56,1.65][file]+(row%2?-.48:0),out:2.02+row*1.03+(file===1?.18:0)}
 }

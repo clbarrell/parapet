@@ -105,7 +105,10 @@ For each comparison record the replay link, first three orders, time of first qu
 - [ ] Playtest two companies during one raid. Send a scout, divert the other guards to the fields, then recall them. Can you tell how many are on ward duty, how many have arrived and which gate needs repair? Try both retaining and removing the divider.
 - [x] **6.3 · Captains.** Appoint a guard at 25 XP and explicitly delegate a ward. Stagger training, borrow a spare patrol for scouting or wounds, and honour direct orders.
 - [ ] **Captain playtest.** Divert one member, then the captain. Can you see when command pauses and resume it without changing anyone else's orders? Test a solo captain, two competing relief requests and a breach while the captain is away.
-- [ ] **6.4 · Coordinated defence.** Test pressure from two approaches and requests for reinforcements before introducing larger sieges.
+- [x] **6.4 · Coordinated defence.** Respond to sustained pressure on one section per ward. Move a local guard to an exposed wall and request one spare from another delegated captain. Show travel, arrival, recall and requests without a spare. Test simultaneous approaches, breaches and a mid-raid save.
+- [ ] **Reinforcement playtest.** Open `/?manor&drill=relief` on the development server and press P. Follow Agnes south, then Ivo back to High Court after the diversion. Try recalling help and resuming from the pennant. Repeat with both companies under manual command. Can you tell why an order changed, and which wall needs you? Check balance again on an ordinary estate before increasing raid sizes.
+
+**Controlled comparison.** The rehearsal stages six raiders and two staffed wards. With no player intervention, delegated captains held both wards for 100 seconds. Replaying with delegation disabled and guards left at their original posts lost High Court. The simulation test checks the outcome and the difference in south gate damage. Balance across other layouts still needs playtesting.
 
 **Review checks.** On dry Crossroads seed 16, Woodland Stronghold, form a company from Wards. Compare the posted and present counts while members train. Select the company and order Fields. The ward assignment should remain and the duty count should drop. In the opposite-side simulation test, a north gate breach moved only the northern company back to the hall.
 

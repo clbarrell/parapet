@@ -334,6 +334,8 @@ export function createHud(sim:Manor, controls:Controls) {
       return 'Wounded'+(person.woundedUntil>sim.time?' · '+minutes(person.woundedUntil-sim.time):'')
     if(person.job==='guard' && person.order==='scout')return person.observeUntil?'Observing camp':scoutLabels[person.scoutStage??(person.returning?'return':'outbound')]
     if(person.reliefFor)return 'Relief duty'
+    const aid=sim.reinforcements.find(r=>r.guardId===person.id)
+    if(aid)return aid.arrived?'Assisting':'Reinforcing'
     if(sim.recalled && person.job!=='guard'){
       const destination=sim.refuges.find(r=>r.id===person.refuge)
       if(destination)return (person.sheltered?'In ':'To ')+destination.name
@@ -820,6 +822,7 @@ export function createHud(sim:Manor, controls:Controls) {
       <p>Call everyone in before the raid. Workers stop producing while they travel to the hall, keep or a finished courtyard. Select the shelter count to see arrivals and find anyone left outside.</p>
       <p>Form a company from selected guards or open Garrison → Companies. Shift + 1–9 selects a company in list order. Assign a ward to defend its entrances and wall walks. Direct orders override duty until you send guards back.</p>
       <p>C opens Companies or the selected guard’s company. Shift + C opens captain appointments. Choose a member with 25 guard XP. Assign a ward, then delegate rotations and relief. R returns selected company guards to ward duty.</p>
+      <p>During raids a delegated captain can call for help at an outnumbered gate or wall. Another captain may send one spare guard while keeping at least half the company home. Click the pennant report to locate the attack. Recall pauses that request until you resume it or the threat passes.</p>
       <p>Inspect the hall or palisade to check shelter space. Expand the wall for more room. Review the household report in Chronicle after a raid. Repair homes and farms above 55% in Build → Repairs. Only peaceful time counts toward departures.</p>
       <p>Build → Defence lets you replace the Great Hall with a keep for 30, or place it separately to shelter 48 across both. A keep adds three beds, doubles recovery in peace and protects 25 of each resource from raids. Enclose it with a gatehouse, tower or stone span to earn castle status.</p><p>${help}</p>
       <p>Open the market to sell surplus goods. A stone gatehouse lets you confer knighthood on one guard with 25 XP.</p>
@@ -938,7 +941,19 @@ export function createHud(sim:Manor, controls:Controls) {
       const report=sim.intel
       const target=spoils?' · Carrying '+spoils:report?' · '+report.intent+
         (sim.phase==='peace'?' · '+Math.floor(report.progress*100)+'% ready':''):''
-      show(alert,`${button('threat',`${company}${when}${target}`,{icon:'danger',tip:sim.phase==='peace'?'View camp and preparations.':'View raiders. Select guards and right-click a raider to pursue.'})}${sim.phase==='raid'?button('watch','Garrison'):alarm()}`)
+      const calls=sim.reinforcements
+      const wards=calls.length?sim.wards:[]
+      const reports=calls.map(r=>{
+        const name=escapeText(wards.find(w=>w.id===r.wardId)?.name??'Ward')
+        const guard=sim.people.find(p=>p.id===r.guardId)
+        const report=r.held?'Request paused':!r.attackers?'Pressure easing':guard?
+          guard.name+(r.arrived?' arrived':' en route'):'Needs help'
+        const locate=button('support:'+r.companyId,'<span>'+name+'</span> · '+report,
+          {icon:'pennant',className:'mh-support'+(!guard&&!r.held?' mh-short':''),tip:'Locate the threatened section. Manage reinforcements in Garrison → Companies.'})
+        return '<div class="mh-call">'+locate+(r.held?button('resumeSupport:'+r.companyId,'Resume',
+          {tip:'Let the captain request a guard again.'}):'')+'</div>'
+      }).join('')
+      show(alert,`${button('threat',`${company}${when}${target}`,{icon:'danger',tip:sim.phase==='peace'?'View camp and preparations.':'View raiders. Select guards and right-click a raider to pursue.'})}${sim.phase==='raid'?button('watch','Garrison'):alarm()}${reports}`)
     }
     sheet.hidden=!page
     const subject=anchor()
@@ -985,6 +1000,12 @@ export function createHud(sim:Manor, controls:Controls) {
       if(key==='watch')trainingPage=commandPage=false
       page=page===key?undefined:key as Page
     } else switch(key){
+      case 'resumeSupport':reason=sim.holdReinforcements(value,false);break
+      case 'support':{
+        const call=sim.reinforcements.find(r=>r.companyId===value)
+        if(call)controls.focus(call.at.x,call.at.z)
+        break
+      }
       case 'cmd':{
         const ids=controls.selected.slice()
         if(value!=='recall'){

@@ -30,7 +30,7 @@ for(const env of ['isolated','village','castle'])for(const id of ['range','yard'
 test('each catalogue entry isolates the selected building',()=>{
   for(const model of models){
     const clip=recordClip(model.id as WorkshopModel,'isolated')
-    deepEqual(clip.sim.buildings.map(b=>b.kind),[model.id==='scout'?'stable':model.id])
+    deepEqual(clip.sim.buildings.map(b=>b.kind),[model.id==='scout'?'stable':model.id==='assault'||model.id==='melee'?'wall':model.id])
   }
 })
 
@@ -109,3 +109,49 @@ for(const env of ['isolated','village','castle']){
     deepEqual(at('Dismount'),dismount)
   })
 }
+
+test('gate assault rewinds all five raiders to the actual impact frame',()=>{
+  const clip=recordClip('assault','village')
+  const {sim,poses}=clip
+  const at=(name:string)=>{
+    clip.seek(poses.find(p=>p.name===name)!.time)
+    equal(sim.enemies.length,5)
+    return sim.enemies.map(e=>({x:e.x,z:e.z,motion:clip.motion(e.id),struckAt:e.struckAt}))
+  }
+  const approach=at('Approach')
+  ok(approach.every(p=>p.motion?.moving))
+  const impact=at('Impact')
+  ok(impact.some(p=>p.struckAt!==undefined&&Math.abs(p.struckAt-sim.time)<1/fps))
+  at('Diversion')
+  ok(sim.enemies.some(e=>e.diverted))
+  deepEqual(at('Impact'),impact)
+  deepEqual(at('Approach'),approach)
+})
+
+test('skirmish rewinds the three pairs from regroup to a real sword hit',()=>{
+  const clip=recordClip('melee','isolated')
+  const {sim,poses}=clip
+  const at=(name:string)=>{
+    clip.seek(poses.find(p=>p.name===name)!.time)
+    return [...sim.people,...sim.enemies].map(p=>({id:p.id,x:p.x,z:p.z,hp:p.hp,motion:clip.motion(p.id)}))
+  }
+  const approach=at('Approach')
+  equal(sim.phase,'raid')
+  equal(sim.people.length,3)
+  equal(sim.enemies.length,3)
+  ok(approach.every(p=>p.motion?.moving))
+  const windup=at('Wind-up')
+  const strike=at('Strike')
+  ok(sim.people.some(p=>p.fighting&&p.struckAt!==undefined&&Math.abs(p.struckAt-sim.time)<.001&&p.facing===clip.motion(p.id)?.yaw))
+  ok(strike.slice(3).some((e,i)=>e.hp<windup[i+3].hp))
+  at('Exchange')
+  ok(sim.enemies.some(e=>e.struckAt!==undefined&&Math.abs(e.struckAt-sim.time)<1/fps))
+  ok(sim.people.some(p=>p.hp<100))
+  at('Regroup')
+  equal(sim.enemies.length,0)
+  equal(sim.phase,'peace')
+  ok(sim.people.every(p=>!p.meleeId&&p.facing===undefined))
+  deepEqual(at('Strike'),strike)
+  equal(sim.phase,'raid')
+  deepEqual(at('Approach'),approach)
+})

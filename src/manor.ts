@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import {guardRig} from './manor-melee.ts'
+import {raiderRig} from './manor-raider.ts'
 import {swordDrill} from './manor-sword.ts'
 import {archeryRig,releaseAt} from './manor-archery.ts'
 import {bullseyeY} from './manor-range.ts'
@@ -256,7 +258,7 @@ const mantle = new T.CylinderGeometry(.28,.38,.77,8,1,true).scale(1,1,.58)
 const livery = new T.MeshLambertMaterial({color:0x224584,flatShading:true})
 const braid = new T.MeshLambertMaterial({color:0xf6c35e})
 const collar = new T.TorusGeometry(.22,.043,5,10)
-function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Rider', index:number, at:Point){
+function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Rider', index:number, at:Point & {id:string}){
   const model = resident(role==='ManAtArms'?'Swordsman':role,index,true,true,role==='Archer')
   const bow=role==='Archer'?archeryRig(model,workshop?.tools.bow):undefined
   if(role==='ManAtArms'){
@@ -266,7 +268,7 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Ri
     const trim=new T.Mesh(collar,braid)
     trim.position.set(0,1.08,-.035)
     trim.rotation.x=Math.PI/2
-    model.add(cape,trim)
+    model.userData.figure.add(cape,trim)
   }
   model.scale.setScalar(personScale)
   model.position.set(at.x,0,at.z)
@@ -274,7 +276,10 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Ri
   scene.add(model)
   const marker=new T.Mesh(ringShape,rings[0])
   scene.add(marker)
-  return {model,role,bow,marker,parts:crowd.register(model),activity:role==='Raider'?undefined:createActivity(model),stride:0,lastUpdate:sim.time,lastShot:-1,practiceStart:-1,from:new T.Vector3(),to:new T.Vector3()}
+  const raider=role==='Raider'?raiderRig(model,at.id):undefined
+  const guard=role==='Swordsman'||role==='ManAtArms'?guardRig(model,at.id):undefined
+  const gait=raider??guard
+  return {model,role,bow,marker,raider,guard,gait,parts:crowd.register(model),activity:role==='Raider'?undefined:createActivity(model),stride:gait?.phase??0,lastUpdate:sim.time,lastShot:-1,practiceStart:-1,from:new T.Vector3(),to:new T.Vector3()}
 }
 let camp:T.Group|undefined
 let campKey=''
@@ -308,6 +313,9 @@ function flightBatch(){
   return batch
 }
 let flights=flightBatch()
+const chips=new T.InstancedMesh(new T.BoxGeometry(.045,.036,.13),new T.MeshBasicMaterial({color:0xffdb91}),100)
+chips.frustumCulled=false
+scene.add(chips)
 const pose=new T.Object3D()
 const up=new T.Vector3(0,1,0)
 const wagon=merchantWagon()
@@ -419,13 +427,18 @@ function syncModels(dt:number){
           if(!visible||!gate.userData.swing)continue
           // Admit moving residents during a raid. A stationary sentry
           // posted beside the hinges should never hold the gates open.
-          const passing=sim.phase==='raid'&&sim.people.some(p=>{
+          // Once raiders reach the threshold, bar this entrance. A replay
+          // can jump between frames, so never reuse an old admission timer.
+          const besieged=sim.phase==='raid'&&sim.enemies.some(e=>e.hp>0&&!e.retreating&&
+            e.obstruction&&Math.hypot(e.obstruction.x-g.x,e.obstruction.z-g.z)<.1&&Math.hypot(e.x-g.x,e.z-g.z)<3.1)
+          const passing=!besieged&&sim.phase==='raid'&&sim.people.some(p=>{
             if(p.hp<=0||p.sheltered||(p.x-g.x)**2+(p.z-g.z)**2>3.6)return false
             const prev=actors.get(p.id)?.model.position
             return prev&&Math.abs((p.x-prev.x)*Math.sin(g.angle)+(p.z-prev.z)*Math.cos(g.angle))>.0001
           })
-          if(passing)gate.userData.admitUntil=sim.time+.6
-          if(gate.userData.swing(sim.phase!=='raid'||sim.time<gate.userData.admitUntil,dt))renderer.shadowMap.needsUpdate=true
+          if(besieged||workshop)gate.userData.admitUntil=0
+          else if(passing)gate.userData.admitUntil=sim.time+.6
+          if(gate.userData.swing(sim.phase!=='raid'||sim.time<gate.userData.admitUntil,workshop?1:dt))renderer.shadowMap.needsUpdate=true
         }
       }
     }
@@ -445,12 +458,12 @@ function syncModels(dt:number){
     flights.dispose()
     flights=flightBatch()
   }
-  flights.count=0
+  flights.count=chips.count=0
   const units = [...sim.people,...sim.enemies]
   for(const [index,unit] of units.entries()){
     const mounting='job' in unit?unit.mountProgress:undefined
     const riding=mounting!==undefined || 'job' in unit && unit.mounted && !unit.fighting
-    const isArcher='job' in unit && unit.job==='guard' && !riding && unit.specialty==='archer' && (unit.archer || unit.trainingNow)
+    const isArcher='job' in unit && unit.job==='guard' && !riding && !unit.meleeId && unit.specialty==='archer' && (unit.archer || unit.trainingNow)
     const role = !('job' in unit) ? 'Raider' : unit.job!=='guard' ? 'Civilian' : riding ? 'Rider' : isArcher ? 'Archer'
       : unit.specialty==='arms' && unit.practice.arms>=qualification ? 'ManAtArms' : 'Swordsman'
     const elevation=height(unit.x,unit.z)+deck(unit)
@@ -494,14 +507,16 @@ function syncModels(dt:number){
       model.rotation.y+=turn*(unit.fighting?1:1-Math.exp(-elapsed*14))
     }
     if(moving)face(Math.atan2(dx,dz))
-    actor.stride = recorded?.stride??(actor.stride+distance*3.8/personScale)
+    actor.stride = recorded?.stride??(actor.stride+distance*(actor.gait?.rate??3.8/personScale))
     const swing = moving ? Math.sin(actor.stride)*.52 : 0
     const {legs,leftArm,rightArm} = model.userData
     legs[0].rotation.x = swing
     legs[1].rotation.x = -swing
     const nearby = unit.fighting && (role==='Raider'?sim.people:sim.enemies)
       .find(other=>other.hp>0 && (!('job' in other) || other.job==='guard') && Math.hypot(other.x-unit.x,other.z-unit.z)<2.2)
-    if('aim' in unit && unit.aim)face(Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z))
+    if(unit.fighting&&unit.facing!==undefined)face(unit.facing)
+    else if('objective' in unit&&!moving&&unit.obstruction&&unit.assaultSlot!==undefined)face(unit.obstruction.angle+Math.PI)
+    else if('aim' in unit && unit.aim)face(Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z))
     else if(nearby) model.rotation.y = Math.atan2(nearby.x-unit.x,nearby.z-unit.z)
     if('job' in unit && (mounting!==undefined || unit.scoutStage==='turn') && unit.aim)model.rotation.y=Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z)
     if(recorded){
@@ -511,7 +526,7 @@ function syncModels(dt:number){
     }
     leftArm.rotation.x = -.6*swing
     const drilling='job' in unit && unit.trainingNow && unit.specialty==='arms'
-    rightArm.rotation.x = unit.fighting ? -.7+Math.sin(sim.time*8+index)*.85 : .6*swing
+    rightArm.rotation.x = .6*swing
     model.rotation.z=wounded ? -1.43 : 0
     const mounted='job' in unit && unit.mounted
     const horse=mounted || mounting!==undefined ? sim.horses.find(h=>h.riderId===unit.id) : undefined
@@ -532,6 +547,7 @@ function syncModels(dt:number){
       lift=saddleHeight+bounce
     }
     if('job' in unit)actor.activity?.(unit,moving,sim.time)
+    else actor.raider?.pose(unit,sim.time,swing)
     const shooting=isArcher && unit.trainingNow
     if(shooting || drilling){
       if(actor.practiceStart<0)actor.practiceStart=sim.time
@@ -547,7 +563,7 @@ function syncModels(dt:number){
       model.position.z+=stepBack*weight
     }
     if(role==='Swordsman'||role==='ManAtArms'){
-      rightArm.rotation.y=0
+      if('job' in unit)actor.guard?.pose(unit,sim.time)
       model.userData.figure.position.z=0
       if(drilling && unit.aim && yard && dummies){
         // Set the shield, wind up, then cut diagonally into the padded chest.
@@ -567,6 +583,39 @@ function syncModels(dt:number){
     }
     model.updateMatrixWorld()
     crowd.add(actor.parts)
+    if(unit.hitAt!==undefined){
+      const age=sim.time-unit.hitAt
+      const foe=age>=0&&age<.16&&units.find(u=>u.meleeId===unit.id&&u.struckAt===unit.hitAt)
+      if(foe){
+        for(let j=0;j<3&&chips.count<chips.instanceMatrix.count;j++){
+          const a=unit.hitAt*4+j*2.094
+          pose.position.set(unit.x+(foe.x-unit.x)*.24+age*2*Math.sin(a),
+            elevation+1.03+age*(1+j*.6),unit.z+(foe.z-unit.z)*.24+age*2*Math.cos(a))
+          pose.rotation.set(-.6,a,0)
+          pose.scale.setScalar(1.5*(1-age/.16))
+          pose.updateMatrix()
+          chips.setMatrixAt(chips.count++,pose.matrix)
+        }
+      }
+    }
+    // Derive the burst from simulation time so paused and scrubbed hits match.
+    if('objective' in unit && unit.obstruction && unit.assaultSlot!==undefined && unit.struckAt!==undefined){
+      const age=sim.time-unit.struckAt
+      const g=unit.obstruction
+      if(age>=0&&age<.34&&unit.assaultSlot<3&&Math.hypot(unit.x-g.x,unit.z-g.z)<1.8){
+        const s=Math.sin(g.angle),c=Math.cos(g.angle)
+        const along=(unit.x-g.x)*c-(unit.z-g.z)*s-.15
+        for(let j=0;j<4&&chips.count<chips.instanceMatrix.count;j++){
+          const spin=unit.struckAt*3+j*2.4
+          const side=along+Math.cos(spin)*age*1.55,out=.22+age*(.9+.5*Math.sin(spin))
+          pose.position.set(g.x+c*side+s*out,elevation+1+age*(1.1+Math.sin(spin)-7*age),g.z-s*side+c*out)
+          pose.rotation.set(spin+age*13,spin,age*9)
+          pose.scale.setScalar(1-age/.34)
+          pose.updateMatrix()
+          chips.setMatrixAt(chips.count++,pose.matrix)
+        }
+      }
+    }
     if(isArcher && unit.aim && actor.bow){
       const fire=workshop?.tools.bow.releaseAt??releaseAt
       const release=shooting ? sim.time-cycle+fire : sim.time+unit.cooldown-1.8
@@ -605,6 +654,8 @@ function syncModels(dt:number){
     actors.delete(id)
   }
   crowd.flush()
+  chips.visible=chips.count>0
+  if(chips.visible)chips.instanceMatrix.needsUpdate=true
   flights.instanceMatrix.needsUpdate=true
   world.update(sim.time)
   if(!workshop)world.wear(sim.people,sim.time)
@@ -1010,6 +1061,7 @@ function paintOverlay(placement?:Placement){
     return
   }
   const ward=hud.ward
+  const refuges=sim.recalled&&!placement?sim.refuges:[]
   if(ward&&!controls.placing){
     pen.save()
     pen.beginPath()
@@ -1032,7 +1084,8 @@ function paintOverlay(placement?:Placement){
     pen.strokeStyle=colour
     pen.stroke()
     const place=screen(ward.center,2.4)
-    label({x:place.x,z:place.y},ward.name,colour)
+    if(!refuges.some(r=>r.assigned&&r.kind==='courtyard'&&r.name===ward.name))
+      label({x:place.x,z:place.y},ward.name,colour)
     pen.restore()
   }
   if(controls.placing)drawBoundary()
@@ -1053,6 +1106,10 @@ function paintOverlay(placement?:Placement){
       labels.push(pos)
       label({x:pos.x,z:pos.y},text,hue)
     }
+    for(const call of sim.reinforcements){
+      const guard=sim.people.find(p=>p.id===call.guardId)
+      if(guard&&!call.arrived)tag(guard,2.6,guard.name+' · Reinforcing','#a8dcff')
+    }
     const wall=sim.buildings.find(b=>b.kind==='wall'&&b.progress===1&&!b.extension)
     if(wall&&sim.phase==='raid'&&wall.id!==controls.building&&wall.id!==over?.building){
       for(const p of wallParts(wall)){
@@ -1063,7 +1120,7 @@ function paintOverlay(placement?:Placement){
         tag(p.at,p.hp<=0?1:3.7,p.hp<=0?'Breach':name+' · '+Math.ceil(p.hp)+'%',p.hp<50?'#ffad87':'#ffe09b')
       }
     }
-    for(const r of sim.refuges){
+    for(const r of refuges){
       if(!r.assigned)continue
       const hue=r.arrived===r.assigned?'#c0efca':'#ffe09b'
       tag(r.at,r.kind==='courtyard'?2.6:4.4,r.name+' · '+r.arrived+' safe',hue)

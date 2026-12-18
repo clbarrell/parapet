@@ -6,6 +6,8 @@ Run `npm ci` and `npm run dev` with Node.js 22.18 or newer. The root URL and `?m
 
 In the development server, open [Training yard](?manor&workshop=yard), [Archery range](?manor&workshop=range), [Stable](?manor&workshop=stable&camera=action) or [Scout patrol](?manor&workshop=scout). Pick a building or activity, then compare its isolated, village and castle surroundings. **Game** shows ordinary playing distance. **Action** frames the trainee. Drag to orbit and scroll to zoom. The riding clips keep following the rider when you adjust the Action camera. Select Free orbit to hold the camera in place.
 
+Watch [three guards meet three raiders](?manor&workshop=melee&camera=action) or [five raiders assault a gate](?manor&workshop=assault&camera=action). Jump to Strike or Exchange to compare the guard’s sword with the raider’s answering blow. These scenes replay real combat orders.
+
 Press **Space** to pause, **←** or **→** to step one frame at 30 fps, and **H** to hide or restore controls. Pause on a pose and copy the URL to share the view or reload after editing. Try [sword contact](?manor&workshop=yard&action=strike&camera=action) and [arrow release](?manor&workshop=range&action=release&camera=action).
 
 Jump to [Dismount](?manor&workshop=scout&action=dismount) and press **L** or click **2s** to repeat the two seconds around the playhead. The timeline zooms in. Select another pose to move the loop, or press **L** again to restore the full timeline.

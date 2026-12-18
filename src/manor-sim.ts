@@ -1,5 +1,5 @@
 import {commandLedger} from './manor-command.ts'
-import {assaultRoute,attackingAt,defendersAt,exposedPrize} from './manor-assault.ts'
+import {assaultPlace,assaultRoute,attackingAt,bracingAt,defendersAt,exposedPrize} from './manor-assault.ts'
 import {keepSecure} from './manor-keep-security.ts'
 import {entrance} from './manor-paths.ts'
 import {firingZ,targetZ} from './manor-range.ts'
@@ -60,7 +60,7 @@ export type BuildingKind = ProjectKind | 'hall' | 'store' | 'wood'
 export type Masonry={index?:number;part:string;kind:'stone'|'tower';at:Point;angle:number;timber:number;gold:number;stone:number;work:number}
 export type Building = Point & { masonry?:Masonry; enclosure?:Enclosure; extension?:Extension; dividers?:Enclosure[]; edgeHP?:number[]; gateHP?:number[]; repairStock?:Pick<Stock,'timber'|'stone'>; repairPart?:string; repairDivider?:number; gateAngle?:number; id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean; supplied?:boolean; loads?:number; grace?: number }
 type March={goal:Point;closed:boolean;points:Point[];next:number;at:Point}
-type Actor = Point & { march?:March; id: string; hp: number; fighting: boolean; cooldown: number }
+type Actor = Point & { meleeId?:string; facing?:number; struckAt?:number; hitAt?:number; march?:March; id: string; hp: number; fighting: boolean; cooldown: number }
 export type Horse = {id:string; name:string; riderId?:string}
 export const horseCost = {gold:12,food:8}
 export const horseFeed = 1.5
@@ -74,7 +74,7 @@ export type Person = Actor & Routine & {
   age: number; previousJob: Job; jobsHeld: Job[]; experience: Record<Job,number>; trainedGuard: boolean
   station?: Point; standing?: Order; home: Point; homeId: string; exposed?:boolean; permanent: boolean; shakenUntil: number; woundedUntil: number
 }
-export type Enemy = Actor & { cargo:Stock; objective: Building; approach: Point; exit: Point; retreating: boolean; loot: number; checkedGateAt?: number; diverted?:boolean; obstruction?:WallSegment; gateIndex?:number }
+export type Enemy = Actor & { assaultSlot?:number; cargo:Stock; objective: Building; approach: Point; exit: Point; retreating: boolean; loot: number; checkedGateAt?: number; diverted?:boolean; obstruction?:WallSegment; gateIndex?:number }
 type Phase = 'peace' | 'warning' | 'raid'
 const point = (x: number, z: number): Point => ({x,z})
 export function river(z:number) {
@@ -310,7 +310,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   const shelter=shelterPlan(buildings,people,life)
   const trainees=new Map<Discipline,Person>()
   const command=commandLedger(people,buildings,circuit,shelter.layout,life.clear,
-    p=>p.specialty!=='guard'&&trainees.get(p.specialty)===p)
+    p=>p.specialty!=='guard'&&trainees.get(p.specialty)===p,life.reachable,tell)
   let inheriting=true
   const namesForRun=names.slice()
   let crew:Partial<Record<Job,number>>={guard:3,farm:6,wood:4,trade:2,build:2,idle:1}
@@ -798,6 +798,9 @@ export function createManor(scenario:Scenario=originalScenario) {
     const columns=Math.min(company.length,Math.max(3,Math.ceil(Math.sqrt(company.length))))
     company.forEach((p,i)=>{
       if(order==='assist' && p.id===at?.id) return
+      command.support.override(p.id)
+      const unit=command.membership(p.id)
+      if(unit?.captainId===p.id&&order!=='ward')command.support.cancel(unit.id)
       command.releaseRelief(p,order)
       if(p.order==='scout') endScout(p)
       if(order==='scout')p.scoutStage=p.mounted?'outbound':'approach'
@@ -1381,9 +1384,24 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(!trip||trip.closed!==closed||distance(trip.goal,dest)>.05||distance(trip.at,actor)>.01){
       trip=actor.march={goal:point(dest.x,dest.z),closed,points:route(actor,dest),next:0,at:point(actor.x,actor.z)}
     }
+    const flanker=closed && 'objective' in actor ? actor as Enemy : undefined
     let left=speed*dt
     while(trip.next<trip.points.length){
       const next=trip.points[trip.next],d=distance(actor,next)
+      // Leave room for the man ahead when several raiders turn down the
+      // same narrow flank. Ignore crossing parties and other destinations.
+      if(flanker?.diverted&&flanker.assaultSlot===undefined&&d>.001){
+        for(const leader of enemies){
+          if(!leader.diverted||leader.retreating||leader===actor||!leader.obstruction||!flanker.obstruction||distance(leader.obstruction,flanker.obstruction)>.1)continue
+          const dx=leader.x-actor.x,dz=leader.z-actor.z
+          if(dx*dx+dz*dz>1.3)continue
+          const ahead=(dx*(next.x-actor.x)+dz*(next.z-actor.z))/d
+          if(ahead>0&&distance(leader,dest)<distance(actor,dest)){
+            const side2=dx*dx+dz*dz-ahead*ahead
+            if(side2<.64)left=Math.min(left,Math.max(0,ahead-Math.sqrt(.64-side2)))
+          }
+        }
+      }
       if(d>left){
         actor.x+=(next.x-actor.x)*left/d
         actor.z+=(next.z-actor.z)*left/d
@@ -1586,6 +1604,43 @@ export function createManor(scenario:Scenario=originalScenario) {
     actor.cooldown=1.2
     target.hp=Math.max(0,target.hp-power)
   }
+  // Keep the search radius generous, but step within blade reach before
+  // starting the cut. Followers fan out around an occupied approach.
+  function closeForMelee(actor:Person|Enemy,target:Person|Enemy,speed:number,dt:number){
+    const mounted=('mounted' in actor&&actor.mounted)||('mounted' in target&&target.mounted)
+    const gap=mounted?1.5:.99
+    const d=distance(actor,target)
+    if(d>2.4){
+      move(actor,target,Math.min(speed,(d-gap)/dt),dt)
+      return false
+    }
+    const allies='job' in actor?people:enemies
+    const angle=Math.atan2(actor.x-target.x,actor.z-target.z)
+    for(const offset of [0,.92,-.92,1.84,-1.84,2.76,-2.76]){
+      const spot=point(target.x+gap*Math.sin(angle+offset),target.z+gap*Math.cos(angle+offset))
+      if(allies.some(q=>q!==actor&&q.hp>0&&q.meleeId===target.id&&distance(q,spot)<.76))continue
+      if(offset===0&&Math.abs(d-gap)<=.06)return true
+      move(actor,spot,speed,dt)
+      // A runner can move again before our next tick. Let the last step
+      // count, but only if routing actually got us into reach.
+      return distance(actor,spot)<.06
+    }
+    return false
+  }
+  function melee(actor:Actor,target:Actor,power:number){
+    if(actor.meleeId!==target.id){
+      actor.meleeId=target.id
+      const index=Number(actor.id.split('-').at(-1))||0
+      actor.cooldown=Math.max(actor.cooldown,'job' in actor ? .43+.11*Math.sin(index*2.4+.6) : .78+.12*Math.cos(index*2.4))
+    }
+    actor.facing=Math.atan2(target.x-actor.x,target.z-actor.z)
+    const hit=actor.cooldown<=0
+    strike(actor,target,power)
+    if(hit){
+      actor.struckAt=target.hitAt=time
+    }
+    return hit
+  }
   // Keep an assigned place during the walk, then rotate the longest-waiting
   // guard in. Even a lone specialist returns to duty between sessions.
   const lastPractice=new Map<Person,number>()
@@ -1677,7 +1732,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     for(const [i,p] of people.entries()) {
       const farmRank=p.job==='farm'?farmers++:0
       const timberYard=p.job==='wood'?yardFor(yards,wood++):undefined
-      p.trainingNow=false; p.onWall=false; p.wallHeight=undefined; p.aim=undefined
+      p.trainingNow=false; p.onWall=false; p.wallHeight=undefined; p.aim=undefined; p.facing=undefined
       if(p.order==='scout'&&(p.hp<=0||p.woundedUntil))endScout(p)
       if(p.order!=='scout'&&(p.course||p.mountProgress!==undefined)&&trainees.get('mounted')!==p){
         p.course=undefined;p.mountProgress=undefined
@@ -1768,16 +1823,18 @@ export function createManor(scenario:Scenario=originalScenario) {
       if(p.activity || p.journey)interrupt(p)
       const shot=p.archer && distance(p,enemy)>(p.onWall?0:2) &&
         (p.onWall || !closedGate || insideYard(p)===insideYard(enemy))
-      if(distance(p,enemy)>(shot?p.onWall?reach:9:1.6) ||
+      if(shot && distance(p,enemy)>(p.onWall?reach:9) ||
         closedGate && !p.onWall && insideYard(p)!==insideYard(enemy)) {
         if(!p.onWall) move(p,enemy,p.mounted?ridingSpeed:4.2,dt)
         continue
       }
-      const hit=p.cooldown<=0
+      if(!shot&&!closeForMelee(p,enemy,p.mounted?ridingSpeed:4.2,dt))continue
       p.aim=enemy
       const skill=shot?Math.floor(p.practice.archer*sessions):p.specialty==='arms'?Math.floor(p.practice.arms*sessions):0
       const strength=shot?14+skill*2:(p.permanent?23:19)+(skill?6+skill*3:0)
-      strike(p,enemy,strength*(unpaid?.6:1)+Math.floor(p.xp/25)*3)
+      const power=strength*(unpaid?.6:1)+Math.floor(p.xp/25)*3
+      const hit=shot?p.cooldown<=0:melee(p,enemy,power)
+      if(shot)strike(p,enemy,power)
       if(hit) {
         if(shot) p.cooldown=1.8
         p.xp=Math.min(100,p.xp+(enemy.hp?2:6))
@@ -1873,12 +1930,16 @@ export function createManor(scenario:Scenario=originalScenario) {
       ruinedFarms:buildings.filter(failedFarm).length}
     const taken=stockKeys.filter(k=>raidLoss[k]>0).map(k=>Math.round(raidLoss[k])+' '+k).join(', ')
     tell((taken?'Raiders escaped with '+taken+'. ':'The raid is over. ')+sheltered+' sheltered, '+wounded+' wounded.'+(shaken?' '+shaken+(shaken===1?' worker resting.':' workers resting.'):''))
+    command.support.reset()
     completed++; phase='peace'; recalled=false
     shelter.clear()
     previousRaidAt=upcoming.at
     upcoming=schedule[completed]??nextRaidPlan(scenario,upcoming,completed)
     for(const p of people) {
       p.fighting=false
+      delete p.meleeId
+      delete p.facing
+      p.aim=undefined
       if(p.order==='scout') endScout(p)
       if(p.station || p.order==='attack') {p.station=undefined; p.targetId=undefined; p.order=p.standing??'village'}
     }
@@ -1914,10 +1975,14 @@ export function createManor(scenario:Scenario=originalScenario) {
         continue
       }
       e.cooldown-=dt; e.fighting=false
+      delete e.facing
+      const slot=Number(e.id.split('-').at(-1))||0
+      const pace=1+.055*Math.sin(2.4*slot+.6)
       if(routed&&!e.retreating)announce('The raiders have lost heart and are fleeing.')
       if(routed||!warning&&time>withdrawAt)e.retreating=true
       if(e.retreating) {
-        move(e,e.exit,2.35,dt)
+        delete e.assaultSlot
+        move(e,e.exit,2.35*pace,dt)
         if(distance(e,e.exit)<.3) {
           for(const k of stockKeys) {raidLoss[k]+=e.cargo[k]; losses[k]+=e.cargo[k]}
           enemies.splice(enemies.indexOf(e),1)
@@ -1934,7 +1999,9 @@ export function createManor(scenario:Scenario=originalScenario) {
         if(!guard || distance(e,p)<distance(e,guard)) guard=p
       }
       if(guard) {
-        strike(e,guard,completed===0&&scenario.tutorial?4:completed<=1?7:9)
+        delete e.assaultSlot
+        if(!closeForMelee(e,guard,1.85*pace,dt))continue
+        melee(e,guard,completed===0&&scenario.tutorial?4:completed<=1?7:9)
         if(guard.hp===0) {
           if(guard.order==='scout') endScout(guard)
           guard.woundedUntil=time+85; guard.fighting=false
@@ -1942,6 +2009,7 @@ export function createManor(scenario:Scenario=originalScenario) {
         }
         continue
       }
+      delete e.meleeId
       if(warning) {
         if(wall?.enclosure && insideYard(e.approach)){
           // A wide perimeter can enclose the usual rally point. March to
@@ -1962,6 +2030,7 @@ export function createManor(scenario:Scenario=originalScenario) {
       if(e.objective!==store && e.objective.hp<=55){
         if(e.diverted){e.retreating=true;continue}
         e.objective=store
+        delete e.assaultSlot
         delete e.obstruction
       }
       // A sealed route can already cross every existing hole. Target only
@@ -1974,19 +2043,26 @@ export function createManor(scenario:Scenario=originalScenario) {
       const fortified=gatehouse&&segment&&segment.gate!==undefined&&distance(gatehouse,segment)<.1
       const obstruction=fortified?gatehouse:segment?wall:undefined
       const b=obstruction??e.objective
-      const slot=Number(e.id.split('-').at(-1))||0
-      const goal=segment?gatePoint(segment,(slot%3-1)*.78,.9):
+      const place=segment&&(e.assaultSlot!==undefined||distance(e,segment)<8)?assaultPlace(e,segment,enemies):undefined
+      const goal=segment?gatePoint(segment,place?.along??(slot%3-1)*.94,place?.out??1):
         b.kind==='keep'?localPoint(entrance(b,0)![1],(Math.floor(slot/4)%3-1)*1.3,0):localPoint(b,0,1.5)
-      if(distance(e,goal)>(b.kind==='keep' ? .6 : 1.7)) {
-        move(e,goal,1.6,dt)
-        continue
+      if(distance(e,goal)>(segment ? .11 : b.kind==='keep' ? .6 : 1.7)) {
+        move(e,goal,1.6*pace,dt)
+        if(!segment||!e.march||e.march.next<e.march.points.length||distance(e,segment)>2.95)continue
       }
-      e.fighting=true
+      const reserve=(e.assaultSlot??0)>=3
+      if(segment&&e.checkedGateAt===undefined){
+        e.checkedGateAt=time
+        // Give the first cut a visible wind-up, staggered across the line.
+        e.cooldown=Math.max(e.cooldown,[.91,.51,1.28][(e.assaultSlot??slot)%3])
+      }
+      e.facing=segment?segment.angle+Math.PI:Math.atan2(b.x-e.x,b.z-e.z)
+      e.fighting=!reserve
       if(e.cooldown>0) continue
       e.cooldown=1.6
       if(obstruction&&wall&&segment&&graph) {
         const attackers=attackingAt(segment,enemies)
-        const rank=attackers.indexOf(e)
+        const rank=e.assaultSlot??attackers.indexOf(e)
         const defenders=defendersAt(segment,people)
         const index=segment.divider
         const part=segment.gate===undefined?'edge-'+segment.edge:'gate-'+segment.gate
@@ -2000,6 +2076,7 @@ export function createManor(scenario:Scenario=originalScenario) {
         if(!e.diverted&&stalled&&(rank>=3||defenders>0||stoneGate&&attackers.length<3)){
           const next=assaultRoute(graph,wall,gatehouse,people,e,segment)
           if(next&&distance(next,segment)>.1){
+            delete e.assaultSlot
             e.obstruction=next
             e.gateIndex=next.gate
             e.diverted=true
@@ -2010,6 +2087,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           if(defenders>=attackers.length||rank>=3||stoneGate&&attackers.length<3){
             const prize=exposedPrize(e,graph,buildings,people,enemies)
             e.diverted=true
+            delete e.assaultSlot
             delete e.obstruction
             delete e.gateIndex
             if(prize&&!stockKeys.some(k=>e.cargo[k]>0)){
@@ -2023,6 +2101,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           }
         }
         if(rank<0||rank>=3)continue
+        e.struckAt=time
         if(!damaged.includes(name)){
           damaged.push(name)
           announce(name+' is under attack.')
@@ -2033,6 +2112,12 @@ export function createManor(scenario:Scenario=originalScenario) {
           const {stone,tower}=masonryAt(index,part)
           hit=(stone ? .23 : .85)*(tower ? .7 : 1)
         }
+        // Only guards physically bracing this section from inside count.
+        // Stone gatehouses already apply their stronger garrison bonus.
+        if(!stoneGate&&defenders){
+          const bracing=bracingAt(segment,people,graph)
+          hit/=1+.25*Math.min(3,bracing)
+        }
         const remaining=Math.max(0,hp-hit)
         if(stoneGate)b.hp=remaining
         setPartHP(wall,index,part,remaining)
@@ -2040,6 +2125,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           lastBreach=segment
           for(const actor of [...people,...enemies])delete actor.march
           for(const other of enemies){
+            delete other.assaultSlot
             delete other.obstruction
             delete other.gateIndex
             delete other.checkedGateAt
@@ -2051,6 +2137,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           tell(name+' breached. '+(wardGraph(b).wards.some(w=>w.secure)?'Residents are moving to safety.':'Residents are falling back indoors.'))
         }
       } else if(b.kind==='keep'){
+        e.struckAt=time
         // Give the watch time to intervene before the party escapes with the reserve.
         if(e.checkedGateAt===undefined){
           e.checkedGateAt=time
@@ -2061,6 +2148,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           e.retreating=true
         }
       } else if(b===store) {
+        e.struckAt=time
         if(b.hp>0) {
           damage(b,7)
           if(!b.hp) tell('Raiders have broken into the stores.')
@@ -2070,6 +2158,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           e.retreating=true
         }
       } else {
+        e.struckAt=time
         if(!stockKeys.some(k=>e.cargo[k]>0)) takeLoot(e,b.kind==='farm'?{food:2}:{food:1,gold:1})
         damage(b,4)
         if(b.hp<=55) {
@@ -2096,6 +2185,11 @@ export function createManor(scenario:Scenario=originalScenario) {
     guards(dt)
     life.separate()
     if(phase==='raid' || phase==='warning') raid(dt)
+    if(phase==='raid'||phase==='warning'){
+      for(const p of people)if(p.facing===undefined)delete p.meleeId
+      for(const e of enemies)if(!e.fighting||e.assaultSlot!==undefined)delete e.meleeId
+    }
+    if(phase==='raid')command.coordinate(enemies,time)
   }
   function update(dt:number) {
     if(!Number.isFinite(dt)) return
@@ -2174,6 +2268,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(recalled)shelter.assign()
   }
   return {
+    get reinforcements(){return command.support.requests()},
     get wards(){return command.wards()},get companies(){return command.companies()},...command.actions,
     get castle(){return castle},nameCastle,
     get castleGoal(){return castle?'':castleGoal()},
