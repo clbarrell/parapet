@@ -2,7 +2,7 @@ import {manorRadius} from './manor-bounds.ts'
 import {cottageScale} from './manor-scale.ts'
 import {siteYield} from './manor-landuse.ts'
 import {barriers,hitsCliff} from './manor-barriers.ts'
-import {wallParts,partHP,setPartHP,remapParts} from './manor-wall-parts.ts'
+import {towerPoint,edgeGap,wallParts,partHP,setPartHP,remapParts} from './manor-wall-parts.ts'
 import {activeYard,wardGraph,type WallSegment} from './manor-layers.ts'
 import {shelterPlan} from './manor-shelter.ts'
 import { originalScenario, raidSchedule, nextRaidPlan, randomStream, stages, type Scenario, type RaidPlan } from './manor-scenario.ts'
@@ -50,7 +50,8 @@ export const projects = {
 }
 export type ProjectKind = keyof typeof projects
 export type BuildingKind = ProjectKind | 'hall' | 'store' | 'wood'
-export type Building = Point & { enclosure?:Enclosure; extension?:Extension; dividers?:Enclosure[]; edgeHP?:number[]; gateHP?:number[]; repairPart?:string; repairDivider?:number; gateAngle?:number; id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean; supplied?:boolean; loads?:number; grace?: number }
+export type Masonry={index?:number;part:string;kind:'stone'|'tower';at:Point;angle:number;timber:number;gold:number;stone:number;work:number}
+export type Building = Point & { masonry?:Masonry; enclosure?:Enclosure; extension?:Extension; dividers?:Enclosure[]; edgeHP?:number[]; gateHP?:number[]; repairStock?:Pick<Stock,'timber'|'stone'>; repairPart?:string; repairDivider?:number; gateAngle?:number; id: string; kind: BuildingKind; progress: number; hp: number; repairing: boolean; supplied?:boolean; loads?:number; grace?: number }
 type March={goal:Point;closed:boolean;points:Point[];next:number;at:Point}
 type Actor = Point & { march?:March; id: string; hp: number; fighting: boolean; cooldown: number }
 export type Horse = {id:string; name:string; riderId?:string}
@@ -59,7 +60,7 @@ export const horseFeed = 1.5
 const horseNames = ['Briar','Sorrel','Ash','Clover']
 export type Person = Actor & Routine & {
   readonly mounted:boolean
-  specialty:Specialty; practice:Record<Discipline,number>; readonly archer:boolean; trainingNow:boolean; onWall:boolean; aim?:Point; targetId?:string; returning?:boolean
+  specialty:Specialty; practice:Record<Discipline,number>; readonly archer:boolean; trainingNow:boolean; onWall:boolean; wallHeight?:number; aim?:Point; targetId?:string; returning?:boolean
   name: string; job: Job; xp: number; order: Order; sheltered: boolean; refuge?:string; refugeSpot?:Point
   age: number; previousJob: Job; jobsHeld: Job[]; experience: Record<Job,number>; trainedGuard: boolean
   station?: Point; standing?: Order; home: Point; homeId: string; exposed?:boolean; permanent: boolean; shakenUntil: number; woundedUntil: number
@@ -126,6 +127,8 @@ function gatePoint(g:Gate,along:number,out:number){
   const c=Math.cos(g.angle),s=Math.sin(g.angle)
   return point(g.x+along*c+out*s,g.z-along*s+out*c)
 }
+// Gatehouse flanks are 2.7 from centre, plus a 1.2 turret and 1.7 tower radius.
+const gatehouseClearance=5.6
 const openingRaids = [
   {at:90, size:2, fields:true},
   {at:340, size:5, fields:true},
@@ -733,6 +736,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(reachedLimit(kind)) return 'Already built.'
     if(!Number.isInteger(at.turns??0)) return 'Rotate by a whole quarter turn.'
     if(!Number.isFinite(at.x)||!Number.isFinite(at.z)) return 'Choose land inside the manor.'
+    if(kind==='gatehouse'&&towerSites().some(t=>distance(t,at)<gatehouseClearance))return 'Leave room for the stone tower.'
     if(kind==='wall'||kind==='gatehouse'||kind==='keep') {
       return distance(at,snapSite(kind,at))<.01 ? undefined : kind==='keep'?'The keep replaces the hall.':'The entrance belongs at the manor gate.'
     }
@@ -763,6 +767,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     const inYard=west> -9.5 && east<9.5 && north> -15.5 && south< -4
     const wall=buildings.find(b=>b.kind==='wall'&&!b.extension)
     const yard=wall&&baseYard(wall)
+    if(yard && towerSites().some(t=>overlapsTower(t,at,size,kind)))return "Leave the tower clear."
     if(yard && hitsWall(yard,at,size))return 'Leave the palisade and its gates clear.'
     if(buildings.some(b=>b.extension && (hitsChain(b.extension.addition,at,size)||hitsChain(b.extension.divider,at,size))))return 'Leave the extension clear.'
     if(buildings.some(b=>b.dividers?.some(d=>hitsChain(d,at,size))))return 'Leave the inner wall clear.'
@@ -842,15 +847,95 @@ export function createManor(scenario:Scenario=originalScenario) {
     const missing = stockKeys.filter(k=>resources[k]<cost[k]).map(k=>Math.ceil(cost[k]-resources[k])+' '+k)
     if(missing.length) return 'Needs '+missing.join(', ')+'.'
   }
+  function masonryPlan(index?:number){
+    const wall=circuit()
+    return wall && (index===undefined?baseYard(wall):wall.dividers?.[index])
+  }
+  function masonryAt(index:number|undefined,part:string){
+    const plan=masonryPlan(index),edge=Number(part.slice(5))
+    return {stone:!!plan?.stoneEdges?.includes(edge),tower:!!plan?.towerEdges?.includes(edge)}
+  }
+  function towerSites(){
+    const wall=circuit()
+    const sites=queue.flatMap(b=>b.masonry?.kind==='tower'?[b.masonry.at]:[])
+    if(wall)for(const line of [baseYard(wall),...wall.dividers??[]]){
+      for(const edge of line.towerEdges??[])sites.push(towerPoint(line,edge)!)
+    }
+    return sites
+  }
+  function overlapsTower(at:Point,centre:Point,size:Point,kind:BuildingKind){
+    // The drum is 1.56 wide from centre at ground level. Its crown clears farm fences.
+    return Math.hypot(Math.max(0,Math.abs(at.x-centre.x)-size.x),Math.max(0,Math.abs(at.z-centre.z)-size.z))<(kind==='farm'?1.6:1.85)
+  }
+  function masonryQuote(index:number|undefined,part:string,kind:Masonry['kind'],site?:Point){
+    const wall=circuit(),plan=masonryPlan(index),edge=Number(part.slice(5))
+    const invalid={timber:0,stone:0,gold:0,work:0,error:'Select a timber or stone span.'}
+    if(!wall||!plan||!/^edge-(0|[1-9]\d*)$/.test(part)||edge>=plan.points.length-Number(index!==undefined))return invalid
+    const gap=edgeGap(plan,edge)
+    if(!gap)return invalid
+    const at=site??gap
+    const a=plan.points[edge],b=plan.points[(edge+1)%plan.points.length]
+    const units=(distance(a,b)-3.3*plan.gates.filter(g=>g.edge===edge).length)/9
+    const cost=kind==='tower'?{timber:18,stone:38,gold:18,work:155}:
+      {timber:Math.ceil(6*units),stone:Math.ceil(22*units),gold:Math.ceil(8*units),work:Math.ceil(100*units)}
+    const blocked=()=>{
+      if(masonryAt(index,part)[kind])return 'Already built.'
+      if(queue.some(b=>b.masonry?.part===part&&b.masonry.index===index))return 'Work already scheduled here.'
+      if(queue.some(b=>b.extension))return 'Finish extending the palisade first.'
+      if(phase!=='peace'||recalled)return 'Wait until the village is at peace.'
+      if(partHP(wall,index,part)<100)return 'Repair this span first.'
+      if(kind==='tower'&&site){
+        if(!Number.isFinite(at.x+at.z)||Math.abs(distance(a,at)+distance(b,at)-distance(a,b))>1e-6)return 'Choose a position on this span.'
+        const joint=Math.min(distance(a,at),distance(b,at))
+        if(joint>.001&&joint<1.85)return 'Place on the corner or further along the wall.'
+        if([baseYard(wall),...wall.dividers??[]].some(line=>line.gates.some(g=>distance(g,at)<3.55)))return 'Leave the gate clear.'
+        const occupied=buildings.find(lot=>lot.kind==='gatehouse'?distance(at,lot)<gatehouseClearance:
+          lot.kind!=='wall'&&overlapsTower(at,lot,footprint(lot.kind,lot.turns),lot.kind))
+        if(occupied)return 'Leave room for the '+(projects[occupied.kind as ProjectKind]?.name??occupied.kind).toLowerCase()+'.'
+        if(towerSites().some(t=>distance(t,at)<3.7))return 'Too close to another tower.'
+      }
+      return constructionCost({...cost,food:0})
+    }
+    return {...cost,error:blocked()}
+  }
+  function upgradeWall(index:number|undefined,part:string,kind:Masonry['kind'],site?:Point){
+    const edge=Number(part.slice(5))
+    const plan=masonryPlan(index)
+    const gap=plan&&plan.points[edge]?edgeGap(plan,edge):undefined
+    const at=kind==='tower'&&site?point(site.x,site.z):gap
+    const {error,...cost}=masonryQuote(index,part,kind,at)
+    if(error||!at)return error??'Choose a wall span.'
+    const span=wardGraph(circuit()!).segments.find(s=>s.divider===index&&s.edge===edge&&s.gate===undefined)
+    if(!span)return 'Choose an accessible wall span.'
+    resources.timber-=cost.timber
+    resources.stone-=cost.stone
+    resources.gold-=cost.gold
+    const project=place('wall',at,0)
+    project.masonry={index,part,kind,at,angle:span.angle,...cost}
+    enqueue(project)
+  }
+  function finishMasonry(project:Building,job:Masonry){
+    const wall=circuit()!,line=masonryPlan(job.index)!
+    const key=job.kind==='stone'?'stoneEdges':'towerEdges'
+    const upgraded={...line,[key]:[...line[key]??[],Number(job.part.slice(5))]}
+    if(job.kind==='tower')upgraded.towerSites=[...line.towerSites??[],{edge:Number(job.part.slice(5)),x:job.at.x,z:job.at.z}]
+    // The circuit identity invalidates both the rendered wall and the ward graph.
+    if(job.index===undefined)wall.enclosure=upgraded
+    else {
+      wall.dividers![job.index]=upgraded
+      wall.enclosure={...baseYard(wall)}
+    }
+    buildings.splice(buildings.indexOf(project),1)
+  }
   function workRequired(b:Building) {
     if(b.repairing)return Math.max(10,repairDamage.get(b)!*.65)
-    return b.extension?.addition.work??b.enclosure?.work??projects[b.kind as ProjectKind].work
+    return b.masonry?.work??b.extension?.addition.work??b.enclosure?.work??projects[b.kind as ProjectKind].work
   }
   function enqueue(b:Building) {
     queue.push(b)
     if(queue.length===1) work=workRequired(b)
     const action=b.repairing?'Repairs to the ':'Construction of the '
-    tell(action+(b.extension?'extension':b.kind)+(queue.length===1?' started.':' queued.'))
+    tell(action+(b.masonry?(b.masonry.kind==='tower'?'stone tower':'stone parapet'):b.extension?'extension':b.kind)+(queue.length===1?' started.':' queued.'))
   }
   function buildEnclosure(points:Stake[],extras:Stake[]=[]){
     const {plan:yard,error}=survey(scenario,buildings,points,extras)
@@ -864,6 +949,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     enqueue(wall)
   }
   function extensionLock(cost?:{timber:number;gold:number}){
+    if(queue.some(b=>b.masonry))return 'Finish wall upgrades first.'
     if(!ready('wall')||circuit()?.repairing)return 'Finish or repair the palisade first.'
     if(buildings.some(b=>b.extension))return 'An extension is already under way.'
     if(buildings.some(b=>b.kind==='gatehouse' && b.progress<1))return 'Finish the gatehouse first.'
@@ -886,6 +972,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     enqueue(project)
   }
   function dividerLock(index:number){
+    if(queue.some(b=>b.masonry))return 'Finish wall upgrades first.'
     if(phase!=='peace')return 'Wait until the village is at peace.'
     if(circuit()?.repairDivider!==undefined)return 'Finish the inner wall repair first.'
     const divider=buildings.find(b=>b.dividers)?.dividers?.[index]
@@ -966,6 +1053,27 @@ export function createManor(scenario:Scenario=originalScenario) {
     const hp=part?partHP(b,index,part):conditionTarget(b,index)?.hp??100
     return Math.ceil((reserved??(100-hp))*.15)
   }
+  function repairMaterials(id:string,index?:number,part?:string){
+    const b=buildings.find(b=>b.id===id)
+    const cost=repairCost(id,index,part)
+    if(!b||!cost)return {timber:0,stone:0}
+    if(b.repairing&&b.repairDivider===index&&(!part||b.repairPart===part)){
+      // Older saves reserved timber for every repair.
+      return b.repairStock??{timber:cost,stone:0}
+    }
+    if(b.kind==='keep'||b.kind==='gatehouse')return {timber:0,stone:cost}
+    if(b.kind==='wall'){
+      const target=part??wallParts(b).filter(p=>p.index===index&&p.hp<100).sort((a,b)=>a.hp-b.hp)[0]?.part
+      if(target?.startsWith('edge-')){
+        const built=masonryAt(index,target)
+        // A repair queued behind an interrupted upgrade works on the finished span.
+        const pending=queue.find(q=>q.masonry?.part===target&&q.masonry.index===index)?.masonry?.kind
+        if(built.stone||pending==='stone')return {timber:0,stone:cost}
+        if(built.tower||pending==='tower')return {timber:Math.max(1,Math.floor(cost/2)),stone:Math.ceil(cost/2)}
+      }
+    }
+    return {timber:cost,stone:0}
+  }
   function repair(id:string,index?:number,part?:string) {
     const b=buildings.find(b=>b.id===id)
     if(!b||b.progress<1)return 'No repairs needed.'
@@ -980,9 +1088,12 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(b.repairing) return 'Repairs already scheduled.'
     if(phase==='raid') return 'Repairs need peacetime.'
     if(!jobs().build) return 'Assign a builder first.'
-    const cost=repairCost(id,index,part)
-    if(resources.timber<cost) return 'More timber needed.'
-    resources.timber-=cost
+    const materials=repairMaterials(id,index,part)
+    const shortage=constructionCost({...materials,food:0,gold:0})
+    if(shortage)return shortage
+    resources.timber-=materials.timber
+    resources.stone-=materials.stone
+    b.repairStock=materials
     if(part)b.repairPart=part
     repairDamage.set(b,100-hp)
     if(index!==undefined)b.repairDivider=index
@@ -994,14 +1105,18 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(index<1) return 'Only waiting work can be cancelled.'
     const [b]=queue.splice(index,1)
     if(b.repairing) {
-      resources.timber+=repairCost(id,b.repairDivider)
+      const paid=repairMaterials(id,b.repairDivider,b.repairPart)
+      resources.timber+=paid.timber
+      resources.stone+=paid.stone
+      delete b.repairStock
       delete b.repairDivider
       delete b.repairPart
       repairDamage.delete(b)
       b.repairing=false
       delete b.supplied
     } else {
-      const survey=b.extension?.addition??b.enclosure
+      const survey=b.masonry??b.extension?.addition??b.enclosure
+      if(b.masonry)resources.stone+=b.masonry.stone
       if(survey){
         resources.timber+=survey.timber
         resources.gold+=survey.gold
@@ -1013,6 +1128,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   function builderPost(b:Building,i:number) {
     const offset=(i%4-1.5)*.8
     if(b.kind==='farm')return localPoint(b,4.96,offset)
+    if(b.masonry)return gatePoint({...b.masonry.at,angle:b.masonry.angle,edge:0},offset*.65,-1.15)
     if(b.repairPart){
       const at=wardGraph(b).segments.find(s=>s.divider===b.repairDivider &&
         (s.gate===undefined?'edge-'+s.edge:'gate-'+s.gate)===b.repairPart)
@@ -1104,13 +1220,15 @@ export function createManor(scenario:Scenario=originalScenario) {
         }else target.hp=Math.min(100,(target.hp??100)+gain)
       } else project.progress=1-work/total
       if(work<1e-8) {
-        const label=project.repairDivider!==undefined?'Inner wall '+(project.repairDivider+1):project.extension?'Palisade extension':project.kind in projects?projects[project.kind as ProjectKind].name:'Storehouse'
+        const label=project.masonry?(project.masonry.kind==='tower'?'Stone tower':'Stone parapet'):project.repairDivider!==undefined?'Inner wall '+(project.repairDivider+1):project.extension?'Palisade extension':project.kind in projects?projects[project.kind as ProjectKind].name:'Storehouse'
         tell(label+(project.repairing?' repaired.':' complete.'))
         const target=conditionTarget(project,project.repairDivider)!
         if((target.hp??0)>99.99999)target.hp=100
+        delete project.repairStock
         delete project.repairDivider
         delete project.repairPart
         project.progress=1
+        if(project.masonry)finishMasonry(project,project.masonry)
         if(project.extension)finishExtension(project,project.extension)
         if(project.kind==='stable') horses()
         if(project.kind==='keep' && !project.repairing) {
@@ -1195,13 +1313,17 @@ export function createManor(scenario:Scenario=originalScenario) {
     actor.z+=(target.z-actor.z)*fraction
     if(plan && hasRiver)actor.x=inland(actor.x,actor.z)
   }
-  const walks=new WeakMap<Enclosure,Point[]>()
+  type WallPost=Point & {deck?:number}
+  const walks=new WeakMap<Enclosure,WallPost[]>()
   function wallPosts(yard:Enclosure){
     const known=walks.get(yard)
     if(known)return known
     // March out from the openings onto usable sections of the wall walk.
     // The same span may hold several gates; share one set of places per edge.
-    const positions:Point[]=[]
+    const positions:WallPost[]=[]
+    const gatehouse=ready('gatehouse')
+    const crowns:Point[]=[]
+    const segments=wardGraph(circuit()!).segments
     const winding=yard.points.reduce((sum,a,i)=>{
       const b=yard.points[(i+1)%yard.points.length]
       return sum+a.x*b.z-b.x*a.z
@@ -1211,12 +1333,33 @@ export function createManor(scenario:Scenario=originalScenario) {
       const a=yard.points[i],b=yard.points[(i+1)%yard.points.length]
       if((cliffs.length||hasRiver)&&traceTerrain(scenario,[a,b],false).natural.length)continue
       const length=distance(a,b),dx=(b.x-a.x)/length,dz=(b.z-a.z)/length
+      // A fallback ward can reverse or renumber the original wall. Match its
+      // physical span by the opening used for breaches and tower foundations.
+      const span=segments.find(s=>s.gate===undefined && Math.abs(distance(a,s)+distance(s,b)-length)<1e-5)
+      const upgrade=span&&masonryAt(span.divider,'edge-'+span.edge)
+      const tower=upgrade?.tower&&span&&towerPoint(masonryPlan(span.divider)!,span.edge)
+      const inside=(at:Point)=>point(at.x-.7*winding*dz,at.z+.7*winding*dx)
+      if(tower){
+        crowns.push(tower)
+        // Move diagonally into the courtyard at a corner so a guard stands inside both walls.
+        const inset=inside(tower)
+        const step=distance(tower,a)<.01?.56:distance(tower,b)<.01?-.56:0
+        const post=point(inset.x+step*dx,inset.z+step*dz)
+        positions.push({...contains(yard.points,post)?post:tower,deck:4.6})
+      }
       for(let t=.9;t<=length-.8;t+=1.15){
-        const post=point(a.x+dx*t-.7*winding*dz,a.z+dz*t+.7*winding*dx)
-        if(contains(yard.points,post) && yard.gates.every(g=>distance(post,g)>1.9))positions.push(post)
+        const post=inside(point(a.x+dx*t,a.z+dz*t))
+        if(gatehouse && distance(gatehouse,post)<4)continue
+        if(contains(yard.points,post) && yard.gates.every(g=>distance(post,g)>1.9))
+          positions.push({...post,deck:upgrade?.stone?3.2:1.85})
       }
     }
-    const ordered:Point[]=[]
+    // A corner tower covers the end of the adjoining walk as well.
+    for(let i=positions.length-1;i>=0;i--){
+      const post=positions[i]
+      if(post.deck!==4.6&&crowns.some(t=>distance(t,post)<1.9))positions.splice(i,1)
+    }
+    const ordered:WallPost[]=[]
     while(positions.length){
       for(const gate of yard.gates){
         if(!positions.length)break
@@ -1224,6 +1367,7 @@ export function createManor(scenario:Scenario=originalScenario) {
         ordered.push(positions.splice(best,1)[0])
       }
     }
+    ordered.sort((a,b)=>(b.deck??0)-(a.deck??0))
     walks.set(yard,ordered)
     return ordered
   }
@@ -1240,7 +1384,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     return people.filter(p=>p.job==='guard'&&p.hp>0&&p.order==='gate')
       .filter((p,i)=>!p.trainingNow&&distance(gates[i%gates.length],b)<.1)
   }
-  function station(p:Person,i:number) {
+  function station(p:Person,i:number):WallPost {
     if(p.station) return p.station
     // Use duty slots rather than a resident's village index as the roster grows.
     const peers=people.filter(q=>q.job==='guard' && q.hp>0 && q.order===p.order)
@@ -1367,7 +1511,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     for(const [i,p] of people.entries()) {
       const farmRank=p.job==='farm'?farmers++:0
       const timberYard=p.job==='wood'?yardFor(yards,wood++):undefined
-      p.trainingNow=false; p.onWall=false; p.aim=undefined
+      p.trainingNow=false; p.onWall=false; p.wallHeight=undefined; p.aim=undefined
       p.fighting=false
       p.cooldown-=dt
       if(p.woundedUntil) {
@@ -1418,7 +1562,7 @@ export function createManor(scenario:Scenario=originalScenario) {
         life.patrol(p,slot,dt)
         continue
       }
-      let post=station(p,i)
+      let post:WallPost=station(p,i)
       let enemy:Enemy|undefined
       if(p.order==='assist') {
         const ally=people.find(other=>other.id===p.targetId && other.hp>0)
@@ -1429,7 +1573,10 @@ export function createManor(scenario:Scenario=originalScenario) {
       p.onWall=bowPost && distance(p,post)<.65
       let reach=p.order==='assist'?8:p.station?5:p.order==='shelter'?7:p.order==='gate'?7:p.order==='fields'?12:19
       if(p.mounted && (p.order==='fields' || p.order==='village')) reach+=5
-      if(p.onWall) reach=15
+      if(p.onWall){
+        p.wallHeight=post.deck??1.85
+        reach=p.wallHeight===4.6?21:p.wallHeight===3.2?18:15
+      }
       else if(watch && !p.station) reach+=6
       if(p.order==='attack') {
         enemy=enemies.find(e=>e.id===p.targetId && e.hp>0)
@@ -1461,7 +1608,7 @@ export function createManor(scenario:Scenario=originalScenario) {
       if(p.activity || p.journey)interrupt(p)
       const shot=p.archer && distance(p,enemy)>(p.onWall?0:2) &&
         (p.onWall || !closedGate || insideYard(p)===insideYard(enemy))
-      if(distance(p,enemy)>(shot?p.onWall?15:9:1.6) ||
+      if(distance(p,enemy)>(shot?p.onWall?reach:9:1.6) ||
         closedGate && !p.onWall && insideYard(p)!==insideYard(enemy)) {
         if(!p.onWall) move(p,enemy,p.mounted?ridingSpeed:4.2,dt)
         continue
@@ -1676,7 +1823,12 @@ export function createManor(scenario:Scenario=originalScenario) {
         const part=segment.gate===undefined?'edge-'+segment.edge:'gate-'+segment.gate
         const name=wallParts(b).find(q=>q.index===index&&q.part===part)!.name
         if(!damaged.includes(name))damaged.push(name)
-        const hp=partHP(b,index,part)-(segment.gate===undefined ? .85 : 1.1)
+        let hit=1.1
+        if(segment.gate===undefined){
+          const {stone,tower}=masonryAt(index,part)
+          hit=(stone ? .23 : .85)*(tower ? .7 : 1)
+        }
+        const hp=partHP(b,index,part)-hit
         setPartHP(b,index,part,hp)
         if(hp<=0) {
           lastBreach=segment
@@ -1807,7 +1959,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     get aftermath(){return aftermath},
     get merchant(){return visitors.current()},
     acceptOffer:visitors.accept,
-    scenario,people,buildings,enemies,resources,log,update,order,build,buildEnclosure,extendWall,extensionLock,removeDivider,dividerLock,lock,assign,militia,repair,repairCost,recall,nextSite,
+    scenario,people,buildings,enemies,resources,log,update,order,build,buildEnclosure,masonryAt,masonryQuote,upgradeWall,extendWall,extensionLock,removeDivider,dividerLock,lock,assign,militia,repair,repairCost,repairMaterials,recall,nextSite,
     practiceStatus,
     queue,canPlace,cancel,
     get buildersOnSite(){return buildersOnSite().length},

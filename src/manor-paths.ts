@@ -3,7 +3,7 @@ import {cottageScale,serviceScale} from './manor-scale.ts'
 import {cliffSamples} from './manor-barriers.ts'
 import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 
-type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'>
+type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'|'masonry'>
 type Pair=[number,number]
 export type Spur={points:Point[],radius:number,started:boolean}
 // The hall can disappear during an upgrade. Keep each cottage's small
@@ -72,7 +72,7 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
     if(!b.progress)continue
     const d=footprint(b.kind,b.turns)
     if(b.kind==='wall'){
-      if(b.extension)continue
+      if(b.extension||b.masonry)continue
       if(b.enclosure){
         for(const wall of [b.enclosure,...b.dividers??[]]){
           const {points,gates}=wall

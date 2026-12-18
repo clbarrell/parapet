@@ -263,7 +263,10 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
         break
       case 'idle':case 'build':
         if(site&&post){
-          source=stores;destination=post;kind=(site.kind==='gatehouse'||site.kind==='keep')&&i%2?'stone':'timber'
+          source=stores;destination=post
+          const stone=site.repairing?site.repairStock?.stone&&(!site.repairStock.timber||i%2):
+            (site.kind==='gatehouse'||site.kind==='keep'||site.masonry)&&i%2
+          kind=stone?'stone':'timber'
           task='Collecting supplies';place=site.repairing?'repair site':'building site'
         }
     }

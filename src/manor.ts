@@ -1,10 +1,11 @@
+import {towerTool,type TowerTarget} from './manor-tower-tool.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {landUse,siteYield} from './manor-landuse.ts'
 import {wallParts} from './manor-wall-parts.ts'
 import {baseYard,chainDistance} from './manor-extension.ts'
 import {createSurvey} from './manor-survey.ts'
 import {surveyView,disposePalisade,innerLine} from './manor-survey-view.ts'
-import {palisade,raisePalisade,palisadeReverse} from './manor-palisade.ts'
+import {masonryScaffold,palisade,raisePalisade,palisadeReverse} from './manor-palisade.ts'
 import {wallDistance} from './manor-enclosure.ts'
 import { mainRoadX } from './manor-roads.ts'
 import { createCrowd } from './manor-crowd.ts'
@@ -14,7 +15,7 @@ import { createActivity } from './manor-activity.ts'
 import { personScale,serviceScale } from './manor-scale.ts'
 import { resident } from './architecture.ts'
 import { manorSession } from './manor-session.ts'
-import { canRotate, localPoint, qualification, footprint, projects, type Building, type ProjectKind, type Point } from './manor-sim.ts'
+import { canRotate, localPoint, qualification, footprint, projects, type Building, type Person, type ProjectKind, type Point } from './manor-sim.ts'
 import { createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
 import { sightLines, inSight, paintMist } from './manor-visibility.ts'
 import { cottageIndex, cottageYaw, entrance } from './manor-paths.ts'
@@ -112,6 +113,7 @@ let placementTurns=0
 let placing:ProjectKind|undefined
 const survey=createSurvey(sim)
 const controls = {
+  tower:undefined as TowerTarget|undefined,
   divider:undefined as number|undefined,
   wallPart:undefined as string|undefined,
   survey,
@@ -124,6 +126,7 @@ const controls = {
   get placing(){return placing},
   set placing(kind:ProjectKind|undefined){
     if(kind!==placing && (kind==='wall'||placing==='wall'))survey.reset()
+    this.tower=undefined
     placing=kind
     placementTurns=0
   },
@@ -168,12 +171,13 @@ function deck(p:Point){
     const dock=sim.buildings.find(b=>b.kind==='dock')
     if(dock && Math.abs(p.x-dock.x)<2.85 && Math.abs(p.z-dock.z)<1.6)return .23-height(p.x,p.z)
   }
-  return 'onWall' in p && p.onWall ? 1.85 : 0
+  return 'onWall' in p && p.onWall ? (p as Person).wallHeight??1.85 : 0
 }
 function screen(p:Point,lift=0){
   const pt = new T.Vector3(p.x,height(p.x,p.z)+deck(p)+lift+('mounted' in p && p.mounted ? saddleHeight : 0),p.z).project(camera)
   return {x:(pt.x+1)*innerWidth/2,y:(1-pt.y)*innerHeight/2}
 }
+const towers=towerTool(sim,scene,screen,height)
 const drawing=surveyView(scene,survey,height,screen,ground)
 const buildings = new Map<string,T.Group>()
 function constructionSite(b:Building,model:T.Group){
@@ -340,7 +344,12 @@ function syncModels(dt:number){
     if(!model){
       changed=true
       const plan=b.extension?.addition??(b.kind==='wall'&&b.progress===1?baseYard(b):b.enclosure)
-      if(plan){
+      if(b.masonry){
+        model=masonryScaffold(b.masonry.kind==='tower')
+        model.userData.customWall=true
+        model.position.set(b.x,height(b.x,b.z),b.z)
+        model.rotation.y=b.masonry.angle
+      }else if(plan){
         model=palisade(plan,height,false,!b.extension,false,b.extension&&palisadeReverse(b.extension.outer),b===circuit?breaches.filter(p=>p.index===undefined):[])
         model.userData.customWall=true
         model.userData.shape=b.enclosure
@@ -366,7 +375,7 @@ function syncModels(dt:number){
       model.userData.bounds = new T.Box3().setFromObject(model)
       model.userData.kind = b.kind
       model.userData.scaleY = model.scale.y
-      if(b.progress<1)sites.set(b.id,constructionSite(b,model))
+      if(b.progress<1&&!b.masonry)sites.set(b.id,constructionSite(b,model))
       if(b.kind==='mill')model.userData.bounds.expandByScalar(2) // rotating sails
     }
     if(b.progress>0 && !model.userData.grounded){model.userData.grounded=true;changed=true}
@@ -381,7 +390,8 @@ function syncModels(dt:number){
       sites.delete(b.id)
     }else site?.update()
     model.scale.y = model.userData.scaleY * (b.kind==='wall' ? 1 : .15+.85*b.hp/100)
-    if(b.kind==='wall'&&model.userData.customWall){
+    if(b.masonry)model.scale.y=.6+.4*b.progress
+    else if(b.kind==='wall'&&model.userData.customWall){
       for(const part of [model,...model.children.filter(c=>c.userData.divider!==undefined)]){
         const plan=part===model?(b.extension?.addition??baseYard(b)):b.dividers![part.userData.divider]
         for(const [i,g] of plan.gates.entries()){
@@ -558,7 +568,9 @@ function previewSite(){
   plot.visible=false
   for(const preview of previews.values())preview.visible=false
   const kind=controls.placing
-  drawing.sync(kind==='wall')
+  drawing.sync(kind==='wall'&&!controls.tower)
+  const tower=towers.preview(controls.tower,drag?undefined:hover)
+  if(controls.tower)return tower
   if(!kind || kind==='wall' || !hover || drag)return
   let preview=previews.get(kind)
   if(!preview){
@@ -674,7 +686,10 @@ function hit(x:number,y:number){
     obj=obj.parent
   }
   if(wallPart&&wall&&!wallParts(wall).some(p=>p.index===divider&&p.part===wallPart))wallPart=undefined
-  return {divider,wallPart,building:[...buildings].find(([,model])=>model===obj)?.[0]}
+  const building=[...buildings].find(([,model])=>model===obj)?.[0]
+  const job=sim.buildings.find(b=>b.id===building)?.masonry
+  if(job&&wall)return {building:wall.id,divider:job.index,wallPart:job.part}
+  return {divider,wallPart,building}
 }
 function enemyAt(x:number,y:number){
   let best=20
@@ -701,14 +716,15 @@ function send(x:number,y:number){
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
 canvas.addEventListener('pointerdown',e=>{
   if(e.button===2){
-    if(controls.placing==='wall'){survey.undo();hud.update()}
+    if(controls.tower){controls.placing=undefined;hud.update()}
+    else if(controls.placing==='wall'){survey.undo();hud.update()}
     else if(controls.placing) controls.placing=undefined
     else send(e.clientX,e.clientY)
     return
   }
   canvas.setPointerCapture(e.pointerId)
-  const corner=controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.cornerAt(e.clientX,e.clientY):-1
-  const handle=controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.handleAt(e.clientX,e.clientY):undefined
+  const corner=!controls.tower&&controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.cornerAt(e.clientX,e.clientY):-1
+  const handle=!controls.tower&&controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.handleAt(e.clientX,e.clientY):undefined
   const mode = handle?'pull':corner>=0?'stake':e.altKey ? 'turn' : !controls.started || controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
   const offsetY=corner>=0?screen(survey.draft.points[corner]).y-e.clientY:0
   drag = {handle,offsetY,x:e.clientX,y:e.clientY,toX:e.clientX,toY:e.clientY,mode,pointer:e.pointerId,corner}
@@ -743,6 +759,16 @@ canvas.addEventListener('pointerup',e=>{
   drag=undefined
   if(!controls.started)return
   const dx=e.clientX-x,dy=e.clientY-y
+  if(controls.tower){
+    if(e.button!==0||mode==='turn'||Math.hypot(dx,dy)>=6)return
+    const target=controls.tower
+    const picked=towers.pick(target,x,y)
+    const reason=picked?sim.upgradeWall(target.index,target.part,'tower',picked.site):'Choose a point on the highlighted wall.'
+    if(reason)hud.message(reason)
+    else controls.placing=undefined
+    hud.update()
+    return
+  }
   if(controls.placing==='wall'){
     if(e.button===0 && mode!=='turn' && !moved && Math.hypot(dx,dy)<6){
       const reason=handle?survey.suggest(handle.edge):survey.click(drawing.pick(x,y),corner,e.shiftKey)
@@ -889,6 +915,10 @@ function paintOverlay(placement?:Placement){
   const over=hover && !drag && !controls.placing ? hit(hover.x,hover.z):undefined
   canvas.style.cursor=controls.placing||enemy?'crosshair':over?.person||over?.building?'pointer':drag?.mode==='pan'?'grabbing':'default'
   if(!controls.started)return
+  if(controls.tower){
+    towers.draw(pen,controls.tower,placement&&'corner' in placement?placement:undefined,label)
+    return
+  }
   if(controls.placing)drawBoundary()
   if(controls.placing==='wall'){
     drawing.draw(pen,drag?undefined:hover,keys.has('ShiftLeft')||keys.has('ShiftRight'))

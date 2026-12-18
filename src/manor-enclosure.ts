@@ -9,7 +9,7 @@ import {geography} from './manor-terrain.ts'
 export type Stake={x:number;z:number}
 // The first gate belongs to the hall lane. Local +Z points out of the yard.
 export type Gate=Stake & {angle:number;edge:number}
-export type Enclosure={natural?:number[];edgeHP?:number[];gateHP?:number[];hp?:number;points:Stake[];gates:Gate[];timber:number;gold:number;work:number}
+export type Enclosure={stoneEdges?:number[];towerEdges?:number[];towerSites?:(Stake & {edge:number})[];natural?:number[];edgeHP?:number[];gateHP?:number[];hp?:number;points:Stake[];gates:Gate[];timber:number;gold:number;work:number}
 
 const distance=(a:Stake,b:Stake)=>Math.hypot(b.x-a.x,b.z-a.z)
 const cross=(a:Stake,b:Stake,c:Stake)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)

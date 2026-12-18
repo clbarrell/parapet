@@ -1,3 +1,4 @@
+import {towerPoint} from './manor-wall-parts.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {contains,hitsWall,survey,traceTerrain,wallDistance,type Enclosure,type Gate,type Stake} from './manor-enclosure.ts'
 import {footprint,type Building} from './manor-sim.ts'
@@ -70,7 +71,7 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
   const addition=empty(points)
   if(natural.length)addition.natural=natural
   const fail=(error:string,errorAt?:Stake):Result=>({plan:addition,error,errorAt,enclosed:0})
-  const wall=buildings.find(b=>b.kind==='wall'&&!b.extension)
+  const wall=buildings.find(b=>b.kind==='wall'&&!b.extension&&!b.masonry)
   if(!wall)return fail('Build a palisade first.')
   if(points.length<3)return fail('Draw out from the wall and return to it.')
   if(points.length-natural.length>32)return fail('Use at most 32 stakes.',points[32])
@@ -80,12 +81,27 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
   const start=project(old,points[0],true),end=project(old,points[last],true)
   for(const tie of [start,end]){
     if(yard.natural?.includes(Math.floor(tie.index))&&tie.index%1>1e-6)return fail('Join a timber wall beside the natural edge.',tie.at)
+    if(yard.towerEdges?.includes(Math.floor(tie.index))&&tie.index%1>1e-6&&tie.index%1<1-1e-6)
+      return fail('Join at the end of the tower span.',tie.at)
     if(tie.d>1.25)return fail('Join both ends to the outer wall.',tie.at)
     if(yard.gates.some(g=>distance(g,tie.at)<1.7))return fail('Join the wall clear of the gate.',tie.at)
   }
   if(distance(start.at,end.at)<2.4)return fail('Spread the two joins farther apart.',end.at)
   points[0]=start.at
   points[last]=end.at
+  const towers:Stake[]=[]
+  for(const plan of [yard,...dividers]){
+    for(const edge of plan.towerEdges??[]){
+      const tower=towerPoint(plan,edge)
+      if(!tower)continue
+      towers.push(tower)
+      // A corner tower can be the joint itself. Only the span meeting
+      // that corner may enter its footprint, even on a winding extension.
+      const from=distance(tower,start.at)<1e-5?1:0
+      const to=distance(tower,end.at)<1e-5?last:last+1
+      if(chainDistance(points.slice(from,to),tower)<2)return fail('Leave room around the tower.',tower)
+    }
+  }
   price(addition)
   const stone=buildings.find(b=>b.kind==='gatehouse')
   if(stone){
@@ -95,6 +111,8 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
   }
   for(let i=1;i<=last;i++){
     const a=points[i-1],b=points[i]
+    const tie=i===1?a:i===last?b:undefined
+    const joint=tie&&towers.some(t=>distance(t,tie)<1e-5)?tie:undefined
     if(Math.abs(b.x)>manorRadius||Math.abs(b.z)>manorRadius)return fail('Stay on manor land.',b)
     const steps=Math.ceil(distance(a,b)*5)
     for(let k=1;k<=steps;k++){
@@ -102,7 +120,12 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
       const p=interpolate(a,b,k/steps)
       const clearance=Math.min(1.5,i===1?distance(p,a)*.4:Infinity,i===last?distance(p,b)*.4:Infinity)
       if(contains(old,p)||wallDistance(old,p)<clearance)return fail('Extend outside the existing wall.',p)
-      if(dividers.some(d=>chainDistance(d.points,p)<1.6))return fail('Leave space beside the inner wall.',p)
+      // A previous extension may already meet this tower. Taper the
+      // clearance at the shared joint just as we do for the outer wall.
+      if(dividers.some(d=>{
+        const shared=joint&&(distance(d.points[0],joint)<1e-5||distance(d.points[d.points.length-1],joint)<1e-5)
+        return chainDistance(d.points,p)<(shared?clearance:1.6)
+      }))return fail('Leave space beside the inner wall.',p)
     }
   }
 
@@ -140,12 +163,38 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
     else inherited.push(gate)
   }
   outer.gates=[...inherited,...addition.gates]
-  const clear=(g:Gate)=>!dividers.some(d=>chainDistance(d.points,g)<1.7) &&
+  // Ties can subdivide a stone curtain. Match each inherited piece to its
+  // original span in either direction, leaving the new chain in timber.
+  function inherit(plan:Enclosure,first:number,count:number){
+    for(let i=first;i<count;i++){
+      const a=plan.points[i],b=plan.points[(i+1)%plan.points.length]
+      const edge=Math.floor(project(old,interpolate(a,b,.5),true).index)
+      if(yard.stoneEdges?.includes(edge))(plan.stoneEdges??=[]).push(i)
+      if(yard.towerEdges?.includes(edge)){
+        const before=towerPoint(yard,edge)
+        const site=yard.towerSites?.find(t=>t.edge===edge)
+        if(site){
+          plan.towerSites??=[]
+          plan.towerSites.push({...site,edge:i})
+        }
+        plan.towerEdges??=[]
+        plan.towerEdges.push(i)
+        const after=towerPoint(plan,i)
+        if(!before || !after || distance(before,after)>1e-5)return fail('Keep the tower span intact.',a)
+      }
+    }
+  }
+  if(yard.stoneEdges?.length||yard.towerEdges?.length){
+    const conflict=inherit(outer,last,outer.points.length)??inherit(divider,0,divider.points.length-1)
+    if(conflict)return conflict
+  }
+  const nearTower=(g:Gate)=>towers.some(t=>distance(t,g)<3.55)
+  const clear=(g:Gate)=>!nearTower(g) && !dividers.some(d=>chainDistance(d.points,g)<1.7) &&
     !buildings.some(b=>b.kind!=='wall'&&b.kind!=='gatehouse'&&hitsWall({...empty([]),gates:[g]},b,footprint(b.kind,b.turns)))
   const cut=!divider.gates.length
   if(cut){
     for(const g of openings(divider.points,winding)){
-      if(wallDistance(loop,g)<1.65||!clear(g))continue
+      if(divider.towerEdges?.includes(g.edge)||wallDistance(loop,g)<1.65||!clear(g))continue
       divider.gates.push(g)
       break
     }
@@ -170,6 +219,8 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
     }
   }
   if(!addition.gates.length)return fail('Leave room for a gate in the new wall.')
+  const clash=addition.gates.find(nearTower)
+  if(clash)return fail('Keep the gate clear of the tower.',clash)
   price(divider)
   price(addition,cut?1:0)
   const salvage=Math.floor(divider.timber/2)

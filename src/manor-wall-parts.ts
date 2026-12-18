@@ -12,11 +12,19 @@ export function edgeGap(plan:Enclosure,edge:number):Stake|undefined{
   const gates=plan.gates.filter(g=>g.edge===edge).map(g=>Math.hypot(g.x-a.x,g.z-a.z)).sort((a,b)=>a-b)
   let start=.3,best=0,mid=0
   for(const end of [...gates.map(t=>t-1.65),length-.3]){
-    if(end-start>best){best=end-start;mid=(start+end)/2}
+    // Resolve equal runs in world space so reversing a survey keeps the tower in place.
+    const tie=Math.abs(end-start-best)<1e-7 && (dx>0||dx===0&&dz>0)
+    if(end-start>best+1e-7||tie){best=end-start;mid=(start+end)/2}
     start=end+3.3
   }
   if(best<2.4)return
   return {x:a.x+dx*mid/length,z:a.z+dz*mid/length}
+}
+
+// Older saves mounted towers at the breach point. New sites can be at either joint.
+export function towerPoint(plan:Enclosure,edge:number):Stake|undefined{
+  if(!plan.towerEdges?.includes(edge))return
+  return plan.towerSites?.find(site=>site.edge===edge)??edgeGap(plan,edge)
 }
 
 export function partHP(wall:Building,index:number|undefined,part:string){
@@ -31,7 +39,7 @@ export function partHP(wall:Building,index:number|undefined,part:string){
 }
 
 export function wallParts(wall:Building){
-  if(wall.kind!=='wall'||wall.extension)return []
+  if(wall.kind!=='wall'||wall.extension||wall.masonry)return []
   return [baseYard(wall),...wall.dividers??[]].flatMap((plan,i)=>{
     const index=i?i-1:undefined
     const describe=(part:string,at:Stake,label:string)=>({index,part,at,hp:partHP(wall,index,part),

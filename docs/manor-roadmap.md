@@ -75,7 +75,9 @@ For each comparison record the replay link, first three orders, time of first qu
 
 ### Phase 4 · Masonry
 
-- [ ] Rebuild selected stretches while daily life continues. Add towers, high walls, parapets, stairs and staffed walks. Retain mixed materials. Make timber expansion much cheaper than upgrading an equivalent length.
+- [x] Rebuild selected stretches while daily life continues. Add towers, high walls, parapets, stairs and staffed walks. Retain mixed materials. Make timber expansion much cheaper than upgrading an equivalent length.
+- [x] Require stone for masonry repairs, including towers on timber walls.
+- [ ] Test long spans and tower siting on tight bends.
 - [ ] Compare spending the first stone on a gatehouse, tower or short stretch. Is the investment visible and satisfying?
 
 ### Phase 5 · Castle recognition

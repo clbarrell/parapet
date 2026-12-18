@@ -40,6 +40,7 @@ export function cragGeometry(s:Scenario,land:Land,lots:Building[],paths:Iterable
       clear(b.x,b.z,d.x+.45,d.z+.45)
       continue
     }
+    if(b.masonry)continue
     for(const line of [b.extension?.addition??baseYard(b),...b.dividers??[]]){
       const closed=!b.extension&&!b.dividers?.includes(line)
       for(let i=0;i<line.points.length-Number(!closed);i++){
