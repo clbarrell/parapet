@@ -9,3 +9,5 @@ docs/evidence/**/*.webm
 docs/evidence/**/*.mov
 docs/evidence/**/*.jsonl
 docs/evidence/camp-to-castle/human/
+
+workshop-output/

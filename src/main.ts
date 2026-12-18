@@ -2,6 +2,8 @@ import './style.css'
 import { attachTower, buildings, construct, distance, endpoints, extend, gateConversionIssue, gatePostCount, lerp, moveCorner, placePerson, plotOccupant, plotRadius, readFort, removeWall, resolvePost, setGate, splitWall, starterFort, upgrade, wallHeight, wallPostCount, wallRemovalIssue, towerHeight, towerPostCount, type Building, type Fort, type Point, type Post } from './model.ts'
 import { createScene, type Mode, type Target } from './scene.ts'
 
+document.title = 'Fort sandbox · Bell & Bailey'
+
 const icons = {
   plan: '<path d="m3 17 5-12 9 1 4 10-8 4z"/><path d="M3 17h.01M8 5h.01m9 1h.01m4 10h.01m-8 4h.01" stroke-width="3.6"/>',
   build: '<path d="M3 11 12 4l9 7M5 10v10h14V10m-9 10v-6h4v6"/>',
@@ -45,7 +47,7 @@ app.innerHTML = `
     <header class="masthead">
       <div class="brand">${brand}<div><p class="eyebrow">THE ARCHITECTURAL SANDBOX</p><h1>Bell &amp; Bailey</h1></div></div>
       <p class="location"><span></span> LOCATION: BRAMBLEWICK <b>·</b> THE RIVER BLUFF</p>
-      <a class="trial-link" href="?">Play from camp</a>
+      <a class="trial-link" href="?camp">Play from camp</a>
     </header>
     <div class="view-tools" role="group" aria-label="Camera controls">
       <button data-do="left" aria-label="Orbit left" title="Orbit left">${icon('left')}</button><button data-do="right" aria-label="Orbit right" title="Orbit right">${icon('right')}</button><i></i>

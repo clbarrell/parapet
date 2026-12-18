@@ -1,0 +1,61 @@
+body { margin:0; overflow:hidden; color:#fff4d7; font:600 15px system-ui,sans-serif; background:#263e38; user-select:none }
+canvas { display:block; cursor:grab }
+canvas:active { cursor:grabbing }
+header,footer,#marker,#speech,#action { position:fixed; pointer-events:none }
+header { inset:16px 18px auto; display:flex; align-items:center; justify-content:space-between; text-shadow:0 1px 4px #192c28 }
+h1 { margin:0; font: bold 26px Georgia,serif }
+small { text-transform:uppercase; letter-spacing:.18em; font-size:10px }
+header div,header a,#speech,#marker,footer,button {
+  background:#172e2bf0; padding:10px 16px; border:1px solid #d3b67e99;
+  box-shadow:0 3px 12px #18241935; border-radius:5px 5px 13px 5px;
+}
+header a,button { pointer-events:auto; color:#ffe2a0; text-decoration:none; cursor:pointer }
+header a:hover,button:hover { filter:brightness(1.16) }
+#round,footer,#speech,#action { left:50%; transform:translateX(-50%); text-align:center; width:max-content; max-width:82vw }
+#round { position:absolute; color:#ffe3a0 }
+#marker { transform:translate(-50%,-100%); padding:5px 10px; font-size:14px; border-radius:16px; color:#ffe2a0 }
+footer { bottom:18px; font-size:13px; font-weight:500 }
+#action { pointer-events:auto; bottom:84px; font: bold 17px Georgia,serif; color:#2a2619; background:#ffdc93; padding:14px 22px }
+#speech { bottom:150px; font:18px/1.4 Georgia,serif; max-width:min(420px,82vw) }
+#speech:empty { display:none }
+@media(max-width:680px){
+  header { inset:8px 8px auto }
+  header div,header a { padding:7px 10px }
+  h1 { font-size:19px }
+  #round { top:60px; font-size:14px }
+}
+@media(any-pointer:coarse) {
+  #action { left:auto; right:12px; transform:none; bottom:32px; max-width:55vw }
+  footer { left:auto; right:8px; transform:none; max-width:48vw; bottom:90px; font-size:11px }
+  #speech { bottom:146px; font-size:16px }
+}
+nav { display:flex; align-items:center; gap:8px }
+button { font:inherit }
+#jobs { padding:10px 14px; color:#29271c; background:#ffdc93 }
+dialog {
+  background:#172e2b; color:#fff4d7; width:min(480px,84vw); padding:20px;
+  border:1px solid #d3b67e; border-radius:8px 8px 20px 8px;
+}
+dialog::backdrop { background:#111e20a1 }
+dialog form { float:right }
+dialog form button { font-size:22px; padding:2px 11px }
+h2 { margin:4px 0 16px; font: bold 27px Georgia,serif }
+dialog section { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+dialog section button { text-align:left; background:#25433b; display:flex; flex-direction:column; gap:6px; padding:14px }
+dialog strong { font: bold 20px Georgia,serif; color:#fff4d7 }
+dialog section div,dialog p { font:14px/1.4 system-ui; color:#f0ebd8 }
+dialog p { margin:14px 0 0 }
+dialog small { margin-top:auto; color:#b6e7d3 }
+@media(max-width:840px) {
+  #round { top:72px; font-size:14px }
+  #jobs,header a { font-size:13px; padding:8px }
+  nav { gap:4px }
+}
+@media(max-width:480px) {
+  dialog section { grid-template-columns:1fr }
+  dialog section button { display:grid; grid-template-columns:1fr auto; padding:10px }
+  dialog section div,dialog section small { grid-column:1/-1 }
+  dialog strong { font-size:17px }
+  #round { top:60px }
+  h1 { font-size:16px }
+}

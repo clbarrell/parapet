@@ -593,3 +593,20 @@ button.alder-pin.alder-tent-action[data-pin] {
 }
 .alder-pin[data-pin="selected-soldiers"] b { font: 700 15px/1.08 var(--serif) }
 button.alder-pin[data-pin="threat"] { min-height: 44px; border-color: var(--ember) }
+
+.alder-identity { position: relative }
+.village-link {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  background: var(--slate);
+  border: 1px solid var(--hairline);
+  border-radius: 2px 2px 9px 2px;
+  color: var(--gilt);
+  padding: 7px 10px;
+  white-space: nowrap;
+  text-decoration: none;
+  font-size: 12px;
+}
+.village-link:hover, .village-link:focus-visible { color: white; text-decoration: underline }

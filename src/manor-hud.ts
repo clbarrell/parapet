@@ -606,7 +606,8 @@ export function createHud(sim:Manor, controls:Controls) {
       ${button('start','Take possession',{className:'mh-gold'})}
       <div class="mh-actions mh-extras">${button('random','Another inheritance')}${button('settings','Settings')}</div>
       ${controls.saved?button('load','Resume · '+escapeText(controls.saved),{className:'mh-again'}):''}
-      ${loadError?'<p role="alert">'+escapeText(loadError)+'</p>':''}`
+      ${loadError?'<p role="alert">'+escapeText(loadError)+'</p>':''}
+      <div class="mh-other-games"><a href="?camp">Canvas camp</a><span aria-hidden="true">·</span><a href="?village">Play as a villager</a></div>`
   }
   book.addEventListener('submit',event=>{
     event.preventDefault()

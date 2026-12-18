@@ -641,7 +641,7 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
       mesh.instanceMatrix.needsUpdate=true
     }
   }
-  return {clearTrees,reveal}
+  return {clearTrees,reveal,trees}
 }
 
 function field(ripe:boolean) {
@@ -869,7 +869,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   let reliefKey=''
   let visibleTrees:Point[]=[]
   let previewKey=''
-  const {clearTrees,reveal}=woodland(scene,t,lots,(plots,trees)=>{
+  const {clearTrees,reveal,trees}=woodland(scene,t,lots,(plots,trees)=>{
     visibleTrees=trees
     previewKey=''
     const paths=connections(plots,roads,trees,t.river,t.variant?.layout,t.side,barriers(t.variant))
@@ -1011,5 +1011,5 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     scene.remove(model)
     model.traverse(part=>{if(part instanceof T.InstancedMesh)part.dispose()})
   }
-  return {building,previewPath,reveal,clearSites,removeBuilding,update,wear,pack,restore,height:t.height,fit:t.fit,side:t.side,bridgeZ:t.bridgeZ,river:t.river}
+  return {building,previewPath,reveal,trees,clearSites,removeBuilding,update,wear,pack,restore,height:t.height,fit:t.fit,side:t.side,bridgeZ:t.bridgeZ,river:t.river}
 }

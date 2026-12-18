@@ -1,0 +1,77 @@
+#mw {
+  --brass:#ecc480; --line:#e5bb7454; --pad:clamp(9px,1.3vw,21px);
+  position:fixed;inset:var(--pad);z-index:50;pointer-events:none;user-select:none;
+  font:14px/1.2 Georgia,serif;color:#fff2d5;text-shadow:0 1px 2px #100902
+}
+#mw * {box-sizing:border-box}
+#mw [hidden] {display:none}
+#mw :is(header,.mw-frame,.mw-controls,.mw-beats,label,a,button) {display:flex;align-items:center}
+#mw header {justify-content:space-between;gap:8px}
+#mw .mw-frame {
+  pointer-events:auto;padding:5px;gap:1px;border:1px solid #b79057;border-radius:3px;
+  background:url('./manor-oak.svg'),linear-gradient(166deg,#513e30,#2f261e 54%,#211a15);
+  box-shadow:0 0 0 2px #21180f,0 4px 13px #140c0777,inset 0 0 0 2px #231910,inset 0 0 0 3px #e0b37538,inset 0 0 20px #1f130db3
+}
+#mw :is(a,button,label) {height:34px;position:relative;justify-content:center}
+#mw :is(a,button,select) {appearance:none;font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-shadow:inherit}
+#mw :is(a,button) {min-width:33px;padding:0 7px;gap:6px}
+#mw :is(button,a,label):hover {color:#fff8d8;background-color:#ffd68f21}
+#mw :focus-visible {outline:2px solid var(--brass);outline-offset:-2px}
+#mw svg {width:17px;height:17px;flex:none;color:var(--brass);filter:drop-shadow(0 1px 1px #130e09a8);pointer-events:none}
+#mw a svg {width:29px;height:29px}
+#mw h1 {font:19px Georgia,serif;margin:0 12px 0 0}
+#mw .mw-title label,#mw .mw-controls label {border-left:1px solid var(--line)}
+#mw select {position:relative;z-index:1;height:100%;padding:0 26px 0 12px;border-radius:0}
+#mw option {background:#35261b;color:#fff2d5}
+#mw label svg:last-child {position:absolute;right:7px;width:13px}
+#mw .mw-camera label {border-right:1px solid var(--line)}
+#mw .mw-camera select {padding-left:32px}
+#mw .mw-camera label svg:first-child {position:absolute;left:8px}
+#mw nav button {padding:0 13px}
+#mw :is([aria-pressed=true],.is-beat) {color:#ffdc93;background:linear-gradient(#efb34512,#ffca6633);box-shadow:inset 0 -2px #e6b766}
+#mw section {position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(680px,100%);flex-direction:column}
+#mw .mw-controls {width:100%;padding:3px;gap:2px}
+#mw .mw-beats {justify-content:center;width:100%;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+#mw .mw-beats:empty {display:none}
+#mw .mw-beats button {height:29px;padding:0 13px;font-size:13px}
+#mw .mw-beats button:before {content:'';width:5px;height:5px;transform:rotate(45deg);border:1px solid var(--brass)}
+#mw .is-beat:before {background:var(--brass)}
+#mw [data-act=play] {width:36px;height:36px;border:1px solid #c79a56;border-radius:50%;background:linear-gradient(#a95633,#60311e);box-shadow:inset 0 0 0 2px #422214,0 1px 3px #180e08}
+#mw [data-act=play]:hover {filter:brightness(1.25)}
+#mw [data-act=play] svg {color:#fff2cd;width:20px;height:20px}
+#mw [aria-label=Pause] path:first-child,#mw [aria-label=Play] path:last-child {display:none}
+#mw .mw-clock {font:12px system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;margin:0 9px;color:#f6e5c0}
+#mw input {
+  appearance:none;flex:1;min-width:30px;margin:0 4px;cursor:pointer;height:30px;
+  background:linear-gradient(to right,var(--brass) var(--fill),#160f09 var(--fill)) center/100% 4px no-repeat
+}
+#mw input::-webkit-slider-thumb {appearance:none;width:12px;height:12px;transform:rotate(45deg);background:#ffe9a5;border:1px solid #7d5026;box-shadow:0 0 0 1px #1d1208}
+#mw input::-moz-range-thumb {width:12px;height:12px;transform:rotate(45deg);background:#ffe9a5;border:1px solid #7d5026;border-radius:0}
+@media(max-width:910px){
+  #mw header {flex-wrap:wrap}
+  #mw nav {order:3;margin:auto}
+}
+@media(max-width:740px){
+  #mw h1 {display:none}
+  #mw > header:first-child {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #mw nav {grid-column:1/-1}
+  #mw .mw-controls {gap:0}
+  #mw .mw-clock {display:none}
+  #mw .mw-beats button {padding:0 7px}
+}
+@media(max-width:500px){
+  #mw .mw-title label {flex:1;min-width:0}
+  #mw .mw-title select {width:100%;padding-left:6px;text-overflow:ellipsis}
+  #mw .mw-camera label svg:first-child {display:none}
+  #mw .mw-camera select {padding-left:7px}
+  #mw .mw-beats button {font-size:12px;padding:0 6px}
+  #mw .mw-beats button:before {display:none}
+  #mw nav button {padding:0 9px}
+  #mw .mw-controls button {min-width:28px;padding:0 4px}
+  #mw .mw-controls select {width:68px;padding-left:6px}
+}
+@media(pointer:coarse){
+  #mw.mw-clean :is(section,nav,.mw-title,.mw-camera label) {display:none}
+  #mw.mw-clean header {display:flex;justify-content:flex-end}
+  #mw.mw-clean .mw-camera {opacity:.65}
+}

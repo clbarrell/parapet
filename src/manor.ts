@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import {bullseyeY} from './manor-range.ts'
 import {keepProtection,type KeepPlan} from './manor-keep-preview.ts'
 import {towerTool,type TowerTarget} from './manor-tower-tool.ts'
@@ -26,9 +27,11 @@ import { createHud } from './manor-hud.ts'
 document.title = 'The Manor · Bell & Bailey'
 const app = document.querySelector<HTMLElement>('#app')!
 const scene = new T.Scene()
-const renderer = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'})
+const workshop=import.meta.env.DEV && new URLSearchParams(location.search).has('workshop')
+  ? (await import('./manor-workshop.ts')).workshop() : undefined
+const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:!!workshop?.capture, powerPreference:'high-performance'})
 const monitor=createPerformanceMonitor(renderer)
-const session=manorSession()
+const session=workshop?.session??manorSession()
 const {sim}=session
 renderer.info.autoReset=false
 renderer.shadowMap.enabled = true
@@ -78,7 +81,7 @@ if(session.camera){
   centre.set(innerWidth>800?-8*world.side:0,0,innerWidth>800?2:12)
   view=innerWidth>800?48:52
 }
-const cameraRise=92,cameraRun=104
+let cameraRise=92,cameraRun=104
 function positionCamera(){
   centre.x = T.MathUtils.clamp(centre.x,-manorRadius-15,manorRadius+15)
   centre.z = T.MathUtils.clamp(centre.z,-manorRadius-15,manorRadius+15)
@@ -145,7 +148,7 @@ const controls = {
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
 const saddleHeight=.78+.64*(1-personScale)
-const hud = createHud(sim,controls)
+const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false} : createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
 function ground(x:number,y:number){
@@ -460,7 +463,7 @@ function syncModels(dt:number){
     const selected=controls.selected.includes(unit.id)
     model.visible = (role!=='Raider'||controls.canSee(unit)) && (unit.hp>0 || wounded) && !('sheltered' in unit && unit.sheltered && !unit.refugeSpot)
     const marker=actor.marker
-    marker.visible=model.visible && !wounded && (role!=='Civilian'||selected)
+    marker.visible=!workshop && model.visible && !wounded && (role!=='Civilian'||selected)
     if(marker.visible){
       marker.material=rings[selected?1:role==='Raider'?2:0]
       marker.scale.setScalar((selected ? .71 : .51)*('mounted' in unit && unit.mounted ? 1.56 : 1))
@@ -472,7 +475,8 @@ function syncModels(dt:number){
     if(!model.visible) continue
     const dx = unit.x-model.position.x, dz = unit.z-model.position.z
     const distance = Math.hypot(dx,dz)
-    const moving = distance>.0001
+    const recorded=workshop?.motion(unit.id)
+    const moving = recorded?.moving??(distance>.0001)
     const elapsed=sim.time-actor.lastUpdate
     actor.lastUpdate=sim.time
     const face=(angle:number)=>{
@@ -481,7 +485,7 @@ function syncModels(dt:number){
       model.rotation.y+=turn*(unit.fighting?1:1-Math.exp(-elapsed*14))
     }
     if(moving)face(Math.atan2(dx,dz))
-    actor.stride += distance*3.8/personScale
+    actor.stride = recorded?.stride??(actor.stride+distance*3.8/personScale)
     const swing = moving ? Math.sin(actor.stride)*.52 : 0
     const {legs,leftArm,rightArm} = model.userData
     legs[0].rotation.x = swing
@@ -490,6 +494,11 @@ function syncModels(dt:number){
       .find(other=>other.hp>0 && (!('job' in other) || other.job==='guard') && Math.hypot(other.x-unit.x,other.z-unit.z)<2.2)
     if('aim' in unit && unit.aim)face(Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z))
     else if(nearby) model.rotation.y = Math.atan2(nearby.x-unit.x,nearby.z-unit.z)
+    if(recorded){
+      model.rotation.y=recorded.yaw
+      actor.practiceStart=recorded.start
+      actor.lastShot=-1
+    }
     leftArm.rotation.x = -.6*swing
     const drilling='job' in unit && unit.trainingNow && unit.specialty==='arms'
     rightArm.rotation.x = unit.fighting ? -.7+Math.sin(sim.time*8+index)*.85 : .6*swing
@@ -592,7 +601,7 @@ function syncModels(dt:number){
   crowd.flush()
   flights.instanceMatrix.needsUpdate=true
   world.update(sim.time)
-  world.wear(sim.people,sim.time)
+  if(!workshop)world.wear(sim.people,sim.time)
 }
 
 type Drag = {x:number,y:number,toX:number,toY:number,mode:'box'|'pan'|'turn'|'stake'|'pull',handle?:ReturnType<typeof drawing.handleAt>,pointer:number,corner:number,offsetY:number,moved?:boolean}
@@ -778,6 +787,7 @@ function send(x:number,y:number){
   markerUntil=performance.now()+1100
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault())
+if(!workshop){
 canvas.addEventListener('pointerdown',e=>{
   if(e.button===2){
     if(controls.tower){controls.placing=undefined;hud.update()}
@@ -900,9 +910,10 @@ canvas.addEventListener('wheel',e=>{
   centre.add(before.sub(ground(e.clientX,e.clientY)))
   positionCamera()
 },{passive:false})
+}
 const keys=new Set<string>()
 let resumeSpeed=1
-window.addEventListener('keydown',e=>{
+if(!workshop)window.addEventListener('keydown',e=>{
   if(e.code==='F3'){
     e.preventDefault()
     if(!e.repeat){if(e.shiftKey)monitor.reset();else monitor.toggle()}
@@ -1188,6 +1199,15 @@ function frame(now:number){
   const dt=Math.max(0,Math.min(.25,(now-last)/1000))
   last=now
   const before=sim.phase
+  if(workshop){
+    workshop.frame(dt)
+    syncModels(dt)
+    world.reveal(yaw,cameraRise/cameraRun,workshop.capture?1:dt)
+    renderer.shadowMap.needsUpdate=true
+    renderer.info.reset()
+    renderer.render(scene,camera)
+    return
+  }
   if(controls.started)session.track()
   const animating=controls.speed>0
   if(animating)sim.update(dt*controls.speed)
@@ -1231,5 +1251,17 @@ function frame(now:number){
   }
   monitor.mark('UI')
   monitor.end()
+}
+if(workshop){
+  const {x,z,kind}=workshop.target
+  if(workshop.env==='isolated')world.trees.visible=false
+  workshop.attach(canvas,(angle,pitch,zoom,dx,dz)=>{
+    yaw=angle
+    view=zoom
+    cameraRise=139*Math.sin(pitch)
+    cameraRun=139*Math.cos(pitch)
+    centre.set(x+dx,height(x,z)+(kind==='keep'?5:['watch','mill','gatehouse','hall'].includes(kind)?3:1.1),z+dz)
+    positionCamera()
+  })
 }
 renderer.setAnimationLoop(frame)

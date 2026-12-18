@@ -50,7 +50,7 @@ app.innerHTML = `<main class="alder-board" aria-label="Bramblewick">
   <div id="world"></div>
   <div class="alder-pins" aria-label="Settlement"></div>
   <header class="alder-hud">
-    <div class="alder-identity">${glyph('crest')}<div><h1>Bramblewick</h1><span data-stage>Canvas camp</span></div></div>
+    <div class="alder-identity">${glyph('crest')}<div><h1>Bramblewick</h1><a class="village-link" href="?village" target="_blank" rel="noopener">Play as a villager ↗</a><span data-stage>Canvas camp</span></div></div>
     <div class="alder-balance" aria-label="Settlement resources">
       <button type="button" data-gold aria-controls="alder-treasury" aria-label="Gold and earnings" aria-expanded="false">${glyph('gold')}<b></b><span>Gold</span><span class="alder-forecast"><strong></strong> <span data-pay-period>Dawn</span></span></button>
       <div data-grain title="Sacks on the cart">${glyph('grain')}<b></b><span>Grain</span></div>

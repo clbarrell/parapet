@@ -1,6 +1,33 @@
-# Bell & Bailey · Bramblewick
+# Bell & Bailey · The Manor
 
-The ordinary game opens on Bramblewick with two tents, the grain cart, Maud, Nell and Bram. Start with four gold. A paid cottage opens a bed for a named worker. A work yard and a low fence give the camp income and protection. The top HUD shows gold, expected earnings, grain and occupied beds. Click gold for the daily income total and the work that earns it. After raising the main tent to a timber hall, select the work yard to fill its second job. Click an affordable construction stake to fix a footprint. Move the pointer to turn the translucent building’s entrance, then click the map again to pay and build. Change site lets you choose another footprint. On touch, tap in the direction the entrance should face. With the map focused, the bracket keys turn the preview and Enter builds it. Inspect the main tent to upgrade it in place. While an upgrade is open, click another object to inspect it or click clear ground to close the offer. Choose **Begin night watch** at the bottom center or click the hearth to start. The watch marker moves from Night to Dawn. Nightfall, Midwatch and Near dawn show how much of the night has passed.
+Run `npm ci` and `npm run dev` with Node.js 22.18 or newer. The root URL and `?manor` open The Manor. Take possession of the offered estate, roll another inheritance or resume a manual save on this device. The original camp remains at `?camp` and the villager game at `?village`.
+
+## Manor workshop
+
+In the development server, open [Training yard](?manor&workshop=yard) or [Archery range](?manor&workshop=range). Pick a building, then compare its isolated, village and castle surroundings. **Game** shows ordinary playing distance. **Action** frames the trainee. Drag to orbit and scroll to zoom.
+
+Press **Space** to pause, **←** or **→** to step one frame at 30 fps, and **H** to hide or restore controls. Pause on a pose and copy the URL to share the view or reload after editing. Try [sword contact](?manor&workshop=yard&action=strike&camera=action) and [arrow release](?manor&workshop=range&action=release&camera=action).
+
+The workshop records a short simulation from seed 16 in memory. The two schools start with a partly trained guard so you can see entry, practice and departure in six seconds. Other buildings have a four-second ambient preview. The workshop never loads or writes the player's save. Production builds omit the workshop.
+
+For automated stills, videos, the full catalogue and before/after sheets, see [Workshop captures](docs/workshop-capture.md).
+
+## Play as a villager
+
+Choose **Play as a villager** under the camp name or open [Bramblewick](?village). Press **J** or tap **Jobs** to choose work. Follow the marker, face the person or object and press **E** or tap the action button.
+
+| Job | Work | Gold |
+| --- | --- | --- |
+| Village post | Deliver letters to Wren, Alys and Maud. | 3 |
+| Gardener | Pick up the bucket, fill it at the barrel and water the flowers. | 3 |
+| Farmhand | Collect three bundles of wheat and take them to Bram. | 4 |
+| Woodcutter | Split and bundle logs at the timber yard, then bring firewood to Maud. | 5 |
+
+Move with **WASD**, hold **Shift** to run and drag to look around. The arrow keys also let you walk and turn. On touchscreens, use the left stick and drag elsewhere to look. You can chat with neighbours, switch jobs mid-task and replay finished jobs. Gold tracks your earnings for this visit. Reloading resets your progress and the camp treasury stays separate.
+
+## Play from camp
+
+The camp game opens on Bramblewick with two tents, the grain cart, Maud, Nell and Bram. Start with four gold. A paid cottage opens a bed for a named worker. A work yard and a low fence give the camp income and protection. The top HUD shows gold, expected earnings, grain and occupied beds. Click gold for the daily income total and the work that earns it. After raising the main tent to a timber hall, select the work yard to fill its second job. Click an affordable construction stake to fix a footprint. Move the pointer to turn the translucent building’s entrance, then click the map again to pay and build. Change site lets you choose another footprint. On touch, tap in the direction the entrance should face. With the map focused, the bracket keys turn the preview and Enter builds it. Inspect the main tent to upgrade it in place. While an upgrade is open, click another object to inspect it or click clear ground to close the offer. Choose **Begin night watch** at the bottom center or click the hearth to start. The watch marker moves from Night to Dawn. Nightfall, Midwatch and Near dawn show how much of the night has passed.
 
 Select a resident to see their current range. Right-click a walkable spot or wall post to send them there. The range follows them as they move. A primary click on clear ground deselects. On touch, tap a resident and then a destination. With the map focused, the bracket keys cycle through structures and available sites. Enter inspects or chooses one. Q/E cycle through residents, WASD adjust the destination and H sends the selected person home.
 

@@ -16,6 +16,17 @@ function read<T>(slot:string):T|undefined{
 function write(slot:string,value:unknown){
   try{localStorage.setItem(key+slot,JSON.stringify(value));return true}catch{return false}
 }
+// The inheritance screen reads the summary before the simulation checks
+// references on load. Ignore a damaged slot here without deleting it.
+function readSave(){
+  const saved=read<Save>('save')
+  if(saved?.game?.version!==1)return
+  const {game,camera}=saved
+  if(!Number.isSafeInteger(game.scenario?.seed)||typeof game.scenario?.name!=='string'
+    ||!Number.isFinite(game.time)||game.time<0||!camera
+    ||![camera.x,camera.y??0,camera.z,camera.view,camera.yaw].every(Number.isFinite)||camera.view<=0)return
+  return saved
+}
 function canonical(s:Scenario){
   return s.original?originalScenario:makeScenario(s.seed,s)
 }
@@ -37,7 +48,7 @@ function launch(scenario:Scenario,mode:Launch['mode']){
 export function manorSession(){
   const tutorialDue=!read<boolean>('learned')
   const last=read<Scenario>('last')
-  const previous=last && canonical(last)
+  const previous=last && Number.isSafeInteger(last.seed)?canonical(last):undefined
   const fresh=()=>{
     let s:Scenario
     do s=makeScenario(crypto.getRandomValues(new Uint32Array(1))[0],{tutorial:!read<boolean>('learned')})
@@ -47,7 +58,7 @@ export function manorSession(){
   let currentEstate:string|undefined
   const url=new URL(location.href)
   const mode=url.searchParams.get('start')
-  const saved=read<Save>('save')
+  const saved=readSave()
   const scenario=mode==='resume' && saved?savedScenario(saved):scenarioFromQuery(url.searchParams)??fresh()
   currentEstate=scenario.estate
   // Only a deliberate seed link should repeat on refresh. A normal launch rolls again.
@@ -74,9 +85,10 @@ export function manorSession(){
       write('learned',true)
     }
   }
-  let label=saved && saved.game?.version===1?summary(saved.game):undefined
+  let label=saved?summary(saved.game):undefined
   function summary(s:Save['game']){
-    return (s.castle?.name??s.scenario.name)+' · '+Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0')
+    const name=typeof s.castle?.name==='string'?s.castle.name:s.scenario.name
+    return name+' · '+Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0')
   }
   return {
     sim, camera, track, previous, tutorialDue, paths:camera?saved?.paths:undefined,
@@ -94,8 +106,8 @@ export function manorSession(){
       return 'Saved '+label+' on this device.'
     },
     load(){
-      const entry=read<Save>('save')
-      if(entry?.game?.version!==1)return 'No compatible save found.'
+      const entry=readSave()
+      if(!entry)return 'No compatible save found.'
       try{
         const s=savedScenario(entry)
         // Verify references before leaving the current run.
