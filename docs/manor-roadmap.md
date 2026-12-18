@@ -103,7 +103,8 @@ For each comparison record the replay link, first three orders, time of first qu
 - [x] **6.1 · Wards.** Inspect and name completed courtyards. Highlight their boundaries, show residents, buildings, shelter, guards and damaged defences. Preserve names across extensions and reassign companies on a merge.
 - [x] **6.2 · Companies.** Form named groups from a selection or roster. Transfer guards, give shared orders and assign a ward. Cover entrances and wall walks, withdraw to a secure ward after a breach and return after repair. Keep individual orders and training available.
 - [ ] Playtest two companies during one raid. Send a scout, divert the other guards to the fields, then recall them. Can you tell how many are on ward duty, how many have arrived and which gate needs repair? Try both retaining and removing the divider.
-- [ ] **6.3 · Captains.** Personally appoint a named guard to coordinate rotations and relief. Let the player override the captain's orders.
+- [x] **6.3 · Captains.** Appoint a guard at 25 XP and explicitly delegate a ward. Stagger training, borrow a spare patrol for scouting or wounds, and honour direct orders.
+- [ ] **Captain playtest.** Divert one member, then the captain. Can you see when command pauses and resume it without changing anyone else's orders? Test a solo captain, two competing relief requests and a breach while the captain is away.
 - [ ] **6.4 · Coordinated defence.** Test pressure from two approaches and requests for reinforcements before introducing larger sieges.
 
 **Review checks.** On dry Crossroads seed 16, Woodland Stronghold, form a company from Wards. Compare the posted and present counts while members train. Select the company and order Fields. The ward assignment should remain and the duty count should drop. In the opposite-side simulation test, a north gate breach moved only the northern company back to the hall.

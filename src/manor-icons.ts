@@ -31,6 +31,9 @@ const sword=shape(steel,'M12 1 15 5 13 16H11L9 5Z',true)+shape(glint,'M12 2V15L1
   shape(brass,'M6 14Q12 16 18 14V17H13V21H11V17H6Z',true)+disc(brass,12,21.5,1.5,true)
 const emblems={
   crest:shield,
+  pennant:shape(brass,'M4 4H23L18 10 23 16H4Z',true)+
+    shape(indigo,'M5 5H20L16 10 20 15H5Z')+shape(light,'M11 6 14 10 11 14 8 10Z')+
+    shape(oak,'M3 3H5V22H3Z',true)+trim(brass,'M4 4V21')+disc(light,4,3,2,true),
   hammer:group('rotate(42 12 12)',
     shape(oak,'M10 5H14L14.5 22Q12 24 9.5 22Z',true)+trim(skin,'M11 11V21')+
     shape(iron,'M1 4H18L20 3H23V11H20L18 10H9L1 8Z',true)+

@@ -25,7 +25,17 @@
 .manor-hud .mh-command .mh-roster:empty {display:none}
 .manor-hud .mh-command .mc-entry:has(b) {min-height:38px}
 .manor-hud .mh-command h3,.manor-hud .mh-command p,.manor-hud .mc-row,.manor-hud .mh-link {overflow-wrap:anywhere}
-@media(max-height:670px),(max-width:680px){
-  .manor-hud .mh-sheet.mh-command {display:block;max-height:calc(100% - 170px)}
+@media(max-height:590px),(max-width:680px){
+  .manor-hud .mh-sheet.mh-command {display:block;max-height:calc(100% - 195px)}
   .manor-hud .mh-command .mh-roster {max-height:35vh}
 }
+.manor-hud .mc-command {display:flex;align-items:center;gap:4px;background:linear-gradient(90deg,#34547755,transparent);border-bottom:1px solid var(--edge);padding:3px 0}
+.manor-hud .mc-officer {justify-content:flex-start;flex:1;font:16px var(--serif);color:var(--gold)}
+.manor-hud .mc-authority {font-size:12px;color:var(--dim);padding:5px 6px 0}
+.manor-hud .mh-command h3 svg {vertical-align:middle;margin-right:6px}
+.manor-hud :is(.mc-entry span,.mh-unit strong) svg[data-glyph=pennant] {width:15px;height:15px;vertical-align:middle;margin-left:3px}
+.manor-hud .mc-entry small svg[data-glyph=pennant] {margin:0 4px 1px 0}
+.manor-hud .mh-unit strong svg[data-glyph=pennant] {margin-left:-3px}
+.manor-hud .mc-post {text-align:left;overflow-wrap:anywhere;color:var(--gold)}
+.manor-hud .mc-authority.mc-paused {color:#ffbf74}
+.manor-hud .mh-actions button.mc-confirm {color:#ffda88;border-color:#ba9356;background:linear-gradient(#83623977,#54361866)}

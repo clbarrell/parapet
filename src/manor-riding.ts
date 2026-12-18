@@ -6,13 +6,12 @@ export const dismountSeconds=mountSeconds
 const stallX=(index:number)=>(index-1.5)*1.42*serviceScale
 export const horsePost=(stable:Point,index:number)=>localPoint(stable,stallX(index),1.4)
 export const mountingSpot=(stable:Point,index:number)=>localPoint(stable,stallX(index)+.68,1.4)
-export type Course={points:Point[],next:number}
+export type Course={points:Point[],next:number,turn?:number,bendSpeed?:number}
 type Clear=(x:number,z:number)=>boolean
 type Walk=(p:Person,goal:Point,speed:number,dt:number,via?:Point)=>boolean
 
 // Start tangent to the horse's stall, then turn toward the middle of the yard.
-// Shrink the circuit around nearby obstacles. Where even a small circle would
-// run through a neighbour's plot, practise straight runs and turns instead.
+// Try circles, then a track across the yard, then a single lane.
 export function ridingCourse(stable:Point,index:number,clear:Clear):Course{
   const x=stallX(index),sign=x<0?1:-1
   const front=(z:number)=>localPoint(stable,x,z)
@@ -31,6 +30,28 @@ export function ridingCourse(stable:Point,index:number,clear:Clear):Course{
       if(i%2===0)points.push(at)
     }
     if(points.length===32)return {points,next:0}
+  }
+  // A wall across the yard often leaves room to trot along its length.
+  // Enter at the side of a bend, facing out from the stall as on the circle.
+  for(const radius of [1.25,.95,.75]){
+    const mid=3+radius
+    if(mid+radius>end)continue
+    for(const length of [5,3,1])for(const dir of [sign,-sign]){
+      const points:Point[]=[]
+      const add=(u:number,v:number)=>points.push(localPoint(stable,x+dir*u,mid+v))
+      const bend=(start:number,count:number,offset:number)=>{
+        for(let i=start;i<start+count;i++){
+          const a=i*Math.PI/16
+          add(offset-radius*Math.cos(a),radius*Math.sin(a))
+        }
+      }
+      bend(0,8,radius)
+      for(let i=0;i<length*4;i++)add(radius+i/4,radius)
+      bend(8,16,radius+length)
+      for(let i=0;i<length*4;i++)add(radius+length-i/4,-radius)
+      bend(24,8,radius)
+      if(points.every(space))return {points,next:0,bendSpeed:2.2*radius}
+    }
   }
   return {points:end>3.85?[front(end),front(3.35)]:[front(end)],next:0}
 }
@@ -92,7 +113,20 @@ export function ride(p:Person,stable:Point,index:number,dt:number,walk:Walk,clea
     return true
   }
   const {points}=p.course
-  let left=3.6*dt
+  // When only a single lane fits, halt and turn before riding back.
+  if(p.course.turn!==undefined){
+    const t=Math.min(1,p.course.turn+dt/1.2)
+    const angle=Math.PI*(p.course.next===1?t:1-t)
+    p.aim=localPoint({x:p.x,z:p.z,turns:stable.turns},Math.sin(angle),Math.cos(angle))
+    p.course.turn=t<1?t:undefined
+    return true
+  }
+  // Ease off the trot on the tight ends of the track.
+  const {next,bendSpeed}=p.course
+  const half=points.length/2
+  const bend=Math.min(next,Math.abs(next-half),points.length-next)
+  const speed=bendSpeed===undefined?3.6:bendSpeed+(3.6-bendSpeed)*Math.max(0,Math.min(1,(bend-8)/4))
+  let left=(points.length===2?1.8:speed)*dt
   while(left>0){
     const goal=points[p.course.next],dx=goal.x-p.x,dz=goal.z-p.z
     const d=Math.hypot(dx,dz)
@@ -111,6 +145,11 @@ export function ride(p:Person,stable:Point,index:number,dt:number,walk:Walk,clea
     if(d>left)break
     left-=d
     p.course.next=(p.course.next+1)%points.length
+    if(points.length===2){
+      p.course.turn=0
+      p.aim=localPoint({x:p.x,z:p.z,turns:stable.turns},0,p.course.next===1?1:-1)
+      break
+    }
     p.aim=points[p.course.next]
   }
   return true

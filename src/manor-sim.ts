@@ -67,7 +67,7 @@ export const horseFeed = 1.5
 const horseNames = ['Briar','Sorrel','Ash','Clover']
 export type Person = Actor & Routine & {
   readonly mounted:boolean
-  mountProgress?:number; course?:Course
+  mountProgress?:number; course?:Course; reliefFor?:string
   scoutStage?:'approach'|'mount'|'outbound'|'return'|'turn'|'dismount'; turnProgress?:number; observeUntil?:number
   specialty:Specialty; practice:Record<Discipline,number>; readonly archer:boolean; trainingNow:boolean; onWall:boolean; wallHeight?:number; aim?:Point; targetId?:string; returning?:boolean
   name: string; job: Job; xp: number; order: Order; sheltered: boolean; refuge?:string; refugeSpot?:Point
@@ -88,7 +88,7 @@ const titles:Record<Job,string[]> = {
   trade:['Peddler','Trader','Merchant','Guild merchant','Master trader'],
   build:['Labourer','Carpenter','Builder','Foreman','Master builder'],
   stone:['Stoneworker','Stonecutter','Mason','Foreman','Master mason'],
-  guard:['Recruit','Guard','Veteran','Sergeant','Captain'],
+  guard:['Recruit','Guard','Veteran','Sergeant','Master sergeant'],
 }
 export function rank(p:Person) {
   if(p.permanent && p.job==='guard' && p.xp<25) return 'Household guard'
@@ -308,7 +308,9 @@ export function createManor(scenario:Scenario=originalScenario) {
   const store=place('store')
   const life=villageLife(scenario,buildings,store,resources,people)
   const shelter=shelterPlan(buildings,people,life)
-  const command=commandLedger(people,buildings,circuit,shelter.layout,life.clear)
+  const trainees=new Map<Discipline,Person>()
+  const command=commandLedger(people,buildings,circuit,shelter.layout,life.clear,
+    p=>p.specialty!=='guard'&&trainees.get(p.specialty)===p)
   let inheriting=true
   const namesForRun=names.slice()
   let crew:Partial<Record<Job,number>>={guard:3,farm:6,wood:4,trade:2,build:2,idle:1}
@@ -638,8 +640,10 @@ export function createManor(scenario:Scenario=originalScenario) {
     return p?setJob(p.id,'guard'):'No workers are available.'
   }
   function standDownCandidate() {
-    return people.filter(p=>p.job==='guard' && !p.permanent && p.hp>0 && !p.fighting)
-      .sort((a,b)=>Number(a.specialty!=='guard')-Number(b.specialty!=='guard') || a.xp-b.xp)[0]
+    const assigned=(p:Person)=>Number(!!(p.reliefFor||command.membership(p.id)))
+    return people.filter(p=>p.job==='guard' && !p.permanent && p.hp>0 && !p.fighting &&
+      p.order!=='scout' && command.membership(p.id)?.captainId!==p.id)
+      .sort((a,b)=>assigned(a)-assigned(b) || Number(a.specialty!=='guard')-Number(b.specialty!=='guard') || a.xp-b.xp)[0]
   }
   function militia(delta: number) {
     if(delta>0) return hireGuard()
@@ -794,6 +798,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     const columns=Math.min(company.length,Math.max(3,Math.ceil(Math.sqrt(company.length))))
     company.forEach((p,i)=>{
       if(order==='assist' && p.id===at?.id) return
+      command.releaseRelief(p,order)
       if(p.order==='scout') endScout(p)
       if(order==='scout')p.scoutStage=p.mounted?'outbound':'approach'
       interrupt(p)
@@ -1584,7 +1589,6 @@ export function createManor(scenario:Scenario=originalScenario) {
   // Keep an assigned place during the walk, then rotate the longest-waiting
   // guard in. Even a lone specialist returns to duty between sessions.
   const lastPractice=new Map<Person,number>()
-  const trainees=new Map<Discipline,Person>()
   function practiceStatus(p:Person) {
     const role=p.specialty
     if(p.job!=='guard'||role==='guard')return ''
@@ -1603,14 +1607,14 @@ export function createManor(scenario:Scenario=originalScenario) {
     const duty=sessionSeconds-(time-(lastPractice.get(p)??-Infinity))
     if(duty>0)return 'On duty · '+Math.ceil(duty)+'s'
     if(trainees.has(role))return 'Awaiting turn'
-    if(trainees.size>=practiceCapacity())return 'Covering watch'
+    if(trainees.size>=practiceCapacity()||!command.mayTrain(p))return 'Covering watch'
     return 'Next up'
   }
   const practicePosts:Order[]=['village','fields','gate','shelter','ward']
   const availableForPractice=(p:Person)=>p.job==='guard' && p.hp>0 && p.order!=='scout'
   const practiceCapacity=()=>Math.max(0,people.filter(availableForPractice).length-1)
   function schedulePractice() {
-    if(phase!=='peace' || recalled) {trainees.clear(); return}
+    if(phase!=='peace' || recalled) {trainees.clear();command.relief();return}
     const available=people.filter(availableForPractice)
     const due=available.filter(p=>p.specialty!=='guard' && p.practice[p.specialty]<1 &&
       practicePosts.includes(p.order) && time-(lastPractice.get(p)??-Infinity)>=sessionSeconds)
@@ -1620,8 +1624,13 @@ export function createManor(scenario:Scenario=originalScenario) {
       if(p.specialty!==role || !due.includes(p) || !ready(schools[role]) || trainees.size>capacity)
         trainees.delete(role)
     }
+    command.relief()
+    // A reserved school slot includes the walk to the school. Recall an
+    // in-progress turn when another member leaves the ward or is wounded.
+    for(const [role,p] of trainees)if(!command.mayTrain(p))trainees.delete(role)
     for(const p of due) {
       if(trainees.size>=capacity) break
+      if(!command.mayTrain(p))continue
       if(p.specialty!=='guard' && !trainees.has(p.specialty) && ready(schools[p.specialty]))
         trainees.set(p.specialty,p)
     }

@@ -2,7 +2,7 @@ import {wallParts} from './manor-wall-parts.ts'
 import {contains,type Enclosure} from './manor-enclosure.ts'
 import {wardGraph} from './manor-layers.ts'
 import type {Refuge} from './manor-refuge.ts'
-import type {Building,Person,Point} from './manor-sim.ts'
+import type {Building,Order,Person,Point} from './manor-sim.ts'
 import {interrupt} from './manor-life.ts'
 
 type Place={id:string,name:string,center:Point}
@@ -11,7 +11,10 @@ export type NamedWard=Place & {
   damaged:ReturnType<typeof wallParts>
   buildings:string[],residents:string[],guards:string[],sheltered:string[]
 }
-export type Company={id:string,name:string,members:string[],wardId?:string}
+export type Company={
+  id:string,name:string,members:string[],wardId?:string,captainId?:string,delegated?:boolean
+  declinedRelief?:string[]
+}
 type Ledger={places:Place[],companies:Company[],wardSerial:number,companySerial:number}
 const title=(value:string)=>value.trim().replace(/\s+/g,' ')
 function nameError(value:string,others:{id:string,name:string}[],id?:string){
@@ -37,7 +40,7 @@ function anchor(points:Point[]){
 }
 
 export function commandLedger(people:Person[],buildings:Building[],circuit:()=>Building|undefined,
-  shelters:()=>Refuge[],clear:(x:number,z:number)=>boolean){
+  shelters:()=>Refuge[],clear:(x:number,z:number)=>boolean,training:(p:Person)=>boolean){
   let places:Place[]=[],companies:Company[]=[],wardSerial=0,companySerial=0
   let previous:ReturnType<typeof wardGraph>|undefined
   const perimeters=new Map<number,Enclosure>()
@@ -61,6 +64,7 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
     for(const c of companies)if(c.wardId){
       const old=before.find(w=>w.id===c.wardId)
       c.wardId=old&&graph?places[graph.at(old.center)]?.id:undefined
+      if(!c.wardId)stopDelegating(c)
       if(!c.wardId)for(const id of c.members){
         const p=guard(id)
         if(p)duty(p,false)
@@ -119,11 +123,115 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
     p.station=undefined;p.targetId=undefined;p.march=undefined
     p.order=posted?'ward':'village'
   }
+  const fit=(p:Person)=>p.hp>0&&!p.woundedUntil
+  const leader=(c:Company)=>c.captainId?guard(c.captainId):undefined
+  function captainLock(id:string,personId:string){
+    const c=company(id),p=guard(personId)
+    if(!c)return 'Choose an existing company.'
+    if(!p||!c.members.includes(personId))return 'Choose a guard in this company.'
+    if(!fit(p))return 'Wait for recovery.'
+    if(p.order==='scout')return 'Wait for the scout to return.'
+    if(p.xp<25)return 'Needs 25 guard XP.'
+  }
+  function pause(c:Company){
+    const captain=leader(c)
+    if(!captain)return 'Appoint a captain.'
+    if(!c.wardId)return 'Assign a ward.'
+    if(!c.delegated)return 'Manual command.'
+    if(!fit(captain))return 'Captain wounded.'
+    if(captain.order==='scout')return 'Captain scouting.'
+    if(captain.order!=='ward')return 'Captain on other orders.'
+  }
+  const minimum=(c:Company)=>Math.ceil(c.members.length/2)
+  const members=(c:Company)=>people.filter(p=>c.members.includes(p.id))
+  const onPost=(p:Person)=>fit(p)&&p.order==='ward'&&!training(p)
+  function commandStatus(id:string){
+    const c=company(id)
+    const reason=c?pause(c):'Choose an existing company.'
+    const roster=c?members(c):[]
+    return {active:!reason,reason,minimum:c?minimum(c):0,onDuty:roster.filter(onPost).length,
+      trainees:roster.filter(training).map(p=>p.id),reliefId:people.find(p=>p.reliefFor===id)?.id}
+  }
+  const needsRelief=(c:Company)=>!pause(c)&&members(c).some(p=>!fit(p)||p.order==='scout')
+  function releaseRelief(p:Person,order?:Order){
+    // A direct order must not let another captain borrow the same guard
+    // on the next watch tick. Each refusal expires with its own shortage.
+    if(order&&(order==='village'||p.reliefFor)){
+      for(const c of companies){
+        if(needsRelief(c)&&!c.declinedRelief?.includes(p.id))(c.declinedRelief??=[]).push(p.id)
+      }
+    }
+    if(!p.reliefFor)return
+    delete p.reliefFor
+    duty(p,false)
+  }
+  function clearRelief(c:Company){
+    for(const p of people)if(p.reliefFor===c.id)releaseRelief(p)
+    delete c.declinedRelief
+  }
+  function stopDelegating(c:Company){
+    delete c.delegated
+    clearRelief(c)
+  }
+  function appointCaptain(id:string,personId?:string){
+    const c=company(id)
+    if(!c)return 'Choose an existing company.'
+    if(personId!==undefined){
+      const error=captainLock(id,personId)
+      if(error)return error
+    }
+    if(c.captainId===personId)return
+    stopDelegating(c)
+    c.captainId=personId
+  }
+  function delegate(id:string,enabled:boolean){
+    sync()
+    const c=company(id)
+    if(!c)return 'Choose an existing company.'
+    if(!enabled){stopDelegating(c);return}
+    if(!c.captainId)return 'Appoint a captain.'
+    if(!c.wardId)return 'Assign a ward.'
+    c.delegated=true
+    for(const p of members(c)){
+      if(p.order!=='scout')p.order='ward'
+      duty(p,true)
+    }
+  }
+  const village=(p:Person)=>p.job==='guard'&&fit(p)&&p.order==='village'&&!training(p)
+  function relief(){
+    for(const c of companies){
+      if(!c.delegated)continue
+      if(!needsRelief(c)){
+        if(c.declinedRelief||people.some(p=>p.reliefFor===c.id))clearRelief(c)
+        continue
+      }
+      const helping=people.find(p=>p.reliefFor===c.id)
+      if(helping){
+        if(fit(helping)&&helping.order==='ward'&&people.some(village))continue
+        releaseRelief(helping)
+      }
+      const patrol=people.filter(village)
+      if(patrol.length<=1)continue
+      const spare=patrol.find(p=>!membership(p.id)&&!p.fighting&&!c.declinedRelief?.includes(p.id))
+      if(spare){
+        spare.reliefFor=c.id
+        duty(spare,true)
+      }
+    }
+  }
+  function mayTrain(p:Person){
+    if(p.reliefFor)return false
+    if(p.order==='village'&&people.some(q=>q.reliefFor)&&!people.some(q=>q!==p&&village(q)))return false
+    if(p.order!=='ward')return true
+    const c=membership(p.id)
+    return !c||!!pause(c)||members(c).filter(q=>q!==p&&onPost(q)).length>=minimum(c)
+  }
   function detach(id:string){
     const c=membership(id)
+    if(c?.captainId===id)appointCaptain(c.id)
     if(c)c.members=c.members.filter(member=>member!==id)
     const p=guard(id)
-    if(p)duty(p,false)
+    if(p){releaseRelief(p);duty(p,false)}
   }
   function setCompanyMembers(id:string,ids:string[]){
     const c=company(id)
@@ -162,11 +270,12 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
     const c=company(id)
     if(!c)return 'Choose an existing company.'
     if(wardId!==undefined&&!places.some(w=>w.id===wardId))return 'Choose an existing ward.'
+    if(!wardId)stopDelegating(c)
     c.wardId=wardId
     for(const member of c.members)duty(guard(member)!,!!wardId)
   }
   function wardIndex(p:Person){
-    const id=membership(p.id)?.wardId
+    const id=(p.reliefFor?company(p.reliefFor):membership(p.id))?.wardId
     return places.findIndex(w=>w.id===id)
   }
   // Assign openings in guard order once per tick. Companies sharing a ward,
@@ -255,10 +364,20 @@ export function commandLedger(people:Person[],buildings:Building[],circuit:()=>B
         if(!guard(id)||seen.has(id))return false
         seen.add(id);return true
       })
+      if(!c.captainId||!c.members.includes(c.captainId)||leader(c)!.xp<25)delete c.captainId
+      if(!c.captainId||!c.wardId||c.delegated!==true)delete c.delegated
+      if(c.delegated&&Array.isArray(c.declinedRelief))c.declinedRelief=c.declinedRelief.filter(id=>guard(id))
+      else delete c.declinedRelief
     }
     sync()
-    for(const p of people)if((p.order==='ward'||p.standing==='ward')&&!membership(p.id)?.wardId)duty(p,false)
+    const covered=new Set<string>()
+    for(const p of people)if(p.reliefFor){
+      if(!company(p.reliefFor)?.delegated||seen.has(p.id)||p.job!=='guard'||p.order!=='ward'||covered.has(p.reliefFor))
+        delete p.reliefFor
+      else covered.add(p.reliefFor)
+    }
+    for(const p of people)if(!p.reliefFor&&(p.order==='ward'||p.standing==='ward')&&!membership(p.id)?.wardId)duty(p,false)
   }
-  return {beginWatch,wards,refugeName,companies:()=>{sync();return companies},post,canEngage,snapshot,restore,detach,membership,
-    actions:{createCompany,renameCompany,setCompanyMembers,disbandCompany,defendWard,renameWard}}
+  return {beginWatch,wards,refugeName,mayTrain,relief,releaseRelief,companies:()=>{sync();return companies},post,canEngage,snapshot,restore,detach,membership,
+    actions:{captainLock,appointCaptain,delegate,commandStatus,createCompany,renameCompany,setCompanyMembers,disbandCompany,defendWard,renameWard}}
 }

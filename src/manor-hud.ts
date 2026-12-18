@@ -311,13 +311,14 @@ export function createHud(sim:Manor, controls:Controls) {
       !points.length&&s.rims.length?'Start and finish on one blue line to use it as a defence.':
       !points.length?'Set stakes around the hall and stores, or start with a yard.':
       points.length<3?'Click to add corners. Gates appear on roads.':'Return to the first stake or choose Close loop.'
+    const conflicts=s.feedback().blocked
     const count=plan.gates.length
     const gain=expanding&&!enclosed?'Open ground':(expanding?'+':'')+enclosed+' building'+(enclosed===1?'':'s')+
       (s.residents?' · '+s.residents+' residents':'')
     return `<div class="mh-survey-info"><strong>${glyph('fence')} ${expanding?'Extend palisade':'Palisade'}</strong>
       ${quote?`<span>${glyph('rails')}${plan.timber}</span><span>${glyph('gold')}${plan.gold}</span>`:''}
-      ${!error?`<small>${count} gate${count===1?'':'s'} · ${gain}</small>`:''}</div>
-      <small class="${block?'mh-short':''}">${hint}</small>
+      ${conflicts.length?'<small class="mh-short">Hover × for details</small>':!error?`<small>${count} gate${count===1?'':'s'} · ${gain}</small>`:''}</div>
+      <small class="${block?'mh-short':''}">${error&&closed&&conflicts.length&&error.startsWith('Leave room around the ')?'Move the red sections clear of buildings.':hint}</small>
       <div class="mh-actions">
       ${expanding&&!closed?'':!points.length?button('yardPlan','Starter yard',{tip:'Place an editable outline around the hall and stores.'})+
         (s.hasCliffPlan?button('cliffPlan','Cliff yard',{tip:'Use the cliff as one side of an editable enclosure.'}):'')+
@@ -332,6 +333,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(person.hp<=0 || person.woundedUntil>sim.time)
       return 'Wounded'+(person.woundedUntil>sim.time?' · '+minutes(person.woundedUntil-sim.time):'')
     if(person.job==='guard' && person.order==='scout')return person.observeUntil?'Observing camp':scoutLabels[person.scoutStage??(person.returning?'return':'outbound')]
+    if(person.reliefFor)return 'Relief duty'
     if(sim.recalled && person.job!=='guard'){
       const destination=sim.refuges.find(r=>r.id===person.refuge)
       if(destination)return (person.sheltered?'In ':'To ')+destination.name
@@ -447,7 +449,7 @@ export function createHud(sim:Manor, controls:Controls) {
         ${!trainees.length?'<p>Assign a regular guard with + to begin training.</p>':''}</div>`
   }
   const tabs=(items:[string,string][],active:string)=>'<div class="mh-tabs">'+items.map(([key,label])=>button(key,label,{active:key===active})).join('')+'</div>'
-  const commands=commandBook(sim,{button,condition,escape:escapeText,focus:(x,z)=>controls.focus(x,z),message,projectName,
+  const commands=commandBook(sim,{button,roleName,condition,escape:escapeText,focus:(x,z)=>controls.focus(x,z),message,projectName,
     select(c){
       const active=guards().filter(p=>c.members.includes(p.id))
       if(!active.length){message('This company has no guards.');return}
@@ -469,9 +471,10 @@ export function createHud(sim:Manor, controls:Controls) {
     const hire=sim.hireLock,standDown=sim.allocationLock('guard',-1)
     const recruit=sim.nextRecruit
     const hireTip=recruit?`${recruit.name} · ${jobs[recruit.job]}. ${recruit.trainedGuard?'Already trained.':'Training costs 5 gold and 4 food.'} Net ${signed(sim.hireForecast)} gold/min after hire.`:undefined
+    const officers=new Set(sim.companies.map(c=>c.captainId))
     const roster=company.map(p=>button('unit:'+p.id,
-      `<strong>${glyph(insignia[p.specialty])}${sim.knight===p?'✦ ':''}${p.name}</strong><span>${condition(p)}</span><span class="${p.hp<50?'mh-short':''}">${Math.ceil(p.hp)}</span><span>${Math.floor(p.xp)}</span>`,
-      {className:'mh-unit',title:p.name+' · '+roleName(p)+' · '+condition(p),active:controls.selected.includes(p.id),tip:`${roleName(p)} · ${rank(p)} · ${sim.wage(p)} gold/min. View orders and training.`})).join('')
+      `<strong>${glyph(insignia[p.specialty])}${sim.knight===p?'✦ ':''}${p.name}${officers.has(p.id)?glyph('pennant'):''}</strong><span>${condition(p)}</span><span class="${p.hp<50?'mh-short':''}">${Math.ceil(p.hp)}</span><span>${Math.floor(p.xp)}</span>`,
+      {className:'mh-unit',title:p.name+' · '+roleName(p)+' · '+condition(p),active:controls.selected.includes(p.id),tip:`${officers.has(p.id)?'Captain · ':''}${roleName(p)} · ${rank(p)} · ${sim.wage(p)} gold/min. View orders and training.`})).join('')
     return header+`<div class="mh-summary"><strong>${company.length} guard${company.length===1?'':'s'}</strong><span>${glyph('gold')} ${sim.payroll.toFixed(1)}/min · Net ${signed(sim.rates.gold)}</span></div>
       <div class="mh-actions mh-enlist">${button('enlist','Hire guard',{disabled:!!hire,tip:hire??hireTip})}
       ${button('release','Stand down',{disabled:!!standDown,tip:standDown??'Return a hired guard to their previous job.'})}</div>
@@ -509,7 +512,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(!p.permanent)views.push(['panel:work','Work'])
     views.push(['panel:record','Record'])
     const active=views.some(([key])=>key===panel)?panel:views[0][0]
-    const identity=guard?roleName(p):rank(p)
+    const identity=guard?(sim.companies.some(c=>c.captainId===p.id)?'Captain · ':'')+roleName(p):rank(p)
     const head=`<div class="mh-summary"><strong>${glyph(guard?insignia[p.specialty]:'people')}${identity}</strong><span>${condition(p)===identity?'':condition(p)}</span></div>`
     const menu=tabs(views,active)
     if(active==='panel:orders')return head+commands.selectionLink([p.id])+ordersFor([p.id])+menu
@@ -816,6 +819,7 @@ export function createHud(sim:Manor, controls:Controls) {
       <p>Fog hides distant raiders. A watchtower extends sight and gives earlier reports. Send a scout to learn the next target sooner. Select the warning to see the approach.</p>
       <p>Call everyone in before the raid. Workers stop producing while they travel to the hall, keep or a finished courtyard. Select the shelter count to see arrivals and find anyone left outside.</p>
       <p>Form a company from selected guards or open Garrison → Companies. Shift + 1–9 selects a company in list order. Assign a ward to defend its entrances and wall walks. Direct orders override duty until you send guards back.</p>
+      <p>C opens Companies or the selected guard’s company. Shift + C opens captain appointments. Choose a member with 25 guard XP. Assign a ward, then delegate rotations and relief. R returns selected company guards to ward duty.</p>
       <p>Inspect the hall or palisade to check shelter space. Expand the wall for more room. Review the household report in Chronicle after a raid. Repair homes and farms above 55% in Build → Repairs. Only peaceful time counts toward departures.</p>
       <p>Build → Defence lets you replace the Great Hall with a keep for 30, or place it separately to shelter 48 across both. A keep adds three beds, doubles recovery in peace and protects 25 of each resource from raids. Enclose it with a gatehouse, tower or stone span to earn castle status.</p><p>${help}</p>
       <p>Open the market to sell surplus goods. A stone gatehouse lets you confer knighthood on one guard with 25 XP.</p>
@@ -1335,12 +1339,19 @@ export function createHud(sim:Manor, controls:Controls) {
       return
     }
     if(!controls.started||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return
+    if(page==='watch'&&commandPage&&commands.editing)return
     if(event.key===',' && !(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)){
       event.preventDefault()
       if(!guards().length){message('No guards to select.');return}
       controls.placing=undefined
       command('muster')
       return
+    }
+    if(event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement)return
+    if(!controls.placing){
+      const shortcut=event.code==='KeyC'?commands.shortcut(controls.selected,page==='watch'&&commandPage,event.shiftKey):
+        event.code==='KeyR'&&!event.shiftKey?commands.returnShortcut(controls.selected):undefined
+      if(shortcut){event.preventDefault();command(shortcut);return}
     }
     if(event.shiftKey&&/^Digit[1-9]$/.test(event.code)&&!controls.placing){
       const c=sim.companies[Number(event.code.slice(-1))-1]

@@ -1,3 +1,4 @@
+import {surveyFeedback} from './manor-survey-feedback.ts'
 import {banks,bankYard} from './manor-bank.ts'
 import {baseYard,surveyExtension,type Extension} from './manor-extension.ts'
 import {barriers} from './manor-barriers.ts'
@@ -51,8 +52,29 @@ export function createSurvey(sim:Manor){
   let base:Enclosure|undefined
   let result:ReturnType<typeof survey> & {extension?:Extension}=survey(sim.scenario,sim.buildings,[])
   let residents=0
+  let cached:ReturnType<typeof surveyFeedback>|undefined
+  let live:{at:Stake,feedback:ReturnType<typeof surveyFeedback>}|undefined
+  function feedback(cursor?:Stake){
+    if(!cursor){
+      if(!cached){
+        const {plan,error,errorAt}=result
+        const line=draft.closed?plan:{...plan,...traceTerrain(sim.scenario,draft.points,false)}
+        cached=surveyFeedback(sim,line,base,draft.closed,error,errorAt)
+      }
+      return cached
+    }
+    if(live&&distance(cursor,live.at)<.001)return live.feedback
+    const join=base&&nearestSpan(base.points,cursor).distance<.01
+    const chain=[...draft.points,cursor]
+    const line={...result.plan,...traceTerrain(sim.scenario,chain,false)}
+    // Taper clearance at an intended join even before the click.
+    const preview=surveyFeedback(sim,line,base,false,undefined,undefined,join)
+    live={at:cursor,feedback:preview}
+    return preview
+  }
   function refresh(){
     revision++
+    cached=live=undefined
     result=base && draft.closed ? surveyExtension(sim.scenario,sim.buildings,draft.points,draft.extras):
       survey(sim.scenario,sim.buildings,base?[]:draft.points,draft.extras)
     if(base && !draft.closed)Object.assign(result.plan,traceTerrain(sim.scenario,draft.points,false))
@@ -210,7 +232,7 @@ export function createSurvey(sim:Manor){
     }
     return 'No clear rectangle here. Click the wall and draw around obstacles.'
   }
-  return {rims,bankAt,sameRim,rimAt,cliffPlan:()=>applyPreset(cliffPreset()),riverPlan:()=>applyPreset(riverYard()),
+  return {feedback,rims,bankAt,sameRim,rimAt,cliffPlan:()=>applyPreset(cliffPreset()),riverPlan:()=>applyPreset(riverYard()),
     get hasRiverPlan(){return !!riverYard()},get hasCliffPlan(){return !!cliffPreset()},reset,undo,yard,close,click,move,snap,confirm,lock,pull,suggest,
     get base(){return base},
     toggleGates(){if(draft.closed)gates=!gates},

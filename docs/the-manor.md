@@ -127,7 +127,7 @@ First enlistment costs 5 gold and 4 food. The forecast accounts for lost trade i
 
 The stone gatehouse lists eligible guards. During peace the player can confirm one knighthood per household on a guard’s profile after 25 guard XP. This first version records an honour on the profile, roster and gatehouse. Pay and specialisation remain unchanged.
 
-The following phases describe the broader design. The garrison, market sales, mounted service, first knighthood and stone keep are playable. Named wards and companies are playable. Appointed captains, later castle stages and the surrounding region are future work.
+The following phases describe the broader design. The garrison, market sales, mounted service, first knighthood and stone keep are playable. Named wards, companies and appointed captains are playable. Later castle stages and the surrounding region are future work.
 
 ## Castle design · a home worth defending
 
@@ -224,7 +224,7 @@ Choose **Assign company** to post an existing company or form one for this ward.
 
 Choose **Select** or press **Shift + 1–9** in company list order. Give group orders as usual, or select a single member for a personal order. **Locate** moves the camera. **Return to** resumes ward duty after a diversion. Scouts finish their patrol. Guards still rotate through training. The duty count shows who is serving under the ward order, including guards walking to their posts.
 
-Ground guards cover entrances. Trained archers take wall positions. When a ward falls, guards move to a secure ward and return after repairs. If every ward falls, they defend the hall ward. Appointing a captain to manage relief is planned for phase 6.3.
+Ground guards cover entrances. Trained archers take wall positions. When a ward falls, guards move to a secure ward and return after repairs. If every ward falls, they defend the hall ward. A delegated captain manages training rotations and relief within this assignment.
 
 ### The shape of a town
 
@@ -251,7 +251,11 @@ Keep individual hiring as the default. **Militia is an open question.** Only tri
 
 ## Household development 3 · People you remember
 
-An experienced guard may be considered for command. The player appoints a captain, names a company and assigns a responsibility such as the outer ward. The captain organises movement and relief. Individual orders remain available. Begin with a roster, a shared order and a named leader before adding personalities or loyalty.
+In Garrison → Companies, appoint a healthy member with 25 guard XP or more who is available for duty. You keep command until you assign a ward and choose Delegate. The handover recalls company members, allowing scouts to finish their trip. Replacing or relieving the captain returns command to you.
+
+Captains schedule training so at least half the company, rounded up, stays on ward duty. Travel to practice counts as time away. A lone captain cannot train while leading. For a wound or scouting trip, a captain can borrow one unassigned village guard while leaving a patrol behind. The helper returns when the need ends. Duty counts describe orders. Check the ward to see who has arrived.
+
+Direct orders override assignments. Sending the captain elsewhere, scouting or being wounded pauses delegated command. Resume ward duty recalls diverted members. Take command ends delegation and releases relief while keeping the appointment. Shift + 1–9 selects a company in list order. C opens the selected company or company list. Shift + C opens appointments for the current company. R returns selected diverted members of one company to ward duty. During placement R still rotates buildings.
 
 **Only the player can confer knighthood.** Experience may make a household member eligible. Neither rank, mounted service nor a full skill meter automatically grants it. Make the occasion visible in the great hall and record it in the resident’s life and the castle chronicle. An honour and a command are separate decisions.
 
@@ -270,7 +274,7 @@ Compare a builder-led run with a specialist-heavy one. Record when the first sto
 | Original pillar | Where the playable Manor stands | Design judgement |
 | --- | --- | --- |
 | Build something you’re proud of | The same lane and people survive the change from hall to keep. Players choose house sites, draw enclosures and keep or remove old inner walls. The developed start has a gatehouse and timber perimeter. A separate keep preserves the Great Hall. | **Partial.** Expansion and independent keeps remain to be tested. |
-| Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Named companies can defend a ward. Captain appointments are pending. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
+| Command in real time | Select individuals or groups, pursue, assist and send a scout. Guard roles operate autonomously. Named companies can defend a ward. Captains can manage relief and training. | **Strong at small scale.** Test whether one order can coordinate the larger garrison. |
 | Adapt to the landscape | Seeds change the shoreline, dock sites, roads, scenery and village layout. Individual sites cut into the slopes. Every estate still uses the same two approaches and inner yard. | **Partial.** A different-looking valley should also change which homes and jobs can fit inside a boundary. |
 | Care about inhabitants | Prior careers, retained skills, injuries, repairs, named horses and personal honours make a household recognisable. An exposed worker needs rest. A damaged cottage can displace residents and cost a worker. | **Ready to test.** Can the player recognise a family at risk and recover in time? |
 | Want another round | Six starting situations, a repeatable seed and optional trade visits vary the opening. The player can keep building indefinitely. Long-term goals beyond the keep still need work. | **Partial.** Variety is much stronger than the survival challenge. Permanent bonuses can wait. |

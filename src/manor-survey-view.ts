@@ -62,9 +62,10 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
     ghost=undefined
     revision=active?editor.revision:-1
     if(!active || !editor.draft.points.length)return
-    const {plan,error,extension}=editor.result
-    const preview=editor.base&&error?{...plan,gates:[]}:plan
-    ghost=palisade(preview,height,true,editor.draft.closed&&!editor.base,editor.draft.closed&&!!error,
+    const {plan,extension}=editor.result
+    const feedback=editor.feedback()
+    const preview={...plan,gates:feedback.gates}
+    ghost=palisade(preview,height,true,editor.draft.closed&&!editor.base,feedback.obstructed,
       extension?palisadeReverse(extension.outer):undefined)
     if(extension){
       const yard=[...plan.points,...extension.divider.points.slice(1,-1).reverse()]
@@ -138,7 +139,7 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
     const {points,closed}=editor.draft
     const {plan,error,errorAt}=editor.result
     const corner=hover?cornerAt(hover.x,hover.z):-1
-    const gold='#ffe4a1',red='#ff9978',green='#c2ee91'
+    const gold='#ffe4a1',red='#ff644d',green='#91ff9f'
     pen.save()
     function dot(p:Stake,r:number,color:string){
       const q=screen(p)
@@ -162,12 +163,13 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
         pen.lineTo(pt.x,pt.y)
       }
       pen.setLineDash(dashed?[6,5]:[])
-      if(color===blue){
+      const guide=color===green||color===red
+      if(color===blue||guide){
         pen.strokeStyle='#092632c9'
         pen.lineWidth=5
         pen.stroke()
       }
-      pen.lineWidth=color===blue?3:2
+      pen.lineWidth=color===blue||guide?3:2
       pen.strokeStyle=dashed?'#ffe8b5c9':color
       pen.stroke()
       pen.setLineDash([])
@@ -184,13 +186,13 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
       cord(plan.points[i],plan.points[(i+1)%plan.points.length],false,blue)
     }
     const handle=hover&&handleAt(hover.x,hover.z)
-    if(base&&!closed){
+    if(base&&(!closed||error)){
       for(const [i,a] of base.points.entries()){
         if(base.natural?.includes(i))continue
         cord(a,base.points[(i+1)%base.points.length],false,'#ffe69b',2.34)
         dot(a,5,gold)
       }
-      for(const h of handles()){
+      if(!closed)for(const h of handles()){
         pen.save()
         pen.translate(h.x,h.y)
         pen.rotate(h.angle)
@@ -212,12 +214,14 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
       innerLine(pen,divider.points,screen,'Old wall')
     }
     if(handle)caption(pen,handle.x,handle.y-34,'Click for a plan · Drag to extend')
+    let marks=editor.feedback()
     if(hover && !closed && !handle){
       const at=pick(hover.x,hover.z)
       const hit=base&&nearestSpan(base.points,at)
       const cursor=corner>=0?points[corner]:hit&&hit.distance<1.25?hit.at:editor.snap(at,-1,free)
       const rim=corner<0&&editor.rimAt(cursor,.02)
-      if(points.length&&!(rim&&editor.sameRim(points[points.length-1],cursor)))cord(points[points.length-1],cursor,false)
+      if(points.length&&corner<0&&!(rim&&editor.sameRim(points[points.length-1],cursor)))marks=editor.feedback(cursor)
+      if(!base&&corner===0&&points.length>=3)marks=editor.feedback(cursor)
       const finish=!base&&points.length>=2&&rim&&editor.sameRim(points[0],cursor)
       if(!base&&points.length>=2&&corner!==0&&!finish)cord(cursor,points[0],true)
       if(rim&&(!hit||hit.distance>=1.25)){
@@ -227,17 +231,19 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
       }else if(corner<0)dot(cursor,hit&&hit.distance<1.25?9:5,hit&&hit.distance<1.25?green:gold)
     }else if(hover && closed && corner<0){
       const hit=nearestSpan(points,pick(hover.x,hover.z),!base)
-      if(hit.distance<1.45&&!editor.rimAt(hit.at,.02))dot(hit.at,editor.gates?10:5,green)
+      if(hit.distance<1.45&&!editor.rimAt(hit.at,.02)&&!marks.obstructed(hit.at.x,hit.at.z))dot(hit.at,editor.gates?10:5,green)
     }
+    // Trace the footprint over roofs and foliage even when the 3D preview
+    // is occluded. Crosses mark obstructions independently of colour.
+    for(const r of marks.runs)cord(r.a,r.b,false,r.reason?red:green,.15)
     for(const [i,p] of points.entries()){
       const first=!closed&&i===0
-      dot(p,i===corner?10:first?8:6,editor.rimAt(p,.02)?blue:first?green:gold)
+      dot(p,i===corner?10:first?8:6,editor.rimAt(p,.02)?blue:marks.obstructed(p.x,p.z)?red:first?green:gold)
     }
-    for(const g of plan.gates){
-      if(!closed && g.edge===plan.points.length-1)continue
+    for(const g of marks.gates){
       const at=screen(g,3.5)
       pen.fillStyle='#35251d'
-      pen.strokeStyle=gold
+      pen.strokeStyle=marks.obstructed(g.x,g.z)?red:gold
       pen.lineWidth=1.5
       pen.beginPath()
       pen.arc(at.x,at.y,9,0,Math.PI*2)
@@ -250,7 +256,39 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
       pen.lineTo(at.x+4,at.y+4)
       pen.stroke()
     }
-    if(closed&&error&&errorAt)dot(errorAt,15,red)
+    let tooltip:{x:number,y:number,text:string}|undefined
+    const pins:{x:number,y:number}[]=[]
+    for(const {a,b,reason} of marks.blocked){
+      const at=screen({x:(a.x+b.x)/2,z:(a.z+b.z)/2},1.35)
+      if(hover){
+        for(const lift of [.15,1.35,2.55]){
+          const left=screen(a,lift),right=screen(b,lift)
+          const dx=right.x-left.x,dy=right.y-left.y
+          const t=Math.max(0,Math.min(1,((hover.x-left.x)*dx+(hover.z-left.y)*dy)/(dx*dx+dy*dy||1)))
+          if(Math.hypot(left.x+t*dx-hover.x,left.y+t*dy-hover.z)<13){
+            tooltip={...at,text:reason!}
+            break
+          }
+        }
+      }
+      if(pins.some(p=>Math.hypot(p.x-at.x,p.y-at.y)<19))continue
+      pins.push(at)
+      pen.beginPath()
+      pen.arc(at.x,at.y,9,0,Math.PI*2)
+      pen.fillStyle='#79251b'
+      pen.fill()
+      pen.lineWidth=1.5
+      pen.strokeStyle='#ffad85'
+      pen.stroke()
+      pen.beginPath()
+      pen.moveTo(at.x-3.5,at.y-3.5);pen.lineTo(at.x+3.5,at.y+3.5)
+      pen.moveTo(at.x-3.5,at.y+3.5);pen.lineTo(at.x+3.5,at.y-3.5)
+      pen.strokeStyle='#fff2d4'
+      pen.lineWidth=2
+      pen.stroke()
+    }
+    if(tooltip)caption(pen,tooltip.x,Math.max(14,tooltip.y-27),tooltip.text)
+    if(closed&&error&&errorAt&&!pins.length)dot(errorAt,15,red)
     pen.restore()
   }
   return {sync,cornerAt,pick,draw,handleAt}

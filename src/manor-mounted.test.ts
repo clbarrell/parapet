@@ -1,3 +1,5 @@
+import {makeScenario} from "./manor-scenario.ts"
+import {createRoutes} from "./manor-routes.ts"
 import { test } from 'node:test'
 import {horsePost,mountingSpot,mountSeconds,ridingCourse} from './manor-riding.ts'
 import { equal, ok, deepEqual } from 'node:assert/strict'
@@ -307,4 +309,27 @@ test('a blocked route to the stable stops scouting and leaves the guard availabl
   equal(rider.scoutStage,undefined)
   equal(m.horses[0].riderId,undefined)
   equal(m.intel,undefined)
+})
+
+test('Stronghold 16 rides complete laps beside the palisade before returning to the fields',()=>{
+  const m=createManor(makeScenario(16,{stage:'stronghold',estate:'woodland',landscape:'crossroads',water:'dry',threat:'quiet'}))
+  const rider=m.people.find(p=>p.specialty==='mounted')!
+  const route=createRoutes(m.scenario,m.buildings)
+  route.prepare()
+  const xs:number[]=[]
+  let laps=0,last=0
+  for(let i=0;i<420;i++){
+    m.update(.1)
+    if(!rider.course)continue
+    ok(rider.mounted&&route.rideable(rider.x,rider.z))
+    xs.push(rider.x)
+    if(rider.course.next<last)laps++
+    last=rider.course.next
+  }
+  ok(Math.max(...xs)-Math.min(...xs)>5)
+  ok(laps>=3)
+  equal(rider.practice.mounted,.6)
+  equal(rider.course,undefined)
+  equal(rider.order,'fields')
+  ok(rider.mounted&&!rider.trainingNow)
 })

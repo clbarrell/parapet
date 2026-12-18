@@ -5,9 +5,10 @@ import {glyph} from './manor-icons.ts'
 import './manor-command.css'
 
 type Tab='companies'|'wards'
-type Editor='form'|'members'|'renameCompany'|'renameWard'|'disband'|'posting'|'assign'
+type Editor='captains'|'appoint'|'dismiss'|'handoff'|'form'|'members'|'renameCompany'|'renameWard'|'disband'|'posting'|'assign'
 type Options={
   button:typeof button
+  roleName:(p:Person)=>string
   condition:(p:Person)=>string
   escape:(value:string)=>string
   focus:(x:number,z:number)=>void
@@ -17,8 +18,9 @@ type Options={
 }
 const insignia={guard:'helm',archer:'archer',mounted:'horse',arms:'arms'} as const
 
-export function commandBook(sim:Manor,{button,condition,escape,focus,select,message,projectName}:Options){
+export function commandBook(sim:Manor,{button,roleName,condition,escape,focus,select,message,projectName}:Options){
   let tab:Tab='companies',id='',editor:Editor|undefined
+  let nominee=''
   let chosen=new Set<string>(),draft=''
   const act=(key:string,text:string,options?:Parameters<typeof button>[2])=>button('cmd:'+key,text,options)
   const company=(key:string)=>sim.companies.find(c=>c.id===key)
@@ -37,16 +39,77 @@ export function commandBook(sim:Manor,{button,condition,escape,focus,select,mess
   function duty(c:Company,group:Person[]){
     const home=ward(c.wardId)
     if(home){
-      const serving=group.filter(p=>ready(p)&&p.order==='ward').length
-      return serving+'/'+group.length+' on duty · '+posting(home)
+      const {onDuty:serving,reliefId}=sim.commandStatus(c.id),helper=person(reliefId)
+      return serving+'/'+group.length+' on duty'+(helper?' + '+escape(helper.name):'')+' · '+posting(home)
     }
     const duties=new Set(group.map(condition))
     return group.length?group.filter(ready).length+'/'+group.length+' ready · '+(duties.size>1?'Mixed orders':condition(group[0])):'No guards'
   }
+  const person=(key?:string)=>sim.people.find(p=>p.id===key)
+  const captain=(c:Company)=>person(c.captainId)
+  function authority(c:Company){
+    const leader=captain(c)
+    if(!leader)return ''
+    if(!c.delegated)return 'You lead'
+    const status=sim.commandStatus(c.id)
+    return status.active?escape(leader.name)+' leads':escape(status.reason??'Command paused')
+  }
+  function commandLine(c:Company){
+    const leader=captain(c)
+    const manage=act('captains:'+c.id,leader?'Captain '+escape(leader.name)+' ›':'Appoint captain ›',{
+      icon:'pennant',className:'mc-officer',tip:'Choose or relieve a captain · Shift + C'})
+    if(!leader)return '<div class="mc-command">'+manage+'</div>'
+    const status=sim.commandStatus(c.id)
+    const relief=person(status.reliefId)
+    const short=status.minimum-status.onDuty-(relief?1:0)
+    const detail=short>0?'Short '+short+' on watch':
+      relief?'Relief on duty':
+      status.trainees.length>2?status.trainees.length+' training':
+      status.trainees.length?status.trainees.map(key=>escape(person(key)?.name??'')).join(' and ')+' training':
+      'Keeping '+status.minimum+' on watch'
+    const action=c.delegated?act('resume','Take command',{className:'mc-select',tip:'End delegated rotations and relief. Keep the captain and ward.'}):
+      c.wardId?act('handoff','Delegate',{className:'mc-select',tip:'Review the handover of ward defence.'}):
+      act('posting','Choose ward',{className:'mc-select',tip:'Assign a ward before delegating.'})
+    return '<div class="mc-command">'+manage+action+'</div><div class="mc-authority'+(c.delegated&&!status.active?' mc-paused':'')+'">'+
+      (c.delegated&&!status.active?'Command paused · ':'')+authority(c)+
+      (status.active?' · '+detail:'')+'</div>'+
+      (c.delegated&&fit(leader)&&leader.order!=='ward'&&leader.order!=='scout'?
+        act('returnCompany:'+c.id,'Resume ward duty',{className:'mh-link',tip:'Recall all diverted members. Scouts finish their patrol.'}):'')
+  }
+  function captainEditor(c:Company){
+    const leader=captain(c),candidate=person(nominee)
+    const cancel=act('cancel','Cancel')
+    const actions=(next:string)=>'<div class="mh-actions">'+cancel+next+'</div>'
+    const heading='<h3>'+glyph('pennant')+escape(c.name)+'</h3>'
+    if(editor==='handoff'&&leader){
+      const status=sim.commandStatus(c.id)
+      return heading+'<p>'+escape(leader.name)+' will call guards back to '+escape(ward(c.wardId)?.name??'the ward')+
+        (c.members.length===1?'. A lone captain stays on watch and cannot train.':
+          ' and stagger training to keep '+status.minimum+' of '+c.members.length+' on watch.')+'</p>'+
+        '<p>A spare village guard can cover a wound or scouting trip. Scouts finish their patrol. You can still give direct orders.</p>'+
+        actions(act('delegate','Delegate to '+escape(leader.name),{className:'mc-confirm'}))
+    }
+    if(editor==='dismiss'&&leader)return heading+'<p>Relieve '+escape(leader.name)+' of command? They stay with the company as a guard. You take command.</p>'+
+      actions(act('dismissNow','Relieve captain'))
+    if(editor==='appoint'&&candidate){
+      const lock=sim.captainLock(id,nominee)
+      return heading+'<p>Appoint '+escape(candidate.name)+' as captain'+(leader?' in place of '+escape(leader.name):'')+
+        '? You keep command until you delegate.</p>'+(lock?'<p class="mh-short">'+escape(lock)+'</p>':'')+
+        actions(act('appointNow','Appoint '+escape(candidate.name),{disabled:!!lock,className:'mc-confirm'}))
+    }
+    const candidates=roster(c).map(p=>{
+      const current=leader===p,reason=current?'Captain':sim.captainLock(id,p.id)
+      return act('nominate:'+p.id,glyph(current?'pennant':insignia[p.specialty])+'<span>'+escape(p.name)+
+        '<small>'+roleName(p)+' · '+Math.floor(p.xp)+' XP</small></span>'+
+        (reason?'<small>'+escape(reason)+'</small>':'›'),{className:'mc-entry',disabled:!!reason})
+    }).join('')
+    return heading+'<p>Choose a '+(leader?'new ':'')+'captain with at least 25 guard XP.</p><div class="mh-roster">'+
+      (candidates||'<p>Add guards to this company first.</p>')+'</div>'+actions(leader?act('dismiss','Relieve captain…'):'')
+  }
   function row(c:Company){
     const group=roster(c),slot=sim.companies.indexOf(c)+1
     return '<div class="mc-row">'+act('company:'+c.id,
-      glyph('crest')+'<span>'+escape(c.name)+'<small>'+duty(c,group)+'</small></span>›',{className:'mc-entry'})+
+      glyph('crest')+'<span>'+escape(c.name)+(c.captainId?'<small>'+glyph('pennant')+authority(c)+'</small>':'')+'<small>'+duty(c,group)+'</small></span>›',{className:'mc-entry'})+
       act('select:'+c.id,'Select',{disabled:!group.length,className:'mc-select',tip:'Select the whole company for direct orders.'+(slot<=9?' Shift + '+slot:'')})+'</div>'
   }
   function header(name:string,back:Tab,rename:Editor){
@@ -79,16 +142,21 @@ export function commandBook(sim:Manor,{button,condition,escape,focus,select,mess
   }
   function companyView(c:Company){
     const group=roster(c),home=ward(c.wardId)
+    const training=sim.commandStatus(c.id).trainees
+    const available=group.filter(p=>ready(p)&&!training.includes(p.id))
     const members=group.map(p=>button('unit:'+p.id,
-      glyph(insignia[p.specialty])+'<span>'+escape(p.name)+'</span><small>'+condition(p)+'</small>',{className:'mc-entry'})).join('')
-    return header(c.name,'companies','renameCompany')+
-      '<div class="mh-summary"><strong>'+group.filter(ready).length+' / '+group.length+' ready</strong>'+act('locateCompany','Locate',{icon:'eye',disabled:!group.length})+'</div>'+
-      (home?act('ward:'+home.id,duty(c,group)+' ›',{className:'mh-link'}):'')+
+      glyph(insignia[p.specialty])+'<span>'+escape(p.name)+(c.captainId===p.id?glyph('pennant'):'')+'</span><small>'+(training.includes(p.id)&&!p.trainingNow&&p.mountProgress===undefined?'To training':condition(p))+'</small>',{className:'mc-entry'})).join('')
+    return header(c.name,'companies','renameCompany')+commandLine(c)+
+      '<div class="mh-summary">'+(home?act('ward:'+home.id,duty(c,group)+' ›',{className:'mc-post'}):
+        '<strong>'+available.length+' / '+group.length+' ready</strong>')+
+        act('locateCompany','Locate',{icon:'eye',disabled:!group.length})+'</div>'+
       '<div class="mh-actions">'+act('select:'+id,'Select guards',{disabled:!group.length,icon:'crest'})+act('posting',home?'Change ward':'Defend ward',{icon:'gate'})+'</div>'+
       '<div class="mh-roster">'+(members||'<p>Edit members to add guards.</p>')+'</div>'+
       '<div class="mh-actions">'+act('members','Edit members')+act('disband','Disband')+'</div>'
   }
   function edit(){
+    const current=company(id)
+    if(current&&(editor==='captains'||editor==='appoint'||editor==='dismiss'||editor==='handoff'))return captainEditor(current)
     const picking=editor==='form'||editor==='members'
     const cancel=act('cancel','Cancel')
     const actions=(label:string,disabled=false)=>'<div class="mh-actions">'+cancel+act('save',label,{disabled})+'</div>'
@@ -101,16 +169,19 @@ export function commandBook(sim:Manor,{button,condition,escape,focus,select,mess
     const name=editor==='members'?'':'<input class="mc-name" placeholder="'+(editor==='renameWard'?'Ward':'Company')+' name" maxlength="32" autocomplete="off" aria-label="'+(editor==='renameWard'?'Ward':'Company')+' name">'
     if(!picking)return '<h3>'+title+'</h3>'+name+actions('Save name')
     let transfers=0
+    const removed:string[]=[]
     const list=guards().map(p=>{
       const previous=owner(p.id),selected=chosen.has(p.id)
       const other=previous&&previous.id!==id
       if(selected&&other)transfers++
+      if(previous?.captainId===p.id && (other?selected:!selected))removed.push(escape(p.name))
       return act('toggle:'+p.id,glyph(insignia[p.specialty])+'<span>'+escape(p.name)+'</span><small>'+
         (other?(selected?'From ':'')+escape(previous.name):condition(p))+'</small><b>'+(selected?'✓':'+')+'</b>',{active:selected,className:'mc-entry'})
     }).join('')
     return '<div class="mh-summary"><h3>'+title+'</h3>'+chosen.size+' selected</div>'+
       (tab==='wards'?'<p>Defend '+escape(ward(id)!.name)+'</p>':'')+name+
       '<div class="mh-roster">'+(list||'<p>Hire guards in Roster first.</p>')+'</div>'+
+      (removed.length?'<p class="mh-short">'+removed.join(', ')+' will lose command.</p>':'')+
       (transfers?'<p class="mh-short">Moves '+transfers+' from other companies.</p>':'')+
       actions(editor==='form'?(tab==='wards'?'Form & defend':'Form company'):'Save roster',!chosen.size&&editor==='form')
   }
@@ -132,6 +203,27 @@ export function commandBook(sim:Manor,{button,condition,escape,focus,select,mess
   function run(key:string,value:string,selection:string[]){
     const c=company(id),w=ward(id)
     switch(key){
+      case 'captains':
+        if(company(value)){show('companies',value);editor='captains'}
+        break
+      case 'nominate':nominee=value;editor='appoint';break
+      case 'dismiss':case 'handoff':editor=key;break
+      case 'appointNow':case 'dismissNow':{
+        if(!c)return
+        const error=sim.appointCaptain(id,key==='appointNow'?nominee:undefined)
+        if(error)return error
+        editor=undefined
+        message(captain(c)?captain(c)!.name+' appointed captain of '+c.name:'Captain relieved · You lead '+c.name)
+        break
+      }
+      case 'delegate':case 'resume':{
+        if(!c)return
+        const error=sim.delegate(id,key==='delegate')
+        if(error)return error
+        editor=undefined
+        message(key==='delegate'?'Ward command delegated to '+captain(c)?.name:'You lead '+c.name)
+        break
+      }
       case 'companies':case 'wards':show(key);break
       case 'company':show('companies',value);break
       case 'ward':show('wards',value);if(ward(value))locate(ward(value)!.center);break
@@ -149,13 +241,13 @@ export function commandBook(sim:Manor,{button,condition,escape,focus,select,mess
       case 'members':chosen=new Set(c?.members);editor='members';break
       case 'toggle':if(!chosen.delete(value))chosen.add(value);break
       case 'renameWard':case 'renameCompany':draft=w?.name??c?.name??'';editor=key;break
-      case 'cancel':editor=undefined;break
+      case 'cancel':editor=editor==='appoint'||editor==='dismiss'?'captains':undefined;break
       case 'posting':case 'disband':case 'assign':editor=key;break
-      case 'recall':{
+      case 'returnCompany':case 'recall':{
         const unit=company(value),home=ward(unit?.wardId)
         if(!home||!unit)return 'Choose a ward first.'
-        const group=roster(unit).filter(p=>selection.includes(p.id)&&fit(p)&&p.order!=='scout')
-        if(!group.length)return 'No available guards. Scouts finish their patrol first.'
+        const group=roster(unit).filter(p=>(key==='returnCompany'||selection.includes(p.id))&&fit(p)&&p.order!=='scout'&&p.order!=='ward')
+        if(!group.length)return 'No guards to recall. Scouts finish their patrol first.'
         const error=sim.order(group.map(p=>p.id),'ward')
         if(error)return error
         locate(home.center)
@@ -196,18 +288,28 @@ export function commandBook(sim:Manor,{button,condition,escape,focus,select,mess
   }
   function selectionLink(ids:string[]){
     const c=owner(ids[0])
-    const exact=c&&c.members.length===ids.length&&ids.every(p=>c.members.includes(p))
-    if(c&&(exact||ids.length===1)){
+    if(c&&ids.every(p=>c.members.includes(p))){
       const home=ward(c.wardId)
-      const link=act('company:'+c.id,escape(c.name)+' ›',{className:'mc-entry',icon:'crest'})
+      const link=act('company:'+c.id,'<span>'+escape(c.name)+(c.captainId?'<small>'+authority(c)+'</small>':'')+'</span>›',
+        {className:'mc-entry',icon:c.captainId?'pennant':'crest',tip:'Open company · C'})
       const diverted=home&&guards().some(p=>ids.includes(p.id)&&fit(p)&&p.order!=='ward'&&p.order!=='scout')
       const recall=diverted?act('recall:'+c.id,'Return to '+escape(home.name),{
-        className:'mh-link',tip:'Resume ward duty. Scouts finish their patrol first.'}):''
+        className:'mh-link',tip:'Resume ward duty · R. Scouts finish their patrol first.'}):''
       return '<div class="mc-row">'+link+'</div>'+recall
     }
     return act('form','Form company ›',{className:'mh-link',icon:'crest'})
   }
-  return {render,run,selectionLink,get tab(){return tab},get editing(){return !!editor},
+  function returnShortcut(ids:string[]){
+    const c=owner(ids[0])
+    if(c?.wardId&&ids.every(key=>c.members.includes(key)))return 'cmd:recall:'+c.id
+  }
+  function shortcut(ids:string[],inBook:boolean,manage:boolean){
+    const selected=owner(ids[0])
+    const c=inBook?company(id):ids.length&&selected&&ids.every(key=>selected.members.includes(key))?selected:undefined
+    if(!c)return 'cmd:companies'
+    return 'cmd:'+(manage?'captains:':'company:')+c.id
+  }
+  return {render,run,selectionLink,shortcut,returnShortcut,get tab(){return tab},get editing(){return !!editor},
     get highlight(){return highlight},
     get draft(){return draft},set draft(value:string){draft=value}}
 }

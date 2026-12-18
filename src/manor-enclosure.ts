@@ -13,6 +13,13 @@ export type Enclosure={stoneEdges?:number[];towerEdges?:number[];towerSites?:(St
 
 const distance=(a:Stake,b:Stake)=>Math.hypot(b.x-a.x,b.z-a.z)
 const cross=(a:Stake,b:Stake,c:Stake)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)
+export function crossing(a:Stake,b:Stake,u:Stake,v:Stake){
+  const start=cross(u,v,a),end=cross(u,v,b)
+  if(cross(a,b,u)*cross(a,b,v)<0 && start*end<0){
+    const t=start/(start-end)
+    return {x:a.x+t*(b.x-a.x),z:a.z+t*(b.z-a.z)}
+  }
+}
 function nearest(a:Stake,b:Stake,p:Stake){
   const dx=b.x-a.x,dz=b.z-a.z
   const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)))
@@ -122,6 +129,67 @@ export function cliffYard(scenario:Scenario,buildings:Building[]=[]){
   return layout(-10,10)
 }
 
+function surveyEdges(points:Stake[],closed:boolean){
+  return (closed?points:points.slice(0,-1)).map((a,i)=>{
+    const b=points[(i+1)%points.length]
+    return {a,b,i,length:distance(a,b)}
+  })
+}
+type Edges=ReturnType<typeof surveyEdges>
+const signedArea=(edges:Edges)=>edges.reduce((sum,{a,b})=>sum+a.x*b.z-a.z*b.x,0)
+
+// An unfinished survey has no closing span. Show every crossing that needs
+// adjustment, while confirmed plans still stop at the first invalid gate.
+export function roadPreview(scenario:Scenario,points:Stake[],natural:number[],closed:boolean){
+  const gates:Gate[]=[]
+  const edges=surveyEdges(points,closed)
+  const winding=closed?Math.sign(signedArea(edges))||1:1
+  const {issues}=roadGates(scenario,points,edges,natural,winding,gates,true)
+  return {gates,issues}
+}
+
+function roadGates(scenario:Scenario,points:Stake[],edges:Edges,natural:number[],winding:number,gates:Gate[],collectAll:boolean){
+  const issues:{at:Stake,reason:string}[]=[]
+  function addGate(edge:number,p:Stake){
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return 'Choose a point on the wall.'
+    if(natural.includes(edge))return 'Gates need a timber span.'
+    const {a,b}=edges[edge]
+    if(Math.min(distance(a,p),distance(b,p))<1.65)return 'Move the corner away from the gate.'
+    if(gates.some(g=>distance(g,p)<3.4))return 'Leave more room between gates.'
+    if(edges.some(e=>e.i!==edge && distance(p,nearest(e.a,e.b,p))<1.6))return 'Give the gate more room.'
+    const angle=Math.atan2(winding*(b.z-a.z),winding*(a.x-b.x))
+    gates.push({x:p.x,z:p.z,edge,angle})
+  }
+  // Process a sample on the wall when the road leaves it. A road that
+  // starts, ends or merely turns at the wall doesn't cross it.
+  const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs)
+  roads:for(const {line} of manorRoads(scenario)){
+    for(let j=1;j<line.length;j++){
+      const p=line[j-1],q=line[j]
+      if(Math.max(p.x,q.x)<left || Math.min(p.x,q.x)>right ||
+         Math.max(p.z,q.z)<top || Math.min(p.z,q.z)>bottom)continue
+      for(const {a,b,i} of edges){
+        const u=cross(a,b,p),v=cross(a,b,q)
+        if(Math.abs(v)<1e-8)continue
+        let before=u
+        for(let k=j-2;k>=0 && Math.abs(before)<1e-8;k--)before=cross(a,b,line[k])
+        if(Math.abs(before)<1e-8 || (before>0)===(v>0))continue
+        const t=Math.abs(u)<1e-8?0:u/(u-v)
+        const at={x:p.x+t*(q.x-p.x),z:p.z+t*(q.z-p.z)}
+        if((at.x-a.x)*(at.x-b.x)+(at.z-a.z)*(at.z-b.z)>1e-8)continue
+        if(gates.some(g=>g.edge===i && distance(g,at)<1.3))continue
+        const error=addGate(i,at)
+        if(error){
+          if(!issues.some(issue=>distance(issue.at,at)<1e-6))issues.push({at,reason:error})
+          if(!collectAll)break roads
+        }
+      }
+    }
+  }
+  return {issues,addGate}
+}
+
 export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],extras:Stake[]=[]):{plan:Enclosure;error?:string;errorAt?:Stake;enclosed:number}{
   const {points,natural}=traceTerrain(scenario,stakes,true)
   const plan:Enclosure={points,gates:[],timber:0,gold:0,work:0}
@@ -134,11 +202,8 @@ export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],ext
   if(n-natural.length>32)return fail('Use at most 32 corners.',points[32])
   const outside=points.find(p=>!(Math.abs(p.x)<=manorRadius && Math.abs(p.z)<=manorRadius))
   if(outside)return fail('Stay on manor land.',outside)
-  const edges=points.map((a,i)=>{
-    const b=points[(i+1)%n]
-    return {a,b,i,length:distance(a,b)}
-  })
-  const area=edges.reduce((sum,{a,b})=>sum+a.x*b.z-a.z*b.x,0)
+  const edges=surveyEdges(points,true)
+  const area=signedArea(edges)
   const winding=Math.sign(area)
   const scale=edges.reduce((sum,e)=>sum+(natural.includes(e.i)?0:e.length),0)/66
   function quote(){
@@ -157,11 +222,8 @@ export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],ext
     for(let j=i+2;j<n;j++){
       if(i===0 && j===n-1)continue
       const {a:u,b:v}=edges[j]
-      const start=cross(u,v,a),end=cross(u,v,b)
-      if(cross(a,b,u)*cross(a,b,v)<0 && start*end<0){
-        const t=start/(start-end)
-        return fail('Walls cannot cross.',{x:a.x+t*(b.x-a.x),z:a.z+t*(b.z-a.z)})
-      }
+      const at=crossing(a,b,u,v)
+      if(at)return fail('Walls cannot cross.',at)
       if(terrain&&natural.includes(j))continue
       // A bend beside a timber tie can be closer than the normal spacing
       // between separate walls. It is still part of the same bank.
@@ -182,40 +244,8 @@ export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],ext
     }
   }
   if(!area)return fail('Surround the hall and stores.',points[0])
-  function addGate(edge:number,p:Stake){
-    if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return 'Choose a point on the wall.'
-    if(natural.includes(edge))return 'Gates need a timber span.'
-    const {a,b}=edges[edge]
-    if(Math.min(distance(a,p),distance(b,p))<1.65)return 'Move the corner away from the gate.'
-    if(plan.gates.some(g=>distance(g,p)<3.4))return 'Leave more room between gates.'
-    if(edges.some(e=>e.i!==edge && distance(p,nearest(e.a,e.b,p))<1.6))return 'Give the gate more room.'
-    const angle=Math.atan2(winding*(b.z-a.z),winding*(a.x-b.x))
-    plan.gates.push({x:p.x,z:p.z,edge,angle})
-  }
-  // Process a sample on the wall when the road leaves it. A road that
-  // starts, ends or merely turns at the wall doesn't cross it.
-  const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
-  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs)
-  for(const {line} of manorRoads(scenario)){
-    for(let j=1;j<line.length;j++){
-      const p=line[j-1],q=line[j]
-      if(Math.max(p.x,q.x)<left || Math.min(p.x,q.x)>right ||
-         Math.max(p.z,q.z)<top || Math.min(p.z,q.z)>bottom)continue
-      for(const {a,b,i} of edges){
-        const u=cross(a,b,p),v=cross(a,b,q)
-        if(Math.abs(v)<1e-8)continue
-        let before=u
-        for(let k=j-2;k>=0 && Math.abs(before)<1e-8;k--)before=cross(a,b,line[k])
-        if(Math.abs(before)<1e-8 || (before>0)===(v>0))continue
-        const t=Math.abs(u)<1e-8?0:u/(u-v)
-        const at={x:p.x+t*(q.x-p.x),z:p.z+t*(q.z-p.z)}
-        if((at.x-a.x)*(at.x-b.x)+(at.z-a.z)*(at.z-b.z)>1e-8)continue
-        if(plan.gates.some(g=>g.edge===i && distance(g,at)<1.3))continue
-        const error=addGate(i,at)
-        if(error)return fail(error,at)
-      }
-    }
-  }
+  const {issues,addGate}=roadGates(scenario,points,edges,natural,winding,plan.gates,false)
+  if(issues.length)return fail(issues[0].reason,issues[0].at)
   if(!plan.gates.length)return fail('Enclose the hall and cross its lane for a gate.',buildings.find(b=>b.kind==='hall'))
   for(const p of extras){
     let edge=0,at=nearest(edges[0].a,edges[0].b,p)

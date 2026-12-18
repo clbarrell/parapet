@@ -45,7 +45,8 @@ type Shape = keyof typeof shapes
 
 // Batch by profile across every span. Gates have independent visibility
 // when the wall is ruined or the mason replaces the main gatehouse.
-function timbers(group:T.Group,tint?:number){
+type Blocked=(x:number,z:number)=>boolean
+function timbers(group:T.Group,tint?:number,blocked?:Blocked){
   let section=0
   const batches=new Map<Shape,{matrix:T.Matrix4,color:number,section:number}[]>()
   const pose=new T.Object3D()
@@ -77,7 +78,11 @@ function timbers(group:T.Group,tint?:number){
       const mesh=new T.InstancedMesh(shapes[shape](),material,parts.length)
       parts.forEach((part,i)=>{
         color.setHex(part.color)
-        if(tint && shape!=='marker')color.lerp(wash,.83)
+        if(tint && shape!=='marker'){
+          const at=part.matrix.elements
+          if(blocked)wash.setHex(blocked(at[12],at[14])?0xff4230:0x75f48b)
+          color.lerp(wash,.83)
+        }
         mesh.setMatrixAt(i,part.matrix)
         mesh.setColorAt(i,color)
       })
@@ -490,11 +495,12 @@ function rubble({ground,part,yaw}:Frame,x:number){
   }
 }
 
-export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,invalid=false,reverse=palisadeReverse(plan),breaches:{part:string;at:Stake}[]=[]):T.Group{
+export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,invalid:boolean|Blocked=false,reverse=palisadeReverse(plan),breaches:{part:string;at:Stake}[]=[]):T.Group{
   const group=new T.Group()
   group.name=preview?'Palisade survey':plan.stoneEdges?.length?'Castle walls':'Timber palisade'
-  const tint=preview?(invalid?0xff5140:0xcde774):undefined
-  const walls=timbers(group,tint)
+  const blocked=typeof invalid==='function'?invalid:undefined
+  const tint=preview?(invalid===true?0xff5140:0xcde774):undefined
+  const walls=timbers(group,tint,blocked)
   const {points,gates}=plan,n=points.length
   // A tower has one owner for picking and damage, but a corner tower
   // replaces the post and clips both adjoining walks, including timber.
@@ -525,7 +531,7 @@ export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,
     }
     door.userData.part='gate-'+index
     door.name=index?'timber-gate-'+index:'timber-gate'
-    const timber=timbers(door,tint)
+    const timber=timbers(door,tint,blocked)
     entrance(timber.frame(g,g.angle,height),preview)
     timber.finish()
     if(!preview)hangDoors(door,g,height)
@@ -548,8 +554,9 @@ export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,
       part(coping,0,y+4.26,0,1,.1,1,0,0,'marker')
     }else part(bark,0,(y+top-.28)/2,0,.55,top-y+.28,.55)
     if(preview){
-      part(invalid?0xa42d26:0x6f552b,0,top-.23,0,.72,.18,.72,0,0,'marker')
-      part(invalid?0xffb89d:0xffefad,0,top-.04,0,.72,.2,.72,0,0,'marker')
+      const bad=blocked?blocked(point.x,point.z):invalid
+      part(bad?0xa42d26:0x6f552b,0,top-.23,0,.72,.18,.72,0,0,'marker')
+      part(bad?0xffb89d:0xffefad,0,top-.04,0,.72,.2,.72,0,0,'marker')
     }else if(!stonePost){
       if(major){
         for(const dx of [-.23,.23])for(const dz of [-.23,.23]){
