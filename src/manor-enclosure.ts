@@ -1,3 +1,4 @@
+import type {Street} from './manor-streets.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {barriers,cliffSide} from './manor-barriers.ts'
 import {banks} from './manor-bank.ts'
@@ -140,15 +141,15 @@ const signedArea=(edges:Edges)=>edges.reduce((sum,{a,b})=>sum+a.x*b.z-a.z*b.x,0)
 
 // An unfinished survey has no closing span. Show every crossing that needs
 // adjustment, while confirmed plans still stop at the first invalid gate.
-export function roadPreview(scenario:Scenario,points:Stake[],natural:number[],closed:boolean){
+export function roadPreview(scenario:Scenario,points:Stake[],natural:number[],closed:boolean,streets:Street[]=[]){
   const gates:Gate[]=[]
   const edges=surveyEdges(points,closed)
   const winding=closed?Math.sign(signedArea(edges))||1:1
-  const {issues}=roadGates(scenario,points,edges,natural,winding,gates,true)
+  const {issues}=roadGates(scenario,points,edges,natural,winding,gates,true,streets)
   return {gates,issues}
 }
 
-function roadGates(scenario:Scenario,points:Stake[],edges:Edges,natural:number[],winding:number,gates:Gate[],collectAll:boolean){
+function roadGates(scenario:Scenario,points:Stake[],edges:Edges,natural:number[],winding:number,gates:Gate[],collectAll:boolean,streets:Street[]){
   const issues:{at:Stake,reason:string}[]=[]
   function addGate(edge:number,p:Stake){
     if(!Number.isFinite(p.x)||!Number.isFinite(p.z))return 'Choose a point on the wall.'
@@ -164,7 +165,7 @@ function roadGates(scenario:Scenario,points:Stake[],edges:Edges,natural:number[]
   // starts, ends or merely turns at the wall doesn't cross it.
   const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
   const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs)
-  roads:for(const {line} of manorRoads(scenario)){
+  roads:for(const line of [...manorRoads(scenario).map(r=>r.line),...streets.map(s=>s.points)]){
     for(let j=1;j<line.length;j++){
       const p=line[j-1],q=line[j]
       if(Math.max(p.x,q.x)<left || Math.min(p.x,q.x)>right ||
@@ -190,7 +191,7 @@ function roadGates(scenario:Scenario,points:Stake[],edges:Edges,natural:number[]
   return {issues,addGate}
 }
 
-export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],extras:Stake[]=[]):{plan:Enclosure;error?:string;errorAt?:Stake;enclosed:number}{
+export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],extras:Stake[]=[],streets:Street[]=[]):{plan:Enclosure;error?:string;errorAt?:Stake;enclosed:number}{
   const {points,natural}=traceTerrain(scenario,stakes,true)
   const plan:Enclosure={points,gates:[],timber:0,gold:0,work:0}
   if(natural.length)plan.natural=natural
@@ -244,7 +245,7 @@ export function survey(scenario:Scenario,buildings:Building[],stakes:Stake[],ext
     }
   }
   if(!area)return fail('Surround the hall and stores.',points[0])
-  const {issues,addGate}=roadGates(scenario,points,edges,natural,winding,plan.gates,false)
+  const {issues,addGate}=roadGates(scenario,points,edges,natural,winding,plan.gates,false,streets)
   if(issues.length)return fail(issues[0].reason,issues[0].at)
   if(!plan.gates.length)return fail('Enclose the hall and cross its lane for a gate.',buildings.find(b=>b.kind==='hall'))
   for(const p of extras){

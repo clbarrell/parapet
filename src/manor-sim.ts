@@ -1,3 +1,6 @@
+import {createStreets,onStreet} from './manor-streets.ts'
+import {mainRoadX} from './manor-roads.ts'
+import {squareStalls} from './manor-square.ts'
 import {commandLedger} from './manor-command.ts'
 import {assaultPlace,assaultRoute,attackingAt,bracingAt,defendersAt,exposedPrize} from './manor-assault.ts'
 import {keepSecure} from './manor-keep-security.ts'
@@ -50,7 +53,8 @@ export const projects = {
   range: { name: 'Archery range', food: 0, timber: 26, gold: 8, stone: 0, work: 110, description: 'Assign archers in Garrison. They practise in 30-second turns.' },
   yard: { name: 'Training yard', food: 0, timber: 30, gold: 10, stone: 0, work: 120, description: 'Assign men-at-arms in Garrison. They practise in 30-second turns.' },
   stable: { name: 'Stable', food: 8, timber: 28, gold: 10, stone: 0, work: 115, description: 'Includes a horse for scouting or mounted service. Riders train here.' },
-  market: { name: 'Market', food: 0, timber: 28, gold: 8, stone: 0, work: 130, description: 'Raises trade income and capacity. Sell surplus goods here.' },
+  square: { name: 'Market square', food: 0, timber: 22, gold: 8, stone: 12, work: 100, description: 'Set out stalls around an open crossing. Adds two trader jobs and lets you sell surplus goods.' },
+  market: { name: 'Market hall', food: 0, timber: 28, gold: 8, stone: 0, work: 130, description: 'Raises trade income and capacity. Sell surplus goods here.' },
   watch: { name: 'Watchtower', food: 0, timber: 22, gold: 5, stone: 0, work: 95, description: 'Spots raid plans early, gives a minute of warning and extends guard response range.' },
   wall: { name: 'Palisade', food: 0, timber: 58, gold: 12, stone: 0, work: 205, description: 'Enclose the hall and stores behind a timber gate.' },
   mill: { name: 'Windmill', food: 0, timber: 37, gold: 12, stone: 0, work: 160, description: 'Mill the harvest to feed 40% more people with the same fields.' },
@@ -101,13 +105,13 @@ const productivity=(p:Person)=>1+Math.floor(p.xp/25)*.1
 const footprints: Record<BuildingKind, Point> = {
   // Reserve the stone foundations from day one. Eaves can overhang the pad.
   keep: point(4.2,3.2), hall: point(3.45,2.8), store: point(2,1.7), wood: point(3.3,1.7),
-  chapel: point(2.45,3), cottage: point(1.8,1.65), farm: point(4.4,3.75), market: point(2.2,1.9),
+  square: point(3,3), chapel: point(2.45,3), cottage: point(1.8,1.65), farm: point(4.4,3.75), market: point(2.2,1.9),
   mill: point(3,2.5), quarry: point(3.6,3.6), watch: point(1.45,1.45),
   wall: point(10,6.5), gatehouse: point(4,1.5),
   dock: point(2.5,1.8), yard: point(3.8,3.1), range: point(3.8,3.1), stable: point(3.3,2.6),
 }
 export function canRotate(kind:BuildingKind) {
-  return !['dock','wall','keep','gatehouse','hall','store'].includes(kind)
+  return !['dock','wall','keep','gatehouse','hall','store','square'].includes(kind)
 }
 const quarterTurns=(turns=0)=>((turns%4)+4)%4
 export function footprint(kind:BuildingKind,turns=0): Point {
@@ -125,7 +129,7 @@ export function localPoint(b:Point,x:number,z:number):Point {
 }
 const sites: Record<BuildingKind, Point[]> = {
   keep: [point(0,-10)], hall: [point(0,-10)], store: [point(6,-8)], wood: [point(-17,-10)],
-  chapel: [point(-11,6),point(12,12)],
+  square: [point(0,8),point(.25,8),point(-.25,8),point(0,8.5),point(.5,8),point(-.5,8)], chapel: [point(-11,6),point(12,12)],
   cottage: [1,6,11].flatMap(z=>[point(-5,z),point(5,z)]).concat([15,20].flatMap(z=>[point(-10,z),point(10,z)]),[16,21].flatMap(z=>[point(-5,z),point(5,z)])),
   farm: [point(-16,3),point(-16,13),point(-18,23),point(-25.5,11)],
   watch: [point(-7,-7)], wall: [point(0,-9.5)], gatehouse: [point(0,-3)],
@@ -311,7 +315,8 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
   // Outlying lots and work sites change while respecting the same clearance as player builds.
   place(stage===4?'keep':'hall')
   const store=place('store')
-  const life=villageLife(scenario,buildings,store,resources,people)
+  const streets=createStreets(scenario,buildings,resources)
+  const life=villageLife(scenario,buildings,store,resources,people,streets)
   const shelter=shelterPlan(buildings,people,life)
   const trainees=new Map<Discipline,Person>()
   const command=commandLedger(people,buildings,circuit,shelter.layout,life.clear,
@@ -547,7 +552,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
   function caps(): Record<Job,number> {
     return {
       idle:people.length, farm:readyFarmCount()*4, fish:ready('dock')?3:0,
-      wood:timberYards().length*yardCapacity, trade:ready('market')?6:3, build:6, stone:ready('quarry')?4:0, guard:people.length,
+      wood:timberYards().length*yardCapacity, trade:(ready('market')?6:3)+(ready('square')?2:0), build:6, stone:ready('quarry')?4:0, guard:people.length,
     }
   }
   const workingFarm=(b:Building)=>b.kind==='farm' && b.progress===1 && !failedFarm(b)
@@ -827,7 +832,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
       }
     })
   }
-  function snapSite(kind:ProjectKind, at:Point) {
+  function snapSite(kind:ProjectKind, at:Point):Point {
     if(kind==='dock'){
       if(!hasRiver)return point(at.x,at.z)
       const pier=point(shore(at.z),at.z)
@@ -837,6 +842,10 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     if(kind==='gatehouse'){
       const entrance=enclosure()?.gates[0]??gate
       return point(entrance.x,entrance.z)
+    }
+    if(kind==='square' && distance(at,sites.square[0])<=2.1){
+      const crossing=sites.square.find(q=>!canPlace('square',q))
+      if(crossing)return {...crossing}
     }
     if(kind==='wall')return {...sites.wall[0]}
     if(kind==='keep')return point(at.x,at.z)
@@ -868,6 +877,11 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
       ? (kind!=='dock'&&(west< -30||east>starterEast))||north< -30||south>29
       : Math.max(-west,east,-north,south)>manorRadius
     if(outside)return 'Keep the whole site on manor land.'
+    if(kind==='square'){
+      const stalls=squareStalls(at)
+      if(stalls.some(s=>s.z>=7.5&&Math.abs(s.x-mainRoadX(scenario,s.z))<1.5))return 'Keep the wagon lane between the stalls.'
+      if(stalls.some(s=>roads.onRoad(s,{x:.8,z:.58},.25)||onStreet(streets.lines,s,{x:.59,z:.48})))return 'Centre the crossing between the stalls.'
+    }else if(onStreet(streets.lines,at,size))return 'Leave the street open.'
     if(kind==='dock' && Math.abs(at.x-shore(at.z))>.01) return 'Place the dock on the riverbank.'
     if(cliffs.length && hitsCliff(scenario,at,size))return 'Leave the cliff edge clear.'
     if(plan || !inheriting){
@@ -875,15 +889,15 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
         const edge=bank<0?west:east
         for(let z=north;z<=south+.5;z+=.5)if(bank*(shore(Math.min(south,z))-edge)<.2)return 'Leave room for the riverbank.'
       }
-      if((plan||Math.max(-west,east,-north,south)>29)&&roads.onRoad(at,size))return 'Leave the road open.'
+      if(kind!=='square'&&(plan||Math.max(-west,east,-north,south)>29)&&roads.onRoad(at,size))return 'Leave the road open.'
       // Keep the original seed layout of inherited, pre-graded terraces.
       if(inheriting && !gradeTerrace && kind!=='dock' && (scenario.landscape==='valley'||scenario.landscape==='hill')){
         if(terraceCut(at,size)>3.1)return 'Too steep here. Choose a gentler slope.'
       }
     }
     if(!plan && east>19 && south>4.5 && north<8) return 'Leave the bridge approach clear.'
-    if(!plan && east> -1.65 && west<1.65 && south> -3) return 'Leave the main lane open.'
-    if(Math.abs(at.x-2.45)<size.x+1.1 && Math.abs(at.z-5)<size.z+1.1) return 'Leave room for the village well.'
+    if(kind!=='square' && !plan && east> -1.65 && west<1.65 && south> -3) return 'Leave the main lane open.'
+    if(kind!=='square' && Math.abs(at.x-2.45)<size.x+1.1 && Math.abs(at.z-5)<size.z+1.1) return 'Leave room for the village well.'
     const inYard=west> -9.5 && east<9.5 && north> -15.5 && south< -4
     const wall=buildings.find(b=>b.kind==='wall'&&!b.extension)
     const yard=wall&&baseYard(wall)
@@ -900,7 +914,8 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     for(const b of buildings) {
       if(b.kind==='wall') continue
       const other=footprint(b.kind,b.turns)
-      if(Math.abs(at.x-b.x)<size.x+other.x+.55 && Math.abs(at.z-b.z)<size.z+other.z+.55) {
+      const margin=(kind==='square'||b.kind==='square') ? .04 : .55
+      if(Math.abs(at.x-b.x)<size.x+other.x+margin && Math.abs(at.z-b.z)<size.z+other.z+margin) {
         return 'Leave space between buildings.'
       }
     }
@@ -987,7 +1002,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     // The drum is 1.56 wide from centre at ground level. Its crown clears farm fences.
     return Math.hypot(Math.max(0,Math.abs(at.x-centre.x)-size.x),Math.max(0,Math.abs(at.z-centre.z)-size.z))<(kind==='farm'?1.6:1.85)
   }
-  function masonryQuote(index:number|undefined,part:string,kind:Masonry['kind'],site?:Point){
+  function masonryTerms(index:number|undefined,part:string,kind:Masonry['kind'],site?:Point){
     const wall=circuit(),plan=masonryPlan(index),edge=Number(part.slice(5))
     const invalid={timber:0,stone:0,gold:0,work:0,error:'Select a timber or stone span.'}
     if(!wall||!plan||!/^edge-(0|[1-9]\d*)$/.test(part)||edge>=plan.points.length-Number(index!==undefined))return invalid
@@ -1014,9 +1029,46 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
         if(occupied)return 'Leave room for the '+(projects[occupied.kind as ProjectKind]?.name??occupied.kind).toLowerCase()+'.'
         if(towerSites().some(t=>distance(t,at)<3.7))return 'Too close to another tower.'
       }
-      return constructionCost({...cost,food:0})
     }
     return {...cost,error:blocked()}
+  }
+  function masonryQuote(index:number|undefined,part:string,kind:Masonry['kind'],site?:Point){
+    const terms=masonryTerms(index,part,kind,site)
+    return {...terms,error:terms.error??constructionCost({...terms,food:0})}
+  }
+  // The survey prices every eligible span even if stores would only cover
+  // some of them. Only reserve materials once the whole order can go ahead.
+  function stonePlan(index?:number){
+    const wall=circuit(),edges:number[]=[]
+    const cost={timber:0,stone:0,gold:0}
+    let skipped=0,reason:string|undefined
+    if(wall && masonryPlan(index)){
+      const spans=wardGraph(wall).segments
+      for(const p of wallParts(wall)){
+        if(p.index!==index||!p.part.startsWith('edge-'))continue
+        const edge=Number(p.part.slice(5))
+        const terms=masonryTerms(index,p.part,'stone')
+        if(terms.error||!spans.some(s=>s.divider===index&&s.edge===edge&&s.gate===undefined)){
+          skipped++
+          continue
+        }
+        edges.push(edge)
+        cost.timber+=terms.timber
+        cost.stone+=terms.stone
+        cost.gold+=terms.gold
+      }
+    }
+    if(!edges.length)reason=!wall?'Finish the palisade first.':
+      queue.some(b=>b.extension)?'Finish extending the palisade first.':
+      phase!=='peace'||recalled?'Wait until the village is at peace.':
+      'No sound, unassigned timber sections here.'
+    else reason=constructionCost({...cost,food:0})
+    return {...cost,edges,count:edges.length,skipped,reason}
+  }
+  function upgradePerimeter(index?:number){
+    const {edges,reason}=stonePlan(index)
+    if(reason)return reason
+    for(const edge of edges)upgradeWall(index,'edge-'+edge,'stone')
   }
   function upgradeWall(index:number|undefined,part:string,kind:Masonry['kind'],site?:Point){
     const edge=Number(part.slice(5))
@@ -1089,7 +1141,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     tell(action+(queue.length===1?' started.':' queued.'))
   }
   function buildEnclosure(points:Stake[],extras:Stake[]=[]){
-    const {plan:yard,error}=survey(scenario,buildings,points,extras)
+    const {plan:yard,error}=survey(scenario,buildings,points,extras,streets.lines)
     if(error)return error
     const short=lock('wall',{timber:yard.timber,gold:yard.gold,food:0,stone:0})
     if(short)return short
@@ -1109,7 +1161,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
   function extendWall(chain:Stake[],extras:Stake[]=[]){
     const blocked=extensionLock()
     if(blocked)return blocked
-    const {error,extension}=surveyExtension(scenario,buildings,chain,extras)
+    const {error,extension}=surveyExtension(scenario,buildings,chain,extras,streets.lines)
     if(error||!extension)return error??'Choose a valid extension.'
     const {addition}=extension
     const short=extensionLock(addition)
@@ -1167,7 +1219,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     enqueue(place(kind,at,0))
   }
   function saleLock(good:Commodity) {
-    if(!ready('market')) return 'Needs a working market.'
+    if(!ready('market')&&!ready('square')) return 'Needs a market hall or square.'
     if(recalled || phase==='raid') return 'Reopen the market after the all clear.'
     if(!jobs(true).trade) return 'Assign a trader in Work.'
     if(resources[good]<saleLots[good].units) return 'Not enough '+good+' for a lot.'
@@ -2252,7 +2304,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
   // the village's actual buildings and its real queue must still receive work.
   function snapshot(){
     return {
-      version:1,command:command.snapshot(),scenario,castle,aftermath,damaged,lastBreach,departed,time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
+      version:1,streets:streets.lines,command:command.snapshot(),scenario,castle,aftermath,damaged,lastBreach,departed,time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
       resources,losses,raidLoss,raidCasualties,log,upcoming,previousRaidAt,buildings,people,herd,visitor:visitors.state,
       enemies:enemies.map(e=>({...e,objective:e.objective.id})),
       queue:queue.map(b=>b.id),knight:knight?.id,serial:[...serial],
@@ -2265,6 +2317,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     if(s.version!==1 || s.scenario.seed!==scenario.seed || !Number.isFinite(s.time) || s.time<0 || !Number.isSafeInteger(s.completed) || s.completed<0)
       throw new Error('Incompatible manor save')
     ;({time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported}=s)
+    streets.restore(s.streets)
     shelter.reset()
     lastBreach=s.lastBreach
     damaged=s.damaged??[]
@@ -2331,7 +2384,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     get aftermath(){return aftermath},
     get merchant(){return visitors.current()},
     acceptOffer:visitors.accept,
-    scenario,people,buildings,enemies,resources,log,update,order,build,buildEnclosure,masonryAt,masonryQuote,upgradeWall,extendWall,extensionLock,removeDivider,dividerLock,lock,assign,militia,repair,repairCost,repairMaterials,recall,nextSite,
+    scenario,streets,people,buildings,enemies,resources,log,update,order,build,buildEnclosure,masonryAt,masonryQuote,upgradeWall,stonePlan,upgradePerimeter,extendWall,extensionLock,removeDivider,dividerLock,lock,assign,militia,repair,repairCost,repairMaterials,recall,nextSite,
     practiceStatus,
     queue,canPlace,cancel,
     get buildersOnSite(){return buildersOnSite().length},

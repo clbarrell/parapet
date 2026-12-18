@@ -60,5 +60,8 @@ export function townDrill(){
   }
   for(const index of [3,5,6])commission(sim.pave(homes[index].id))
   sim.update(133)
+  // The rehearsal should permit a new district and a full circuit of stone
+  // in the same session without waiting for a quarry stockpile.
+  Object.assign(sim.resources,{timber:400,stone:520,gold:275})
   return {sim,camera:{x:-1,y:2,z:-.6,yaw:.24,view:36}}
 }

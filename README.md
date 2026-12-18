@@ -4,13 +4,19 @@ Run `npm ci` and `npm run dev` with Node.js 22.18 or newer. The root URL and `?m
 
 ## Castle town rehearsal
 
-Open [the castle town](?manor&drill=town) on the development server and press **P**. Try **Add storey** and **Pave approach** on a cottage, or place a chapel under **Build → Village**. The rehearsal gives you 30 minutes before a raid warning and disables saving. These improvements also work in regular saved games.
+Open [the castle town](?manor&drill=town) on the development server and press **P**. The rehearsal gives you extra building materials and 30 minutes before a raid warning. Saving is disabled in the rehearsal. These tools also work in regular saved games.
+
+1. In **Build → Village**, place a **Market square** on the crossroads next to the well. The wagon can still pass between the stalls.
+2. Choose **Draw street**, click the gate, then the square and the road towards the chapel. Drag the dots to shape it. Right-click to undo a bend and press **Enter** to lay the route. Select a walking villager to see where they are going.
+3. Select the south wall and choose **Extend here**, then click the west arrow. The gold line stays as an inner wall. Use **Build → Defence → Walls & towers** to inspect it or choose **All to stone** on the outer perimeter.
+
+See [castle town playtests](docs/manor-roadmap.md#phase-7--castle-towns) and [city-builder research](docs/city-builder-research.md).
 
 ## Manor workshop
 
 In the development server, open [Training yard](?manor&workshop=yard), [Archery range](?manor&workshop=range), [Stable](?manor&workshop=stable&camera=action) or [Scout patrol](?manor&workshop=scout). Pick a building or activity, then compare its isolated, village and castle surroundings. **Game** shows ordinary playing distance. **Action** frames the trainee. Drag to orbit and scroll to zoom. The riding clips keep following the rider when you adjust the Action camera. Select Free orbit to hold the camera in place.
 
-Inspect the [townhouse](?manor&workshop=townhouse) and [chapel](?manor&workshop=chapel) in the same village.
+Inspect the [market square](?manor&workshop=square), [townhouse](?manor&workshop=townhouse) and [chapel](?manor&workshop=chapel) in the same village.
 
 Watch [three guards meet three raiders](?manor&workshop=melee&camera=action) or [five raiders assault a gate](?manor&workshop=assault&camera=action). Jump to Strike or Exchange to compare the guard’s sword with the raider’s answering blow. These scenes replay real combat orders.
 

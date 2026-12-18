@@ -1,3 +1,5 @@
+import {streetSpurs,type StreetMap} from './manor-streets.ts'
+import {squareStalls} from './manor-square.ts'
 import {routeRadius} from './manor-bounds.ts'
 import {firingZ} from './manor-range.ts'
 import {stanceZ,dummyX} from './manor-yard.ts'
@@ -25,7 +27,7 @@ const estimate=(n:number,to:number,weight=10)=>{
   return Math.max(x,z)*weight+Math.min(x,z)*Math.round(weight*.4)
 }
 
-export function createRoutes(scenario:Scenario,buildings:Building[],mode:'village'|'open'|'sealed'='village'){
+export function createRoutes(scenario:Scenario,buildings:Building[],mode:'village'|'open'|'sealed'='village',streets?:StreetMap){
   const variant=scenario.original?undefined:scenario
   const cliffs=barriers(variant)
   // Rasterise the complete drop, including the part beyond any wall ties.
@@ -45,7 +47,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
   // The version must survive a save. Fractional progress never changes
   // access until a site starts or the completed structure replaces it.
   function version(forGround=false){
-    let hash=cliffs.length?29:17
+    let hash=(cliffs.length?29:17)+(streets?.version??0)
     for(const b of buildings){
       if(b.kind==='wall'){
         for(const line of [b,...b.dividers??[]]){
@@ -66,7 +68,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       }
       if(b.loads)hash+=Math.floor(b.loads/2)
       if(mode==='village'&&b.paved)hash=Math.imul(hash,31)+1
-      const phase=(!forGround||b.kind==='wall') && b.progress===1?2:b.progress>0?1:0
+      const phase=(!forGround||b.kind==='wall'||b.kind==='square') && b.progress===1?2:b.progress>0?1:0
       hash=Math.imul(hash^b.kind.charCodeAt(0),31)+b.kind.charCodeAt(1)
       hash=Math.imul(hash^Math.round(b.x*100),31)+Math.round(b.z*100)
       hash=Math.imul(hash,31)+phase*4+(b.turns??0)
@@ -148,15 +150,17 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     }
     trunks??=woodlandLayout(variant).grove.map(({x,z})=>[x,z])
     const removed=felledTrees(trunks,...buildings.filter(b=>b.kind==='wood'))
-    const trees=trunks.filter(([x,z])=>!removed.has(x+","+z)&&!buildings.some(b=>{
+    const streetsHere=streets?.lines??[]
+    const trees=trunks.filter(([x,z])=>!streetsHere.some(s=>chainDistance(s.points,{x,z})<1.48)&&!removed.has(x+","+z)&&!buildings.some(b=>{
       if(b.kind==='wall')return (b.enclosure&&wallDistance(b.enclosure.points,{x,z})<1.4)
         || b.dividers?.some(d=>chainDistance(d.points,{x,z})<1.4)
         || (b.extension&&chainDistance(b.extension.addition.points,{x,z})<1.4)
       return treeOnPlot(b,x,z)
     }))
-    const paths=connections(buildings,tracks.flatMap(t=>t.line),trees,bank,scenario.layout,riverSide,cliffs)
+    const lanes=streetSpurs(streetsHere)
+    const paths=connections(buildings,[...tracks.flatMap(t=>t.line),...lanes.flatMap(l=>l.points)],trees,bank,scenario.layout,riverSide,cliffs)
     minWeight=10
-    for(const path of [...paths.values(),...pavedStreets(paths.values(),tracks)]){
+    for(const path of [...paths.values(),...pavedStreets(paths.values(),tracks),...lanes]){
       for(const p of path.points)ground[index(p)]=Math.min(ground[index(p)],10)
       if(path.paved){
         minWeight=8
@@ -177,7 +181,12 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       // While crews erect the new spans the original yard still carries
       // all the traffic. The enclosing grid switches on completion.
       if(kind==='wall')continue
-      if(kind==='keep'){
+      if(kind==='square'){
+        box(x,z,2.75,2.75,9)
+        minWeight=Math.min(minWeight,9)
+        for(const s of squareStalls(b))box(s.x,s.z,.8,.58)
+        box(2.45,5,.9,.9)
+      }else if(kind==='keep'){
         keepPad(b)
       }else if(kind==='gatehouse'){
         const c=Math.cos(b.gateAngle??0),s=Math.sin(b.gateAngle??0)

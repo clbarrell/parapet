@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import {streetEditor} from './manor-street-editor.ts'
 import {guardRig} from './manor-melee.ts'
 import {raiderRig} from './manor-raider.ts'
 import {swordDrill} from './manor-sword.ts'
@@ -121,7 +122,9 @@ resize()
 window.addEventListener('resize',resize)
 let sight=sightLines(sim)
 let placementTurns=0
-let placing:ProjectKind|undefined
+type PlacementTool=ProjectKind|'street'
+let placing:PlacementTool|undefined
+const street=streetEditor(sim.streets)
 const survey=createSurvey(sim)
 const controls = {
   canPave:world.canPave,
@@ -129,7 +132,7 @@ const controls = {
   tower:undefined as TowerTarget|undefined,
   divider:undefined as number|undefined,
   wallPart:undefined as string|undefined,
-  survey,
+  survey,street,frameExtension,frameWall,
   monitor,
   following:undefined as string|undefined,
   fog:session.fog,
@@ -137,7 +140,8 @@ const controls = {
   canSee(p:Point):boolean{return !controls.fog || inSight(sight,p)},
   screen,
   get placing(){return placing},
-  set placing(kind:ProjectKind|undefined){
+  set placing(kind:PlacementTool|undefined){
+    if(kind!==placing && placing==='street')street.reset()
     if(kind!==placing && (kind==='wall'||placing==='wall'))survey.reset()
     this.keepPlan=undefined
     this.tower=undefined
@@ -145,7 +149,7 @@ const controls = {
     placementTurns=0
   },
   rotate(){
-    if(placing && canRotate(placing))placementTurns=(placementTurns+1)%4
+    if(placing && placing!=='street' && canRotate(placing))placementTurns=(placementTurns+1)%4
   },
   started:session.started, speed:session.started && !session.camera?1:0, selected:[] as string[], building:undefined as string|undefined,
   focus(x:number,z:number){this.following=undefined;centre.set(x,height(x,z),z);positionCamera()},
@@ -155,7 +159,7 @@ const controls = {
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
 
-const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false,ward:undefined,paving:false} : createHud(sim,controls)
+const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false,stoneEdges:undefined,ward:undefined,paving:false} : createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
 function ground(x:number,y:number){
@@ -193,6 +197,35 @@ function screen(p:Point,lift=0){
 }
 const towers=towerTool(sim,scene,screen,height)
 const drawing=surveyView(scene,survey,height,screen,ground)
+// A corner suggestion may reach well beyond the original courtyard. Fit
+// only offscreen suggestions, never fight the player during a drag or pan.
+function frameExtension(){
+  if(!survey.base||!survey.draft.closed)return
+  frameWall([...survey.base.points,...survey.draft.points])
+}
+function frameWall(points:Point[],card?:DOMRect){
+  if(!points.length)return
+  const x=points.map(p=>screen(p).x)
+  const y=points.flatMap(p=>[screen(p).y,screen(p,3.2).y])
+  const left=Math.min(...x),right=Math.max(...x),top=Math.min(...y),bottom=Math.max(...y)
+  const padY=Math.min(card?88:130,innerHeight*.23),padX=Math.min(card?32:54,innerWidth*.12)
+  if(left>padX&&right<innerWidth-padX&&top>padY&&bottom<innerHeight-padY&&
+    (!card||left>card.right+12||bottom<card.top-12))return
+  // Use whichever side of the confirmation card leaves the largest view of the wall.
+  const fit=(insetX:number,insetY:number)=>Math.max(
+    (right-left)/Math.max(1,innerWidth-2*padX-insetX),
+    (bottom-top)/Math.max(1,innerHeight-2*padY-insetY))
+  let insetX=0,insetY=0
+  if(card){
+    const below=innerHeight-card.top+12-padY
+    if(fit(card.right,0)<fit(0,below))insetX=card.right
+    else insetY=below
+  }
+  const factor=Math.min(92/view,Math.max(1,fit(insetX,insetY)))
+  centre.copy(ground((left+right-insetX*factor)/2,(top+bottom+insetY*factor)/2))
+  view*=factor
+  positionCamera()
+}
 const buildings = new Map<string,T.Group>()
 function constructionSite(b:Building,model:T.Group){
   const perimeter=b.extension?.addition??b.enclosure
@@ -284,6 +317,7 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Ri
 }
 let camp:T.Group|undefined
 let campKey=''
+let streetVersion=0
 const mounts=new Map<string,ReturnType<typeof stableHorse>>()
 function syncHorses(){
   const stable=sim.buildings.find(b=>b.kind==='stable')
@@ -461,8 +495,9 @@ function syncModels(dt:number){
       }
     }
   }
-  if(changed){
-    world.clearSites(sim.buildings)
+  if(changed||streetVersion!==sim.streets.version){
+    streetVersion=sim.streets.version
+    world.clearSites(sim.buildings,sim.streets.lines)
     renderer.shadowMap.needsUpdate=true
   }
   if(workshop)workshop.prepare(buildings.get(workshop.target.id)!)
@@ -679,7 +714,7 @@ function syncModels(dt:number){
   if(!workshop)world.wear(sim.people,sim.time)
 }
 
-type Drag = {x:number,y:number,toX:number,toY:number,mode:'box'|'pan'|'turn'|'stake'|'pull',handle?:ReturnType<typeof drawing.handleAt>,pointer:number,corner:number,offsetY:number,moved?:boolean}
+type Drag = {x:number,y:number,toX:number,toY:number,knot?:ReturnType<typeof street.handle>,mode:'street'|'box'|'pan'|'turn'|'stake'|'pull',handle?:ReturnType<typeof drawing.handleAt>,pointer:number,corner:number,offsetY:number,moved?:boolean}
 let drag:Drag|undefined
 let hover:Point|undefined
 let destination:Point|undefined
@@ -693,7 +728,7 @@ function plotAt(x:number,y:number){
   const p=ground(x,y)
   const at={x:Math.round(p.x*2)/2,z:Math.round(p.z*2)/2,turns:placementTurns}
   const kind=controls.placing
-  if(!kind)return at
+  if(!kind||kind==='street')return at
   if(kind==='cottage'){
     // Snap only within a half tile. Keep the free lot if alignment blocks it.
     const aligned={...at}
@@ -716,7 +751,7 @@ function previewSite(){
   drawing.sync(kind==='wall'&&!controls.tower)
   const tower=towers.preview(controls.tower,drag?undefined:hover)
   if(controls.tower)return tower
-  if(!kind || kind==='wall' || !controls.keepPlan&&(!hover || drag))return
+  if(!kind || kind==='wall' || kind==='street' || !controls.keepPlan&&(!hover || drag))return
   let preview=previews.get(kind)
   if(!preview){
     preview=world.building(kind,0,true)
@@ -731,6 +766,7 @@ function previewSite(){
     scene.add(preview)
   }
   const site=controls.keepPlan?.site??plotAt(hover!.x,hover!.z)
+  if(kind==='square')world.previewSquare(preview,site)
   const size=footprint(kind,site.turns)
   const blocked=controls.keepPlan?.replace?sim.lock('keep'):sim.canPlace(kind,site)
   const yaw=kind==='cottage'?cottageYaw(cottageIndex(sim.buildings)+sim.scenario.layout):preview.userData.baseYaw
@@ -748,6 +784,7 @@ type Placement=NonNullable<ReturnType<typeof previewSite>>
 function paintEntrance({site,kind,blocked,size}:Placement){
   const entry=entrance({...site,kind},cottageIndex(sim.buildings)+sim.scenario.layout)
   if(!entry)return
+  if(kind==='square')return
   const [step,exit]=entry
   const from=screen(step,.1+height(exit.x,exit.z)-height(step.x,step.z)),to=screen(exit,.1)
   const angle=Math.atan2(to.y-from.y,to.x-from.x)
@@ -866,6 +903,7 @@ if(!workshop){
 canvas.addEventListener('pointerdown',e=>{
   if(e.button===2){
     if(controls.tower){controls.placing=undefined;hud.update()}
+    else if(controls.placing==='street'){street.undo();hud.update()}
     else if(controls.placing==='wall'){survey.undo();hud.update()}
     else if(controls.placing) controls.placing=undefined
     else send(e.clientX,e.clientY)
@@ -874,14 +912,20 @@ canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId)
   const corner=!controls.tower&&controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.cornerAt(e.clientX,e.clientY):-1
   const handle=!controls.tower&&controls.placing==='wall'&&e.button===0&&!e.altKey?drawing.handleAt(e.clientX,e.clientY):undefined
-  const mode = handle?'pull':corner>=0?'stake':e.altKey ? 'turn' : !controls.started || controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
+  const knot=controls.placing==='street'&&!e.altKey&&e.button===0?street.handle(e.clientX,e.clientY,screen):undefined
+  const mode = knot?'street':handle?'pull':corner>=0?'stake':e.altKey ? 'turn' : !controls.started || controls.placing || e.button===1 || e.metaKey || e.pointerType==='touch' ? 'pan':'box'
   const offsetY=corner>=0?screen(survey.draft.points[corner]).y-e.clientY:0
-  drag = {handle,offsetY,x:e.clientX,y:e.clientY,toX:e.clientX,toY:e.clientY,mode,pointer:e.pointerId,corner}
+  drag = {knot,handle,offsetY,x:e.clientX,y:e.clientY,toX:e.clientX,toY:e.clientY,mode,pointer:e.pointerId,corner}
 })
 canvas.addEventListener('pointermove',e=>{
   hover = {x:e.clientX,z:e.clientY}
   if(!drag || drag.pointer!==e.pointerId) return
-  if(drag.mode==='pull'&&drag.handle){
+  if(drag.mode==='street'&&drag.knot){
+    if(drag.moved || Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5){
+      street.move(drag.knot,ground(e.clientX,e.clientY),e.shiftKey,!drag.moved)
+      drag.moved=true
+    }
+  }else if(drag.mode==='pull'&&drag.handle){
     if(drag.moved || Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5){
       const at=screen(drag.handle.mid)
       survey.pull(drag.handle.edge,ground(at.x+e.clientX-drag.x,at.y+e.clientY-drag.y),!drag.moved)
@@ -900,7 +944,7 @@ canvas.addEventListener('pointermove',e=>{
   drag.toY=e.clientY
   positionCamera()
 })
-canvas.addEventListener('pointerleave',()=>{if(!controls.placing||controls.placing==='wall')hover=undefined})
+canvas.addEventListener('pointerleave',()=>{if(!controls.placing||controls.placing==='wall'||controls.placing==='street')hover=undefined})
 canvas.addEventListener('pointercancel',()=>drag=undefined)
 canvas.addEventListener('pointerup',e=>{
   if(!drag || drag.pointer!==e.pointerId)return
@@ -918,10 +962,19 @@ canvas.addEventListener('pointerup',e=>{
     hud.update()
     return
   }
+  if(controls.placing==='street'){
+    if(e.button===0&&mode==='pan'&&Math.hypot(dx,dy)<6){
+      const reason=street.click(ground(x,y),e.shiftKey)
+      if(reason)hud.message(reason)
+    }
+    hud.update()
+    return
+  }
   if(controls.placing==='wall'){
     if(e.button===0 && mode!=='turn' && !moved && Math.hypot(dx,dy)<6){
       const reason=handle?survey.suggest(handle.edge):survey.click(drawing.pick(x,y),corner,e.shiftKey)
       if(reason)hud.message(reason)
+      else if(handle)frameExtension()
     }
     hud.update()
     return
@@ -1002,7 +1055,7 @@ if(!workshop)window.addEventListener('keydown',e=>{
     controls.speed=controls.speed ? 0:resumeSpeed
   }
   if(e.code==='KeyR' && !e.repeat && controls.placing){e.preventDefault();controls.rotate()}
-  if(e.code==='Escape'){controls.placing=undefined;clearSelection()}
+  if(e.code==='Escape'){controls.placing=undefined;clearSelection();hud.update()}
   keys.add(e.code)
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
@@ -1041,6 +1094,38 @@ function health(p:Point & {hp:number},colour:string){
   pen.fillRect(at.x-13,at.y-4,26,5)
   pen.fillStyle=colour
   pen.fillRect(at.x-12,at.y-3,24*p.hp/100,3)
+}
+// Follow the remaining bends of the selected walk, including detours the
+// pedestrian router makes around a courtyard, a field or a blocked gate.
+function showWalk(p:Person){
+  const trip=p.journey
+  if(!trip||trip.next>=trip.points.length||p.job==='guard')return
+  pen.save()
+  pen.lineCap='round'
+  pen.lineJoin='round'
+  pen.setLineDash([2,6])
+  pen.beginPath()
+  let at=screen(p,.14),prev:Point=p
+  pen.moveTo(at.x,at.y)
+  for(let i=trip.next;i<trip.points.length;i++){
+    const q=trip.points[i],n=Math.ceil(Math.hypot(q.x-prev.x,q.z-prev.z))
+    for(let j=1;j<=n;j++){
+      at=screen({x:prev.x+(q.x-prev.x)*j/n,z:prev.z+(q.z-prev.z)*j/n},.14)
+      pen.lineTo(at.x,at.y)
+    }
+    prev=q
+  }
+  pen.strokeStyle='#30231299'
+  pen.lineWidth=4
+  pen.stroke()
+  pen.strokeStyle='#ffe797'
+  pen.lineWidth=2
+  pen.stroke()
+  pen.setLineDash([])
+  pen.beginPath()
+  pen.ellipse(at.x,at.y,6,4,0,0,2*Math.PI)
+  pen.stroke()
+  pen.restore()
 }
 // A surveyor’s dashed line makes the last buildable row legible while
 // placing a plot or wall. Never draw a boundary across the river.
@@ -1108,6 +1193,13 @@ function paintOverlay(placement?:Placement){
     pen.restore()
   }
   if(controls.placing)drawBoundary()
+  if(controls.placing==='street'){
+    const knot=hover&&street.handle(hover.x,hover.z,screen)
+    street.draw(pen,screen,!drag&&hover&&!knot?ground(hover.x,hover.z):undefined,
+      keys.has('ShiftLeft')||keys.has('ShiftRight'),innerHeight/view,label)
+    if(knot||drag?.knot)canvas.style.cursor=drag?'grabbing':'grab'
+    return
+  }
   if(controls.placing==='wall'){
     drawing.draw(pen,drag?undefined:hover,keys.has('ShiftLeft')||keys.has('ShiftRight'))
     if(hover&&drawing.handleAt(hover.x,hover.z))canvas.style.cursor='grab'
@@ -1147,7 +1239,7 @@ function paintOverlay(placement?:Placement){
   }
   const visitor=sim.merchant
 
-  if(visitor && controls.building!=='merchant'){
+  if(visitor && !controls.placing && controls.building!=='merchant'){
     const at=screen(visitor,2.7)
     label({x:at.x,z:at.y-10},over?.building==='merchant'?visitor.name:'Trade', '#f6d48e')
   }
@@ -1162,9 +1254,10 @@ function paintOverlay(placement?:Placement){
       pen.fillRect(at.x-1.5,at.y-5,3,10)
       continue
     }
+    if(selected&&controls.selected.length===1&&!controls.placing)showWalk(p)
     health(p,'#8ee9ec')
     if(sim.recalled && !p.refuge && p.job!=='guard')ring(p,'#ff9c64',10)
-    if(!sim.recalled && p.job==='idle' && !selected && p.id!==over?.person){
+    if(!controls.placing && !sim.recalled && p.job==='idle' && !selected && p.id!==over?.person){
       const at=screen(p,2)
       pen.fillStyle='#f6cb62'
       pen.strokeStyle='#563917'
@@ -1222,6 +1315,25 @@ function paintOverlay(placement?:Placement){
   for(const b of sim.buildings){
     if(b.id===controls.building){
       const divider=controls.divider===undefined?undefined:b.dividers?.[controls.divider]
+      if(b.kind==='wall'&&hud.stoneEdges){
+        const {points}=divider??baseYard(b)
+        pen.save()
+        pen.beginPath()
+        for(const i of hud.stoneEdges){
+          const a=points[i],c=points[(i+1)%points.length]
+          const n=Math.ceil(Math.hypot(c.x-a.x,c.z-a.z))
+          for(let j=0;j<=n;j++){
+            const v=screen({x:a.x+(c.x-a.x)*j/n,z:a.z+(c.z-a.z)*j/n},2.45)
+            if(j)pen.lineTo(v.x,v.y)
+            else pen.moveTo(v.x,v.y)
+          }
+        }
+        pen.lineCap='round'
+        pen.lineWidth=8;pen.strokeStyle='#443425a0';pen.stroke()
+        pen.lineWidth=4;pen.strokeStyle='#fff1cb';pen.stroke()
+        pen.restore()
+        continue
+      }
       if(b.kind==='wall'&&controls.wallPart&&!hud.removing){
         const plan=divider??baseYard(b)
         const [type,key]=controls.wallPart.split('-'),i=Number(key)

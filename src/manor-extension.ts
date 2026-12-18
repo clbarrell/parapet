@@ -1,3 +1,4 @@
+import type {Street} from './manor-streets.ts'
 import {towerPoint} from './manor-wall-parts.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {contains,hitsWall,survey,traceTerrain,wallDistance,type Enclosure,type Gate,type Stake} from './manor-enclosure.ts'
@@ -66,7 +67,7 @@ function* openings(points:Stake[],winding:number){
   }
 }
 
-export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Stake[],extras:Stake[]=[]):Result{
+export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Stake[],extras:Stake[]=[],streets:Street[]=[]):Result{
   const {points,natural}=traceTerrain(scenario,chain,false)
   const addition=empty(points)
   if(natural.length)addition.natural=natural
@@ -142,7 +143,7 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
   const divider=empty([start.at,...(keepForward?backward:forward).reverse(),end.at])
   if(traceTerrain(scenario,divider.points,false).natural.length)return fail('Extend from timber. The natural edge must stay on the perimeter.',start.at)
   const winding=Math.sign(area(loop))
-  const checked=survey(scenario,buildings,loop)
+  const checked=survey(scenario,buildings,loop,[],streets)
   const outer=checked.plan
   const roadCount=outer.gates.length
   addition.gates=outer.gates.filter(g=>g.edge<last)
@@ -210,7 +211,7 @@ export function surveyExtension(scenario:Scenario,buildings:Building[],chain:Sta
       }
     }
     if(!newGates.length)return fail('Leave room for a gate in the new wall.')
-    const gates=survey(scenario,buildings,loop,newGates)
+    const gates=survey(scenario,buildings,loop,newGates,streets)
     if(gates.error)return fail(gates.error,gates.errorAt)
     for(const g of gates.plan.gates.slice(roadCount)){
       if(g.edge>=last)return fail('Place gates on the new wall.',g)

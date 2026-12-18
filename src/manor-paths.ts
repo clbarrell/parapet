@@ -1,3 +1,4 @@
+import {squareStalls} from './manor-square.ts'
 import {routeRadius} from './manor-bounds.ts'
 import {buildingScale,cottageScale,serviceScale} from './manor-scale.ts'
 import {cliffSamples} from './manor-barriers.ts'
@@ -5,10 +6,11 @@ import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 
 type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'|'masonry'|'paved'>
 type Pair=[number,number]
-export type Spur={points:Point[],radius:number,started:boolean,paved?:boolean}
+export type Spur={points:Point[],radius:number,started:boolean,paved?:boolean,street?:boolean}
 // A commission covers one frontage. Stop at the first shared lane even
 // if there is money left, or at eight units for an outlying cottage.
-export function pavingPoints({points}:Spur):Point[]{
+export function pavingPoints({points,street}:Spur):Point[]{
+  if(street)return points
   let remaining=8
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i]
@@ -57,6 +59,7 @@ export function entrance(b:Plot,index:number){
     case 'wall':case 'gatehouse':return
     // The sandstone model has a central door 1.5 units ahead of its origin.
     case 'keep':return [{x:b.x,z:b.z+1.5*keepDepthScale*buildingScale('keep')},{x:b.x,z:b.z+d.z+.4}]
+    case 'square':return [step(0,0),step(0,0)]
     case 'watch':return [step(0,-1.52),step(0,-1.95)]
     case 'farm':return [step(4.36,0),step(4.85,0)]
     case 'dock':return [step(-2.63,0),step(-3,0)]
@@ -123,6 +126,8 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
         box(b.x+s*6.5,b.z+6.5,3.6,.4)
       }
       box(b.x,b.z-6.5,10,.4)
+    }else if(b.kind==='square'){
+      for(const s of squareStalls(b))box(s.x,s.z,.8,.58)
     }else if(b.kind!=='gatehouse'){
       const inset=b.kind==='cottage'?.18:0
       box(b.x,b.z,d.x-inset,d.z-inset)
@@ -207,8 +212,11 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
     // remains, but it must not extend through an obstruction.
     if(!path.length&&!b.paved)continue
     const radius=b.kind==='cottage'||b.kind==='watch' ? .61 : b.kind==='market'||b.kind==='farm'||b.kind==='keep' ? .91 : .77
-    result.set(b,{points:[entry[0],...path],radius,started:b.progress<1,paved:b.paved})
+    result.set(b,{points:[entry[0],...path],radius,started:b.progress<1,paved:b.paved||b.kind==='square'&&b.progress===1})
     for(const p of path)if(!blocked[cell(p)])target[cell(p)]=2
+    if(b.kind==='square')for(let i=-12;i<=12;i++)for(const p of [localPoint(b,i/4,0),localPoint(b,0,i/4)]){
+      if(!blocked[cell(p)])target[cell(p)]=2
+    }
   }
   return result
 }

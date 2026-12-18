@@ -148,3 +148,51 @@ test('keeps and stone gatehouses use stone for repairs',()=>{
     match(m.repair(lot.id)!,/stone/)
   }
 })
+
+test('whole-wall pricing is stable when short and never buys just the first few spans',()=>{
+  const m=start()
+  const full=m.stonePlan()
+  deepEqual(full.edges,[0,1,2,3])
+  m.resources.stone=full.stone-1
+  const before={...m.resources}
+  const q=m.stonePlan()
+  equal(q.stone,full.stone)
+  match(m.upgradePerimeter()!,/1 stone/)
+  deepEqual(m.resources,before)
+  equal(m.queue.length,0)
+  m.resources.stone++
+  equal(m.upgradePerimeter(),undefined)
+  equal(m.resources.stone,0)
+  equal(m.resources.timber,before.timber-full.timber)
+  equal(m.resources.gold,before.gold-full.gold)
+  deepEqual(m.queue.map(b=>b.masonry?.part),full.edges.map(i=>'edge-'+i))
+  ok(m.upgradePerimeter())
+  equal(m.queue.length,4)
+  const loaded=createManor(scenario)
+  loaded.restore(JSON.parse(JSON.stringify(m.snapshot())))
+  loaded.update(720)
+  equal(loaded.queue.length,0)
+  equal(loaded.stonePlan().count,0)
+  for(const edge of full.edges)ok(loaded.masonryAt(undefined,'edge-'+edge).stone)
+})
+
+test('an order on one line excludes neighbouring courtyards, gates, damage and scheduled work',()=>{
+  const m=start(),wall=m.buildings.find(b=>b.kind==='wall')!
+  equal(m.extendWall([{x:10,z:-3},{x:10,z:7},{x:-10,z:7},{x:-10,z:-3}]),undefined)
+  m.update(260)
+  const inner=m.stonePlan(0)
+  equal(inner.count,1)
+  const outer=m.stonePlan()
+  ok(outer.count>=4)
+  setPartHP(wall,undefined,'edge-'+outer.edges[0],40)
+  equal(m.upgradeWall(undefined,'edge-'+outer.edges[1],'stone'),undefined)
+  const q=m.stonePlan()
+  equal(q.skipped,2)
+  deepEqual(q.edges,outer.edges.slice(2))
+  equal(m.upgradePerimeter(),undefined)
+  ok(m.queue.every(b=>b.masonry?.index===undefined&&b.masonry?.part.startsWith('edge-')))
+  deepEqual(m.stonePlan(0),inner)
+  equal(m.upgradePerimeter(0),undefined)
+  equal(m.queue.at(-1)!.masonry?.index,0)
+  ok(m.dividerLock(0))
+})

@@ -80,6 +80,17 @@ class Model {
     this.part(geometry, color, x, y, z, width, delta.length(), depth, rx, ry, rz);
   }
 
+  // Fold a local assembly into the parent's batches before creating meshes.
+  add(model: Model, x: number, y: number, z: number, yaw: number) {
+    const transform = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
+    for (const [key, batch] of model.batches) {
+      const parts = batch.parts.map(p => ({color: p.color, matrix: p.matrix.clone().premultiply(transform)}));
+      const existing = this.batches.get(key);
+      if (existing) existing.parts.push(...parts);
+      else this.batches.set(key, {...batch, parts});
+    }
+  }
+
   finish() {
     const color = new THREE.Color();
     for (const { geometry, material, shadow, parts } of this.batches.values()) {
@@ -1202,6 +1213,149 @@ export function chapel() {
   m.box(brass, x, 9.03, z, .53, .09, .09);
   m.oval(brass, x, 8.57, z, .23, .23, .23);
   m.group.name = 'Chapel of the bell';
+  return m.finish();
+}
+
+// The square carries foot traffic right across its centre. Keep the stone
+// flush with the road and let the outer courses follow the edge of a terrace.
+function marketPaving(m: Model, height: (x: number, z: number) => number) {
+  const flags = [0xb8ae9d, 0xbcb39f, 0xaca594, 0xc3b9a7, 0xb6a68e];
+  const trim = [0x8f897e, 0x999385, 0xa39b88];
+  // Bonded courses with half stones on alternate rows and a central lozenge.
+  for (let row = 0; row < 24; row++) {
+    for (let col = 0; col < 16 + row % 2; col++) {
+      const key = row * 17 + col;
+      const edge = 3 - .052 * sample(key + 4);
+      const left = Math.max(-edge, (col - 8 - .5 * (row % 2)) * .375);
+      const right = Math.min(edge, (col - 7 - .5 * (row % 2)) * .375);
+      const x = (left + right) / 2, z = (row - 11.5) / 4;
+      if (Math.abs(x) + Math.abs(z) > 5.55) continue;
+      const border = Math.max(Math.abs(x), Math.abs(z)) > 2.67 && Math.min(Math.abs(x), Math.abs(z)) > 1.07;
+      const d = Math.abs(x) + Math.abs(z);
+      const color = d < .43 ? 0xb77e59 : pick(border || d > .5 && d < .96 ? trim : flags, key);
+      const y = height(x, z);
+      const pitch = Math.atan((height(x, z - .125) - height(x, z + .125)) * 4);
+      const roll = Math.atan((height(right, z) - height(left, z)) / (right - left));
+      m.box(color, x, y - .05 + sample(key + 7) * .005, z,
+        right - left - .017, .15, .234, pitch, (sample(key + 1) - .5) * .052, roll, false);
+    }
+  }
+}
+
+// Stalls open onto the crossing. The fruit, cloth, pottery and bread
+// stands share a timber frame, with a distinct dye and stock at each corner.
+function marketStall(index: number, preview: boolean) {
+  const m = new Model();
+  const dye = [0xad403a, 0x385f84, 0x427761, 0xcb8235][index];
+  for (const s of [-1, 1]) {
+    for (const z of [-.46, .42]) {
+      m.box(oak, s * .737, .86, z, .08, 1.8, .08);
+      m.box(bark, s * .737, .115, z, .108, .23, .108);
+    }
+    m.box(edge, s * .737, 1.72, -.02, .082, .08, 1.19);
+    m.beam(oak, [s * .737, 1.55, .405], [s * .737, 2.08, -.1], .06);
+    m.beam(oak, [s * .737, 1.55, -.445], [s * .737, 2.08, -.1], .06);
+    m.box(oak, 0, 1.735, s * .52, 1.76, .066, .07);
+  }
+  m.box(bark, 0, 2.05, -.1, 1.78, .08, .08);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * .25, fabric = i % 2 ? dye : 0xf4e1b5;
+    for (const s of [-1, 1]) {
+      const run = .66 + s * .1, rise = .335;
+      m.box(fabric, x, 2.11 - rise / 2, -.1 + s * run / 2, .251, .04,
+        Math.hypot(run, rise) + .01, s * Math.atan(rise / run));
+      m.box(fabric, x, 1.716, s * .655, .249, .125, .027);
+      if (!preview) m.part(triangle, fabric, x, 1.66, s * .655, .249, .077, 1, Math.PI, 0, 0, false, flat);
+    }
+  }
+  m.box(bark, 0, .356, .318, 1.43, .665, .43);
+  m.box(edge, 0, .7, .345, 1.48, .09, .494);
+  if (preview) return m;
+  for (let i = 0; i < 9; i++) m.box(pick(wood, i), (i - 4) * .154, .38, .544, .146, .55, .044);
+  m.box(oak, 0, .119, .557, 1.416, .106, .05);
+  m.box(oak, 0, .37, -.46, 1.42, .11, .069);
+  if (index === 0 || index === 2) {
+    crate(m, -.48, -.26, .377);
+    crate(m, -.48, -.266, .289, .377);
+    barrel(m, .469, -.265, .408, .54);
+  } else {
+    for (let i = -1; i <= 1; i++) {
+      m.oval(i ? 0xbe9362 : 0xdcb581, i * .398, .236, -.281, .418, .5, .384);
+      m.log(bark, i * .398, .454, -.281, .09, .04);
+      m.oval(0xdcb581, i * .398, .49, -.281, .146, .089, .144);
+    }
+  }
+  if (index === 0) {
+    for (let j = -1; j <= 1; j++) {
+      m.box(bark, j * .45, .766, .36, .42, .049, .425);
+      for (let k = 0; k < 9; k++) m.oval([0xb63d29, 0x80a239, 0xeea034][j + 1],
+        j * .45 + (k % 3 - 1) * .129, .85 + sample(k + j) * .045, .235 + Math.floor(k / 3) * .125, .14, .139, .14);
+    }
+  } else if (index === 1) {
+    for (let j = -1; j <= 1; j++) {
+      for (let k = 0; k < 3 + j; k++) m.box(pick([navy, dye, linen, 0xad523b], j * 4 + k),
+        j * .428, .785 + k * .072, .362, .401, .074, .386, 0, sample(k) * .12);
+    }
+  } else if (index === 2) {
+    for (let j = -2; j <= 2; j++) {
+      const glaze = j % 2 ? 0x8a462d : 0xcb6744, h = j % 2 ? .198 : .318;
+      m.oval(glaze, j * .26, .735 + h * .426, .36, .252, h, .252);
+      m.log(glaze, j * .26, .736 + h, .36, .103, .121);
+      m.log(edge, j * .26, .792 + h, .36, .137, .055);
+      m.log(dark, j * .26, .821 + h, .36, .09, .008);
+    }
+  } else {
+    for (let i = 0; i < 4; i++) m.oval(i % 2 ? 0xc87c37 : 0xe3a449, i * .19 - .553, .817, .35, .19, .166, .36);
+    for (let i = 0; i < 2; i++) m.log(i ? 0xffd577 : 0xd7973f, .414, .82 + .123 * i, .34, .359 - .055 * i, .123);
+  }
+  return m;
+}
+
+export function marketSquare(stalls: {x: number, z: number}[], height: (x: number, z: number) => number, preview: boolean) {
+  const m = new Model();
+  // The plot overlay already tints the ground. Leave the lanes legible.
+  if (preview) {
+    for (const side of [-2.96, 2.96]) {
+      m.box(linen, 0, 0, side, 6, .04, .08);
+      m.box(linen, side, 0, 0, .08, .04, 5.84);
+    }
+  } else marketPaving(m, height);
+  for (const {x, z} of stalls) {
+    const stall = marketStall(Number(x > 0) + 2 * Number(z > 0), preview);
+    const angle = z > 0 ? Math.PI : 0;
+    if (preview) {
+      // The well can occupy a different corner as the player moves the ghost.
+      const group = stall.finish();
+      group.name = 'Stall';
+      group.position.set(x, 0, z);
+      group.rotation.y = angle;
+      m.group.add(group);
+    } else m.add(stall, x, height(x, z), z, angle);
+  }
+  if (!preview) {
+    // Tie a single cord between two complete frames. The crossing stays
+    // clear above the cart and central sightline as well as underfoot.
+    const pair = stalls.find(a => a.z < 0 && stalls.some(b => a.x === b.x && b.z > 0));
+    if (pair) {
+      const {x, z} = pair;
+      const start = new THREE.Vector3(x + .737, height(x, z) + 2.77, z + .42);
+      const end = new THREE.Vector3(x - .737, height(x, -z) + 2.77, -z - .42);
+      for (const p of [start, end]) {
+        m.box(oak, p.x, p.y - .562, p.z, .068, 1.25, .068);
+        m.log(brass, p.x, p.y + .05, p.z, .116, .124);
+      }
+      const angle = Math.atan2(start.z - end.z, end.x - start.x);
+      let previous = start;
+      for (let i = 1; i <= 10; i++) {
+        const p = start.clone().lerp(end, i / 10);
+        p.y -= .23 * Math.sin(i * Math.PI / 10);
+        m.beam(bark, previous.toArray(), p.toArray(), .022);
+        if (i < 10) m.part(triangle, [brass, navy, linen, 0xad403a][i % 4],
+          p.x, p.y, p.z, .268, .346, 1, Math.PI, angle, 0, false, flat);
+        previous = p;
+      }
+    }
+  }
   return m.finish();
 }
 

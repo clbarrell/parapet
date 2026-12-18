@@ -25,13 +25,13 @@ export function keepForecast(sim:Manor){
   let last='',result={now:0,during:0,after:0}
   const total=(sites:{capacity:number}[])=>sites.reduce((sum,r)=>sum+r.capacity,0)
   return ({site,replace}:KeepPlan)=>{
-    const key=[site.x,site.z,replace,...sim.buildings.map(b=>[b.id,b.progress===1,b.hp>0,b.dividers?.length,b.dividers?.map(d=>(d.hp??100)>0)].join(':'))].join('/')
+    const key=[site.x,site.z,replace,sim.streets.version,...sim.buildings.map(b=>[b.id,b.progress===1,b.hp>0,b.dividers?.length,b.dividers?.map(d=>(d.hp??100)>0)].join(':'))].join('/')
     if(last===key)return result
     const capacity=(progress:number)=>{
       const plots=sim.buildings.filter(b=>!(progress&&replace&&b.kind==='hall'))
       const keep:Building={kind:'keep',id:'forecast',hp:100,progress,repairing:false,x:site.x,z:site.z}
       plots.push(keep)
-      const route=createRoutes(sim.scenario,plots)
+      const route=createRoutes(sim.scenario,plots,'village',sim.streets)
       route.prepare()
       return total(refuges(plots,route.clear))
     }

@@ -90,6 +90,10 @@ const emblems={
   stable:cottage+shape(ink,'M7 21V14Q12 10 17 14V21Z')+trim(brass,'M9 15V17A3 3 0 0 0 15 17V15',2),
   farm:shape(sage,'M1 16 12 10 23 16 12 23Z',true)+trim(light,'M6 17 15 12M10 19 19 14')+
     group('translate(4 -1) scale(.65)',cottage),
+  square:shape(iron,'M1 14 12 8 23 14 12 22Z',true)+trim(steel,'M5 12 16 19M19 12 8 19',1.6)+
+    [madder,sage].map((cloth,i)=>group('translate('+(i*12)+' '+(i*3)+')',
+      shape(oak,'M1 8H10V15H1Z',true)+shape(ink,'M2 8H9V13H2Z')+
+      shape(parchment,'M0 8 2 3H9L11 8V10H0Z',true)+shape(cloth,'M0 8 2 3H4L3 10H0ZM6 3H8L10 10H7Z'))).join(''),
   market:shape(oak,'M3 10H21V22H3Z',true)+shape(ink,'M6 11H18V17H6Z')+
     trim(brass,'M4 18H20',2)+shape(parchment,'M1 10 5 3H19L23 10V13H1Z',true)+
     shape(madder,'M2 10 6 4H8L6 10V13H2ZM10 10 11 4H13L14 10V13H10ZM18 10 16 4H18L22 10V13H18Z'),

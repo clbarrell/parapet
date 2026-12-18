@@ -115,11 +115,14 @@ For each comparison record the replay link, first three orders, time of first qu
 ### Phase 7 · Castle towns
 
 - [x] **7.1 · Inhabited streets.** Grow cottages into five-person townhouses on the same plots. Show occupation, keep families in place during work and allow emergency repairs. Pave frontages, link nearby ones along the existing road and give each neighbourhood a chapel residents can visit.
-- [x] **Rehearsal.** Open `/?manor&drill=town` on the development server. Press **P**. Dry Crossroads seed 229 opens with two townhouses and a third under construction. There are thirty minutes before the warning. The rehearsal leaves personal saves untouched. Normal games keep their raid schedules.
+- [x] **7.2 · Streets and market square.** Draw, pave, reshape and remove streets. Connect cottage paths and crossings to pedestrian routes and new gates. Build a walkable market square with working traders, idle visitors and surplus sales.
+- [x] **Wall editing.** Join adjoining sides in one extension. Review the price of the highlighted spans before ordering a whole line in stone. Inspect the old courtyard and preview removal with its gates, towers and salvage.
+- [x] **Rehearsal.** Open `/?manor&drill=town` on the development server. Press **P**. Dry Crossroads seed 229 opens with two townhouses and a third under construction. It now starts with 400 timber, 520 stone and 275 gold for testing a market, an expansion and masonry. There are thirty minutes before the warning. The rehearsal leaves personal saves untouched. Normal games keep their raid schedules.
 - [ ] **Hands-on review.** Compare adding two beds behind a defended gate with three on a fresh plot. Follow a resident to the chapel. Try connecting two streets, then check which homes and walking routes the next wall should protect. After half an hour, does the player want to keep shaping the skyline?
-- [ ] **Later slices.** Expand buildable land, explore islands and lakeshores, and try deliberate high-street paving, civic squares, gardens and architectural choices. Check the cost of crowded routes and rebuilding the ground before increasing the map size.
+- [ ] **Next playtest.** Try [one mature town under two different threats](city-builder-research.md#what-keeps-a-mature-castle-town-interesting). With enough stone for one major project, does a farm raid prompt a different plan from a gate assault? Follow one trader from the square to shelter and back.
+- [ ] **Later slices.** Expand buildable land, explore islands and lakeshores, and try gardens and architectural choices. Check the cost of crowded routes and rebuilding the ground before increasing the map size.
 
-**Simulation check.** In a scripted half hour of the rehearsal, builders completed the remaining upper floors on the original ten homes, ten new cottages, four farms, a timber yard and a second chapel. The population grew from 34 to 83 and the queue cleared. With workers assigned as households arrived, resources accumulated rapidly. Compare a defended run before changing the economy.
+**Phase 7.1 simulation check.** In a scripted half hour of the original rehearsal, builders completed the remaining upper floors on the original ten homes, ten new cottages, four farms, a timber yard and a second chapel. The population grew from 34 to 83 and the queue cleared. With workers assigned as households arrived, resources accumulated rapidly. Compare a defended run before changing the economy.
 
 ## Later campaign questions
 

@@ -1,3 +1,4 @@
+import {streetSpurs,type Street} from './manor-streets.ts'
 import {dummyX,dummyZ} from './manor-yard.ts'
 import {bullseyeY,firingZ,targetZ} from './manor-range.ts'
 import {routeRadius} from './manor-bounds.ts'
@@ -10,8 +11,9 @@ import {chainDistance} from './manor-extension.ts'
 import {wallDistance} from './manor-enclosure.ts'
 import {woodlandLayout,felledTrees} from './manor-woodland.ts'
 import {manorRoads,mainRoadX} from './manor-roads.ts'
+import {squareCorners,stallFits} from './manor-square.ts'
 import * as T from 'three'
-import { building as house, chapel, type Household, campHearth, campTent, campStores, provisionCart, masonsYard, timberLoad, tower, wall } from './architecture.ts'
+import { building as house, chapel, marketSquare, type Household, campHearth, campTent, campStores, provisionCart, masonsYard, timberLoad, tower, wall } from './architecture.ts'
 import { localPoint, footprint, type Building } from './manor-sim.ts'
 
 import { connections, pavedStreets, pavingPoints, cottageYaw, keepDepthScale, treeOnPlot } from './manor-paths.ts'
@@ -528,6 +530,7 @@ export function stableHorse(index:number,tacked=true){
 function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiver,side:bankSide}:Terrain,sites:ReturnType<typeof groundWear>['sites']) {
   const {grove,distant,rand}=woodlandLayout(variant,true)
   const land=new Scenery(), details=new Scenery()
+  const signs:T.Group[]=[]
   const orchard=new Scenery()
   const trunks:Point[]=[]
   const crowns:number[]=[]
@@ -573,9 +576,14 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
     if(form==='crossroads'){
       const [,east,west]=manorRoads(variant)
       for(const [x,z] of [[-2,9.8],[east.line[108].x,east.line[108].z-1.6],[west.line[126].x,west.line[126].z+1.6]]){
-        land.add(cube,0x664325,x,height(x,z)+1,z,.13,2,.13)
-        land.add(cube,0xb58450,x+.2,height(x,z)+1.8,z,1.18,.26,.1)
-        land.add(cube,0xb58450,x-.2,height(x,z)+1.45,z,1.18,.26,.1)
+        const post=new Scenery(),sign=new T.Group()
+        post.add(cube,0x664325,0,1,0,.13,2,.13)
+        post.add(cube,0xb58450,.2,1.8,0,1.18,.26,.1)
+        post.add(cube,0xb58450,-.2,1.45,0,1.18,.26,.1)
+        post.finish(sign)
+        sign.position.set(x,height(x,z),z)
+        signs.push(sign)
+        scene.add(sign)
       }
     }
   }
@@ -704,12 +712,12 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
       fade.needsUpdate=true
     }
   }
-  function clearTrees(lots:Building[]){
+  function clearTrees(lots:Building[],streets:Street[]){
     const wall=lots.find(b=>b.enclosure),enclosure=wall?.enclosure
     const chains=[...(wall?.dividers??[]),...lots.flatMap(b=>b.extension?[b.extension.addition]:[])]
     const occupied=lots.filter(b=>b.kind!=='wall').map(b=>({...b,size:footprint(b.kind,b.turns)}))
     const removed=felledTrees(trunks,...lots.filter(b=>b.kind==='wood'))
-    const covered=(x:number,z:number)=>removed.has(x+","+z)||
+    const covered=(x:number,z:number)=>streets.some(s=>chainDistance(s.points,{x,z})<1.48)||removed.has(x+","+z)||
       !!enclosure&&wallDistance(enclosure.points,{x,z})<1.4||chains.some(c=>chainDistance(c.points,{x,z})<1.4)||occupied.some(b=>treeOnPlot(b,x,z,b.size))
     plots=occupied.map(({x,z,size})=>({x,z,size,y:height(x,z)}))
     for(const b of occupied)if(b.kind==='stable'){
@@ -717,6 +725,11 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
       plots.push({x,z,y:height(x,z),size:{x:3.6,z:3}})
     }
     last=''
+    for(const sign of signs){
+      const {x,z}=sign.position
+      sign.visible=!covered(x,z)
+      sign.position.y=height(x,z)
+    }
     for(const tree of roots){
       tree.removed=covered(tree.x,tree.z)
       tree.y=height(tree.x,tree.z)
@@ -964,6 +977,8 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   scene.add(sun,sky)
   const {texture,wear,sites,pack,restore}=groundWear(t.river,t.side)
   const roads=landscape(scene,t,texture)
+  let streetTargets:{x:number,z:number}[]=roads,lanes:ReturnType<typeof streetSpurs>=[]
+  let streetLayout:Street[]=[]
   const crags=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({vertexColors:true}))
   crags.castShadow=crags.receiveShadow=true
   crags.name='Hillside outcrops'
@@ -974,19 +989,28 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   const {clearTrees,reveal,trees}=woodland(scene,t,(plots,trees)=>{
     visibleTrees=trees
     previewKey=''
-    const paths=connections(plots,roads,trees,t.river,t.variant?.layout,t.side,barriers(t.variant))
+    const paths=connections(plots,streetTargets,trees,t.river,t.variant?.layout,t.side,barriers(t.variant))
     approaches=paths
-    sites(plots,trees,[...paths.values(),...pavedStreets(paths.values(),manorRoads(t.variant))])
+    sites(plots,trees,[...paths.values(),...pavedStreets(paths.values(),manorRoads(t.variant)),...lanes])
     const key=plots.map(b=>b.id+':'+Number(b.progress>0)+':'+(b.dividers?.length??0)).join('/')
     if(t.variant&&!t.variant.legacyLand&&reliefKey!==key){
       reliefKey=key
       crags.geometry.dispose()
-      crags.geometry=cragGeometry(t.variant,t,plots,paths.values())
+      crags.geometry=cragGeometry(t.variant,t,plots,[...paths.values(),...lanes])
       crags.visible=crags.geometry.attributes.position.count>0
       if(!crags.parent)scene.add(crags)
     }
   })
-  function clearSites(plots:Building[]){t.fit(plots);clearTrees(plots)}
+  function clearSites(plots:Building[],streets:Street[]=[]){
+    if(streets!==streetLayout){
+      streetLayout=streets
+      lanes=streetSpurs(streets)
+      streetTargets=[...roads,...lanes.flatMap(s=>s.points)]
+      reliefKey=''
+    }
+    t.fit(plots)
+    clearTrees(plots,streets)
+  }
   // Cache the snapped lot. Camera motion alone doesn't need another search.
   const guide=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:0xffedac,transparent:true,opacity:.88,depthWrite:false}),512)
@@ -1012,7 +1036,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
       const d=footprint(b.kind,b.turns)
       const trees=visibleTrees.filter(([x,z])=>!treeOnPlot(b,x,z,d))
       const planned=lots.map(l=>l.progress?l:{...l,progress:1})
-      const path=connections([...planned,extra],roads,trees,t.river,t.variant?.layout,t.side,barriers(t.variant)).get(extra)
+      const path=connections([...planned,extra],streetTargets,trees,t.river,t.variant?.layout,t.side,barriers(t.variant)).get(extra)
       if(!path)return
       points=path.points
     }
@@ -1031,6 +1055,11 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
   }
 
   const wheels:T.Object3D[]=[]
+  function previewSquare(preview:T.Group,site:{x:number,z:number}){
+    for(const stall of preview.children)if(stall.name==='Stall'){
+      stall.visible=stallFits(site,stall.position)
+    }
+  }
   function building(kind:string,index=0,preview=false,home?:Household) {
     const model=buildingModel(kind,index,preview,home)
     model.scale.multiplyScalar(buildingScale(kind))
@@ -1055,6 +1084,12 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
       case 'wall': return enclosure()
       case 'gatehouse': return gatehouse()
       case 'chapel': return chapel()
+      case 'square': {
+        const site=lots[index]??{x:0,z:0}
+        const floor=t.height(site.x,site.z)
+        const level=(x:number,z:number)=>t.height(site.x+x,site.z+z)-floor
+        return marketSquare(squareCorners.filter(c=>preview||stallFits(site,c)),level,preview)
+      }
       case 'cottage': return cottage(index+(t.variant?.layout??0),home)
       case 'wood': {
         model.add(house('workshop',false))
@@ -1110,5 +1145,5 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     scene.remove(model)
     model.traverse(part=>{if(part instanceof T.InstancedMesh)part.dispose()})
   }
-  return {building,previewPath,canPave,reveal,trees,clearSites,removeBuilding,update,wear,pack,restore,height:t.height,fit:t.fit,side:t.side,bridgeZ:t.bridgeZ,river:t.river}
+  return {building,previewSquare,previewPath,canPave,reveal,trees,clearSites,removeBuilding,update,wear,pack,restore,height:t.height,fit:t.fit,side:t.side,bridgeZ:t.bridgeZ,river:t.river}
 }

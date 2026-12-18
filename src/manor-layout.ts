@@ -96,11 +96,14 @@ export function villageLayout(s:Scenario){
     if(!rows.has(row))rows.set(row,[])
     rows.get(row)!.push({x:p.x,z:p.z,r:road.width/2+.2})
   }
-  function onRoad(at:Point,size:Point){
+  function onRoad(at:Point,size:Point,clearance?:number){
     for(let row=Math.floor(at.z-size.z-2);row<=at.z+size.z+2;row++){
       const line=rows.get(row)
       if(!line)continue
-      for(const p of line)if(Math.abs(at.x-p.x)<size.x+p.r && Math.abs(at.z-p.z)<size.z+p.r)return true
+      for(const p of line){
+        const r=clearance??p.r
+        if(Math.abs(at.x-p.x)<size.x+r && Math.abs(at.z-p.z)<size.z+r)return true
+      }
     }
     return false
   }

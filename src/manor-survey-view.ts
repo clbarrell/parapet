@@ -118,18 +118,18 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
     return best.distance<1?best.at:raw
   }
   function handles(){
-    if(!editor.base||editor.draft.points.length)return []
-    const points=editor.base.points
+    if(!editor.base)return []
     const sign=palisadeReverse(editor.base)?1:-1
-    return points.flatMap((a,edge)=>{
-      const b=points[(edge+1)%points.length]
+    return editor.handles().map(h=>{
+      const {mid,edge}=h
+      const p=editor.base!.points,a=p[edge],b=p[(edge+1)%p.length]
       const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
-      if(length<3.5||editor.base?.natural?.includes(edge))return []
-      const mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2}
-      const at=screen(mid,2.6)
-      const tip=screen({x:mid.x+sign*dz/length,z:mid.z-sign*dx/length},2.6)
-      const angle=Math.atan2(tip.y-at.y,tip.x-at.x)
-      return [{edge,x:at.x+Math.cos(angle)*19,y:at.y+Math.sin(angle)*19,angle,mid}]
+      const foot=screen(mid),tip=screen({x:mid.x+sign*dz/length,z:mid.z-sign*dx/length})
+      const angle=Math.atan2(tip.y-foot.y,tip.x-foot.x)
+      // Keep handles beyond the visible silhouette, including a gate on
+      // the same midpoint. The drag uses the ground point, not this lift.
+      const at=screen(mid,1.6*(1-Math.sin(angle)))
+      return {...h,x:at.x+Math.cos(angle)*24,y:at.y+Math.sin(angle)*24,angle}
     })
   }
   function handleAt(x:number,y:number){
@@ -185,35 +185,20 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
     }else for(const i of plan.natural??[]){
       cord(plan.points[i],plan.points[(i+1)%plan.points.length],false,blue)
     }
-    const handle=hover&&handleAt(hover.x,hover.z)
+    const arrows=handles()
+    const handle=hover&&arrows.find(h=>Math.hypot(h.x-hover.x,h.y-hover.z)<15)
     if(base&&(!closed||error)){
       for(const [i,a] of base.points.entries()){
         if(base.natural?.includes(i))continue
         cord(a,base.points[(i+1)%base.points.length],false,'#ffe69b',2.34)
         dot(a,5,gold)
       }
-      if(!closed)for(const h of handles()){
-        pen.save()
-        pen.translate(h.x,h.y)
-        pen.rotate(h.angle)
-        pen.fillStyle=handle?.edge===h.edge?'#8b6128':'#282219'
-        pen.strokeStyle=gold
-        pen.lineWidth=1.6
-        pen.beginPath()
-        pen.arc(0,0,12,0,Math.PI*2)
-        pen.fill();pen.stroke()
-        pen.beginPath()
-        pen.moveTo(-6,0);pen.lineTo(6,0);pen.lineTo(1,-5)
-        pen.moveTo(6,0);pen.lineTo(1,5)
-        pen.stroke()
-        pen.restore()
-      }
     }
     const divider=editor.result.extension?.divider
     if(divider){
-      innerLine(pen,divider.points,screen,'Old wall')
+      innerLine(pen,divider.points,screen,'Kept as inner wall')
     }
-    if(handle)caption(pen,handle.x,handle.y-34,'Click for a plan · Drag to extend')
+    if(handle&&handle.mode!=='adjust')cord(handle.start,handle.end,false,'#fff0ad',2.4)
     let marks=editor.feedback()
     if(hover && !closed && !handle){
       const at=pick(hover.x,hover.z)
@@ -229,7 +214,7 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
         dot(rim,9,blue)
         caption(pen,at.x,at.y-30,finish?'Finish here':editor.bankAt(cursor)?'Riverbank':'Cliff edge')
       }else if(corner<0)dot(cursor,hit&&hit.distance<1.25?9:5,hit&&hit.distance<1.25?green:gold)
-    }else if(hover && closed && corner<0){
+    }else if(hover && closed && corner<0&&!handle){
       const hit=nearestSpan(points,pick(hover.x,hover.z),!base)
       if(hit.distance<1.45&&!editor.rimAt(hit.at,.02)&&!marks.obstructed(hit.at.x,hit.at.z))dot(hit.at,editor.gates?10:5,green)
     }
@@ -287,8 +272,28 @@ export function surveyView(scene:T.Scene,editor:Survey,height:(x:number,z:number
       pen.lineWidth=2
       pen.stroke()
     }
-    if(tooltip)caption(pen,tooltip.x,Math.max(14,tooltip.y-27),tooltip.text)
     if(closed&&error&&errorAt&&!pins.length)dot(errorAt,15,red)
+    for(const h of arrows){
+      const adjust=h.mode==='adjust'
+      pen.save()
+      pen.translate(h.x,h.y)
+      pen.rotate(h.angle)
+      pen.fillStyle=h===handle?(adjust?'#23533a':'#8b6128'):'#282219'
+      pen.strokeStyle=adjust?green:gold
+      pen.lineWidth=1.8
+      pen.beginPath()
+      pen.arc(0,0,h===handle?14:12,0,Math.PI*2)
+      pen.fill();pen.stroke()
+      pen.beginPath()
+      pen.moveTo(-6,0);pen.lineTo(6,0);pen.lineTo(1,-5)
+      pen.moveTo(6,0);pen.lineTo(1,5)
+      if(adjust){pen.moveTo(-1,-5);pen.lineTo(-6,0);pen.lineTo(-1,5)}
+      pen.stroke()
+      pen.restore()
+    }
+    if(handle)caption(pen,handle.x,handle.y-32,handle.mode==='adjust'?'Drag to resize · Click for another fit':
+      handle.mode==='first'?'Click for a plan · Drag to extend':'Add this side · Click or drag')
+    else if(tooltip)caption(pen,tooltip.x,Math.max(14,tooltip.y-27),tooltip.text)
     pen.restore()
   }
   return {sync,cornerAt,pick,draw,handleAt}

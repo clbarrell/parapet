@@ -1,3 +1,5 @@
+import type {StreetMap} from './manor-streets.ts'
+import {squareStalls} from './manor-square.ts'
 import {personScale} from './manor-scale.ts'
 import { createRoutes } from './manor-routes.ts'
 import { patrolPosts } from './manor-patrol.ts'
@@ -21,12 +23,13 @@ export function interrupt(p:Person){
 const names={food:'grain',timber:'timber',stone:'stone',fish:'fish',goods:'goods'}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 
-export function villageLife(scenario:Scenario,buildings:Building[],store:Building,resources:Stock,people:Person[]){
-  const route=createRoutes(scenario,buildings)
+export function villageLife(scenario:Scenario,buildings:Building[],store:Building,resources:Stock,people:Person[],streets?:StreetMap){
+  const route=createRoutes(scenario,buildings,'village',streets)
   let version=0
   const rounds=new Map<string,Point[]>()
   const fields:Building[]=[]
   const chapels:Building[]=[]
+  let plaza:Building|undefined,stalls:Point[]=[]
   const workplaces=new Map<Building['kind'],Building>()
   function refresh(){
     // A single pass for the whole workforce, including raid damage changes.
@@ -37,6 +40,11 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(b.kind==='chapel'&&b.hp>0)chapels.push(b)
       if(b.kind==='farm' && (scenario.original||b.hp>55))fields.push(b)
       if(b.hp>0 && !workplaces.has(b.kind))workplaces.set(b.kind,b)
+    }
+    const open=workplaces.get('square')
+    if(plaza!==open){
+      plaza=open
+      stalls=plaza?squareStalls(plaza):[]
     }
     route.prepare()
     const next=route.version()
@@ -221,7 +229,9 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     const stores=localPoint(store,offset,2.1+(i%2)*.55)
     const well={x:1.1,z:5+offset}
     const market=workplaces.get('market')
-    const trade=market?localPoint(market,offset,2.38):{x:offset,z:8.6}
+    const stall=plaza&&stalls[i%stalls.length]
+    const trade=plaza&&stall?{x:stall.x+offset*.28,z:stall.z+Math.sign(plaza.z-stall.z)*1.12}:
+      market?localPoint(market,offset,2.38):{x:offset,z:8.6}
     if(time<p.shakenUntil){
       if(p.activity!=='resting')interrupt(p)
       p.activity='resting';p.task='Resting after the raid'
@@ -267,13 +277,13 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
         }
         break
       case 'trade':
-        source=stores;destination=trade;kind='goods';task='Packing goods';place=market?'market':'crossroads'
+        source=stores;destination=trade;kind='goods';task='Packing goods';place=plaza?'market square':market?'market':'crossroads'
         break
       case 'idle':case 'build':
         if(site&&post){
           source=stores;destination=post
           const stone=site.repairing?site.repairStock?.stone&&(!site.repairStock.timber||i%2):
-            (site.kind==='gatehouse'||site.kind==='keep'||site.kind==='chapel'||site.masonry)&&i%2
+            (site.kind==='gatehouse'||site.kind==='keep'||site.kind==='chapel'||site.kind==='square'||site.masonry)&&i%2
           kind=stone?'stone':'timber'
           task='Collecting supplies';place=site.repairing?'repair site':'building site'
         }
@@ -292,14 +302,15 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(chapel&&p.job==='idle')stops.push(localPoint(chapel,offset,3.35))
       const stop=((p.stop??0)+i)%stops.length
       if(p.activity!=='visiting'){interrupt(p);p.activity='visiting'}
-      p.task=p.job==='idle'?['Going home','Visiting the well',market?'Visiting the market':'At the crossroads','Visiting the chapel'][stop]:'Waiting for repairs'
+      p.task=p.job==='idle'?['Going home','Visiting the well',plaza?'Visiting the square':market?'Visiting the market':'At the crossroads','Visiting the chapel'][stop]:'Waiting for repairs'
       if(walk(p,stops[stop],1.32,dt)){
+        if(stop===2&&stall)p.aim=stall
         p.wait=(p.wait??(7+i%6))-dt
         if(p.wait<=0){p.stop=(p.stop??0)+1;p.wait=undefined}
       }
       return
     }
-    const key=site?.id??supplier?.id??market?.id??p.job
+    const key=site?.id??supplier?.id??(p.job==='trade'?plaza?.id:undefined)??market?.id??p.job
     if(p.assignment!==key){
       interrupt(p);p.assignment=key;p.activity='outbound'
       if(p.job==='build' && (site?.supplied || site?.kind==='wood' && !site.repairing))p.activity='building'
@@ -333,7 +344,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     }
     if(p.activity==='unloading'){
       p.task='Unloading '+names[kind]
-      const at=site??(kind==='goods'?market??well:store)
+      const at=site??(kind==='goods'?stall??market??well:store)
       p.aim={x:at.x,z:at.z}
       p.wait=(p.wait??0)-dt
       if(p.wait>0)return
