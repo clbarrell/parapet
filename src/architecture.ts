@@ -1258,7 +1258,7 @@ export function building(kind: Kind, stone: boolean): THREE.Group {
   return m.finish();
 }
 
-export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant: number, articulated = false, study = false, customBow = false): THREE.Group {
+export function resident(role: Role | 'Rider' | 'Civilian' | 'Raider' | 'Prowler', variant: number, articulated = false, study = false, customBow = false): THREE.Group {
   const m = new Model();
   function mount(part: Model, x: number, y: number, z: number) {
     const joint = part.finish();
@@ -1271,7 +1271,7 @@ export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant
   const hair = pick([0x3e302a, 0x784a34, 0x5a3c31, 0x8c6749], variant + 3);
   const raider = role === 'Raider' || role === 'Prowler';
   const coat = role === 'Prowler' ? 0xe87b61 : raider ? 0x943d4c : role === 'Civilian' ? [0xb3674b, 0x718887, 0xceac70, 0x805c75][variant % 4] : role === 'Archer' ? pick([0x5b7568, 0x627b8f, 0x637153], variant + 6)
-    : role === 'Swordsman' ? pick(slate, variant + 5) : pick([0xa6704d, 0x84745e, 0x637a8a], variant + 11);
+    : role === 'Swordsman' || role === 'Rider' ? pick(slate, variant + 5) : pick([0xa6704d, 0x84745e, 0x637a8a], variant + 11);
   const tilt = (sample(variant + 1) - .5) * .11;
   const legs: THREE.Group[] = [];
   for (const s of [-1, 1]) {
@@ -1321,24 +1321,24 @@ export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant
     m.beam(oak, [-.205, .739, -.19], [.223, 1.198, -.18], .137, .128, round);
     for (let i = 0; i < 3; i++) m.beam(linen, [.158 + i * .036, 1.12, -.181], [.245 + i * .035, 1.36 + i * .034, -.209], .022, .022, round);
   } else {
-    head.oval(role === 'Swordsman' ? iron : hair, 0, 1.4, -.02, .394, .262, .352);
-    head.part(round, role === 'Swordsman' ? iron : oak, 0, 1.366, -.017, .445, .064, .387);
-    if (role === 'Swordsman') {
+    head.oval(role === 'Swordsman' || role === 'Rider' ? iron : hair, 0, 1.4, -.02, .394, .262, .352);
+    head.part(round, role === 'Swordsman' || role === 'Rider' ? iron : oak, 0, 1.366, -.017, .445, .064, .387);
+    if (role === 'Swordsman' || role === 'Rider') {
       head.oval(0x899194, 0, 1.487, -.03, .089, .109, .343);
       head.box(iron, 0, 1.337, .198, .058, .127, .043);
     } else head.box(brass, 0, 1.368, .183, .071, .055, .025);
   }
   if (study) m.group.userData.head = mount(head, 0, 1.14, 0);
-  const left: Point = role === 'Archer' ? [-.448, .943, .118] : [-.325, .77, .203];
-  const right: Point = raider ? [.37, 1.035, .17] : role === 'Archer' ? [.285, .757, .14] : role === 'Swordsman' ? [.361, .813, .123] : [.4, .86, .066];
+  const left: Point = role === 'Rider' ? [-.15, .885, .385] : role === 'Archer' ? [-.448, .943, .118] : [-.325, .77, .203];
+  const right: Point = role === 'Rider' ? [.15, .885, .385] : raider ? [.37, 1.035, .17] : role === 'Archer' ? [.285, .757, .14] : role === 'Swordsman' ? [.361, .813, .123] : [.4, .86, .066];
   const rightArm = study || role === 'Raider' && articulated ? new Model() : m;
   const leftArm = study ? new Model() : m;
   if (customBow) m.group.userData.archerColours = { coat, skin };
   else for (const [side, hand] of [[-1, left], [1, right]] as const) {
     const shoulder: Point = [side * .226, 1.003, -.017];
-    const elbow: Point = [hand[0] * .87, (hand[1] + .91) / 2 - .045, -.005];
+    const elbow: Point = role === 'Rider' ? [side*.30,.811,.107] : [hand[0] * .87, (hand[1] + .91) / 2 - .045, -.005];
     const arm = side === 1 ? rightArm : leftArm;
-    arm.oval(role === 'Swordsman' ? iron : coat, ...shoulder, .21, .215, .218);
+    arm.oval(role === 'Swordsman' || role === 'Rider' ? iron : coat, ...shoulder, .21, .215, .218);
     arm.beam(coat, shoulder, elbow, .153, .153, round);
     arm.beam(role === 'Swordsman' ? iron : oak, elbow, hand, .123, .119, round);
     arm.oval(skin, ...hand, .136, .129, .123);
@@ -1356,6 +1356,12 @@ export function resident(role: Role | 'Civilian' | 'Raider' | 'Prowler', variant
     ]);
     leftArm.part(new THREE.TubeGeometry(curve, 12, .035, 6), edge, 0, 0, 0, 1, 1, 1);
     leftArm.beam(linen, [x + .132, y - .49, z], [x + .22, y + .43, z], .012, .012, round);
+  } else if (role === 'Rider') {
+    // Sling the shield across the back to free both hands for the reins.
+    m.part(round, brass, 0, .906, -.238, .51, .07, .51, Math.PI / 2);
+    m.part(round, navy, 0, .906, -.274, .455, .045, .455, Math.PI / 2);
+    m.box(brass, 0, .906, -.303, .167, .167, .028, 0, 0, Math.PI/4);
+    m.oval(iron, 0, .906, -.33, .095, .095, .06);
   } else if (role === 'Swordsman') {
     const [x, y, z] = right;
     rightArm.beam(bark, [x - .048, y - .107, z], [x + .046, y + .134, z], .057, .056, round);

@@ -1,3 +1,4 @@
+import {scoutLabels} from './manor-rider.ts'
 import {keepForecast,keepProtection,type KeepPlan} from './manor-keep-preview.ts'
 import type {TowerTarget} from './manor-tower-tool.ts'
 import {partHP,wallParts} from './manor-wall-parts.ts'
@@ -318,14 +319,14 @@ export function createHud(sim:Manor, controls:Controls) {
   function condition(person:Person){
     if(person.hp<=0 || person.woundedUntil>sim.time)
       return 'Wounded'+(person.woundedUntil>sim.time?' · '+minutes(person.woundedUntil-sim.time):'')
-    if(person.job==='guard' && person.order==='scout')return person.returning?'Returning':'Scouting'
+    if(person.job==='guard' && person.order==='scout')return person.observeUntil?'Observing camp':scoutLabels[person.scoutStage??(person.returning?'return':'outbound')]
     if(sim.recalled && person.job!=='guard'){
       const destination=sim.refuges.find(r=>r.id===person.refuge)
       if(destination)return (person.sheltered?'In ':'To ')+destination.name
       if(sim.waitingForShelter)return 'No reachable shelter'
     }
     if(person.shakenUntil>sim.time)return 'Resting · '+minutes(person.shakenUntil-sim.time)
-    return person.sheltered?'Sheltered':person.trainingNow?'Training':person.job==='guard'?(person.activity==='watching'?'On lookout':orders[person.order]):person.task??jobs[person.job]
+    return person.sheltered?'Sheltered':person.mountProgress!==undefined?'Mounting':person.trainingNow?(person.mounted?'Riding':'Training'):person.job==='guard'?(person.activity==='watching'?'On lookout':orders[person.order]):person.task??jobs[person.job]
   }
   const guards=()=>sim.people.filter(p=>p.job==='guard')
   function losses(stock=sim.losses){
@@ -388,7 +389,7 @@ export function createHud(sim:Manor, controls:Controls) {
     const lock=sim.scoutLock(ids)
     const rider=guards().find(p=>p.order==='scout' && p.hp>0)
     const scout=rider?button('locate:'+rider.id,'Locate',{icon:'eye',tip:rider.name+' · '+condition(rider)}):
-      button('order:scout','Scout',{icon:'scout',disabled:!!lock,tip:lock??'Send one guard to find the camp and report its size.'})
+      button('order:scout','Scout',{icon:'scout',disabled:!!lock,tip:lock??'Ride to the camp and report back. Guards on foot collect and return a horse at the stable.'})
     return `<div class="mh-orders">${posts}${scout}</div>`
   }
   function roleName(p:Person){
@@ -520,7 +521,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(b.kind!=='range' && b.kind!=='yard' && b.kind!=='stable')return ''
     const role=b.kind==='range'?'archer':b.kind==='stable'?'mounted':'arms'
     const assigned=guards().filter(p=>p.specialty===role)
-    const current=assigned.find(p=>p.trainingNow)??assigned.find(p=>p.practice[role]<1)
+    const current=assigned.find(p=>p.trainingNow || p.mountProgress!==undefined)??assigned.find(p=>p.practice[role]<1)
     const status=sim.phase!=='peace'||sim.recalled?'Suspended during alert':current?current.name+' · '+sim.practiceStatus(current):assigned.length?'Mastered':'No practice in progress'
     return `${trainingRow(role,assigned.length)}<p>${status}</p>${b.kind==='stable'?stable():''}
       ${current?practiceRow(current,role):''}

@@ -15,6 +15,7 @@ import type {Scenario} from './manor-scenario.ts'
 // Half-unit cells cover the entire settlement, including an apron beyond
 // the build boundary. Zero blocks travel. Lower weights attract walkers.
 const mid=routeRadius*2,side=mid*2+1,total=side*side
+const trunkCost=94
 const cell=(x:number)=>Math.max(0,Math.min(side-1,Math.round(2*x)+mid))
 const index=(p:Point)=>cell(p.z)*side+cell(p.x)
 const point=(n:number)=>({x:(n%side-mid)/2,z:(Math.floor(n/side)-mid)/2})
@@ -157,7 +158,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     // Keep narrow woodland approaches passable even in dense forest.
     for(const [x,z] of trees)if(Math.abs(x)<routeRadius&&Math.abs(z)<routeRadius){
       const n=index({x,z})
-      if(ground[n])ground[n]=94
+      if(ground[n])ground[n]=trunkCost
     }
     box(2.45,5,.9,.9)
     for(const b of buildings){
@@ -178,6 +179,14 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
         // Accessible from land along the boardwalk, never through water.
         box(x,z,2.65,1.55)
         box(x,z,2.75,.55,12)
+      }else if(kind==='stable'){
+        box(x,z,d.x-.25,d.z-.25)
+        // Approach each stall from the open front. Keep ordinary walkers
+        // on the road rather than cutting across the line of horses.
+        const stalls=localPoint(b,0,1.9)
+        const width=footprint(kind).x-.2
+        const turned=(b.turns??0)%2
+        box(stalls.x,stalls.z,turned ? .55 : width,turned ? width : .55,48)
       }else if(kind==='yard'||kind==='range'){
         box(x,z,d.x-.25,d.z-.25)
         // Allow a final sidestep from the central entrance to either dummy.
@@ -268,7 +277,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     const stamp=version(true)
     if(built!==stamp){rebuild();built=stamp}
   }
-  function route(from:Point,to:Point,detour?:Point[]):Point[]{
+  function route(from:Point,to:Point,detour?:Point[],beyond=mode!=='village'):Point[]{
     prepare()
     const a=index(from),b=index(to)
     const start=nearest(a),end=nearest(b)
@@ -299,16 +308,18 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     }
     if(start!==end&&!path.length)return []
     const result=path.slice()
-    if(start!==a || mode!=='village' && (Math.abs(from.x)>routeRadius||Math.abs(from.z)>routeRadius))result.unshift(point(start))
+    if(start!==a || beyond && (Math.abs(from.x)>routeRadius||Math.abs(from.z)>routeRadius))result.unshift(point(start))
     const target=b===end&&Math.abs(to.x)<=routeRadius&&Math.abs(to.z)<=routeRadius?{x:to.x,z:to.z}:point(end)
     if(start===end)result.push(target)
     else result[result.length-1]=target
-    if(mode!=='village' && (Math.abs(to.x)>routeRadius||Math.abs(to.z)>routeRadius))result.push(to)
+    if(beyond && (Math.abs(to.x)>routeRadius||Math.abs(to.z)>routeRadius))result.push(to)
     return result
   }
   // Local foot traffic can step sideways on the same grid as the route.
   route.prepare=prepare
   route.clear=(x:number,z:number)=>ground[cell(z)*side+cell(x)]>0
+  route.rideable=(x:number,z:number)=>Math.max(Math.abs(x),Math.abs(z))<=routeRadius &&
+    route.clear(x,z) && ground[cell(z)*side+cell(x)]<trunkCost
   route.version=version
   return route
 }

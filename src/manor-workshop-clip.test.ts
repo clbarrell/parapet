@@ -1,7 +1,6 @@
 import {test} from 'node:test'
 import {deepEqual,equal,ok} from 'node:assert/strict'
-import {recordClip,models} from './manor-workshop-clip.ts'
-import type {BuildingKind} from './manor-sim.ts'
+import {recordClip,models,fps,type WorkshopModel} from './manor-workshop-clip.ts'
 
 for(const env of ['isolated','village','castle'])for(const id of ['range','yard'] as const){
   test(`workshop replays ${id} through contact and departure in ${env}`,()=>{
@@ -30,7 +29,83 @@ for(const env of ['isolated','village','castle'])for(const id of ['range','yard'
 }
 test('each catalogue entry isolates the selected building',()=>{
   for(const model of models){
-    const clip=recordClip(model.id as BuildingKind,'isolated')
-    deepEqual(clip.sim.buildings.map(b=>b.kind),[model.id])
+    const clip=recordClip(model.id as WorkshopModel,'isolated')
+    deepEqual(clip.sim.buildings.map(b=>b.kind),[model.id==='scout'?'stable':model.id])
   }
 })
+
+for(const env of ['isolated','village','castle']){
+  test(`stable workshop follows one horse from approach through a mounted turn in ${env}`,()=>{
+    const clip=recordClip('stable',env)
+    const {sim,poses,traineeId}=clip
+    deepEqual(poses.map(p=>p.name),['Approach','Stirrup','Mount','Saddle','Trot','Turn'])
+    const horse=sim.horses.find(h=>h.riderId===traineeId)
+    ok(traineeId && horse)
+    const at=(name:string)=>{
+      clip.seek(poses.find(p=>p.name===name)!.time)
+      const rider=sim.people.find(p=>p.id===traineeId)!
+      const reserved=sim.horses.filter(h=>h.riderId===traineeId)
+      deepEqual(reserved.map(h=>h.id),[horse.id])
+      return {x:rider.x,z:rider.z,mounted:rider.mounted,progress:rider.mountProgress,motion:clip.motion(rider.id)!}
+    }
+    const approach=at('Approach')
+    equal(approach.mounted,false)
+    equal(approach.progress,undefined)
+    const stirrup=at('Stirrup')
+    ok(Math.hypot(approach.x-stirrup.x,approach.z-stirrup.z)>.1)
+    const mount=at('Mount')
+    ok(mount.progress!==undefined && mount.progress>0 && mount.progress<1)
+    const saddle=at('Saddle')
+    ok(saddle.mounted && saddle.progress===undefined)
+    const trot=at('Trot'),turn=at('Turn')
+    ok(trot.mounted && trot.motion.moving && turn.mounted && turn.motion.moving)
+    ok(trot.motion.stride>saddle.motion.stride && turn.motion.stride>trot.motion.stride)
+    ok(Math.cos(turn.motion.yaw-trot.motion.yaw)<.99)
+    deepEqual(at('Mount'),mount)
+    deepEqual(at('Approach'),approach)
+    deepEqual(at('Turn'),turn)
+  })
+}
+
+for(const env of ['isolated','village','castle']){
+  test(`scout replay keeps a single borrowed horse until dismount in ${env}`,()=>{
+    const clip=recordClip('scout',env)
+    const {sim,target,traineeId,route,poses}=clip
+    equal(target.kind,'stable')
+    deepEqual(poses.map(p=>p.name),['Approach','Mount','Ride','Camp','Return','Dismount','Finish'])
+    const at=(name:string)=>{
+      clip.seek(poses.find(p=>p.name===name)!.time)
+      const rider=sim.people.find(p=>p.id===traineeId)!
+      const horse=sim.horses.find(h=>h.riderId===rider.id)
+      return {x:rider.x,z:rider.z,stage:rider.scoutStage,progress:rider.mountProgress,
+        mounted:rider.mounted,motion:clip.motion(rider.id)!,horse:horse?.id,camp:sim.camp}
+    }
+    const approach=at('Approach')
+    ok(approach.horse && !approach.mounted && !approach.camp)
+    const mount=at('Mount')
+    equal(mount.stage,'mount')
+    ok(mount.progress!==undefined && mount.progress>0 && mount.progress<1)
+    const out=at('Ride')
+    clip.seek(poses.find(p=>p.name==='Camp')!.time-1/fps)
+    equal(sim.camp,undefined)
+    const discovery=at('Camp'),back=at('Return')
+    ok(discovery.mounted && discovery.camp)
+    equal(Math.hypot(discovery.x-discovery.camp.x,discovery.z-discovery.camp.z),4)
+    equal(discovery.motion.moving,false)
+    equal(out.stage,'outbound')
+    equal(back.stage,'return')
+    ok(out.mounted && out.motion.moving && back.mounted && back.motion.moving)
+    ok(!out.camp && back.camp)
+    const camp=back.camp
+    equal(Math.min(...route.map(p=>Math.hypot(p.x-camp.x,p.z-camp.z))),4)
+    const dismount=at('Dismount')
+    equal(dismount.stage,'dismount')
+    ok(dismount.progress!==undefined && dismount.progress>0 && dismount.progress<1)
+    for(const beat of [mount,out,discovery,back,dismount])equal(beat.horse,approach.horse)
+    const finish=at('Finish')
+    ok(!finish.horse && !finish.mounted && !finish.stage)
+    deepEqual(at('Ride'),out)
+    deepEqual(at('Approach'),approach)
+    deepEqual(at('Dismount'),dismount)
+  })
+}

@@ -18,6 +18,11 @@ type Plot=Pick<Site,'x'|'z'|'turns'|'kind'>
 // The keep's twin turrets project beyond its main block. Clear enough
 // canopy for the approach as well, in both the preview and the route grid.
 export function treeOnPlot(b:Plot,x:number,z:number,d=footprint(b.kind,b.turns)){
+  if(b.kind==='stable'){
+    // Leave the ground in front of the stalls clear for the riding circuit.
+    const ring=localPoint(b,0,5.95)
+    if(Math.hypot(x-ring.x,z-ring.z)<5)return true
+  }
   const margin=b.kind==='keep'?1.65:1.2
   return Math.abs(x-b.x)<d.x+margin&&Math.abs(z-b.z)<d.z+margin
 }

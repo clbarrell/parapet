@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import {deepEqual,equal,notEqual,ok} from 'node:assert/strict'
 import {createRoutes} from './manor-routes.ts'
+import {mountingSpot,horsePost} from './manor-riding.ts'
 import {createManor,footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 import {makeScenario,originalScenario} from './manor-scenario.ts'
 
@@ -21,6 +22,27 @@ test('walkers prefer the worn lane and branch paths to a parallel shortcut',()=>
   const path=createRoutes(originalScenario,[])(from,to)
   deepEqual(path.at(-1),to)
   ok(samples(from,path).filter(p=>Math.abs(p.x)<1).length>100)
+})
+
+test('all four rotated stalls are reachable without opening a shortcut through the stable',()=>{
+  for(let turns=0;turns<4;turns++){
+    const b:Building={x:11,z:0,kind:'stable',turns,progress:1,hp:100,id:'stable',repairing:false}
+    const route=createRoutes(originalScenario,[b])
+    const from=localPoint(b,0,4)
+    for(let i=0;i<4;i++){
+      const at=mountingSpot(b,i),post=horsePost(b,i)
+      deepEqual(route(from,at).at(-1),at)
+      ok(route.rideable(post.x,post.z))
+    }
+    ok(!route.clear(b.x,b.z))
+    const before=localPoint(b,-5,1.4),after=localPoint(b,5,1.4)
+    const walk=samples(before,route(before,after))
+    ok(walk.length>0)
+    for(let i=0;i<4;i++){
+      const horse=horsePost(b,i)
+      ok(walk.every(p=>Math.hypot(p.x-horse.x,p.z-horse.z)>.7))
+    }
+  }
 })
 
 test('field deliveries cross the completed yard only through its opening',()=>{

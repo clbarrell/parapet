@@ -50,6 +50,7 @@ export function mountWorkshop(api:WorkshopApi){
         <input type="range" min="0" step="any" aria-label="Playhead">
         <span class="mw-clock"></span>
         <label><select aria-label="Speed"></select>${icon('down')}</label>
+        <button data-act="focus" title="Loop two seconds around the playhead · L" aria-label="Loop 2 seconds">2s</button>
         ${action('loop','Loop playback')}
       </div>
     </section>`
@@ -59,6 +60,7 @@ export function mountWorkshop(api:WorkshopApi){
   model.value=api.id
   model.onchange=()=>api.select(model.value,api.env)
   for(const [key,name] of Object.entries(cameras))camera.add(new Option(name,key))
+  if(api.id==='stable'||api.id==='scout')camera.add(new Option('Follow orbit','follow'))
   camera.onchange=()=>{api.camera(camera.value);camera.blur()}
   for(const rate of [.25,.5,1,2])speed.add(new Option(rate+'×',String(rate)))
   speed.value=String(api.speed)
@@ -68,14 +70,20 @@ export function mountWorkshop(api:WorkshopApi){
   const beats=root.querySelector('.mw-beats')!
   const play=root.querySelector('[data-act=play]')!
   const loop=root.querySelector('[data-act=loop]')!
+  const focus=root.querySelector('[data-act=focus]')!
+  const loopFrom=(t:number)=>Math.max(0,Math.min(api.duration-2,t-1))
   const pauseAt=(t:number)=>{
     api.playing=false
-    api.seek(Math.max(0,Math.min(api.duration,t)))
+    const start=api.loopStart??0,end=api.loopStart===undefined?api.duration:start+2
+    api.seek(Math.max(start,Math.min(end,t)))
   }
   const jump=api.poses.map(pose=>{
     const button=document.createElement('button')
     button.textContent=pose.name
-    button.onclick=()=>pauseAt(pose.time)
+    button.onclick=()=>{
+      if(api.loopStart!==undefined)api.loopStart=loopFrom(pose.time)
+      pauseAt(pose.time)
+    }
     beats.append(button)
     return button
   })
@@ -91,11 +99,19 @@ export function mountWorkshop(api:WorkshopApi){
         else root.hidden=!root.hidden
         break
       case 'play':
-        if(!api.playing&&api.time>=api.duration)api.seek(0)
+        if(!api.playing&&api.time>=api.duration)api.seek(api.loopStart??0)
         api.playing=!api.playing
         break
-      case 'restart':api.seek(0);api.playing=true;break
-      case 'loop':api.loop=!api.loop;break
+      case 'restart':api.seek(api.loopStart??0);api.playing=true;break
+      case 'focus':
+        if(api.loopStart===undefined){
+          api.loopStart=loopFrom(api.time)
+          api.loop=true
+          api.seek(api.loopStart)
+          api.playing=true
+        }else api.loopStart=undefined
+        break
+      case 'loop':api.loopStart=undefined;api.loop=!api.loop;break
       case 'previous':pauseAt(api.time-1/30);break
       case 'next':pauseAt(api.time+1/30);break
     }
@@ -118,12 +134,13 @@ export function mountWorkshop(api:WorkshopApi){
       return
     }
     if(!api.duration||event.target instanceof HTMLSelectElement)return
+    if(event.code==='KeyL'&&!event.repeat){command('focus');return}
     const action=event.code==='Space'?'play':event.code==='ArrowLeft'?'previous':event.code==='ArrowRight'?'next':''
     if(!action||action==='play'&&event.target instanceof HTMLButtonElement)return
     event.preventDefault()
     if(action!=='play'||!event.repeat)command(action)
   })
-  let previousTime=-1
+  let previousTime=-1,previousStart:number|undefined
   return ()=>{
     if(root.hidden)return
     inspector.refresh()
@@ -132,10 +149,17 @@ export function mountWorkshop(api:WorkshopApi){
     const label=api.playing?'Pause':'Play'
     if(play.getAttribute('aria-label')!==label)play.setAttribute('aria-label',label)
     if(loop.getAttribute('aria-pressed')!==String(api.loop))loop.setAttribute('aria-pressed',String(api.loop))
-    if(previousTime===api.time)return
+    if(previousTime===api.time && previousStart===api.loopStart)return
+    previousStart=api.loopStart
+    const start=api.loopStart??0,end=api.loopStart===undefined?api.duration:start+2
+    if(scrub.min!==String(start)||scrub.max!==String(end)||previousTime===-1){
+      focus.setAttribute('aria-pressed',String(api.loopStart!==undefined))
+      scrub.min=String(start)
+      scrub.max=String(end)
+    }
     previousTime=api.time
     scrub.value=String(api.time)
-    scrub.style.setProperty('--fill',100*api.time/api.duration+'%')
+    scrub.style.setProperty('--fill',100*(api.time-start)/(end-start)+'%')
     clock.textContent=api.time.toFixed(2)+' / '+api.duration.toFixed(2)+'s'
     jump.forEach((button,i)=>{
       const active=Math.abs(api.poses[i].time-api.time)<1/60

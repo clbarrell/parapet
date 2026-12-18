@@ -4,15 +4,17 @@ Run `npm ci` and `npm run dev` with Node.js 22.18 or newer. The root URL and `?m
 
 ## Manor workshop
 
-In the development server, open [Training yard](?manor&workshop=yard) or [Archery range](?manor&workshop=range). Pick a building, then compare its isolated, village and castle surroundings. **Game** shows ordinary playing distance. **Action** frames the trainee. Drag to orbit and scroll to zoom.
+In the development server, open [Training yard](?manor&workshop=yard), [Archery range](?manor&workshop=range), [Stable](?manor&workshop=stable&camera=action) or [Scout patrol](?manor&workshop=scout). Pick a building or activity, then compare its isolated, village and castle surroundings. **Game** shows ordinary playing distance. **Action** frames the trainee. Drag to orbit and scroll to zoom. The riding clips keep following the rider when you adjust the Action camera. Select Free orbit to hold the camera in place.
 
 Press **Space** to pause, **←** or **→** to step one frame at 30 fps, and **H** to hide or restore controls. Pause on a pose and copy the URL to share the view or reload after editing. Try [sword contact](?manor&workshop=yard&action=strike&camera=action) and [arrow release](?manor&workshop=range&action=release&camera=action).
 
-Press **T** to open **Tools**. **Tune** adjusts model proportions, elevation and colour. The two schools also expose stance, pose and timing controls. In **Inspect**, enable overlays, then switch back to **Tune** to watch them move as you edit. Try [sword reach](?manor&workshop=yard&camera=action&action=strike&tools=inspect&inspect=Contact&inspect=Weapon+path) or [bow alignment](?manor&workshop=range&camera=action&action=draw&tools=inspect&inspect=Joints&inspect=Weapon+path). **Esc** closes the panel. **H** also hides the diagnostic lines.
+Jump to [Dismount](?manor&workshop=scout&action=dismount) and press **L** or click **2s** to repeat the two seconds around the playhead. The timeline zooms in. Select another pose to move the loop, or press **L** again to restore the full timeline.
+
+Press **T** to open **Tools**. **Tune** adjusts model proportions, elevation and colour. The yard and range expose stance, pose and timing controls. At the [stable](?manor&workshop=stable&camera=action&action=mount&tools=inspect&inspect=Joints), adjust the seat, lean, leg angle and trot, or trace the riding line. In **Inspect**, enable overlays, then switch back to **Tune** to watch them move as you edit. Try [sword reach](?manor&workshop=yard&camera=action&action=strike&tools=inspect&inspect=Contact&inspect=Weapon+path) or [bow alignment](?manor&workshop=range&camera=action&action=draw&tools=inspect&inspect=Joints&inspect=Weapon+path). **Esc** closes the panel. **H** also hides the diagnostic lines.
 
 The link includes the edited values, visible overlays and paused pose. **Export** downloads a model-specific JSON preset that **Import** can restore. **Reset all** restores the default values. Edits are previews only. They leave the game's balance, navigation footprints and saved games unchanged.
 
-The workshop records a short simulation from seed 16 in memory. The two schools start with a partly trained guard so you can see entry, practice and departure in six seconds. Other buildings have a four-second ambient preview. The workshop never loads or writes the player's save. Production builds omit the workshop.
+The workshop records a short simulation from seed 16 in memory. Scout patrol records a complete trip, so its length varies with the route. The stable follows a novice through mounting and riding for ten seconds. The range and yard start with a partly trained guard so you can see entry, practice and departure in six seconds. Other buildings have a four-second ambient preview. The workshop never loads or writes the player's save. Production builds omit the workshop.
 
 For automated stills, videos, the full catalogue and before/after sheets, see [Workshop captures](docs/workshop-capture.md).
 

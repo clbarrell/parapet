@@ -1,13 +1,15 @@
+import {ridingDefaults} from './manor-rider.ts'
 import * as T from 'three'
 import {bowDefaults,bowFields} from './manor-archery.ts'
 import {swordDefaults,swordFields} from './manor-sword.ts'
-import type {BuildingKind} from './manor-sim.ts'
+import type {WorkshopModel} from './manor-workshop-clip.ts'
 
 type Field={key:string,label:string,group:string,min:number,max:number,step:number,initial:number}
 const field=(key:string,label:string,group:string,min:number,max:number,initial=0,step=.01):Field=>
   ({key,label,group,min,max,initial,step})
 
-export function createTools(id:BuildingKind){
+export function createTools(id:WorkshopModel){
+  const ridingStudy=id==='stable'||id==='scout'
   const training=id==='range'||id==='yard'
   const fields:Field[]=[
     ...id==='range'?[...bowFields,
@@ -16,6 +18,13 @@ export function createTools(id:BuildingKind){
       field('aimX','Aim across','Flight',-1,1),
       field('aimY','Aim height','Flight',-1,1)
     ]:id==='yard'?swordFields:[],
+    ...ridingStudy?[
+      field('seat','Seat height','Rider',-.15,.15,ridingDefaults.seat),
+      field('lean','Forward lean','Rider',0,.35,ridingDefaults.lean),
+      field('splay','Leg angle','Rider',.35,.9,ridingDefaults.splay),
+      field('strideAngle','Stride angle','Trot',.2,.8,ridingDefaults.strideAngle),
+      field('rise','Posting height','Trot',0,.16,ridingDefaults.rise)
+    ]:[],
     ...training?[
       field('size','Trainee scale','Stance',.75,1.25,1),
       field('offset','Side step','Stance',-.7,.7),
@@ -33,12 +42,14 @@ export function createTools(id:BuildingKind){
   const values:Record<string,number>={...defaults}
   const flags:Record<string,boolean>=Object.fromEntries([
     ...training?['Joints','Weapon path','Contact','Foot placement']:[],
+    ...ridingStudy?['Joints','Riding line']:[],
     'Plot boundary','Model bounds'
   ].map(k=>[k,false]))
-  const bow={...bowDefaults},sword={...swordDefaults}
+  const riding={...ridingDefaults},bow={...bowDefaults},sword={...swordDefaults}
   let readings:Record<string,string>={}
   function apply(next:Record<string,number>){
     Object.assign(values,next)
+    for(const k of Object.keys(riding) as (keyof typeof riding)[])riding[k]=values[k]??ridingDefaults[k]
     for(const k of Object.keys(bow) as (keyof typeof bow)[])bow[k]=values[k]??bowDefaults[k]
     for(const k of Object.keys(sword) as (keyof typeof sword)[])sword[k]=values[k]??swordDefaults[k]
   }
@@ -51,7 +62,7 @@ export function createTools(id:BuildingKind){
     return value
   }
   return {
-    fields,values,flags,bow,sword,changed,
+    fields,values,flags,bow,sword,riding,changed,
     set(key:string,value:number){apply({[key]:validate(key,value)})},
     reset(){apply(defaults)},
     export(){return JSON.stringify({version:1,model:id,values},null,2)},

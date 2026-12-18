@@ -13,7 +13,7 @@ const {values:flags, positionals} = parseArgs({
   options:{preset:{type:'string'},all:{type:'boolean'}, 'no-video':{type:'boolean'}, baseline:{type:'string'}, out:{type:'string'}, help:{type:'boolean'}}
 })
 if(flags.help){
-  console.log('npm run preview -- [training-yard | archery-range | MODEL | --all] [--no-video] [--preset FILE] [--out FOLDER] [--baseline FOLDER]')
+  console.log('npm run preview -- [training-yard | archery-range | stable | scout | MODEL | --all] [--no-video] [--preset FILE] [--out FOLDER] [--baseline FOLDER]')
   process.exit(0)
 }
 if(positionals.length>1 || flags.all && positionals.length) throw Error('Choose one model or --all.')
@@ -85,16 +85,25 @@ try {
     if(info.name!==model.name)info=await open(id)
     const {name,poses,duration}=info
     console.log('Capturing '+name)
-    const action=poses.length===6?poses.slice(2,5):poses.slice(0,3)
-    const at=action[1]?.time || 0
+    const action=id==='scout'?poses.filter(p=>['Mount','Ride','Dismount'].includes(p.name)):poses.length===6?poses.slice(2,5):poses.slice(0,3)
+    const at=action[id==='scout'?0:1]?.time || 0
     for(const camera of ['Game','Close','High','Front','Side','Rear'])await shot(camera,camera.toLowerCase(),at)
     const isolated=await frame('context',at)
-    await open(id,'village')
-    const detail=id==='range'||id==='yard'?'action':'close'
+    const village=await open(id,'village')
+    const detail=id==='range'||id==='yard'||id==='stable'||id==='scout'?'action':'close'
     for(const pose of action)await shot(pose.name,detail,pose.time)
+    if(detail==='action'){
+      const beats=[]
+      for(const pose of village.poses){
+        const image=await frame(detail,pose.time)
+        const seconds=(Math.round(pose.time*30)/30).toFixed(2)
+        beats.push({label:pose.name+'   ·   '+seconds+'s',image:image.toString('base64')})
+      }
+      await sheet(page,beats,name+'   /   Poses',join(output,'poses.png'))
+    }
     if(duration>0 && !flags['no-video']){
       console.log('Recording activity')
-      await movie(join(output,'activity.webm'),duration,t=>frame(t===0?'close':null,t,true))
+      await movie(join(output,'activity.webm'),duration,t=>frame(t===0?(id==='stable'||id==='scout'?'action':'close'):null,t,true))
     }
     await shot('Village','context',at)
     await shot('Isolated','context',at,isolated)

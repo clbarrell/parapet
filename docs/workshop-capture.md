@@ -5,6 +5,8 @@ After `npm ci`, run `npx playwright install chromium` once. Playwright installs 
 ```sh
 npm run preview -- training-yard
 npm run preview -- archery-range
+npm run preview -- stable
+npm run preview -- scout
 npm run preview -- cottage --no-video
 npm run preview -- --all
 ```
@@ -37,3 +39,11 @@ npm run preview -- training-yard --preset ~/Downloads/manor-yard.json --no-video
 ```
 
 The result is in `workshop-output/tuned/comparison.png`. Both sides use matching named poses, including when the preset changes strike timing. The capture command omits diagnostic overlays. A preset belongs to one model, so it cannot be combined with `--all`.
+
+## Scout patrol review
+
+The recorded simulation made the approach, horse reservation and handover reproducible. In the first full replay the scout rode through the campfire. The new observation stop keeps the scout four units from the camp centre. The Camp bookmark checks the exact reveal frame. Step back once to verify that the camp is hidden.
+
+The fixed building views help check stall clearance. For a patrol, use Action and drag to orbit while following the horse. The riding line follows terrain height. Use the two-second loop around Dismount to inspect the leg swing and landing without waiting for the entire return journey.
+
+The default sheet samples three activity poses, so it misses most of the trip. For animated studies, open the companion `poses.png` to see every named pose with a timestamp. The next useful checks would be short video exports around a chosen pose and a toggle for a busy four-horse stable to catch clipping between adjacent stalls.

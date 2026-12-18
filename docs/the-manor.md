@@ -117,7 +117,9 @@ Open **Garrison → Training** to swap regular guards into specialist roles. The
 | Man-at-arms | 2.5 | Training yard |
 | Mounted guard | 2.2 | Stable and one reserved horse |
 
-The stable includes one named horse and houses four. Buy another for 12 gold and 8 food. Each eats 1.5 food per minute whether stationed or free. Mounted guards keep their horses while recovering. Standing down or changing role frees the horse. A scout borrows an idle horse or uses their own. A mounted guard responds from farther away on village or field patrol. Practice increases riding speed.
+The stable includes one named horse and houses four. Buy another for 12 gold and 8 food. Each eats 1.5 food per minute whether stationed or free. Mounted guards keep their horses while recovering. Standing down or changing role frees the horse. A mounted guard responds from farther away on village or field patrol. Practice increases riding speed.
+
+A scout on foot walks to the assigned stall and mounts. Allow time to follow the roads and pass through gates. The scout watches from outside the camp, rides back and dismounts before reporting. Qualified mounted guards use their own horse and stay mounted on return. Giving a new order cancels the patrol immediately and releases a borrowed horse.
 
 Click back into the map to close Build or Work. Build groups village and defence projects and surfaces repairs when needed. Work shows job capacity, net production and feed costs.
 

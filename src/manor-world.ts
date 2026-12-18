@@ -11,7 +11,7 @@ import {wallDistance} from './manor-enclosure.ts'
 import {woodlandLayout,felledTrees} from './manor-woodland.ts'
 import {manorRoads,mainRoadX} from './manor-roads.ts'
 import * as T from 'three'
-import { building as house, campHearth, campTent, campStores, provisionCart, masonsYard, musterBuilding, timberLoad, tower, wall } from './architecture.ts'
+import { building as house, campHearth, campTent, campStores, provisionCart, masonsYard, timberLoad, tower, wall } from './architecture.ts'
 import { localPoint, footprint, type Building } from './manor-sim.ts'
 
 import { connections, cottageYaw, keepDepthScale, treeOnPlot } from './manor-paths.ts'
@@ -313,6 +313,90 @@ function trainingYard(){
   return model
 }
 
+function stableYard(){
+  const stable=new T.Group(), s=new Scenery(), random=dice(501)
+  const oak=0x704027,plank=0xa1683c,beam=0x57321f,blue=0x294e70,gold=0xeeb44b
+  // Four open bays. Keep the mounting apron clear all the way to the road.
+  s.add(cube,0xb78d5a,0,.005,0,5.87,.052,4.59)
+  for(let bay=0;bay<4;bay++){
+    const x=(bay-1.5)*1.42
+    s.add(cube,0xc89d63,x,.03,1.13,1.17,.016,2.28)
+    s.add(cube,0xd09c44,x,.04,-1.07,1.35,.058,2.02)
+    for(let i=0;i<32;i++){
+      const z=random()*4.22-2.03
+      s.add(cube,i%4?0xeac782:0x995f35,x+random()*1.12-.56,z<0?.074:.043,z,.06+random()*.18,.009,.033,random()*tau)
+    }
+    // Feed mangers under the eaves with a loose pile of hay.
+    for(const y of [.26,.52])s.add(cube,plank,x,y,-1.41,1.34,.23,.08)
+    s.add(cube,oak,x,.66,-1.41,1.34,.08,.12)
+    for(let j=-1;j<2;j++)s.add(rock,j?0xd6a74c:0xe8c164,x+j*.35,.61,-1.69,.39,.22+random()*.16,.33,j)
+    for(let j=0;j<6;j++)s.add(cube,j%2?plank:0x94552e,x+(j-2.5)*.232,1.04,-2.11,.224,2,.1)
+    for(const y of [.36,1.54])s.add(cube,oak,x,y,-2.18,1.42,.12,.08)
+    s.add(cube,oak,x,.95,-2.19,.105,1.72,.08,0,bay%2?.82:-.82)
+  }
+  for(let i=-2;i<=2;i++){
+    const x=i*1.42
+    for(const z of [-2.08,-.05]){
+      s.add(cube,beam,x,1.08,z,.15,2.16,.15)
+      s.add(cube,0x88745d,x,.17,z,.2,.32,.2)
+      s.add(cube,oak,x,1.97,z,.2,.17,.21)
+    }
+    for(const sign of [-1,1])if(Math.abs(i+sign)<=2)
+      s.add(cube,plank,x+sign*.235,1.81,-.055,.11,.72,.115,0,-sign*.74)
+    for(let j=0;j<4;j++)s.add(cube,j%2?plank:0x93572f,x,.23+j*.25,-1.06,.102,.235,1.96)
+    s.add(cube,oak,x,1.13,-1.06,.15,.085,2.1)
+    s.add(cube,beam,x,2.08,-1.06,.15,.17,2.46)
+    // Tack hanging from the centre posts.
+    if(Math.abs(i)===1){
+      s.add(pole,oak,x,1.4,.1,.085,.32,.085,0,0,Math.PI/2)
+      for(const side of [-1,1]){
+        s.add(cube,0x452714,x+side*.063,1.12,.17,.037,.61,.04,0,side*.18)
+        s.add(cube,gold,x+side*.11,.88,.18,.054,.055,.05)
+      }
+      s.add(cube,0x452714,x,.82,.17,.25,.04,.045)
+    }
+  }
+  for(const z of [-2.09,-.04])s.add(cube,oak,0,2.1,z,5.86,.18,.19)
+  for(const side of [-1,1]){
+    const x=side*2.84
+    // Pitched end walls with a ventilated upper section and king post.
+    for(let j=0;j<5;j++)s.add(cube,j%2?plank:0x97572f,x,2.24+j*.15,-1.06,.11,.154,2.15-j*.42)
+    s.add(cube,beam,x,2.5,-1.06,.15,.85,.145)
+    for(let j=0;j<7;j++)s.add(cube,plank,x,1.62,-1.9+j*.28,.093,.92,.143)
+    s.add(cube,oak,x,1.61,-1.06,.12,.117,2.02)
+    s.add(cube,blue,side*2.75,1.54,.095,.38,.94,.044)
+    s.add(cube,gold,side*2.75,1.58,.124,.199,.199,.023,0,Math.PI/4)
+    s.add(cube,gold,side*2.75,1.14,.124,.38,.065,.023)
+  }
+  // Staggered baked-clay shingles over dark timber boards.
+  const pitch=Math.atan(.7)
+  for(const side of [-1,1]){
+    s.add(cube,beam,0,2.52,-1.035+side*.61,5.83,.104,1.49,0,0,side*pitch)
+    for(let row=0;row<6;row++){
+      const d=.11+.203*row
+      const count=row%2?15:14
+      for(let i=0;i<count;i++){
+        const edge=count===15&&(i===0||i===14)
+        const x=(i-(count-1)*.5)*.411
+        const tint=[0xac542f,0xc16537,0xbc6033,0xb75b31,0xd07443][Math.floor(random()*5)]
+        s.add(cube,tint,edge?Math.sign(x)*2.774:x,3.034-d*.7,-1.035+side*d,edge?.2:.406,.072,.282,0,0,side*(pitch+.08))
+      }
+    }
+    for(const end of [-1,1])s.add(cube,oak,end*2.873,2.57,-1.035+side*.61,.12,.15,1.51,0,0,side*pitch)
+  }
+  s.add(cube,0x88412a,0,3.03,-1.035,5.86,.14,.21)
+  // A gilded horseshoe on a painted timber sign.
+  s.add(cube,beam,0,2.04,.21,.85,.79,.1)
+  s.add(cube,blue,0,2.04,.27,.75,.69,.03)
+  for(let i=-5;i<=5;i++){
+    const a=i*.39
+    s.add(cube,gold,.21*Math.sin(a),2.07-.22*Math.cos(a),.307,.094,.079,.05,0,a)
+  }
+  for(const side of [-1,1])s.add(cube,gold,side*.19,2.19,.31,.129,.07,.06)
+  s.finish(stable)
+  return stable
+}
+
 function fishingDock(){
   const model=new T.Group(), pier=new Scenery()
   for(let i=0;i<20;i++){
@@ -372,7 +456,7 @@ export function merchantWagon(){
   const group=new T.Group()
   const cart=provisionCart()
   cart.rotation.y=Math.PI
-  const {horse,legs}=stableHorse(3)
+  const {horse,legs}=stableHorse(3,false)
   horse.position.z=2.09
   group.add(cart,horse)
   const cover=new Scenery()
@@ -395,7 +479,7 @@ export function merchantWagon(){
   })
 }
 
-export function stableHorse(index:number){
+export function stableHorse(index:number,tacked=true){
   const coat=[0x915839,0x51372e,0xd8cbb4,0xc58950][index]
   const mane=[0x39271e,0x241d20,0x706458,0xf0d597][index]
   const horse=new T.Group(), body=new Scenery()
@@ -409,6 +493,20 @@ export function stableHorse(index:number){
   body.add(foliage,0x6b4126,0,1.29,-.12,.39,.105,.46)
   body.add(cube,0xf1c979,0,1.04,-.12,.87,.08,.8)
   if(index!==2)body.add(foliage,0xf1e3c6,0,1.85,1.19,.062,.114,.21,0,0,.45)
+  if(tacked){
+    const leather=0x502e21,brass=0xd9a94b
+    body.add(foliage,leather,0,1.344,-.42,.37,.132,.16)
+    body.add(foliage,leather,0,1.342,.198,.34,.118,.125)
+    body.add(cube,leather,0,1.681,1.207,.44,.072,.41,0,0,.32)
+    for(const side of [-1,1]){
+      body.add(cube,leather,side*.438,1.11,.08,.045,.26,.1)
+      body.add(cube,brass,side*.44,.988,.08,.062,.054,.22)
+      body.add(cube,leather,side*.231,1.738,.94,.039,.061,.57,0,0,.51)
+      body.add(rock,brass,side*.24,1.604,1.16,.06,.06,.06)
+      body.add(cube,leather,side*.287,1.471,.928,.029,.036,.554,-side*.19,0,-.517)
+      body.add(cube,leather,side*.239,1.467,.47,.029,.036,.547,side*.425,0,.5)
+    }
+  }
   const legs:T.Group[]=[]
   for(const side of [-1,1]){
     body.add(fir,0x68402b,side*.15,1.99,.8,.09,.34,.09)
@@ -621,6 +719,10 @@ function woodland(scene:T.Scene,{height,river,season,variant,form,bridgeZ,hasRiv
     const covered=(x:number,z:number)=>removed.has(x+","+z)||
       !!enclosure&&wallDistance(enclosure.points,{x,z})<1.4||chains.some(c=>chainDistance(c.points,{x,z})<1.4)||occupied.some(b=>treeOnPlot(b,x,z,b.size))
     plots=occupied.map(({x,z,size})=>({x,z,size,y:height(x,z)}))
+    for(const b of occupied)if(b.kind==='stable'){
+      const {x,z}=localPoint(b,0,5.95)
+      plots.push({x,z,y:height(x,z),size:{x:3.6,z:3}})
+    }
     last=''
     for(const tree of roots){
       tree.removed=covered(tree.x,tree.z)
@@ -928,22 +1030,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     switch(kind){
       case 'yard': return trainingYard()
       case 'range': return archeryRange()
-      case 'stable': {
-        const shed=musterBuilding(kind)
-        shed.scale.set(1.68,1.34,1.15)
-        shed.position.z=-1
-        model.add(shed)
-        const yard=new Scenery()
-        yard.add(cube,0xb78c55,0,.012,1.2,6.2,.036,2.65)
-        for(const side of [-1,1]){
-          for(const z of [0,1.25,2.5])yard.add(cube,0x714124,side*3.08,.53,z,.14,1.06,.14)
-          for(const y of [.33,.82])yard.add(cube,0x975d33,side*3.08,y,1.25,.14,.13,2.5)
-          yard.add(cube,0xb9884b,side*2.65,.35,-.55,.68,.7,1.12)
-          yard.add(cube,0xe0b863,side*2.65,.74,-.55,.72,.14,1.14)
-        }
-        yard.finish(model)
-        break
-      }
+      case 'stable': return stableYard()
       case 'dock': return fishingDock()
       case 'keep':
         model.add(house('hall',true))

@@ -17,10 +17,12 @@ import { createCrowd } from './manor-crowd.ts'
 import { createPerformanceMonitor } from './manor-performance.ts'
 import * as T from 'three'
 import { createActivity } from './manor-activity.ts'
-import { personScale,serviceScale } from './manor-scale.ts'
+import { ride,saddleHeight } from './manor-rider.ts'
+import { horsePost } from './manor-riding.ts'
+import { personScale } from './manor-scale.ts'
 import { resident } from './architecture.ts'
 import { manorSession } from './manor-session.ts'
-import { canRotate, localPoint, qualification, footprint, projects, type Building, type Person, type ProjectKind, type Point } from './manor-sim.ts'
+import { canRotate, qualification, footprint, projects, type Building, type Person, type ProjectKind, type Point } from './manor-sim.ts'
 import { updateGatehouse, createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
 import { sightLines, inSight, paintMist } from './manor-visibility.ts'
 import { cottageIndex, cottageYaw, entrance } from './manor-paths.ts'
@@ -149,7 +151,7 @@ const controls = {
   get saved(){return session.saved},
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
-const saddleHeight=.78+.64*(1-personScale)
+
 const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false} : createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
@@ -254,7 +256,7 @@ const mantle = new T.CylinderGeometry(.28,.38,.77,8,1,true).scale(1,1,.58)
 const livery = new T.MeshLambertMaterial({color:0x224584,flatShading:true})
 const braid = new T.MeshLambertMaterial({color:0xf6c35e})
 const collar = new T.TorusGeometry(.22,.043,5,10)
-function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms', index:number, at:Point){
+function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Rider', index:number, at:Point){
   const model = resident(role==='ManAtArms'?'Swordsman':role,index,true,true,role==='Archer')
   const bow=role==='Archer'?archeryRig(model,workshop?.tools.bow):undefined
   if(role==='ManAtArms'){
@@ -291,11 +293,10 @@ function syncHorses(){
     const riding=h.riderId && sim.people.some(p=>p.id===h.riderId && p.mounted)
     if(riding)continue
     const {horse,legs}=mount
-    const post=localPoint(stable,(index-1.5)*1.42*serviceScale,1.25*serviceScale)
+    const post=horsePost(stable,index)
     horse.position.set(post.x,height(post.x,post.z),post.z)
-    horse.rotation.y=(stable.turns??0)*Math.PI/2+(index%2?-.18:.18)+.06*Math.sin(sim.time*.8+index)
-    horse.scale.setScalar(.92)
-    legs.forEach(leg=>leg.rotation.x=0)
+    horse.rotation.y=(stable.turns??0)*Math.PI/2+(h.riderId?0:.06*Math.sin(sim.time*.8+index))
+    legs.forEach(leg=>{leg.rotation.x=0;leg.scale.y=1})
   }
 }
 const flightGeometry=new T.CylinderGeometry(.037,.037,1,5)
@@ -447,12 +448,15 @@ function syncModels(dt:number){
   flights.count=0
   const units = [...sim.people,...sim.enemies]
   for(const [index,unit] of units.entries()){
-    const isArcher='job' in unit && unit.job==='guard' && unit.specialty==='archer' && (unit.archer || unit.trainingNow)
-    const role = !('job' in unit) ? 'Raider' : unit.job!=='guard' ? 'Civilian' : isArcher ? 'Archer'
+    const mounting='job' in unit?unit.mountProgress:undefined
+    const riding=mounting!==undefined || 'job' in unit && unit.mounted && !unit.fighting
+    const isArcher='job' in unit && unit.job==='guard' && !riding && unit.specialty==='archer' && (unit.archer || unit.trainingNow)
+    const role = !('job' in unit) ? 'Raider' : unit.job!=='guard' ? 'Civilian' : riding ? 'Rider' : isArcher ? 'Archer'
       : unit.specialty==='arms' && unit.practice.arms>=qualification ? 'ManAtArms' : 'Swordsman'
     const elevation=height(unit.x,unit.z)+deck(unit)
     present.add(unit.id)
     let actor = actors.get(unit.id)
+    const previousYaw=actor?.model.rotation.y
     if(actor && actor.role!==role){
       scene.remove(actor.marker)
       removeActor(actor.model)
@@ -460,6 +464,7 @@ function syncModels(dt:number){
     }
     if(!actor){
       actor = makeActor(role,index,unit)
+      if(previousYaw!==undefined)actor.model.rotation.y=previousYaw
       actors.set(unit.id,actor)
     }
     const model = actor.model
@@ -498,6 +503,7 @@ function syncModels(dt:number){
       .find(other=>other.hp>0 && (!('job' in other) || other.job==='guard') && Math.hypot(other.x-unit.x,other.z-unit.z)<2.2)
     if('aim' in unit && unit.aim)face(Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z))
     else if(nearby) model.rotation.y = Math.atan2(nearby.x-unit.x,nearby.z-unit.z)
+    if('job' in unit && (mounting!==undefined || unit.scoutStage==='turn') && unit.aim)model.rotation.y=Math.atan2(unit.aim.x-unit.x,unit.aim.z-unit.z)
     if(recorded){
       model.rotation.y=recorded.yaw
       actor.practiceStart=recorded.start
@@ -508,18 +514,18 @@ function syncModels(dt:number){
     rightArm.rotation.x = unit.fighting ? -.7+Math.sin(sim.time*8+index)*.85 : .6*swing
     model.rotation.z=wounded ? -1.43 : 0
     const mounted='job' in unit && unit.mounted
-    const horse=mounted ? sim.horses.find(h=>h.riderId===unit.id) : undefined
+    const horse=mounted || mounting!==undefined ? sim.horses.find(h=>h.riderId===unit.id) : undefined
     const mount=horse && mounts.get(horse.id)
     let lift=wounded ? .24 : Math.abs(swing)*.085
     legs[0].rotation.z=legs[1].rotation.z=0
-    if(mount){
+    if(mount && role!=='Rider'){
       const phase=actor.stride*.64
       const trot=moving?Math.sin(phase)*.55:0
       const bounce=Math.abs(trot)*.15
       mount.horse.scale.setScalar(1)
       mount.horse.position.set(unit.x,elevation+bounce,unit.z)
       mount.horse.rotation.y=model.rotation.y
-      mount.legs.forEach((leg,i)=>leg.rotation.x=(i===1||i===2 ? -1:1)*trot)
+      mount.legs.forEach((leg,i)=>{leg.rotation.x=(i===1||i===2 ? -1:1)*trot;leg.scale.y=1})
       legs[0].rotation.set(-.3,0,-.62)
       legs[1].rotation.set(-.3,0,.62)
       if(!unit.fighting)leftArm.rotation.x=rightArm.rotation.x=-.5
@@ -530,8 +536,9 @@ function syncModels(dt:number){
     if(shooting || drilling){
       if(actor.practiceStart<0)actor.practiceStart=sim.time
     }else actor.practiceStart=-1
-    model.position.set(unit.x,elevation+lift,unit.z)
-    if(workshop && workshop.trainee===unit.id){
+    model.position.set(unit.x,role==='Rider'?elevation:elevation+lift,unit.z)
+    if(mount && role==='Rider' && 'job' in unit)ride(model,mount,unit,actor.stride,moving,workshop?.tools.riding)
+    if(workshop && workshop.trainee===unit.id && workshop.target.kind!=='stable'){
       const {size,offset,distance:stepBack,sole}=workshop.tools.values
       model.scale.setScalar(personScale*size)
       const weight=T.MathUtils.smoothstep(4.3-(unit.z-workshop.target.z),0,2.4)
@@ -1213,11 +1220,12 @@ function frame(now:number){
       positionCamera()
     }
     syncModels(dt)
-    world.reveal(yaw,cameraRise/cameraRun,workshop.capture?1:dt)
+    const subject=workshop.tracking && sim.people.find(p=>p.id===workshop.trainee)
+    world.reveal(yaw,cameraRise/cameraRun,workshop.capture?1:dt,subject?{site:subject,size:{x:1.2,z:1.2}}:undefined)
     renderer.shadowMap.needsUpdate=true
     renderer.info.reset()
     renderer.render(scene,camera)
-    workshop.diagnose(pen,camera,buildings.get(workshop.target.id)!,workshop.trainee?actors.get(workshop.trainee):undefined)
+    workshop.diagnose(pen,camera,buildings.get(workshop.target.id)!,workshop.trainee?actors.get(workshop.trainee):undefined,height)
     return
   }
   if(controls.started)session.track()
@@ -1272,7 +1280,7 @@ if(workshop){
     view=zoom
     cameraRise=139*Math.sin(pitch)
     cameraRun=139*Math.cos(pitch)
-    centre.set(x+dx,height(x,z)+(kind==='keep'?5:['watch','mill','gatehouse','hall'].includes(kind)?3:1.1),z+dz)
+    centre.set(x+dx,height(x+dx,z+dz)+(kind==='keep'?5:['watch','mill','gatehouse','hall'].includes(kind)?3:1.1),z+dz)
     positionCamera()
   })
 }

@@ -3,6 +3,7 @@ import {keepSecure} from './manor-keep-security.ts'
 import {entrance} from './manor-paths.ts'
 import {firingZ,targetZ} from './manor-range.ts'
 import {stanceZ,dummyX,dummyZ} from './manor-yard.ts'
+import {ride,mountHorse,dismount,horsePost,stallEntrance,type Course} from './manor-riding.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {cottageScale} from './manor-scale.ts'
 import {siteYield} from './manor-landuse.ts'
@@ -65,6 +66,8 @@ export const horseFeed = 1.5
 const horseNames = ['Briar','Sorrel','Ash','Clover']
 export type Person = Actor & Routine & {
   readonly mounted:boolean
+  mountProgress?:number; course?:Course
+  scoutStage?:'approach'|'mount'|'outbound'|'return'|'turn'|'dismount'; turnProgress?:number; observeUntil?:number
   specialty:Specialty; practice:Record<Discipline,number>; readonly archer:boolean; trainingNow:boolean; onWall:boolean; wallHeight?:number; aim?:Point; targetId?:string; returning?:boolean
   name: string; job: Job; xp: number; order: Order; sheltered: boolean; refuge?:string; refugeSpot?:Point
   age: number; previousJob: Job; jobsHeld: Job[]; experience: Record<Job,number>; trainedGuard: boolean
@@ -271,6 +274,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   const fodder=()=>horses().length*horseFeed
   const availableHorse=()=>horses().find(h=>!h.riderId)
   function releaseHorse(p:Person) {
+    p.mountProgress=undefined;p.course=undefined
     const horse=herd.find(h=>h.riderId===p.id)
     if(horse) horse.riderId=undefined
   }
@@ -439,7 +443,8 @@ export function createManor(scenario:Scenario=originalScenario) {
       set xp(value:number){this.experience[this.job]=Math.min(100,Math.max(0,value))},
       specialty:'guard',practice:{archer:0,arms:0,mounted:0},
       get mounted(){
-        return this.job==='guard' && this.hp>0 && (this.order==='scout' ||
+        return this.job==='guard' && this.hp>0 && (this.order==='scout'
+          ? this.scoutStage==='outbound'||this.scoutStage==='return'||this.scoutStage==='turn' :
           this.specialty==='mounted' && (this.trainingNow || this.practice.mounted>=qualification))
       },
       get archer(){return this.job==='guard' && this.specialty==='archer' && this.practice.archer>=qualification},
@@ -590,6 +595,7 @@ export function createManor(scenario:Scenario=originalScenario) {
       p.sheltered=false
       tell(p.name+' joined the village watch.')
     } else if(p.job==='guard') {
+      if(p.order==='scout')endScout(p)
       releaseHorse(p)
       p.specialty='guard'
       p.station=undefined
@@ -695,7 +701,8 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(phase==='raid') return 'Wait for the raid to end.'
     if(reported===completed) return 'Camp surveyed · '+upcoming.size+' raiders.'
     const rider=people.find(p=>p.job==='guard' && p.order==='scout' && p.hp>0)
-    if(rider) return rider.name+(rider.returning?' is returning with a report.':' is riding to the camp.')
+    if(rider) return rider.name+(rider.observeUntil?' is observing the camp.':rider.scoutStage==='approach'?' is walking to the stable.':
+      rider.scoutStage==='mount'?' is mounting.':rider.returning?' is returning with a report.':' is riding to the camp.')
     if(!ready('stable')) {
       const stable=buildings.find(b=>b.kind==='stable')
       if(!stable) return 'Build a stable to scout.'
@@ -709,8 +716,61 @@ export function createManor(scenario:Scenario=originalScenario) {
   }
   function endScout(p:Person) {
     if(p.specialty!=='mounted') releaseHorse(p)
+    p.scoutStage=undefined;p.turnProgress=undefined;p.mountProgress=undefined;p.observeUntil=undefined
+    p.journey=undefined;p.aim=undefined
     p.returning=false
     p.order=p.standing??'village'
+  }
+  function scoutTrip(p:Person,speed:number,dt:number) {
+    const stable=ready('stable')
+    const index=herd.findIndex(h=>h.riderId===p.id)
+    function abort(){
+      endScout(p)
+      tell(p.name+' stopped scouting. Check the stable and access route.')
+    }
+    if(!stable||index<0)return abort()
+    if(p.scoutStage==='approach'||p.scoutStage==='mount'){
+      const step=mountHorse(p,stable,index,dt,life.walk)
+      if(step==='blocked')return abort()
+      p.scoutStage=step==='seated'?'outbound':step
+      return
+    }
+    if(p.scoutStage==='turn'||p.scoutStage==='dismount'){
+      if(!dismount(p,stable,index,dt))return
+    }else{
+      const post=horsePost(stable,index)
+      const camp=campLocation()
+      const goal=p.returning?post:upcoming.fields?point(camp.x+bank*4,camp.z):point(camp.x,camp.z-4)
+      // The camp lies outside the walking grid. Use village paths and gates
+      // up to the map edge, and the same stall aisle on the trip home.
+      const via=p.returning||distance(p,post)<.01?stallEntrance(stable,index):undefined
+      if(!p.observeUntil&&!life.walk(p,goal,speed,dt,via)){
+        if(!p.journey)abort()
+        return
+      }
+      if(distance(p,goal)>.01)return abort()
+      p.journey=undefined
+      if(!p.returning){
+        // Observe from the village side of the camp, outside the fire and tents.
+        p.aim=camp
+        p.observeUntil??=time+1
+        if(time+1e-9<p.observeUntil)return
+        p.observeUntil=undefined
+        scouted=completed
+        p.returning=true
+        p.scoutStage='return'
+        return
+      }
+      if(p.specialty!=='mounted'||p.practice.mounted<qualification){
+        p.scoutStage='turn'
+        p.turnProgress=0
+        p.aim=localPoint({x:p.x,z:p.z,turns:stable.turns},0,-1)
+        return
+      }
+    }
+    reported=completed
+    endScout(p)
+    tell(p.name+' reports '+upcoming.size+' raiders at the '+(upcoming.fields?fieldDirection:'southern')+' camp. Target · '+raidIntent()+'.')
   }
   function order(ids:string[],order:Order,at?:Point & {id?:string}) {
     if(order==='move' && !at) return 'Choose a destination.'
@@ -721,7 +781,7 @@ export function createManor(scenario:Scenario=originalScenario) {
       const scout=company.find(p=>p.specialty==='mounted')??company[0]
       if(scout.specialty!=='mounted') availableHorse()!.riderId=scout.id
       company.splice(0,company.length,scout)
-      tell(company[0].name+' is riding out to scout.')
+      tell(scout.name+(scout.mounted?' is riding out to scout.':' is heading to the stable to scout.'))
     }
     if(!company.length) return 'Select an able guard first.'
     if(order==='attack' && !enemies.some(e=>e.id===at?.id && e.hp>0)) return 'Choose a raider to pursue.'
@@ -731,10 +791,12 @@ export function createManor(scenario:Scenario=originalScenario) {
     company.forEach((p,i)=>{
       if(order==='assist' && p.id===at?.id) return
       if(p.order==='scout') endScout(p)
+      if(order==='scout')p.scoutStage=p.mounted?'outbound':'approach'
       interrupt(p)
       if(!['move','attack','assist','scout'].includes(p.order)) p.standing=p.order
       p.targetId=order==='attack' || order==='assist' ? at?.id : undefined
       p.returning=false; p.trainingNow=false; p.onWall=false
+      p.mountProgress=undefined;p.course=undefined;p.aim=undefined
       p.order=order
       p.station=undefined
       if(order==='move' && at){
@@ -1524,6 +1586,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(p.order==='scout')return 'Scouting'
     if(!ready(schools[role]))return {archer:'Needs range',arms:'Needs yard',mounted:'Needs stable'}[role]
     if(!practicePosts.includes(p.order))return 'Assign a patrol'
+    if(p.mountProgress!==undefined)return 'Mounting'
     if(p.trainingNow){
       const fraction=p.practice[role]*sessions%1
       return 'Training · '+Math.ceil((1-fraction)*sessionSeconds)+'s'
@@ -1558,24 +1621,24 @@ export function createManor(scenario:Scenario=originalScenario) {
   function practise(p:Person,role:Discipline,dt:number) {
     const school=ready(schools[role])!
     const next=Math.floor(p.practice[role]*sessions)+1
-    const side=next%2?dummyX:-dummyX
-    const at=role==='arms' ? localPoint(school,side,stanceZ)
-      : role==='archer' ? localPoint(school,0,firingZ)
-      : localPoint(school,0,footprint(school.kind).z+.6)
-    const tolerance=role==='mounted' ? .5 : .001
-    if(distance(p,at)>tolerance){
-      if(!life.walk(p,at,4.4,dt))return
-      // A blocked goal can snap to a nearby path outside the training area.
-      if(role!=='mounted' && distance(p,at)>tolerance)return
+    if(role==='mounted'){
+      const index=herd.findIndex(h=>h.riderId===p.id)
+      if(!ride(p,school,index,dt,life.walk,life.rideable))return
+    }else{
+      const side=next%2?dummyX:-dummyX
+      const at=role==='arms' ? localPoint(school,side,stanceZ) : localPoint(school,0,firingZ)
+      if(distance(p,at)>.001){
+        if(!life.walk(p,at,4.4,dt)||distance(p,at)>.001)return
+      }
+      p.aim=role==='arms' ? localPoint(school,side,dummyZ) : localPoint(school,0,targetZ)
     }
     p.trainingNow=true
-    p.aim=role==='arms' ? localPoint(school,side,dummyZ)
-      : role==='archer' ? localPoint(school,0,targetZ) : school
     p.practice[role]+=dt/(sessions*sessionSeconds)
     if(p.practice[role]+1e-9>=next/sessions) {
       p.practice[role]=next/sessions
       lastPractice.set(p,time)
       trainees.delete(role)
+      p.course=undefined
       p.trainingNow=false
       p.aim=undefined
       if(next===1) tell(p.name+' qualified as '+({archer:'an archer',arms:'a man-at-arms',mounted:'a mounted guard'}[role])+'.')
@@ -1597,6 +1660,10 @@ export function createManor(scenario:Scenario=originalScenario) {
       const farmRank=p.job==='farm'?farmers++:0
       const timberYard=p.job==='wood'?yardFor(yards,wood++):undefined
       p.trainingNow=false; p.onWall=false; p.wallHeight=undefined; p.aim=undefined
+      if(p.order==='scout'&&(p.hp<=0||p.woundedUntil))endScout(p)
+      if(p.order!=='scout'&&(p.course||p.mountProgress!==undefined)&&trainees.get('mounted')!==p){
+        p.course=undefined;p.mountProgress=undefined
+      }
       p.fighting=false
       p.cooldown-=dt
       if(p.woundedUntil) {
@@ -1626,20 +1693,9 @@ export function createManor(scenario:Scenario=originalScenario) {
         continue
       }
       const ridingSpeed=6.5+Math.floor(p.practice.mounted*sessions)*.24
-      if(p.order==='scout') {
-        const dest=p.returning?ready('stable')??p.home:campLocation()
-        if(dest) {
-          move(p,dest,ridingSpeed,dt)
-          if(distance(p,dest)<.65) {
-            if(!p.returning) {scouted=completed; p.returning=true}
-            else {
-              reported=completed; endScout(p)
-              tell(p.name+' reports '+upcoming.size+' raiders at the '+(upcoming.fields?fieldDirection:'southern')+' camp. Target · '+raidIntent()+'.')
-            }
-          }
-          continue
-        }
-        endScout(p)
+      if(p.order==='scout'){
+        scoutTrip(p,ridingSpeed,dt)
+        continue
       }
       // In peacetime patrol posts come from the walking route. Avoid
       // assembling a separate combat formation for each guard every tick.
@@ -2074,7 +2130,9 @@ export function createManor(scenario:Scenario=originalScenario) {
     people.length=0
     for(const {xp,archer,mounted,...record} of s.people){
       // Recreate computed properties on the resident before applying saved fields.
-      Object.assign(addPerson(record.job,homes.get(record.homeId)),record)
+      const p=Object.assign(addPerson(record.job,homes.get(record.homeId)),record)
+      // Older scouting trips began immediately on horseback.
+      if(p.order==='scout')p.scoutStage??=p.returning?'return':'outbound'
     }
     function byId<T extends {id:string}>(items:T[],id:string){
       const item=items.find(i=>i.id===id)

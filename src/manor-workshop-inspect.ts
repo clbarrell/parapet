@@ -1,3 +1,5 @@
+import {scoutLabels} from './manor-rider.ts'
+import type {Person,Point} from './manor-sim.ts'
 import * as T from 'three'
 import {footprint,type Building} from './manor-sim.ts'
 import type {archeryRig} from './manor-archery.ts'
@@ -16,7 +18,7 @@ export function shotTarget(building:T.Group,tools:WorkshopTools){
 // Project the final posed joints into the existing overlay, including when
 // paused. No helper objects participate in picking, lighting or shadow passes.
 export function inspect(pen:CanvasRenderingContext2D,camera:T.Camera,tools:WorkshopTools,
-    target:Building,building:T.Group,actor:Actor|undefined,time:number){
+    target:Building,building:T.Group,actor:Actor|undefined,time:number,route:Point[],person:Person|undefined,height:(x:number,z:number)=>number){
   pen.clearRect(0,0,innerWidth,innerHeight)
   const {flags,values}=tools
   const info:Record<string,string>={}
@@ -89,6 +91,17 @@ export function inspect(pen:CanvasRenderingContext2D,camera:T.Camera,tools:Works
       line([foot,ground],color)
       dot(ground,color,5);dot(foot,gold,2)
     }
+  }
+  if(target.kind==='stable'){
+    const stage=person?.scoutStage
+    info['Phase']=person?.observeUntil?'Observing camp':stage?scoutLabels[stage]:person?.mountProgress!==undefined?'Mounting':person?.mounted?'Trotting':'On foot'
+    if(person?.mountProgress!==undefined){
+      const fraction=stage==='dismount'?1-person.mountProgress:person.mountProgress
+      info['Phase']+=' '+Math.round(fraction*100)+'%'
+    }
+    if(flags['Riding line'])line(route.map(p=>vec(p.x,height(p.x,p.z)+.05,p.z)),mint,true)
+    tools.report(info)
+    return
   }
   if(bow){
     if(flags.Joints){

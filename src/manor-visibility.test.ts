@@ -27,7 +27,9 @@ test('tower sight requires a finished, standing tower and follows the scout when
   tower.hp=0
   equal(visible(),false)
   const rider=m.people.find(p=>p.job==='guard')!
-  Object.assign(rider,{x:-33,z:10,order:'scout'})
+  Object.assign(rider,{x:-33,z:10,order:'scout',scoutStage:'approach'})
+  equal(visible(),false)
+  rider.scoutStage='outbound'
   ok(visible())
   rider.hp=0
   equal(visible(),false)

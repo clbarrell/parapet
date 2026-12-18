@@ -144,15 +144,21 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
 
   // Store the remaining journey with the resident so a saved walk resumes
   // at the same bend. Spend any unused movement on the next segment.
-  function walk(p:Person,goal:Point,speed:number,dt:number){
+  function walk(p:Person,goal:Point,speed:number,dt:number,via?:Point){
     let trip=p.journey
     if(!trip||trip.version!==version||dist(trip.goal,goal)>.01){
       // Only a farmer working a row may enter the plot. Everyone else
       // follows the fence, including a worker leaving for shelter.
       const from=fieldAt(p),to=p.job==='farm'?fieldAt(goal):undefined
       const sameField=from && from===to
-      const points=sameField?[goal]:route(from?localPoint(from,4.95,0):p,to?localPoint(to,4.95,0):goal)
-      if(!points.length)return false
+      const scout=p.order==='scout'
+      const points=sameField?[goal]:route(from?localPoint(from,4.95,0):p,via??(to?localPoint(to,4.95,0):goal),undefined,scout)
+      if(!points.length){p.journey=undefined;return false}
+      if(via){
+        const last=route(points[points.length-1],goal,undefined,scout)
+        if(!last.length){p.journey=undefined;return false}
+        points.push(...last)
+      }
       if(from&&!sameField)points.unshift(localPoint(from,3.86,0),localPoint(from,4.95,0))
       if(to&&!sameField)points.push(localPoint(to,3.86,0),goal)
       trip=p.journey={goal:{x:goal.x,z:goal.z},version,points,next:0}
@@ -339,5 +345,5 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(!builder)p.assignment=undefined
     }
   }
-  return {refresh,walk,patrol,civilian,separate,reachable,shelter,clear:route.clear}
+  return {refresh,walk,patrol,civilian,separate,reachable,shelter,clear:route.clear,rideable:route.rideable}
 }
