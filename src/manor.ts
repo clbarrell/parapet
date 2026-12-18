@@ -1,3 +1,4 @@
+import {keepProtection,type KeepPlan} from './manor-keep-preview.ts'
 import {towerTool,type TowerTarget} from './manor-tower-tool.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {landUse,siteYield} from './manor-landuse.ts'
@@ -16,7 +17,7 @@ import { personScale,serviceScale } from './manor-scale.ts'
 import { resident } from './architecture.ts'
 import { manorSession } from './manor-session.ts'
 import { canRotate, localPoint, qualification, footprint, projects, type Building, type Person, type ProjectKind, type Point } from './manor-sim.ts'
-import { createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
+import { updateGatehouse, createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
 import { sightLines, inSight, paintMist } from './manor-visibility.ts'
 import { cottageIndex, cottageYaw, entrance } from './manor-paths.ts'
 import { createHud } from './manor-hud.ts'
@@ -113,6 +114,7 @@ let placementTurns=0
 let placing:ProjectKind|undefined
 const survey=createSurvey(sim)
 const controls = {
+  keepPlan:undefined as KeepPlan|undefined,
   tower:undefined as TowerTarget|undefined,
   divider:undefined as number|undefined,
   wallPart:undefined as string|undefined,
@@ -126,6 +128,7 @@ const controls = {
   get placing(){return placing},
   set placing(kind:ProjectKind|undefined){
     if(kind!==placing && (kind==='wall'||placing==='wall'))survey.reset()
+    this.keepPlan=undefined
     this.tower=undefined
     placing=kind
     placementTurns=0
@@ -323,7 +326,7 @@ function syncModels(dt:number){
   const breaches=circuit&&(circuit.hp===0||circuit.dividers?.some(d=>d.hp===0))
     ?wallParts(circuit).filter(p=>p.hp<=0):[]
   const breachKey=breaches.map(p=>p.index+'-'+p.part).join('/')
-  const stoneGate = sim.buildings.find(b=>b.kind==='gatehouse' && b.progress>=1 && b.hp>0)
+  const stoneGate = sim.buildings.find(b=>b.kind==='gatehouse' && b.progress>=1)
   let changed=false
   for(const [id,model] of buildings){
     const lot=sim.buildings.find(b=>b.id===id)
@@ -389,7 +392,13 @@ function syncModels(dt:number){
       site.finish()
       sites.delete(b.id)
     }else site?.update()
-    model.scale.y = model.userData.scaleY * (b.kind==='wall' ? 1 : .15+.85*b.hp/100)
+    model.scale.y = model.userData.scaleY * (b.kind==='wall'||b.kind==='gatehouse' ? 1 : .15+.85*b.hp/100)
+    // Clear the old roof from the replacement ghost until confirmed or cancelled.
+    if(b.kind==='hall'&&model.visible===!!controls.keepPlan?.replace){
+      model.visible=!controls.keepPlan?.replace
+      changed=true
+    }
+    if(b.kind==='gatehouse'&&b.progress===1&&updateGatehouse(model,b.hp,sim.phase==='raid'))renderer.shadowMap.needsUpdate=true
     if(b.masonry)model.scale.y=.6+.4*b.progress
     else if(b.kind==='wall'&&model.userData.customWall){
       for(const part of [model,...model.children.filter(c=>c.userData.divider!==undefined)]){
@@ -571,7 +580,7 @@ function previewSite(){
   drawing.sync(kind==='wall'&&!controls.tower)
   const tower=towers.preview(controls.tower,drag?undefined:hover)
   if(controls.tower)return tower
-  if(!kind || kind==='wall' || !hover || drag)return
+  if(!kind || kind==='wall' || !controls.keepPlan&&(!hover || drag))return
   let preview=previews.get(kind)
   if(!preview){
     preview=world.building(kind,0,true)
@@ -585,9 +594,9 @@ function previewSite(){
     previews.set(kind,preview)
     scene.add(preview)
   }
-  const site=plotAt(hover.x,hover.z)
+  const site=controls.keepPlan?.site??plotAt(hover!.x,hover!.z)
   const size=footprint(kind,site.turns)
-  const blocked=sim.canPlace(kind,site)
+  const blocked=controls.keepPlan?.replace?sim.lock('keep'):sim.canPlace(kind,site)
   const yaw=kind==='cottage'?cottageYaw(cottageIndex(sim.buildings)+sim.scenario.layout):preview.userData.baseYaw
   preview.rotation.y=yaw+(site.turns??0)*Math.PI/2
   if(!blocked)world.previewPath({...site,kind})
@@ -673,7 +682,10 @@ function hit(x:number,y:number){
   const wall=sim.buildings.find(b=>b.kind==='wall'&&b.progress===1)
   if(wall && (wall.hp===0||wall.dividers?.some(d=>d.hp===0)) && (!hit||height(lot.x,lot.z)+.6>=hit.point.y)){
     const gap=wallParts(wall).find(p=>p.hp<=0&&Math.hypot(p.at.x-lot.x,p.at.z-lot.z)<1.45)
-    if(gap)return {building:wall.id,divider:gap.index,wallPart:gap.part}
+    if(gap){
+      const house=sim.gatehouseFor(gap.index,gap.part)
+      return house?{building:house.id}:{building:wall.id,divider:gap.index,wallPart:gap.part}
+    }
   }
   if(!hit) return {}
   let obj = hit.object
@@ -778,9 +790,18 @@ canvas.addEventListener('pointerup',e=>{
     return
   }
   if(Math.hypot(dx,dy)<6){
+    if(controls.keepPlan)return
     if(controls.placing){
       hover={x,z:y}
       const site=plotAt(x,y)
+      if(controls.placing==='keep'){
+        if(e.button!==0||mode==='turn')return
+        const reason=sim.canPlace('keep',site)
+        if(reason)hud.message(reason)
+        else controls.keepPlan={site,replace:false}
+        hud.update()
+        return
+      }
       const reason=sim.build(controls.placing,site)
       if(reason)hud.message(reason)
       else {
@@ -941,7 +962,10 @@ function paintOverlay(placement?:Placement){
     if(wall&&sim.phase==='raid'&&wall.id!==controls.building&&wall.id!==over?.building){
       for(const p of wallParts(wall)){
         if(p.hp>=100)continue
-        tag(p.at,p.hp<=0?1:3.7,p.hp<=0?'Breach':p.name+' · '+Math.ceil(p.hp)+'%',p.hp<50?'#ffad87':'#ffe09b')
+        const gatehouse=sim.gatehouseFor(p.index,p.part)
+        if(gatehouse&&controls.building===gatehouse.id)continue
+        const name=gatehouse?'Gatehouse':p.name
+        tag(p.at,p.hp<=0?1:3.7,p.hp<=0?'Breach':name+' · '+Math.ceil(p.hp)+'%',p.hp<50?'#ffad87':'#ffe09b')
       }
     }
     for(const r of sim.refuges){
@@ -1086,7 +1110,7 @@ function paintOverlay(placement?:Placement){
     const name=b.extension?'Palisade extension':over.divider!==undefined?'Inner wall '+(over.divider+1):b.dividers?.length?'Outer wall':buildingName(b)
     if(at.x>0 && at.x<innerWidth)label({x:at.x,z:at.y-12},(part?.name??name)+status,hp<100?'#ffb390':'#fff3cb')
   }
-  if(placement && hover){
+  if(placement && hover && !controls.keepPlan){
     const arrow=paintEntrance(placement)
     const {blocked,kind}=placement
     const y=arrow && arrow.y<hover.z ? hover.z+42 : hover.z-Math.max(48,innerHeight/view*3.7)
@@ -1095,7 +1119,8 @@ function paintOverlay(placement?:Placement){
       const pct=Math.round(siteYield(sim.scenario,kind,placement.site,placement.size)*100)
       text+=' · '+(kind==='farm'?'Harvest ':'Stone ')+pct+'%'
     }
-    label({x:hover.x,z:T.MathUtils.clamp(y,22,innerHeight-22)},text,blocked?'#ffb390':'#caffe3')
+    const protection=kind==='keep'&&!blocked?keepProtection(sim,placement.site):undefined
+    label({x:hover.x,z:T.MathUtils.clamp(y,22,innerHeight-22)},protection?.text??text,blocked||protection&&!protection.secure?'#ffb390':'#caffe3')
   }
   if(destination && performance.now()<markerUntil)ring(destination,'#fff6ac',17)
   if(drag?.mode==='box'){

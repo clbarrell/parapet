@@ -136,7 +136,7 @@ function geometry(wall:Building,all:Layer[]){
 // Shortest route through openings. Arrival at a gate matters, not only which
 // yard it belongs to. Keep both directions so crossing a divider from either
 // side supplies the correct approach normal.
-function crossings(wall:Building,links:Map<number,WallSegment[]>,at:(p:Stake)=>number,from:Stake,to:Stake){
+function crossings(wall:Building,links:Map<number,WallSegment[]>,at:(p:Stake)=>number,from:Stake,to:Stake,assess?:(s:WallSegment,hp:number)=>number){
   const start=at(from),goal=at(to)
   if(start===goal)return []
   const frontier=new Map<WallSegment,number>(),visited=new Set<WallSegment>()
@@ -146,7 +146,7 @@ function crossings(wall:Building,links:Map<number,WallSegment[]>,at:(p:Stake)=>n
       if(visited.has(s)||s.to===start)continue
       // A sound gate merits a modest detour. A weakened span may be
       // closer to opening, but a nearby existing breach is still cheaper.
-      const penalty=s.broken?0:6+condition(wall,s)*(s.gate===undefined ? .32 : .16)
+      const penalty=s.broken?0:assess?assess(s,condition(wall,s)):6+condition(wall,s)*(s.gate===undefined ? .32 : .16)
       const candidate=cost+distance(via??from,s)+penalty
       if(candidate>=(frontier.get(s)??Infinity))continue
       frontier.set(s,candidate)
@@ -189,7 +189,7 @@ function flood(wall:Building,shape:ReturnType<typeof geometry>){
   for(const id of lost){
     for(const s of links.get(id)??[])if(!lost.has(s.to))exposed.push(s)
   }
-  return {wards,segments,at,exposed,route:(from:Stake,to:Stake)=>crossings(wall,links,at,from,to)}
+  return {wards,segments,at,exposed,route:(from:Stake,to:Stake,assess?:(s:WallSegment,hp:number)=>number)=>crossings(wall,links,at,from,to,assess)}
 }
 
 // This check runs per actor. Use numeric slots for current saves, and

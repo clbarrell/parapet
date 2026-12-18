@@ -1,3 +1,4 @@
+import {keepForecast,keepProtection,type KeepPlan} from './manor-keep-preview.ts'
 import type {TowerTarget} from './manor-tower-tool.ts'
 import {partHP,wallParts} from './manor-wall-parts.ts'
 import type { Survey } from './manor-survey.ts'
@@ -9,6 +10,7 @@ import './manor.css'
 import './manor-ledgers.css'
 
 type Controls = {
+  keepPlan?:KeepPlan
   tower?:TowerTarget
   survey:Survey
   divider?:number
@@ -236,7 +238,7 @@ export function createHud(sim:Manor, controls:Controls) {
       (filter==='Queue'?tasks.slice(1).join(''):button('filter:Queue',`View queue · ${tasks.length-1} waiting ›`,{className:'mh-pending'})):''):''
     const damaged=sim.buildings.filter(damagedSite).flatMap(b=>{
       const parts=b.kind==='wall'?wallParts(b):[{index:undefined,part:undefined,hp:b.hp,name:projectName(b.kind)}]
-      return parts.filter(p=>p.hp<100&&(!b.repairing||b.repairDivider!==p.index||b.repairPart!==p.part))
+      return parts.filter(p=>p.hp<100&&!(p.part&&sim.gatehouseFor(p.index,p.part))&&(!b.repairing||b.repairDivider!==p.index||b.repairPart!==p.part))
         .map(p=>({b,i:p.index,part:p.part,hp:p.hp,name:p.name}))
     })
     const priority=(b:Building)=>b.kind==='cottage'&&sim.household(b).displaced?0:!scenario.original&&b.kind==='farm'&&b.hp<=55?1:2
@@ -364,8 +366,10 @@ export function createHud(sim:Manor, controls:Controls) {
       (missing?`<p class="mh-short">${missing} without a place · ${advice}</p>`:'')
   }
   function gateDuty(b:Building){
-    const posted=sim.gateStaff(b)
+    const posted=sim.gateStaff(b),pressure=sim.gatePressure,relief=sim.gateRelief()
     return `<div class="mh-summary"><strong>Gate duty · ${posted.length}</strong>${button('watch','Garrison ›')}</div>`+
+      (pressure?`<p class="${pressure.defenders?'':'mh-short'}">At gate · ${pressure.defenders} ${pressure.defenders===1?'guard':'guards'} · ${pressure.attackers} ${pressure.attackers===1?'raider':'raiders'}</p>`:'')+
+      (relief.length?button('reinforceGate','Reinforce · '+relief.length+' from village',{className:'mh-gold',tip:'Send '+relief.map(p=>p.name).join(' and ')+' inside the gate until the all clear.'}):'')+
       (posted.length?posted.map(p=>button('profile:'+p.id,escapeText(p.name),{icon:insignia[p.specialty]})).join(''):'<p>Select guards and choose Gate to cover the entrances.</p>')
   }
   const insignia={guard:'helm',archer:'archer',mounted:'horse',arms:'arms'} as const
@@ -522,6 +526,21 @@ export function createHud(sim:Manor, controls:Controls) {
       ${current?practiceRow(current,role):''}
       ${button('training','View all training ›',{className:'mh-link'})}`
   }
+  const forecast=keepForecast(sim)
+  function keepBar(plan:KeepPlan){
+    const {site,replace}=plan
+    const status=keepProtection(sim,site)
+    const {now,during,after}=forecast(plan)
+    const short=sim.people.length-sim.jobs.guard-during
+    const lock=sim.lock('keep')||(!replace?sim.canPlace('keep',site):undefined)
+    return `<div class="mh-survey-info"><strong>${replace?'Replace Great Hall':'Keep both buildings'}</strong>
+      <span class="${status.secure?'':'mh-short'}">${status.text}</span></div>
+      <div>All shelters · ${now} now → ${during} during work → ${after} complete</div>
+      ${short>0?`<small class="mh-short">${short} without shelter during construction</small>`:''}
+      <div class="mh-actions">
+      ${button('confirmKeep',replace?'Confirm replacement':'Build keep',{className:'mh-gold',disabled:!!lock,tip:lock??projects.keep.description})}
+      ${replace?'':button('moveKeep','Move site')}${button('stop','Cancel')}</div>`
+  }
   function keepOffer(){
     if(sim.buildings.some(b=>b.kind==='keep'))return ''
     const cost=projects.keep
@@ -531,8 +550,8 @@ export function createHud(sim:Manor, controls:Controls) {
       <div class="mh-summary"><strong>${glyph('tower')}Stone keep</strong><span class="mh-price">${price}</span></div>
       <small>3 beds · Faster recovery · Protected stores</small>
       <div class="mh-actions">
-        ${button('build:keep','Place separately<small>Shelter 18 + 30</small>',{disabled:!!lock,tip:lock??'Choose a new site. The Great Hall stays open.'})}
-        ${button('rebuild:keep','Rebuild hall<small>Shelter 30</small>',{disabled:!!lock,tip:lock??'Replace the Great Hall on its current site.'})}
+        ${button('build:keep','Place separately<small>48 indoors</small>',{disabled:!!lock,tip:lock??'Choose a new site. The Great Hall stays open.'})}
+        ${button('rebuild:keep','Replace Great Hall<small>30 indoors</small>',{disabled:!!lock,tip:lock??'Preview the keep on the Great Hall site before committing.'})}
       </div>
     </div>`
   }
@@ -546,7 +565,8 @@ export function createHud(sim:Manor, controls:Controls) {
     const residents=sim.household(b).residents
     const household=b.progress===1?`<p>${residents.length} / 3 beds · ${residents.map(p=>escapeText(p.name)).join(', ')||'Unoccupied'}</p>`:'<p>Adds 3 beds.</p>'
     return (b.progress===1?castleRecord(true):'')+household+
-      '<p>Shelters 30. Doubles wounded guards’ recovery speed in peacetime and protects 25 of each resource from looting.</p>'
+      '<p>Shelters 30. Doubles recovery speed in peacetime.</p>'+
+      (b.progress<1?'<p>Protects 25 of each resource.</p>':sim.keepSecure?'<p>Reserve secure · 25 of each resource</p>':'<p class="mh-short">Reserve exposed to looting</p>')
   }
   const scenario=sim.scenario
   const display=(choices:readonly {id:string,name:string}[],id:string)=>choices.find(o=>o.id===id)?.name
@@ -679,8 +699,11 @@ export function createHud(sim:Manor, controls:Controls) {
     const selected=parts.find(p=>p.part===controls.wallPart)
     const status=(hp:number)=>hp<=0?'<span class="mh-short">Breached</span>':Math.ceil(hp)+'%'
     const damaged=parts.filter(p=>p.hp<100&&p!==selected)
-    const list=damaged.sort((a,b)=>a.hp-b.hp).map(p=>
-      button('section:'+p.part,'<span>'+p.name+'</span><span>'+status(p.hp)+' ›</span>',{className:'mh-person',tip:'Inspect section · Repair costs '+repairPrice(b,index,p.part).text+'.'})).join('')
+    const list=damaged.sort((a,b)=>a.hp-b.hp).map(p=>{
+      const gatehouse=sim.gatehouseFor(index,p.part)
+      if(gatehouse)return button('site:'+gatehouse.id,'<span>Stone gatehouse</span><span>'+status(gatehouse.hp)+' ›</span>',{className:'mh-person'})
+      return button('section:'+p.part,'<span>'+p.name+'</span><span>'+status(p.hp)+' ›</span>',{className:'mh-person',tip:'Inspect section · Repair costs '+repairPrice(b,index,p.part).text+'.'})
+    }).join('')
     const repairing=b.repairing&&b.repairDivider===index&&b.repairPart===selected?.part
     const info=selected?'<div class="mh-summary"><strong>'+selected.name+'</strong><span>'+(repairing?'Repairing · ':'')+status(selected.hp)+'</span></div>'+
       meter(selected.hp)+(!removing&&selected.hp<100&&!repairing?
@@ -826,7 +849,7 @@ export function createHud(sim:Manor, controls:Controls) {
     if(count<lastDividers)pendingReview=false
     lastDividers=count
     const current=[controls.building,...controls.selected].join('|')+(controls.divider===undefined?'':'#'+controls.divider)+(controls.wallPart??'')
-    const state=[current,controls.speed,controls.started,controls.placing,controls.survey.revision,sim.phase].join('/')
+    const state=[current,controls.speed,controls.started,controls.placing,!!controls.keepPlan,controls.survey.revision,sim.phase].join('/')
     if(held || (state===lastState && now<redrawAt))return
     lastState=state
     redrawAt=now+200
@@ -859,8 +882,8 @@ export function createHud(sim:Manor, controls:Controls) {
       if(lastLog)message(lastLog)
     }
     news.hidden=now>=toastUntil
-    nav.classList.toggle('mh-survey',controls.placing==='wall')
-    show(nav,controls.tower?`<span>Place tower · Click the gold line or a corner</span>${button('stop','Cancel',{icon:'close'})}`:controls.placing==='wall'?surveyBar():controls.placing?`<span>${controls.placing==='dock'?'Choose a riverbank for the dock':'Place '+projectName(controls.placing)+' on clear ground'}</span>
+    nav.classList.toggle('mh-survey',controls.placing==='wall'||!!controls.keepPlan)
+    show(nav,controls.keepPlan?keepBar(controls.keepPlan):controls.tower?`<span>Place tower · Click the gold line or a corner</span>${button('stop','Cancel',{icon:'close'})}`:controls.placing==='wall'?surveyBar():controls.placing?`<span>${controls.placing==='dock'?'Choose a riverbank for the dock':controls.placing==='keep'?'Click to review a keep site':'Place '+projectName(controls.placing)+' on clear ground'}</span>
       ${canRotate(controls.placing)?button('rotate','Rotate ↻',{tip:'Rotate building (R)'}):''}
       ${button('stop','Cancel',{icon:'close'})}`:
       (Object.keys(pages) as Page[]).map((key,i)=>button(key,pages[key],{icon:pageIcons[key],active:key===page,tip:pages[key]+' · '+(i+1)})).join(''))
@@ -1013,10 +1036,27 @@ export function createHud(sim:Manor, controls:Controls) {
         castleName.select()
         break
       case 'dismissCharter':finishCharter('');break
-      case 'rebuild':
+      case 'confirmKeep':{
+        const plan=controls.keepPlan
+        if(!plan)break
+        reason=sim.build('keep',plan.replace?undefined:plan.site)
+        if(!reason)controls.placing=undefined
+        break
+      }
+      case 'moveKeep':controls.keepPlan=undefined;break
+      case 'rebuild':{
+        const hall=sim.buildings.find(b=>b.kind==='hall')
+        if(!hall)break
+        clearSelection()
+        controls.placing='keep'
+        controls.keepPlan={site:{x:hall.x,z:hall.z},replace:true}
+        controls.focus(hall.x,hall.z)
+        page=undefined
+        break
+      }
       case 'build':{
         const kind=value as ProjectKind
-        if(kind==='gatehouse'||key==='rebuild'){
+        if(kind==='gatehouse'){
           reason=sim.build(kind)
           if(!reason){const site=sim.buildings.find(b=>b.kind===kind)!;controls.focus(site.x,site.z)}
         } else {
@@ -1138,6 +1178,7 @@ export function createHud(sim:Manor, controls:Controls) {
         if(r){clearSelection();controls.focus(r.at.x,r.at.z);page=undefined}
         break
       }
+      case 'reinforceGate':reason=sim.reinforceGate();break
       case 'recall':reason=sim.recall();break
       case 'threat':{
         controls.placing=undefined

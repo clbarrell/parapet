@@ -669,7 +669,59 @@ export function surveyStakes(size:{x:number,z:number}){
   return lot
 }
 
-function gatehouse() {
+// The masonry stays full height. The portcullis closes during attacks and
+// breaks away from its runners when the entrance is forced.
+function gateWorks(group:T.Group){
+  const grille=new Scenery(),scars=new Scenery(),debris=new Scenery()
+  for(let i=-3;i<=3;i++){
+    const x=i*.24,h=1.38+Math.sqrt(.86**2-x*x)
+    grille.add(cube,0x48342c,x,h/2+.06,.78,.108,h-.12,.115)
+    grille.add(cube,0x363334,x,.17,.78,.126,.22,.13)
+    grille.add(cube,0x363334,x,.065,.78,.088,.088,.1,0,Math.PI/4)
+  }
+  for(const y of [.48,1.13,1.69]){
+    grille.add(cube,0x48474a,0,y,.855,1.7,.114,.078)
+    for(let i=-3;i<=3;i++)grille.add(cube,0xe2ac4e,i*.24,y,.91,.056,.056,.04,0,Math.PI/4)
+  }
+  const random=dice(5035)
+  for(const side of [-1,1]){
+    // Scars across the projecting jambs, loose stones and snapped bars.
+    const x=side*.95
+    scars.add(cube,0x503c33,x,.38,.97,.048,.72,.035,0,side*.18)
+    scars.add(cube,0x503c33,x,.85,.97,.037,.34,.035,0,-side*.37)
+    for(let i=0;i<5;i++){
+      scars.add(cube,i%2?0xd2b292:0xaf886b,side*(.88+random()*.68),.095,1+random()*.65,
+        .17+random()*.22,.19,.28,random()*3,random()*.6)
+    }
+    debris.add(cube,0x48342c,side*.77,.44,.82,.11,.91,.13,0,-side*.22)
+    for(let i=0;i<7;i++){
+      debris.add(cube,i%2?0xc4a482:0x927355,side*(.85+random()*1.48),.12,1.26+random()*.8,
+        .29+random()*.23,.24,.35,random()*3,random()*.5)
+    }
+    debris.add(cube,0x48342c,side*1.29,.23,1.75,.12,.14,1.55,side*.76)
+    debris.add(cube,0x434347,side*1.45,.29,1.78,.12,.1,1.24,side*1.53)
+  }
+  function layer(parts:Scenery){
+    const layer=new T.Group()
+    layer.visible=false
+    parts.finish(layer)
+    group.add(layer)
+    return layer
+  }
+  return {grille:layer(grille),scars:layer(scars),debris:layer(debris)}
+}
+
+export function updateGatehouse(model:T.Group,hp:number,raid=false):boolean{
+  const {grille,scars,debris}=model.userData.gateWorks as ReturnType<typeof gateWorks>
+  const shut=raid&&hp>0,damaged=hp<75,broken=hp<=0
+  if(grille.visible===shut&&scars.visible===damaged&&debris.visible===broken)return false
+  grille.visible=shut
+  scars.visible=damaged
+  debris.visible=broken
+  return true
+}
+
+export function gatehouse() {
   const group=wall(6,true,true)
   for(const s of [-1,1]){
     const turret=tower(true,true)
@@ -677,6 +729,7 @@ function gatehouse() {
     turret.scale.set(.79,.94,.79)
     group.add(turret)
   }
+  group.userData.gateWorks=gateWorks(group)
   return group
 }
 

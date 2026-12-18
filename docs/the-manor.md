@@ -202,9 +202,17 @@ Workers prefer a place in their current yard, then the nearest reachable alterna
 
 Residents with a safe place stay put. Displaced residents seek another secure courtyard, then indoor shelter. **Gate** guards respond at the threatened entrance or span. **Hold yard** guards regroup behind the surviving boundary and archers seek posts near it. Explicit movement orders remain in force. Watch the condition labels over damaged sections during a raid.
 
-Afterward, select a damaged gate, span or gap, or open **Build → Repairs**. Builders travel to the selected section. One palisade repair runs at a time. Other damaged sections keep their condition. The stone gatehouse keeps its existing rules.
+Afterward, select a damaged gate, span or gap, or open **Build → Repairs**. Builders travel to the selected section. One palisade repair runs at a time. Other damaged sections keep their condition. A stone gatehouse and the gate beneath it share condition and one stone repair bill.
 
-Inspect a gatehouse to see the guards posted there. A retained stone gatehouse keeps a place in the gate rotation. Next, compare daily travel through the old gate with an open yard and playtest the cost of restoring successive walls.
+### Phase 5.5 · Making fortifications matter
+
+Preview either keep choice and confirm the site before paying. The forecast shows the charter requirement and total shelter now, during construction and after completion. A building pad can remove courtyard places before the doors open.
+
+**At the gate.** Inspect a gatehouse to compare assigned duty with guards and attackers physically present. During a warning or raid, **Reinforce** calls up to two available village patrols to the inside of the gate until the all clear. Nearby defenders slow damage. A gatehouse can fall even when its stone towers still stand. Broken bars open the entrance to the next yard. A retained gatehouse keeps a place in the gate rotation.
+
+**Raider decisions.** Parties weigh travel, the strength and condition of each crossing, and nearby guards. Three can batter a crossing at once. After eight seconds a stalled party can try another gate or weaker wall, raid an exposed farm or home, or leave with loot. An opening changes the route for everyone. Parties of five or more break off after losing 70% of their original number. These thresholds are initial tuning values.
+
+**Last reserve.** A stores raid can split off a party to reach an exposed keep. Active raiders within six units in the same ward threaten the last 25 of each resource. Intercept them before they finish looting or stop the carriers on their way out. Shelter places remain available during the attack.
 
 Recognise and name each completed ward. Highlight its boundary and show residents, buildings, staffing and condition on selection. Let the player appoint an experienced individual to lead a company there. A captain handles rotations and movement while individual orders and personal honours remain available.
 

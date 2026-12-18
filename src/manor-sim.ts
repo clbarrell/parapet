@@ -1,3 +1,5 @@
+import {assaultRoute,attackingAt,defendersAt,exposedPrize} from './manor-assault.ts'
+import {keepSecure} from './manor-keep-security.ts'
 import {entrance} from './manor-paths.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {cottageScale} from './manor-scale.ts'
@@ -66,7 +68,7 @@ export type Person = Actor & Routine & {
   age: number; previousJob: Job; jobsHeld: Job[]; experience: Record<Job,number>; trainedGuard: boolean
   station?: Point; standing?: Order; home: Point; homeId: string; exposed?:boolean; permanent: boolean; shakenUntil: number; woundedUntil: number
 }
-export type Enemy = Actor & { cargo:Stock; objective: Building; approach: Point; exit: Point; retreating: boolean; loot: number; checkedGateAt?: number; obstruction?:WallSegment; gateIndex?:number }
+export type Enemy = Actor & { cargo:Stock; objective: Building; approach: Point; exit: Point; retreating: boolean; loot: number; checkedGateAt?: number; diverted?:boolean; obstruction?:WallSegment; gateIndex?:number }
 type Phase = 'peace' | 'warning' | 'raid'
 const point = (x: number, z: number): Point => ({x,z})
 export function river(z:number) {
@@ -239,7 +241,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   const serial = new Map<BuildingKind,number>()
   let work = 0, hungry = false, unpaid = false, scouted = -1, reported = -1
   const losses=emptyStock()
-  let raidLoss=emptyStock()
+  let raidLoss=emptyStock(),raidCasualties=0
   function tell(message: string) {
     log.unshift(message)
     log.length = Math.min(20,log.length)
@@ -1101,6 +1103,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(b.kind==='keep'||b.kind==='gatehouse')return {timber:0,stone:cost}
     if(b.kind==='wall'){
       const target=part??wallParts(b).filter(p=>p.index===index&&p.hp<100).sort((a,b)=>a.hp-b.hp)[0]?.part
+      if(target&&gatehouseFor(index,target))return {timber:0,stone:cost}
       if(target?.startsWith('edge-')){
         const built=masonryAt(index,target)
         // A repair queued behind an interrupted upgrade works on the finished span.
@@ -1119,6 +1122,8 @@ export function createManor(scenario:Scenario=originalScenario) {
       const chosen=part?candidates.find(p=>p.part===part):candidates.sort((a,b)=>a.hp-b.hp)[0]
       if(!chosen)return 'No repairs needed.'
       part=chosen.part
+      const house=gatehouseFor(index,part)
+      if(house)return repair(house.id)
     }else if(part||index!==undefined)return 'No repairs needed.'
     const hp=part?partHP(b,index,part):b.hp
     if(hp>=100)return 'No repairs needed.'
@@ -1255,6 +1260,7 @@ export function createManor(scenario:Scenario=originalScenario) {
           const hp=partHP(project,project.repairDivider,project.repairPart)
           setPartHP(project,project.repairDivider,project.repairPart,hp+gain>99.99999?100:hp+gain)
         }else target.hp=Math.min(100,(target.hp??100)+gain)
+        if(project.kind==='gatehouse')syncGatehouse(project)
       } else project.progress=1-work/total
       if(work<1e-8) {
         const label=project.masonry?(project.masonry.kind==='tower'?'Stone tower':'Stone parapet'):project.repairDivider!==undefined?'Inner wall '+(project.repairDivider+1):project.extension?'Palisade extension':project.kind in projects?projects[project.kind as ProjectKind].name:'Storehouse'
@@ -1267,6 +1273,7 @@ export function createManor(scenario:Scenario=originalScenario) {
         project.progress=1
         if(project.masonry)finishMasonry(project,project.masonry)
         if(project.extension)finishExtension(project,project.extension)
+        if(project.kind==='gatehouse')syncGatehouse(project)
         if(project.kind==='stable') horses()
         if(project.kind==='keep' && !project.repairing) {
           const hall=buildings.findIndex(b=>b.kind==='hall'&&distance(b,project)<.01)
@@ -1413,6 +1420,36 @@ export function createManor(scenario:Scenario=originalScenario) {
     const stone=ready('gatehouse')
     const inner=stone&&buildings.find(b=>b.dividers)?.dividers?.flatMap(d=>d.gates).find(g=>distance(g,stone)<.1)
     return inner && circuit()?.hp?[inner,...yard.gates]:yard.gates
+  }
+  function gatehouseFor(index:number|undefined,part:string){
+    if(!part.startsWith('gate-'))return
+    const at=masonryPlan(index)?.gates[Number(part.slice(5))]
+    if(at)return buildings.find(b=>b.kind==='gatehouse'&&b.progress===1&&distance(b,at)<.1)
+  }
+  function syncGatehouse(b:Building){
+    const wall=circuit()
+    if(!wall)return
+    const opening=wardGraph(wall).segments.find(s=>s.gate!==undefined&&distance(b,s)<.1)
+    if(opening)setPartHP(wall,opening.divider,'gate-'+opening.gate,b.hp)
+  }
+  function gatePressure(){
+    const b=buildings.find(b=>b.kind==='gatehouse'&&b.progress===1)
+    if(b)return {attackers:attackingAt(b,enemies).length,defenders:defendersAt(b,people)}
+  }
+  // Only borrow free village patrols, preserving explicit field and wall orders.
+  function gateRelief(){
+    const house=ready('gatehouse')
+    if(!house||phase==='peace')return []
+    return people.filter(p=>p.job==='guard'&&p.hp>0&&p.order==='village'&&!p.fighting&&
+      !p.trainingNow&&distance(p,house)>4.5).sort((a,b)=>distance(a,house)-distance(b,house)).slice(0,2)
+  }
+  function reinforceGate(){
+    const house=ready('gatehouse'),relief=gateRelief()
+    if(!house||!relief.length)return 'No free village patrols.'
+    const inside=gatePoint({...house,angle:house.gateAngle??0,edge:0},0,-1.7)
+    const result=order(relief.map(p=>p.id),'move',inside)
+    if(!result)tell(relief.map(p=>p.name).join(' and ')+' sent to the gatehouse.')
+    return result
   }
   function gateStaff(b:Building){
     if(b.kind!=='gatehouse'||b.progress!==1||b.hp<=0)return []
@@ -1690,11 +1727,13 @@ export function createManor(scenario:Scenario=originalScenario) {
   function spotRaid() {
     phase='warning'
     raidLoss=emptyStock()
+    raidCasualties=0
     damaged=[]
     lastBreach=undefined
     const fields=upcoming.fields
     const count=upcoming.size
     const intent=raidIntent()
+    const keep=ready('keep')
     const farms=buildings.filter(b=>b.kind==='farm' && b.progress===1 && b.hp>0)
     const cottages=buildings.filter(b=>b.kind==='cottage' && b.progress===1 && b.hp>0)
       .sort((a,b)=>b.z-a.z)
@@ -1704,13 +1743,15 @@ export function createManor(scenario:Scenario=originalScenario) {
       const target=intent==='Stores'?store:
         intent==='Farms' || (intent==='Village' && i%3===0)?farms[i%farms.length]:
         cottages[i%cottages.length]
-      // Stop short of an outlying target rather than walking past it
-      // during the warning and doubling back when the bell rings.
-      const objective=target??store
+      // A stores raid can split off a small party to sack an unprotected
+      // residence. Only commit if they can reach it from their approach.
+      const detached=keep&&intent==='Stores'&&i%4===3&&!insideYard(keep)&&distance(exit,keep)<distance(exit,store)+32
+      const objective=detached?keep:target??store
       const half=footprint(objective.kind,objective.turns)
+      const flank=detached?(Math.floor(i/4)%3-1)*1.3:0
       const approach=fields?
-        point(-bank*Math.max(23+i%2+column,-bank*objective.x+half.x+2),8+row*1.5):
-        point(exit.x,Math.max(20+Math.floor(i/4)*1.5,objective.z+half.z+2))
+        point(-bank*Math.max(23+i%2+column,-bank*objective.x+half.x+2),8+row*1.5+flank):
+        point(exit.x+flank,Math.max(20+Math.floor(i/4)*1.5,objective.z+half.z+2))
       enemies.push({...exit,id:'raid-'+completed+'-'+i,exit,approach,objective,
         hp:completed===0&&scenario.tutorial?45:100,cooldown:0,fighting:false,retreating:false,loot:0,cargo:emptyStock()})
     }
@@ -1720,6 +1761,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     phase='raid'; recalled=true; withdrawAt=time+100
     shelter.assign()
     tell('The bell sounds. Residents take shelter.')
+    if(enemies.some(e=>e.objective.kind==='keep'))tell('A raiding party is heading for the exposed keep.')
   }
   // A late runner can still reach safety. Only those actually overtaken
   // by the raid or left without a place lose work time after the all clear.
@@ -1757,7 +1799,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     }
   }
   function takeLoot(e:Enemy, prizes:Partial<Stock>) {
-    const reserve=ready('keep')?25:0
+    const reserve=keepSecure(buildings,enemies)?25:0
     for(const k of stockKeys) {
       const amount=Math.min(Math.max(0,resources[k]-reserve),prizes[k]??0)
       e.cargo[k]+=amount; resources[k]-=amount
@@ -1771,17 +1813,24 @@ export function createManor(scenario:Scenario=originalScenario) {
     if(!damaged.includes(label))damaged.push(label)
     b.hp=Math.max(0,b.hp-amount)
   }
+  function announce(message:string){
+    if(!log.slice(0,5).includes(message))tell(message)
+  }
   function raid(dt:number) {
     const wall=circuit(), gatehouse=ready('gatehouse')
     const warning=phase==='warning'
+    // Survivors of a routed party carry their spoils back to camp.
+    const routed=!warning&&upcoming.size>=5&&raidCasualties>=upcoming.size*.7
     for(const e of [...enemies]) {
       if(e.hp<=0) {
+        raidCasualties++
         for(const k of stockKeys) resources[k]+=e.cargo[k]
         enemies.splice(enemies.indexOf(e),1)
         continue
       }
       e.cooldown-=dt; e.fighting=false
-      if(!warning && time>withdrawAt) e.retreating=true
+      if(routed&&!e.retreating)announce('The raiders have lost heart and are fleeing.')
+      if(routed||!warning&&time>withdrawAt)e.retreating=true
       if(e.retreating) {
         move(e,e.exit,2.35,dt)
         if(distance(e,e.exit)<.3) {
@@ -1826,50 +1875,83 @@ export function createManor(scenario:Scenario=originalScenario) {
         continue
       }
       if(e.objective!==store && e.objective.hp<=55){
+        if(e.diverted){e.retreating=true;continue}
         e.objective=store
         delete e.obstruction
       }
       // A sealed route can already cross every existing hole. Target only
       // the next intact crossing and keep it stable until the topology changes.
       if(graph && !e.obstruction && insideYard(e.objective)){
-        e.obstruction=graph.route(e,e.objective).find(s=>!s.broken)
+        e.obstruction=assaultRoute(graph,wall!,gatehouse,people,e)
         e.gateIndex=e.obstruction?.gate
       }
       const segment=e.obstruction
-      const fortified=gatehouse && (segment?segment.gate!==undefined&&distance(gatehouse,segment)<.1:
-        !wall && !enclosure() && e.objective===store && !insideYard(e))
+      const fortified=gatehouse&&segment&&segment.gate!==undefined&&distance(gatehouse,segment)<.1
       const obstruction=fortified?gatehouse:segment?wall:undefined
       const b=obstruction??e.objective
-      const goal=obstruction?(segment?gatePoint(segment,0,.9):gate):localPoint(b,0,1.5)
-      if(distance(e,goal)>1.7) {
+      const slot=Number(e.id.split('-').at(-1))||0
+      const goal=segment?gatePoint(segment,(slot%3-1)*.78,.9):
+        b.kind==='keep'?localPoint(entrance(b,0)![1],(Math.floor(slot/4)%3-1)*1.3,0):localPoint(b,0,1.5)
+      if(distance(e,goal)>(b.kind==='keep' ? .6 : 1.7)) {
         move(e,goal,1.6,dt)
         continue
       }
       e.fighting=true
       if(e.cooldown>0) continue
       e.cooldown=1.6
-      if(obstruction) {
-        if(b.kind==='gatehouse') {
-          e.checkedGateAt??=time
-          if(time-e.checkedGateAt>=6) e.retreating=true
-          continue
-        }
-        if(!segment)continue
-        const attackers=enemies.filter(other=>other.hp>0 && !other.retreating &&
-          other.obstruction && distance(other.obstruction,segment)<.01 && distance(other,goal)<=1.7)
-        if(attackers.indexOf(e)>=3) continue
+      if(obstruction&&wall&&segment&&graph) {
+        const attackers=attackingAt(segment,enemies)
+        const rank=attackers.indexOf(e)
+        const defenders=defendersAt(segment,people)
         const index=segment.divider
         const part=segment.gate===undefined?'edge-'+segment.edge:'gate-'+segment.gate
-        const name=wallParts(b).find(q=>q.index===index&&q.part===part)!.name
-        if(!damaged.includes(name))damaged.push(name)
+        const hp=partHP(wall,index,part)
+        const stoneGate=b.kind==='gatehouse'
+        const name=stoneGate?'Stone gatehouse':wallParts(wall).find(q=>q.index===index&&q.part===part)!.name
+        e.checkedGateAt??=time
+        // A small front can keep striking. Reserves look for another way
+        // around, and a stalled party can break off once without oscillating.
+        const stalled=time-e.checkedGateAt>=8&&hp>35
+        if(!e.diverted&&stalled&&(rank>=3||defenders>0||stoneGate&&attackers.length<3)){
+          const next=assaultRoute(graph,wall,gatehouse,people,e,segment)
+          if(next&&distance(next,segment)>.1){
+            e.obstruction=next
+            e.gateIndex=next.gate
+            e.diverted=true
+            delete e.checkedGateAt
+            announce(next.gate===undefined?'Raiders are turning towards the wall.':'Raiders are trying a different gate.')
+            continue
+          }
+          if(defenders>=attackers.length||rank>=3||stoneGate&&attackers.length<3){
+            const prize=exposedPrize(e,graph,buildings,people,enemies)
+            e.diverted=true
+            delete e.obstruction
+            delete e.gateIndex
+            if(prize&&!stockKeys.some(k=>e.cargo[k]>0)){
+              e.objective=prize
+              announce(prize.kind==='farm'?'Raiders are turning towards the farms.':'Raiders are turning towards the cottages.')
+            }else{
+              e.retreating=true
+              announce('Raiders are breaking off the assault.')
+            }
+            continue
+          }
+        }
+        if(rank<0||rank>=3)continue
+        if(!damaged.includes(name)){
+          damaged.push(name)
+          announce(name+' is under attack.')
+        }
         let hit=1.1
-        if(segment.gate===undefined){
+        if(stoneGate)hit=.82/(1+.45*Math.min(3,defenders))
+        else if(segment.gate===undefined){
           const {stone,tower}=masonryAt(index,part)
           hit=(stone ? .23 : .85)*(tower ? .7 : 1)
         }
-        const hp=partHP(b,index,part)-hit
-        setPartHP(b,index,part,hp)
-        if(hp<=0) {
+        const remaining=Math.max(0,hp-hit)
+        if(stoneGate)b.hp=remaining
+        setPartHP(wall,index,part,remaining)
+        if(!remaining) {
           lastBreach=segment
           for(const actor of [...people,...enemies])delete actor.march
           for(const other of enemies){
@@ -1883,10 +1965,20 @@ export function createManor(scenario:Scenario=originalScenario) {
           checkExposure()
           tell(name+' breached. '+(wardGraph(b).wards.some(w=>w.secure)?'Residents are moving to safety.':'Residents are falling back indoors.'))
         }
+      } else if(b.kind==='keep'){
+        // Give the watch time to intervene before the party escapes with the reserve.
+        if(e.checkedGateAt===undefined){
+          e.checkedGateAt=time
+          announce('Raiders reached the keep. Protect the reserve!')
+        }
+        if(time-e.checkedGateAt>=6){
+          takeLoot(e,{food:4,gold:5,stone:2,timber:2})
+          e.retreating=true
+        }
       } else if(b===store) {
         if(b.hp>0) {
           damage(b,7)
-          if(!b.hp) tell('Raiders reached the stores and are carrying food away.')
+          if(!b.hp) tell('Raiders have broken into the stores.')
         }
         if(!b.hp) {
           takeLoot(e,{food:4,gold:3,timber:2,stone:1})
@@ -1897,7 +1989,8 @@ export function createManor(scenario:Scenario=originalScenario) {
         damage(b,4)
         if(b.hp<=55) {
           tell((b.kind==='farm'?'A farm':'A cottage')+' was ransacked.')
-          e.objective=store
+          if(e.diverted)e.retreating=true
+          else e.objective=store
         }
       }
     }
@@ -1932,7 +2025,7 @@ export function createManor(scenario:Scenario=originalScenario) {
   function snapshot(){
     return {
       version:1,scenario,castle,aftermath,damaged,lastBreach,departed,time,phase,completed,recalled,arrival,withdrawAt,work,hungry,unpaid,scouted,reported,
-      resources,losses,raidLoss,log,upcoming,previousRaidAt,buildings,people,herd,visitor:visitors.state,
+      resources,losses,raidLoss,raidCasualties,log,upcoming,previousRaidAt,buildings,people,herd,visitor:visitors.state,
       enemies:enemies.map(e=>({...e,objective:e.objective.id})),
       queue:queue.map(b=>b.id),knight:knight?.id,serial:[...serial],
       repairs:Array.from(repairDamage,([b,amount])=>[b.id,amount] as const),
@@ -1952,6 +2045,7 @@ export function createManor(scenario:Scenario=originalScenario) {
     Object.assign(resources,s.resources)
     Object.assign(losses,s.losses)
     Object.assign(raidLoss,s.raidLoss)
+    raidCasualties=s.raidCasualties??0
     Object.assign(visitors.state,s.visitor)
     log.splice(0,log.length,...s.log)
     // Version-one saves used to store a finite list, sometimes just the
@@ -2021,7 +2115,9 @@ export function createManor(scenario:Scenario=originalScenario) {
     get raidNumber(){return completed+1},
     get raidTarget(): 'fields'|'gate' {return upcoming.fields?'fields':'gate'},
     get nextRaid(){return upcoming.at},
-    gateStaff,
+    gateStaff,gatehouseFor,gateRelief,reinforceGate,
+    get gatePressure(){return gatePressure()},
+    get keepSecure(){return keepSecure(buildings,enemies)},
     get refuges(){return shelter.status()},
     get waitingForShelter(){return recalled?people.filter(p=>p.job!=='guard'&&!p.refuge).length:0},
     get sheltered(){return people.filter(p=>p.sheltered).length},

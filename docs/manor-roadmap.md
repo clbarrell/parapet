@@ -87,6 +87,17 @@ For each comparison record the replay link, first three orders, time of first qu
 
 - [ ] Compare the compact rebuild with a second courtyard on the same seed. Are 18 extra places and a second refuge worth defending a larger perimeter?
 
+### Phase 5.5 · Making fortifications matter
+
+- [x] Preview both keep choices before spending. Show the charter requirement, shelter lost during construction and capacity after completion.
+- [x] Make the gatehouse a staffed and repairable defence. A breach must open the actual entrance and trigger the same fallback as a broken palisade.
+- [x] Have raiders weigh gate strength, damaged spans and local defenders. Try another way in or raid exposed farms and homes when an assault stalls. Give battered parties a reason to disengage.
+- [x] Make the last reserve vulnerable to raiders reaching the keep. Keep the shelter and garrison information readable during combat.
+- [ ] Playtest the same raid with an unguarded gate, a defended gate and a weak side entrance. Can players see the threat shift and move the watch in time?
+- [ ] Revisit the charter celebration and offer a follow-up ambition such as sheltering every household through a raid.
+
+**Controlled assault check.** Seed 16, woodland, dry crossroads, stronghold. Eight raiders were directed towards stores from the southern lane. With the watch sent away, the gatehouse fell and the stores were looted. With Hold yard, the gatehouse took damage and the storehouse survived. With Gate orders, the watch intercepted the attack outside and suffered a wound. The weak side gate check uses a separate routing fixture. Repeat with players under normal raid schedules before settling the balance.
+
 ### Phase 6 · Wards and companies
 
 - [ ] Name and inspect wards. Appoint captains to delegate company duties while keeping named careers, personal appointments and direct control. Can the player run a large settlement without tending every post?
