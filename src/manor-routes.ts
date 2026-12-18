@@ -1,4 +1,6 @@
 import {routeRadius} from './manor-bounds.ts'
+import {firingZ} from './manor-range.ts'
+import {stanceZ,dummyX} from './manor-yard.ts'
 import {barriers,cliffSamples} from './manor-barriers.ts'
 import {edgeGap,partHP} from './manor-wall-parts.ts'
 import {baseYard,chainDistance} from './manor-extension.ts'
@@ -176,9 +178,14 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
         // Accessible from land along the boardwalk, never through water.
         box(x,z,2.65,1.55)
         box(x,z,2.75,.55,12)
-      }else if(kind==='yard'){
+      }else if(kind==='yard'||kind==='range'){
         box(x,z,d.x-.25,d.z-.25)
-        for(let v=1;v<3.8;v+=.5){
+        // Allow a final sidestep from the central entrance to either dummy.
+        if(kind==='yard')for(const side of [-dummyX,dummyX]){
+          const p=localPoint(b,side,stanceZ)
+          box(p.x,p.z,.45,.45,12)
+        }
+        for(let v=kind==='range'?firingZ:stanceZ;v<footprint(kind).z+.5;v+=.5){
           const p=localPoint(b,0,v)
           box(p.x,p.z,.55,.55,12)
         }

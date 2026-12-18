@@ -101,6 +101,8 @@ test('schools only train assigned guards and rotate every 30 seconds on site',()
   ok(m.practiceStatus(a).startsWith('On duty'))
   m.update(30)
   equal(b.practice.archer,.2)
+  // The returning guard must walk through the opening to the firing line.
+  for(let i=0;i<20&&!a.trainingNow;i++)m.update(.1)
   ok(a.trainingNow)
   equal(c.practice.archer,0)
   const saved=a.practice.archer

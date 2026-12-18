@@ -8,7 +8,7 @@ export function buildingScale(kind:string){
     case 'cottage':return cottageScale
     case 'hall':return 1.24
     case 'keep':return 1.55
-    case 'store':case 'market':case 'wood':case 'mill':case 'range':case 'stable':return serviceScale
+    case 'store':case 'market':case 'wood':case 'mill':case 'stable':return serviceScale
     default:return 1
   }
 }

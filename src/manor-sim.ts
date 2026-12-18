@@ -1,6 +1,8 @@
 import {assaultRoute,attackingAt,defendersAt,exposedPrize} from './manor-assault.ts'
 import {keepSecure} from './manor-keep-security.ts'
 import {entrance} from './manor-paths.ts'
+import {firingZ,targetZ} from './manor-range.ts'
+import {stanceZ,dummyX,dummyZ} from './manor-yard.ts'
 import {manorRadius} from './manor-bounds.ts'
 import {cottageScale} from './manor-scale.ts'
 import {siteYield} from './manor-landuse.ts'
@@ -1555,12 +1557,20 @@ export function createManor(scenario:Scenario=originalScenario) {
   }
   function practise(p:Person,role:Discipline,dt:number) {
     const school=ready(schools[role])!
-    const at=role==='arms' ? localPoint(school,.65,1.15)
-      : localPoint(school,0,footprint(school.kind).z+.6)
-    if(distance(p,at)>.5 && !life.walk(p,at,4.4,dt))return
-    p.trainingNow=true
-    p.aim=role==='arms' ? localPoint(school,1.65,.48) : school
     const next=Math.floor(p.practice[role]*sessions)+1
+    const side=next%2?dummyX:-dummyX
+    const at=role==='arms' ? localPoint(school,side,stanceZ)
+      : role==='archer' ? localPoint(school,0,firingZ)
+      : localPoint(school,0,footprint(school.kind).z+.6)
+    const tolerance=role==='mounted' ? .5 : .001
+    if(distance(p,at)>tolerance){
+      if(!life.walk(p,at,4.4,dt))return
+      // A blocked goal can snap to a nearby path outside the training area.
+      if(role!=='mounted' && distance(p,at)>tolerance)return
+    }
+    p.trainingNow=true
+    p.aim=role==='arms' ? localPoint(school,side,dummyZ)
+      : role==='archer' ? localPoint(school,0,targetZ) : school
     p.practice[role]+=dt/(sessions*sessionSeconds)
     if(p.practice[role]+1e-9>=next/sessions) {
       p.practice[role]=next/sessions

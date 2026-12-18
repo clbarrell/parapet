@@ -1,3 +1,5 @@
+import {dummyX,dummyZ} from './manor-yard.ts'
+import {bullseyeY,firingZ,targetZ} from './manor-range.ts'
 import {routeRadius} from './manor-bounds.ts'
 import {buildingScale} from './manor-scale.ts'
 import {barriers} from './manor-barriers.ts'
@@ -185,16 +187,70 @@ function landscape(scene:T.Scene,t:Terrain,traffic:T.Texture) {
   return map.roads
 }
 
+const targetDisc=new T.CylinderGeometry(.5,.5,1,24)
+function archeryRange(){
+  const model=new T.Group(), lane=new Scenery(), random=dice(187)
+  const oak=0x714225, rail=0xa16b3c, gold=0xefbb54, blue=0x264f70, linen=0xffebbe
+  // Worn track, chalk shooting line and open entrance.
+  lane.add(cube,0xb48c59,0,.006,0,6.92,.05,5.68)
+  lane.add(pole,0xd2aa72,0,.03,.12,3.85,.018,5.42)
+  for(let i=0;i<85;i++){
+    const x=random()*6.7-3.35,z=random()*5.4-2.7
+    lane.add(cube,i%3?0xe2bd86:0xa77c4b,x,.041,z,.08+random()*.24,.007,.05,random()*tau)
+  }
+  lane.add(cube,linen,0,.05,firingZ-.24,2.42,.015,.092)
+  for(const side of [-1,1]){
+    const x=side*3.42
+    for(const z of [-2.75,-.92,.92,2.75]){
+      lane.add(cube,oak,x,.51,z,.16,1.02,.16)
+      lane.add(cube,rail,x,1.03,z,.18,.06,.18)
+    }
+    for(const y of [.35,.77])lane.add(cube,rail,x,y,0,.105,.13,5.5)
+    // Standards frame the backstop, leaving the bullseye clear.
+    lane.add(pole,oak,x,1.56,-2.75,.13,3.12,.13)
+    lane.add(foliage,gold,x,3.17,-2.75,.11,.15,.11)
+    lane.add(cube,blue,x-side*.38,2.61,-2.75,.76,.8,.045)
+    lane.add(cube,gold,x-side*.38,2.63,-2.75,.32,.32,.065,0,Math.PI/4)
+    lane.add(cube,gold,x-side*.38,2.26,-2.75,.76,.06,.06)
+    lane.add(cube,oak,side*1.18,.16,firingZ-.24,.14,.32,.14)
+    lane.add(cube,linen,side*1.18,.33,firingZ-.24,.15,.05,.15)
+    // Splayed feet supporting the straw butt.
+    lane.add(cube,oak,side*.49,.82,targetZ-.24,.16,1.84,.18,0,side*.32)
+    lane.add(cube,rail,side*.65,.12,targetZ-.24,.18,.18,1.1)
+  }
+  for(let i=0;i<6;i++)lane.add(cube,i%2?rail:oak,0,.21+i*.31,-2.81,6.8,.29,.12)
+  for(let row=0;row<2;row++)for(let col=-2;col<=2;col++){
+    const x=col*1.22,y=.4+row*.73
+    lane.add(cube,(col+row)%2?0xd49b44:0xe7b554,x,y,-2.47,1.2,.72,.54)
+    for(const offset of [-.38,.38])lane.add(cube,0x926230,x+offset,y,-2.47,.045,.74,.56)
+  }
+  // Discs face the entrance, with the painted face at targetZ.
+  for(const [diameter,depth,color] of [[2,.35,0x935228],[1.91,.06,0xefbc5b],[1.64,.03,0x82382a],
+    [1.53,.02,linen],[1.15,.014,0xc33422],[.79,.009,linen],[.43,.004,0xb2281e]]){
+    lane.add(targetDisc,color,0,bullseyeY,targetZ-depth,diameter,depth*1.4,diameter,0,0,Math.PI/2)
+  }
+  // Bound arrow tub beside the firing line.
+  lane.add(pole,oak,-1.73,.38,1.83,.64,.76,.64)
+  for(const y of [.16,.65])lane.add(pole,0x464344,-1.73,y,1.83,.68-y*.09,.09,.68-y*.09)
+  for(let i=0;i<7;i++){
+    const x=-1.73+Math.cos(i*2.4)*.17,z=1.83+Math.sin(i*2.4)*.17,y=1.19+random()*.23
+    lane.add(cube,0x623822,x,(y+.62)/2,z,.034,y-.62,.034)
+    lane.add(cube,i%2?linen:blue,x,y-.08,z,.085,.17,.052)
+  }
+  lane.finish(model)
+  return model
+}
+
 function trainingYard(){
   const model=new T.Group(), yard=new Scenery(), random=dice(93)
-  const oak=0x754528, rail=0x99643a, blue=0x315775, gold=0xe9b44d
-  // Trodden earth with a lighter practice circle between the rails.
-  yard.add(cube,0xb7925f,0,.009,0,7.12,.06,5.72)
-  yard.add(pole,0xcba675,0,.045,.58,4.75,.02,4.2)
-  for(let i=0;i<52;i++){
-    const x=random()*6.6-3.3,z=random()*5.3-2.65
-    yard.add(cube,i%3?0xd9b57f:0xaa8256,x,.061,z,.09+random()*.26,.008,.058,random()*tau)
+  const oak=0x6f4025, rail=0xa46b3b, blue=0x274e72, gold=0xf2bb4e, iron=0x485262, steel=0xcbd3ce
+  yard.add(cube,0xb48c5c,0,.005,0,7.12,.05,5.72)
+  yard.add(targetDisc,0xcfa674,0,.032,.46,5.94,.015,4.48)
+  for(let i=0;i<95;i++){
+    const x=random()*6.7-3.35,z=random()*5.3-2.65
+    yard.add(cube,i%3?0xe1bc86:0x98714b,x,.044,z,.08+random()*.26,.008,.05,random()*tau)
   }
+  const dummies:T.Group[]=[]
   for(const side of [-1,1]){
     const x=side*3.48
     for(const z of [-2.8,-.95,.95,2.8])yard.add(cube,oak,x,.52,z,.17,1.04,.17)
@@ -204,33 +260,55 @@ function trainingYard(){
     }
     yard.add(cube,oak,side*1.06,.52,2.8,.17,1.04,.17)
     yard.add(cube,gold,side*1.06,1,2.8,.2,.09,.2)
-    // Padded practice figures in the household colours.
-    const dx=side*1.65
-    yard.add(cube,oak,dx,.88,.48,.18,1.66,.18)
-    yard.add(cube,rail,dx,1.46,.48,1.52,.14,.14,side*.24)
-    yard.add(pole,0xd09b52,dx,1.23,.48,.84,.92,.68)
-    yard.add(pole,blue,dx,1.46,.48,.81,.29,.66)
-    yard.add(pole,gold,dx,1.29,.48,.83,.06,.68)
-    yard.add(foliage,0xe2b76e,dx,1.93,.48,.31,.33,.3)
-    yard.add(pole,blue,dx,2.07,.48,.64,.15,.64)
-    yard.add(cube,oak,dx,.14,.48,1.04,.16,.19)
-    yard.add(cube,oak,dx,.14,.48,.19,.16,.94)
+    // Household standards and a rack of upright spears.
+    const post=side*3.1
+    yard.add(pole,oak,post,1.68,-2.64,.14,3.36,.14)
+    yard.add(fir,gold,post,3.46,-2.64,.115,.3,.115)
+    yard.add(cube,blue,post-side*.39,2.54,-2.64,.78,1.22,.06)
+    yard.add(cube,gold,post-side*.39,2.6,-2.64,.36,.36,.08,0,Math.PI/4)
+    yard.add(cube,gold,post-side*.39,2.05,-2.64,.78,.075,.08)
+    for(let i=0;i<4;i++){
+      const px=side*(1.38+i*.35)
+      yard.add(pole,oak,px,1,-2.21,.078,2,.078)
+      yard.add(pole,iron,px,1.98,-2.21,.108,.19,.108)
+      yard.add(fir,steel,px,2.22,-2.21,.109,.35,.09)
+    }
+    for(const y of [.22,1.28])yard.add(cube,rail,side*1.96,y,-2.09,1.76,.14,.14)
+    for(const u of [1.11,2.8])yard.add(cube,oak,side*u,.8,-2.35,.18,1.6,.38)
+    // Crossed blades behind the shield.
+    yard.add(cube,steel,0,1.36,-2.19,.15,2.54,.08,0,side*.76)
+    yard.add(cube,gold,side*.63,.69,-2.12,.58,.1,.12,0,side*.76)
+    yard.add(cube,oak,side*.81,.5,-2.18,.14,.49,.14,0,side*.76)
+    yard.add(foliage,gold,side*.98,.33,-2.18,.105,.105,.105)
+
+    // The bound straw figure pivots independently of its heavy timber base.
+    const dx=side*dummyX
+    yard.add(cube,oak,dx,.11,dummyZ,1.04,.15,.18)
+    yard.add(cube,rail,dx,.13,dummyZ,.18,.17,.91)
+    const pivot=new T.Group(), dummy=new Scenery()
+    pivot.position.set(dx,.14,dummyZ)
+    dummy.add(cube,oak,0,.69,0,.17,1.4,.17)
+    dummy.add(cube,rail,0,1.06,0,1.48,.135,.135)
+    for(const s of [-1,1]){
+      dummy.add(pole,0xdfab59,s*.53,1.06,0,.32,.36,.32,0,Math.PI/2)
+      dummy.add(pole,oak,s*.62,1.06,0,.34,.05,.34,0,Math.PI/2)
+    }
+    dummy.add(pole,0xe5ae55,0,.86,0,.84,.87,.72)
+    for(const y of [.54,.64,1.23])dummy.add(pole,oak,0,y,0,.88-y*.11,.046,.76-y*.09)
+    dummy.add(pole,side>0?0xa63e29:blue,0,.96,0,.81,.37,.71)
+    dummy.add(cube,gold,0,.96,.327,.18,.18,.035,0,Math.PI/4)
+    dummy.add(foliage,0xf0c175,0,1.55,0,.29,.3,.27)
+    dummy.add(pole,iron,0,1.73,0,.61,.24,.58)
+    dummy.add(pole,0x858b89,0,1.64,0,.7,.055,.69)
+    dummy.finish(pivot)
+    model.add(pivot)
+    dummies.push(pivot)
   }
-  // Open-fronted shelter, with a striped canvas valance and a long bench.
-  for(const x of [-2.77,2.77]){
-    for(const z of [-2.79,-1.22])yard.add(cube,oak,x,1.19,z,.2,2.38,.2)
-    yard.add(cube,oak,x,2.81,-2.79,.09,1.9,.09)
-    yard.add(cube,blue,x+.34,3.34,-2.79,.68,.55,.06)
-    yard.add(cube,gold,x+.34,3.34,-2.79,.24,.24,.08,0,Math.PI/4)
+  for(const y of [.43,.89,1.35])yard.add(cube,rail,0,y,-2.65,6.2,.31,.15)
+  for(const [size,color,z] of [[1.31,gold,-2],[1.18,blue,-1.94],[.39,gold,-1.88],[.27,iron,-1.82]]){
+    yard.add(targetDisc,color,0,1.34,z,size,.09,size,0,0,Math.PI/2)
   }
-  for(let i=-5;i<=5;i++){
-    const shade=i%2?blue:0xf3dbab
-    yard.add(cube,shade,i*.55,2.35,-1.99,.55,.11,2.06,0,0,.24)
-    yard.add(cube,shade,i*.55,1.99,-.99,.55,.27,.08)
-  }
-  for(let i=0;i<7;i++)yard.add(cube,i%2?oak:rail,0,.2+i*.29,-2.78,5.52,.28,.11)
-  yard.add(cube,rail,0,.48,-1.91,4.7,.12,.54)
-  for(const x of [-2,0,2])yard.add(cube,oak,x,.25,-1.91,.18,.44,.48)
+  model.userData.dummies=dummies
   yard.finish(model)
   return model
 }
@@ -849,10 +927,7 @@ export function createManorWorld(scene:T.Scene,scenario?:Scenario,lots:Building[
     const model=new T.Group()
     switch(kind){
       case 'yard': return trainingYard()
-      case 'range':
-        model.add(musterBuilding(kind))
-        model.scale.setScalar(1.32)
-        break
+      case 'range': return archeryRange()
       case 'stable': {
         const shed=musterBuilding(kind)
         shed.scale.set(1.68,1.34,1.15)
