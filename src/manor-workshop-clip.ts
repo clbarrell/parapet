@@ -47,10 +47,7 @@ export function recordClip(model:WorkshopModel,env:string){
     target={...site,kind:id,id:'study-'+id,hp:100,progress:1,repairing:false}
     lots.push(target)
   }
-  if(model==='townhouse'){
-    target.upper=true
-    target.paved=true
-  }
+  if(model==='townhouse')target.upper=true
   // Put the schools on matching plots for a consistent scale reference.
   const trainee=game.people.find(p=>p.job==='guard')!
   if(role){

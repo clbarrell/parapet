@@ -86,7 +86,12 @@ export function modelTuner(model:T.Group,x:number,z:number){
   const base=model.position.clone(),size=model.scale.clone()
   const surfaces=new Map<T.Material,T.Material>()
   function copy(m:T.Material){
-    if(!surfaces.has(m))surfaces.set(m,m.clone())
+    if(!surfaces.has(m)){
+      const clone=m.clone()
+      clone.onBeforeCompile=m.onBeforeCompile
+      clone.customProgramCacheKey=m.customProgramCacheKey
+      surfaces.set(m,clone)
+    }
     return surfaces.get(m)!
   }
   model.traverse(m=>{

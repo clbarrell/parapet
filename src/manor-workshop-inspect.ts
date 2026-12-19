@@ -71,20 +71,16 @@ export function inspect(pen:CanvasRenderingContext2D,camera:T.Camera,tools:Works
   const {head,legs,rightArm,leftArm}=model.userData
   info['Phase']=active?(elapsed%(bow?2:1.6)).toFixed(2)+' s':'Walking'
   for(const [i,leg] of legs.entries()){
-    // The first instance of each articulated leg is the boot.
-    const boot=leg.children[0] as T.InstancedMesh
-    const matrix=new T.Matrix4()
-    boot.getMatrixAt(0,matrix)
-    const foot=vec().setFromMatrixPosition(matrix).applyMatrix4(boot.matrixWorld)
-    foot.y-=.084*model.scale.y
-    const hip=vec(i ? .093 : -.093,0,-.037).applyMatrix4(leg.matrixWorld)
+    // Follow the centre of the sole through ankle roll and knee flexion.
+    const foot=vec(0,-.082,.036).applyMatrix4(leg.userData.boot.matrixWorld)
+    const hip=vec().setFromMatrixPosition(leg.matrixWorld)
     if(flags.Joints){
-      chain([hip,vec(i ? .119 : -.119,-.312,matrix.elements[14]-.05).applyMatrix4(leg.matrixWorld),foot],sky)
+      chain([hip,vec().setFromMatrixPosition(leg.userData.shin.matrixWorld),foot],sky)
       line([hip,vec().setFromMatrixPosition(head.matrixWorld)],sky)
     }
-    if(flags['Foot placement']){
+    if(flags['Foot placement']&&!person?.mounted&&person?.mountProgress===undefined){
       const ground=foot.clone()
-      ground.y=active?building.position.y+(bow ? .04 : .044)*building.scale.y:model.position.y
+      ground.y=active?building.position.y+(bow ? .04 : .044)*building.scale.y:height(foot.x,foot.z)
       const gap=foot.y-ground.y
       info[i?'Left sole gap':'Right sole gap']=fmt(gap)
       const color=Math.abs(gap)>.06?rose:mint

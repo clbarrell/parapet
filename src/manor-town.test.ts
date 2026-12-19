@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import {deepEqual,equal,ok} from 'node:assert/strict'
-import {createManor,storeyCost,pavingCost,type Manor} from './manor-sim.ts'
+import {createManor,storeyCost,type Manor} from './manor-sim.ts'
 import {makeScenario} from './manor-scenario.ts'
 import {townDrill} from './manor-drill.ts'
 
@@ -42,17 +42,16 @@ test('a rotated cottage keeps its door and residents through construction, save 
   deepEqual(household.residents.slice(0,3).map(p=>[p.id,p.home]),original)
 })
 
-test('cancel only refunds the extension and never sells the house or its paving',()=>{
+test('cancelling a storey after loading preserves paid paving and refunds only the extension',()=>{
   const m=estate(),[a,b]=homes(m)
   equal(m.raiseStorey(a.id),undefined)
   const stock={...m.resources}
-  equal(m.pave(b.id),undefined)
-  ok(m.pave(b.id))
+  b.paved=true // Paid doorstep in older saves.
   equal(m.raiseStorey(b.id),undefined)
   ok(m.cancel(a.id))
   const copy=resume(m)
   equal(copy.cancel(b.id),undefined)
-  deepEqual(copy.resources,{...stock,stone:stock.stone-pavingCost.stone})
+  deepEqual(copy.resources,stock)
   const home=homes(copy)[1]
   equal(home.upperWork,undefined)
   equal(home.paved,true)
@@ -77,7 +76,6 @@ test('repairs and new storeys are separate jobs and a damaged townhouse displace
   equal(m.household(b).residents.length,5)
   b.hp=51
   equal(m.displaced,5)
-  ok(m.pave(b.id))
   equal(m.repair(b.id),undefined)
   m.update(44)
   equal(m.displaced,0)
@@ -88,6 +86,7 @@ test('the town rehearsal opens on a working street with a chapel, arrivals and t
   const {sim}=townDrill()
   ok(sim.nextRaid-sim.time>=1860)
   equal(homes(sim).filter(b=>b.upper).length,2)
+  ok(homes(sim).every(b=>!b.paved))
   ok(sim.queue[0].upperWork!>0)
   ok(sim.buildings.some(b=>b.kind==='chapel'&&b.progress===1))
   let visited=false

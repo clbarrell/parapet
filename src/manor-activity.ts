@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Cargo } from './manor-life.ts'
 import type { Person } from './manor-sim.ts'
 
-type Prop = Cargo|'mallet'
+type Prop = Cargo|'mallet'|'sickle'|'rod'|'hatchet'|'pick'
 const material=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
 const shapes=new Map<Prop,T.BufferGeometry>()
 
@@ -25,7 +25,26 @@ function shape(kind:Prop){
   const box=(color:number,x:number,y:number,z:number,w:number,h:number,d:number)=>
     part(new T.BoxGeometry(w,h,d),color,x,y,z)
   const oak=0x8b4f29, rope=0xe0ba79
-  if(kind==='mallet'){
+  if(kind==='sickle'){
+    box(oak,0,.042,0,.052,.294,.052)
+    for(let i=0;i<7;i++){
+      const a=i*.4
+      part(new T.BoxGeometry(.046,.096,.049).rotateZ(a),0xc8d5d8,.165*(Math.cos(a)-1),.181+.165*Math.sin(a),0)
+    }
+  }else if(kind==='rod'){
+    part(new T.CylinderGeometry(.011,.026,1.88,5),0x895d3b,0,.76,0)
+    for(const y of [.104,.188])box(rope,0,y,0,.051,.026,.051)
+    box(rope,0,1.697,0,.036,.057,.036)
+    // Hang the line beneath the tip at its resting angle. The red float
+    // rises with the end of the rod when the fisher checks the hook.
+    part(new T.CylinderGeometry(.009,.009,1.52,4).rotateX(-1.12),0xf7dea6,0,1.366,.684)
+    part(new T.DodecahedronGeometry(.047),0xc1432d,0,1.038,1.368)
+  }else if(kind==='hatchet'||kind==='pick'){
+    part(new T.CylinderGeometry(.03,.037,.601,6),oak,0,.141,0)
+    box(0x5c6470,0,.395,0,.115,.097,kind==='pick'?.36:.232)
+    if(kind==='hatchet')box(0xc1ccca,0,.356,.119,.069,.157,.051)
+    else part(new T.ConeGeometry(.053,.15,5).rotateX(Math.PI/2),0xa3b1b7,0,.395,.206)
+  }else if(kind==='mallet'){
     box(oak,0,.095,0,.054,.43,.054)
     box(0xc58d53,0,.28,0,.145,.145,.27)
     box(0x614434,0,.28,0,.15,.15,.075)
@@ -38,9 +57,10 @@ function shape(kind:Prop){
     }
     for(const x of [-.2,.2])part(new T.TorusGeometry(.18,.02,4,10).rotateY(Math.PI/2),rope,x,.05,0)
   }else if(kind==='goods'){
-    box(0xbc5650,0,.04,0,.56,.33,.38)
-    box(rope,0,.04,0,.063,.34,.39)
-    box(rope,0,.04,0,.57,.34,.063)
+    for(let i=-1;i<=1;i++)box(i===0?0xb47843:0x985831,0,.035+i*.112,0,.56,.103,.385)
+    for(const side of [-1,1])box(0x49312a,side*.211,.037,0,.046,.35,.405)
+    box(0xa93434,0,.213,0,.396,.023,.269)
+    box(rope,0,.229,0,.106,.019,.105)
   }else if(kind==='stone'){
     box(oak,0,-.065,0,.64,.065,.4)
     for(const side of [-1,1])box(0x868687,side*.142,.057,0,.27,.18,.34)
@@ -82,18 +102,23 @@ export function createActivity(model:T.Group){
   }
   let held:T.Mesh|undefined
   let last:Prop|undefined
+  const angle=new T.Euler(),toolPose=new T.Quaternion()
   return (p:Person,moving:boolean,time:number)=>{
     const phase=(p.age*2.37+p.name.length)*.83
-    const wave=Math.sin(time*3.9+phase)
+    const breath=Math.sin(time*(1.85+.15*Math.cos(phase))+phase)
+    const glance=Math.sin(time*.91+phase)
     const active=!p.woundedUntil && !p.fighting && !p.trainingNow && !p.sheltered
     const task=active?p.activity:undefined
-    head.rotation.set(0,0,0)
-    waist.rotation.x=0
+    head.rotation.set(active?.027*breath:0,active&&!moving?.144*glance:0,0)
+    waist.rotation.set(0,0,0)
     if(figure){
       if(!moving && task==='watching')head.rotation.y=.53*Math.sin(time*1.42+phase)
       return
     }
-    leftArm.rotation.y=rightArm.rotation.y=0
+    const swing=rightArm.rotation.x
+    waist.rotation.set((moving?.064:0)+.026*breath,.15*swing,.04*swing)
+    leftArm.rotation.set(-swing,0,-.028)
+    rightArm.rotation.set(swing,0,.028)
     const loading=task==='loading'
     const unloading=task==='unloading'
     const progress=T.MathUtils.clamp(1-(p.wait??0)/1.25,0,1)
@@ -102,13 +127,15 @@ export function createActivity(model:T.Group){
     const drop=reaching?Math.sin(Math.PI*progress):0
     const bundle=active?(loading?p.pickup:p.cargoKind):undefined
     const building=task==='building' && !moving
-    const prop:Prop|undefined=bundle??(building?'mallet':undefined)
+    const working=task==='working'&&!moving
+    const tool=building?'mallet':!working?undefined:p.job==='wood'?'hatchet':p.job==='stone'?'pick':p.job==='fish'?'rod':p.job==='farm'?'sickle':undefined
+    const prop:Prop|undefined=bundle??tool
     if(prop && prop!==last){
       if(!held){
         held=new T.Mesh(shape(prop),material)
         held.castShadow=held.receiveShadow=true
       }else held.geometry=shape(prop)
-      if(prop==='mallet')grip.add(held)
+      if(tool)grip.add(held)
       else model.add(held)
       last=prop
     }
@@ -116,27 +143,61 @@ export function createActivity(model:T.Group){
     if(bundle && held){
       // Let the hands dip below the waist during the transfer. As the
       // torso tips forward the bundle stays upright and clear of the coat.
-      waist.rotation.x=.72*drop
-      head.rotation.x=.13*drop
+      waist.rotation.set(.78*drop-.039,.055*swing,.038*swing)
+      head.rotation.set(.095*drop,.063*glance,0)
       const hold=reaching?T.MathUtils.smoothstep(lift,0,.45):1
-      leftArm.rotation.set((-.46+.22*drop)*hold,.16*hold,0)
-      rightArm.rotation.set((-.43+.23*drop)*hold,-.93*hold,0)
-      held.position.set(0,.88-.27*drop,.35+.035*drop)
-      held.rotation.set(0,0,0)
-    }else if(building && held){
-      const blow=T.MathUtils.smoothstep(Math.sin(time*5.4+phase),-.9,.8)
-      waist.rotation.x=.15+.31*blow
-      head.rotation.x=.14
-      rightArm.rotation.set(-1.96+1.26*blow,-.35,0)
-      leftArm.rotation.x=-.68
+      const pitch=-.65*hold+.35*drop+.026*breath
+      const grasp=bundle==='timber'?.39:bundle==='goods'||bundle==='stone'?.10:.18
+      leftArm.rotation.set(pitch,grasp*hold,0,'YXZ')
+      rightArm.rotation.set(pitch,-grasp*hold,0,'YXZ')
+      // Keep the load centred between both palms through the full lift.
+      held.position.copy(grip.position).applyQuaternion(rightArm.quaternion).add(rightArm.position)
+      held.position.x=0
+      held.position.applyQuaternion(waist.quaternion).add(waist.position)
+      held.position.y+=.021
+      held.position.z+=.039
+      held.rotation.set(0,.055*swing,.034*swing)
+    }else if(working || building){
+      const beat=(time*(building?.84:p.job==='farm'?.58:.64)+phase) % 1
+      const ease=T.MathUtils.smoothstep
+      const wind=ease(beat,.03,.46)
+      const cut=ease(beat,.46,.61)
+      const release=ease(beat,.68,1)
+      const lift=wind-cut,blow=cut-release
+      const wave=Math.sin(beat*2*Math.PI)
+      head.rotation.set(.15-.11*blow,0,0)
+      if(tool==='rod'){
+        waist.rotation.x=.092+.038*breath
+        rightArm.rotation.set(-.77-.087*wave,-.22,0)
+        leftArm.rotation.set(-.62,.73,0,'YXZ')
+        angle.set(1.12+.069*wave-.26*lift,.036,0)
+      }else if(tool==='sickle'){
+        waist.rotation.set(.42+.32*blow,.35*lift-.43*blow,.04*wave)
+        rightArm.rotation.set(-.74-.14*lift,.39*lift-.69*blow,.08,'YXZ')
+        leftArm.rotation.set(-.65-.58*lift,.27,-.18)
+        angle.set(2.33,.32*lift-.78*blow,-.19,'YXZ')
+      }else if(tool){
+        waist.rotation.set(.19-.17*lift+.32*blow,.28*lift-.28*blow,-.055*lift)
+        rightArm.rotation.set(-.81-1.18*lift+.15*blow,-.34,.04,'YXZ')
+        leftArm.rotation.set(-.51-.43*blow,.34,-.09)
+        angle.set(1.18-1.44*lift+.81*blow,-.17,0)
+      }else{
+        waist.rotation.set(.32+.14*wave,.19*wave,0)
+        leftArm.rotation.set(-.85-.32*wave,.42,0)
+        rightArm.rotation.set(-.85+.32*wave,-.42,0)
+      }
+      if(!held||!tool)return
       held.position.set(0,0,0)
-      held.rotation.set(1.57,0,0)
-    }else if(task==='working' && !moving){
-      const reach=.5+.5*wave
-      waist.rotation.x=.1+reach*(p.job==='farm'?.58:.32)
-      head.rotation.x=.18
-      rightArm.rotation.set(-1.2+.85*reach,-.4,0)
-      leftArm.rotation.x=-.55-.3*reach
+      // The hand follows the shoulder. A separate wrist turn presents the
+      // cutting edge to the grain or workbench throughout the stroke.
+      toolPose.setFromEuler(angle)
+      held.quaternion.copy(waist.quaternion).multiply(rightArm.quaternion).invert().multiply(toolPose)
+    }else if(!moving){
+      const rest=task==='resting'||task==='sheltering'
+      waist.rotation.x+=rest?.22:.041
+      head.rotation.x+=rest?.25:0
+      leftArm.rotation.x-=.09+.06*breath
+      rightArm.rotation.x-=.09+.05*glance
     }
   }
 }

@@ -1,15 +1,14 @@
-import {streetSpurs,type StreetMap} from './manor-streets.ts'
+import {streetNetwork,type StreetMap} from './manor-streets.ts'
 import {squareStalls} from './manor-square.ts'
 import {routeRadius} from './manor-bounds.ts'
 import {firingZ} from './manor-range.ts'
 import {stanceZ,dummyX} from './manor-yard.ts'
 import {barriers,cliffSamples} from './manor-barriers.ts'
 import {edgeGap,partHP} from './manor-wall-parts.ts'
-import {baseYard,chainDistance} from './manor-extension.ts'
-import {wallDistance,type Enclosure} from './manor-enclosure.ts'
-import {connections,pavedStreets,pavingPoints,treeOnPlot} from './manor-paths.ts'
+import {baseYard} from './manor-extension.ts'
+import {type Enclosure} from './manor-enclosure.ts'
+import {pavingPoints} from './manor-paths.ts'
 import {manorRoads} from './manor-roads.ts'
-import {woodlandLayout,felledTrees} from './manor-woodland.ts'
 import {geography} from './manor-terrain.ts'
 import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 import type {Scenario} from './manor-scenario.ts'
@@ -41,7 +40,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
   const cache=new Map<number,Point[]>()
   let minWeight=10
   let tracks:ReturnType<typeof manorRoads>|undefined
-  let trunks:[number,number][]|undefined
+  let unplanned:ReturnType<typeof streetNetwork>|undefined
   let built:number|undefined
 
   // The version must survive a save. Fractional progress never changes
@@ -68,7 +67,7 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       }
       if(b.loads)hash+=Math.floor(b.loads/2)
       if(mode==='village'&&b.paved)hash=Math.imul(hash,31)+1
-      const phase=(!forGround||b.kind==='wall'||b.kind==='square') && b.progress===1?2:b.progress>0?1:0
+      const phase=(!forGround||b.kind==='wall'||b.kind==='square'||streets?.paving.level) && b.progress===1?2:b.progress>0?1:0
       hash=Math.imul(hash^b.kind.charCodeAt(0),31)+b.kind.charCodeAt(1)
       hash=Math.imul(hash^Math.round(b.x*100),31)+Math.round(b.z*100)
       hash=Math.imul(hash,31)+phase*4+(b.turns??0)
@@ -148,19 +147,9 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
       for(const d of steps)if(ground[n+d]>14&&Math.abs((n+d)%side-n%side)<=1)ground[n+d]=14
       ground[n]=10
     }
-    trunks??=woodlandLayout(variant).grove.map(({x,z})=>[x,z])
-    const removed=felledTrees(trunks,...buildings.filter(b=>b.kind==='wood'))
-    const streetsHere=streets?.lines??[]
-    const trees=trunks.filter(([x,z])=>!streetsHere.some(s=>chainDistance(s.points,{x,z})<1.48)&&!removed.has(x+","+z)&&!buildings.some(b=>{
-      if(b.kind==='wall')return (b.enclosure&&wallDistance(b.enclosure.points,{x,z})<1.4)
-        || b.dividers?.some(d=>chainDistance(d.points,{x,z})<1.4)
-        || (b.extension&&chainDistance(b.extension.addition.points,{x,z})<1.4)
-      return treeOnPlot(b,x,z)
-    }))
-    const lanes=streetSpurs(streetsHere)
-    const paths=connections(buildings,[...tracks.flatMap(t=>t.line),...lanes.flatMap(l=>l.points)],trees,bank,scenario.layout,riverSide,cliffs)
+    const {trees,spurs}=streets?.network(buildings)??(unplanned??=streetNetwork(scenario))(buildings,[],0)
     minWeight=10
-    for(const path of [...paths.values(),...pavedStreets(paths.values(),tracks),...lanes]){
+    for(const path of spurs){
       for(const p of path.points)ground[index(p)]=Math.min(ground[index(p)],10)
       if(path.paved){
         minWeight=8
@@ -291,8 +280,8 @@ export function createRoutes(scenario:Scenario,buildings:Building[],mode:'villag
     return []
   }
   function prepare(){
-    // Completing a foundation changes work destinations, but its footprint
-    // and access paths already exist. Retain the grid and path cache.
+    // A completed frontage can extend civic paving. In dirt villages the
+    // footprint already exists and changing destinations keeps the grid.
     const stamp=version(true)
     if(built!==stamp){rebuild();built=stamp}
   }

@@ -11,6 +11,7 @@ type Land={height:(x:number,z:number)=>number;river:(z:number)=>number}
 type Vertex=[number,number,number]
 const stone=[0x998e82,0xa49c91,0x8a8883,0x918f8b,0xb6a995]
 const turf=[0x84914e,0x678048,0x98a75d]
+const strata=[0xa79a82,0x847e75,0xa39989,0x908b83]
 const shade=new T.Color()
 
 // Bake the pieces into one static mesh. Nothing here changes the walkable
@@ -93,6 +94,15 @@ export function cragGeometry(s:Scenario,land:Land,lots:Building[],paths:Iterable
     const bed=h>3 && rand()<.79 ? h*(.19+rand()*.22) : 0
     const seam=bed?ring(.96,bed,.25):foot
     const ledge=bed?ring(1.08,bed+.10,.32):foot
+    // Thin bands crop out below the shoulder, with deeper pockets of
+    // turf where a seam gathers water. Sample in world space so adjacent
+    // blocks share a run of sediment without rerolling any scenery.
+    const stratum=strata[Math.floor(Math.abs(y+x*.16+z*.08))%strata.length]
+    const shoulder=h>1.85&&w>.8?lip.map(([u,v,q],i):Vertex=>{
+      const [a,b,c]=seam[i]
+      const t=.18+.105*Math.sin(u*2.24+q*1.73)+.038*Math.cos(q*5)
+      return [u+(a-u)*t+(u-x)*.036,v+(b-v)*t,q+(c-q)*t+(q-z)*.036]
+    }):lip
     const centre:Vertex=[x,y+.17*bevel,z]
     for(let i=0;i<crown.length;i++){
       const n=(i+1)%crown.length
@@ -100,13 +110,19 @@ export function cragGeometry(s:Scenario,land:Land,lots:Building[],paths:Iterable
       triangle(centre,crown[n],crown[i],cap?grass:color,light*1.14)
       triangle(crown[i],crown[n],lip[i],cap&&rand()<.53?grass:color,light*1.15)
       triangle(lip[i],crown[n],lip[n],color,light)
-      triangle(lip[i],lip[n],seam[i],color,light*.94,.52)
-      triangle(seam[i],lip[n],seam[n],color,light*.73,.66)
+      if(shoulder!==lip){
+        const moss=cap&&lip[i][1]-shoulder[i][1]>(lip[i][1]-seam[i][1])*.19
+        const hue=moss?grass:stratum
+        triangle(lip[i],lip[n],shoulder[i],hue,light*.98,.65)
+        triangle(shoulder[i],lip[n],shoulder[n],hue,light*.85,.77)
+      }
+      triangle(shoulder[i],shoulder[n],seam[i],color,light*.87,.52)
+      triangle(seam[i],shoulder[n],seam[n],color,light*.74,.66)
       if(bed){
         triangle(seam[i],seam[n],ledge[i],color,light*.44)
         triangle(ledge[i],seam[n],ledge[n],color,light*.65)
-        triangle(ledge[i],ledge[n],foot[i],color,light*.88,.42)
-        triangle(foot[i],ledge[n],foot[n],color,light*.59,.67)
+        triangle(ledge[i],ledge[n],foot[i],stratum,light*.88,.42)
+        triangle(foot[i],ledge[n],foot[n],stratum,light*.59,.67)
       }
     }
     if(cap&&w>1){

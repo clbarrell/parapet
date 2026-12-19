@@ -25,6 +25,43 @@ export const bowFields=[
   field('releaseAt','Release','Timing',1.24,1.6),
 ]
 
+// The tip is the origin so the shaft picks up exactly where the bow rig
+// releases it. Slimmer flights at the range, wider ones over the walls.
+export function flightArrow(){
+  const points:number[]=[],colors:number[]=[]
+  const tint=new T.Color()
+  function point(x:number,y:number,z:number,color:number){
+    points.push(x,y,z)
+    colors.push(...tint.setHex(color).toArray())
+  }
+  function section(start:number,end:number,r1:number,r2:number,color:number){
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3,b=(i+1)*Math.PI/3
+      const x=Math.cos(a),z=Math.sin(a),u=Math.cos(b),v=Math.sin(b)
+      point(x*r1,start,z*r1,color)
+      point(x*r2,end,z*r2,color)
+      point(u*r1,start,v*r1,color)
+      if(!r2)continue
+      point(u*r1,start,v*r1,color)
+      point(x*r2,end,z*r2,color)
+      point(u*r2,end,v*r2,color)
+    }
+  }
+  section(-1,-.079,.018,.018,0xffe0a1)
+  section(-.097,0,.047,0,0x444454)
+  section(-.944,-.84,.029,.029,0xce8527)
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3,x=Math.cos(a)*.056,z=Math.sin(a)*.056
+    point(0,-.971,0,0xecd5a4)
+    point(x,-.931,z,0xfff4d4)
+    point(0,-.781,0,0xf4cd7b)
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  return geometry
+}
+
 // Model space faces +Z. The archer's left shoulder (+X) leads the shot.
 export function archeryRig(model:T.Group,tune=bowDefaults){
   const {figure,head,archerColours:{coat,skin}}=model.userData
@@ -74,6 +111,10 @@ export function archeryRig(model:T.Group,tune=bowDefaults){
     beam(shoulder,elbow,.163,coat)
     ball(elbow,.155,coat)
     beam(elbow,hand,.116,leather)
+    // Layer a laced bracer along the leading forearm. Keep the trim
+    // attached to the wrist even as the elbow bends to move the bow.
+    beam(a.lerpVectors(elbow,hand,.12),b.lerpVectors(elbow,hand,.63),.136,side>0?0x633626:coat)
+    beam(a.copy(b),b.lerpVectors(elbow,hand,.7),.138,brass)
     ball(hand,.15,skin)
   }
 
@@ -106,11 +147,12 @@ export function archeryRig(model:T.Group,tune=bowDefaults){
     const lift=active?ease(phase,0,.55)*(1-ease(phase,1.72,2)):0
     const draw=ease(phase,tune.drawStart,tune.drawEnd)
     const loose=ease(phase,releaseAt,releaseAt+.045)
-    const tension=lift*draw*(1-loose)
+    const ring=Math.max(0,phase-releaseAt-.045)
+    const tension=lift*draw*(1-loose-.125*Math.sin(97*ring)*Math.exp(-23*ring))
 
     const follow=ease(phase,releaseAt,releaseAt+.14)
     figure.rotation.y=-1.16*stance
-    if(stance)head.rotation.y=1.08*stance
+    if(stance)head.rotation.set(.069*lift*draw,1.08*stance,.098*lift*draw)
     // Keep the riser upright. At full extension the left elbow is almost
     // straight and the arrow passes just above the bow hand.
     const walk=swing*(1-lift)
@@ -140,6 +182,7 @@ export function archeryRig(model:T.Group,tune=bowDefaults){
     if(active && phase>=.48 && phase<releaseAt){
       beam(nock,tip,.029,linen)
       beam(nock,a.copy(nock).lerp(tip,.16),.054,brass)
+      beam(a.copy(tip).lerp(nock,.088),tip,.052,0x58616a)
     }
   }
   // Initialise instance colours before the crowd renderer registers the mesh.

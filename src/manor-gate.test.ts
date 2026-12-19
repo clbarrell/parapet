@@ -20,6 +20,10 @@ test('both gate leaves pivot inwards at fixed hinges and disappear at a breach',
     const tip=leaf.localToWorld(new Vector3(gate.x,0,gate.z))
     ok((tip.z-gate.z)*Math.cos(gate.angle)+(tip.x-gate.x)*Math.sin(gate.angle)<-1.48)
   }
+  equal(door.userData.swing(false,.14),true)
+  const partlyOpen=leaves[0].rotation.y
+  equal(door.userData.swing(false,0),false)
+  equal(leaves[0].rotation.y,partlyOpen)
   equal(door.userData.swing(false,1),true)
   equal(door.userData.swing(false,1),false)
   for(const leaf of leaves)ok(Math.abs(leaf.rotation.y)<1e-5)

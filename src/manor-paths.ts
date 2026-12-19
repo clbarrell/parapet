@@ -6,12 +6,11 @@ import {footprint,localPoint,type Building,type Point} from './manor-sim.ts'
 
 type Site=Pick<Building,'x'|'z'|'kind'|'progress'|'turns'|'enclosure'|'dividers'|'extension'|'masonry'|'paved'>
 type Pair=[number,number]
-export type Spur={points:Point[],radius:number,started:boolean,paved?:boolean,street?:boolean}
-// A commission covers one frontage. Stop at the first shared lane even
-// if there is money left, or at eight units for an outlying cottage.
-export function pavingPoints({points,street}:Spur):Point[]{
+export type Spur={points:Point[],radius:number,started:boolean,paved?:boolean,street?:boolean,civic?:boolean}
+// Old saves include purchased doorstep work, limited to eight units.
+export function pavingPoints({points,street}:Spur,limit=8):Point[]{
   if(street)return points
-  let remaining=8
+  let remaining=limit
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i]
     const length=Math.hypot(b.x-a.x,b.z-a.z)
@@ -212,7 +211,7 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
     // remains, but it must not extend through an obstruction.
     if(!path.length&&!b.paved)continue
     const radius=b.kind==='cottage'||b.kind==='watch' ? .61 : b.kind==='market'||b.kind==='farm'||b.kind==='keep' ? .91 : .77
-    result.set(b,{points:[entry[0],...path],radius,started:b.progress<1,paved:b.paved||b.kind==='square'&&b.progress===1})
+    result.set(b,{points:[entry[0],...path],radius,started:b.progress<1,paved:b.paved})
     for(const p of path)if(!blocked[cell(p)])target[cell(p)]=2
     if(b.kind==='square')for(let i=-12;i<=12;i++)for(const p of [localPoint(b,i/4,0),localPoint(b,0,i/4)]){
       if(!blocked[cell(p)])target[cell(p)]=2
@@ -221,23 +220,21 @@ export function connections(lots:Site[],roads:Point[],trees:Pair[],river:(z:numb
   return result
 }
 
-// Let adjacent paved frontages grow into a street. Trace the existing lane
-// between the two junctions, never a straight line across neighbouring plots.
-export function pavedStreets(spurs:Iterable<Spur>,roads:{line:Point[],width:number}[],preview?:Spur){
+// Preserve links between neighbouring frontages purchased in old saves.
+export function pavedStreets(spurs:Iterable<Spur>,roads:{line:Point[],width:number}[]){
   const ends=new Set<number>(),links:Spur[]=[]
-  for(const path of spurs)if(path.paved||path===preview){
+  for(const path of spurs)if(path.paved){
     const point=path.points.at(-1)!
     if(path.points.length>1&&pavingPoints(path)===path.points)ends.add(cell(point))
   }
   if(ends.size<2)return links
-  const focus=preview&&cell(preview.points.at(-1)!)
   for(const {line,width} of roads){
     let start=-1,length=0
     for(const [i,p] of line.entries()){
       if(start!==-1)length+=Math.hypot(p.x-line[i-1].x,p.z-line[i-1].z)
       if(!inside(p)||!ends.has(cell(p)))continue
       if(start!==-1&&cell(line[start])===cell(p))continue
-      if(start!==-1&&length<=7.5&&(focus===undefined||focus===cell(line[start])||focus===cell(p))){
+      if(start!==-1&&length<=7.5){
         links.push({points:line.slice(start,i+1),radius:Math.min(1.35,width*.48),paved:true,started:false})
       }
       start=i

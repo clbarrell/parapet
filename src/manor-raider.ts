@@ -17,7 +17,7 @@ const ease=(x:number)=>{
 }
 
 export function raiderRig(model:Group,id:string){
-  const {legs,figure,leftArm,rightArm}=model.userData
+  const {legs,figure,leftArm,rightArm,head}=model.userData
   const {phase,rate}=raiderGait(id)
   // Pivot at the belt, leaving both boots planted through the chop.
   const waist=new Group()
@@ -55,6 +55,9 @@ export function raiderRig(model:Group,id:string){
       waist.rotation.y+=.39*Math.sin(rhythm*.68)
       rightArm.rotation.z+=.19+.08*breath
     }
+    // Lead the axe with the eyes. Waiting attackers glance along the rank.
+    head.rotation.set(-.51*lean+.095*hit-.14*recoil,
+      ready?.28*Math.sin(rhythm*.68+.55):-.69*waist.rotation.y,.1*recoil-.046*load)
     if(e.meleeId)rightArm.rotation.y-=.22*hit
     const planted=e.fighting||ready
     legs[0].rotation.x=swing+(planted?-.14:0)

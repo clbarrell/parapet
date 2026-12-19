@@ -6,6 +6,8 @@ import {guardRig} from './manor-melee.ts'
 import {resident} from './architecture.ts'
 import {personScale} from './manor-scale.ts'
 import {swordTip} from './manor-sword.ts'
+import {saddleHeight} from './manor-rider.ts'
+import {foldLegs} from './manor-stride.ts'
 import {Vector3} from 'three'
 
 test('a guard catches and strikes a fleeing raider even as the target moves',()=>{
@@ -41,4 +43,26 @@ test('a skirmish cut reaches the torso on the damage frame and resets on regroup
   seek(poses.at(-1)!.time)
   rig.pose(sim.people.find(q=>q.id===p.id)!,sim.time)
   equal(model.userData.rightArm.rotation.y,0)
+})
+
+test('a mounted cut reaches the wider melee gap without pulling boots off the stirrups',()=>{
+  const {sim,seek,poses}=recordClip('melee','isolated')
+  seek(poses.find(p=>p.name==='Strike')!.time)
+  const p={...sim.people.find(p=>Math.abs(p.struckAt!-sim.time)<.001)!,mounted:true}
+  const model=resident('Swordsman',0,true,true,false,{mounted:true})
+  model.scale.setScalar(personScale)
+  model.position.y=saddleHeight
+  const rig=guardRig(model,p.id)
+  const {legs}=model.userData
+  legs[0].rotation.set(-.57,0,-.62)
+  legs[1].rotation.set(-.57,0,.62)
+  foldLegs(legs,.59,1)
+  const before=legs[0].userData.boot.getWorldPosition(new Vector3())
+  rig.pose(p,sim.time)
+  model.updateMatrixWorld()
+  const tip=swordTip(model,new Vector3())
+  ok(Math.hypot(tip.x,tip.z-1.5)<.23)
+  ok(tip.y>.8&&tip.y<1.33)
+  ok(Math.abs(before.x)>.46)
+  ok(before.distanceTo(legs[0].userData.boot.getWorldPosition(new Vector3()))<.001)
 })

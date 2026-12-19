@@ -14,7 +14,7 @@ export function streetEditor(streets:Manor['streets']){
   const history:Point[][]=[]
   let picking=false,removing=false
   function reset(edit=false){
-    points=[];history.length=0;index=undefined;removing=false;picking=edit;revision++
+    points=[];history.length=0;index=undefined;paved=false;removing=false;picking=edit;revision++
   }
   function undo(){
     if(removing)removing=false
@@ -119,18 +119,21 @@ export function streetEditor(streets:Manor['streets']){
       // the mouse happens to cross a building on its way to the toolbar.
       if(show){
         const next=streets.quote([...points,cursor],paved,index)
+        const door=!next.at&&!fixed.at&&streets.doorway(cursor)
         const colour=next.at?'#ff7456':ink
         if(points.length){
           pen.setLineDash([6,5])
           line([points.at(-1)!,cursor],colour,3)
           pen.setLineDash([])
         }
+        if(door)pin(cursor,9,'#ffe29a')
         pin(cursor,5,colour)
-        if(!fixed.at&&(next.at||points.length)){
+        if(!fixed.at&&(next.at||points.length||door)){
           const v=screen(next.at??cursor,.12)
           if(next.at)pin(next.at,7,'#ff6540')
           const price=next.reason??(paved?next.stone+' stone total':'Free')
-          label({x:v.x,z:Math.max(42,v.y-29)},(points.length?'Next bend · ':'')+price,next.reason?'#ffbe97':ink)
+          const caption=door?(points.length?'Entrance · '+price:'Entrance'):(points.length?'Next bend · ':'')+price
+          label({x:v.x,z:Math.max(42,v.y-29)},caption,door?'#ffe29a':next.reason?'#ffbe97':ink)
         }
       }
       if(!removing)for(const h of handles())pin(h.at,h.insert?4:6,h.insert?'#fff7da':'#ffcb65')

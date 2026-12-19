@@ -31,12 +31,29 @@ function pennant(){
   geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geometry.computeVertexNormals()
+  geometry.userData.flag=true
   return geometry
 }
+
+// Grade each post from buried, damp timber up to the sun-bleached cut.
+// Colour follows the grain without adding a second skirt of logs.
+function stake(){
+  const geometry=new T.CylinderGeometry(.49,.5,1,8,1,true)
+  const points=geometry.attributes.position
+  const dye=new T.BufferAttribute(new Float32Array(points.count*3),3)
+  for(let i=0;i<points.count;i++){
+    const grain=.96+.085*Math.cos(i%9*Math.PI*1.5)
+    const top=points.getY(i)>0
+    dye.setXYZ(i,grain*(top?1.11:.51),grain*(top?1.13:.46),grain*(top?1.15:.43))
+  }
+  geometry.setAttribute('color',dye)
+  return geometry
+}
+
 const shapes={
   drum:()=>new T.CylinderGeometry(.5,.5,1,16),
   beam:()=>new T.BoxGeometry(),
-  trunk:()=>new T.CylinderGeometry(.49,.5,1,8,1,true),
+  trunk:stake,
   tip:()=>new T.ConeGeometry(.5,1,8,1,true),
   marker:()=>new T.CylinderGeometry(.5,.5,1,8),
   cloth:pennant,
@@ -74,7 +91,7 @@ function timbers(group:T.Group,tint?:number,blocked?:Blocked){
       const side=shape==='cloth'?T.DoubleSide:T.FrontSide
       const material=tint
         ? new T.MeshBasicMaterial({side,transparent:true,opacity:shape==='marker'?.95:.52,depthWrite:false})
-        : new T.MeshStandardMaterial({side,roughness:.94,flatShading:true,vertexColors:shape==='cloth'})
+        : new T.MeshStandardMaterial({side,roughness:.94,flatShading:true,vertexColors:shape==='cloth'||shape==='trunk'})
       const mesh=new T.InstancedMesh(shapes[shape](),material,parts.length)
       parts.forEach((part,i)=>{
         color.setHex(part.color)
@@ -126,7 +143,7 @@ function walk({ground,part,beam,yaw}:Frame,a:number,b:number,left:number,right:n
   }
 }
 
-function span(frame:Frame,a:number,b:number,preview:boolean,left:number,right:number){
+function span(frame:Frame,a:number,b:number,preview:boolean,left:number,right:number,breach?:number){
   const {ground,part,beam}=frame
   const length=b-a
   if(length<.04)return
@@ -139,12 +156,12 @@ function span(frame:Frame,a:number,b:number,preview:boolean,left:number,right:nu
     const x=a+step*(i+.5),base=ground(x,.15)
     const sample=Math.sin(x*81.13+i*12.52)*43758.54
     const variation=sample-Math.floor(sample)
-    const top=base+2.32+variation*.14+.085*Math.sin(x*1.6)+.04*Math.sin(x*4)
+    const broken=breach===undefined?0:Math.max(0,2.18-Math.abs(x-breach))
+    const top=base+2.32+variation*.14+.085*Math.sin(x*1.6)+.04*Math.sin(x*4)-broken*.723
     const bottom=base-.32
     const depth=.30+.026*variation,tip=.31+.09*((variation*11)%1)
     part(wood[Math.floor(variation*wood.length)],x,(bottom+top)/2,.15,step*1.04,top-bottom,depth,0,0,'trunk')
-    part(split[Math.floor(variation*29)%split.length],x,top+tip/2,.15,step*1.03,tip,depth*.98,0,0,'tip')
-    if(!preview)part([0x68432e,0x72482d,0x5b3a2b][i%3],x,base+.055*Math.sin(x*1.6),.15,step*1.07,.5+variation*.4,depth+.012,0,0,'trunk')
+    part(split[Math.floor(variation*29)%split.length],x,top+tip/2,.15,step*1.03,tip,depth*.98,broken*(variation-.5),0,'tip')
     if(!preview && variation>.54){
       // Short marks follow the grain, stopping below the light cut edge.
       part(oak,x,base+1.05,.15+depth/2,.025,.36+variation*.56,.012)
@@ -161,7 +178,8 @@ function span(frame:Frame,a:number,b:number,preview:boolean,left:number,right:nu
     if(preview)continue
     beam(oak,l,r,y+.46,h+.46,-.055,.19,.14)
     beam(wood[0],l,r,y+(i%2?.5:1.56),h+(i%2?1.56:.5),-.09,.15,.14)
-    part(iron,l,y+1.73,.34,.115,.195,.108)
+    part(iron,l,y+1.73,.34,.115,.24,.108)
+    part(0x9b9682,l,y+1.73,.399,.061,.061,.03,Math.PI/4)
   }
 }
 
@@ -201,7 +219,7 @@ function hangDoors(door:T.Group,g:Gate,height:Height){
   let angle=-1
   door.userData.swing=(open:boolean,dt:number)=>{
     const target=open?Math.PI/2:0
-    if(angle===target)return false
+    if(angle===target||dt<=0)return false
     angle=angle<0?target:T.MathUtils.clamp(target,angle-dt*3.6,angle+dt*3.6)
     for(const turn of leaves)turn(angle)
     return true
@@ -238,9 +256,14 @@ function entrance({ground,part,beam}:Frame,preview:boolean){
       // Stepped fascia and a blue escutcheon on both approaches.
       part(edge,0,eave-.293,side*.617,3.89,.061,.064)
       part(bark,0,eave-.14,side*.62,3.73,.18,.035)
-      part(brass,0,eave-.27,side*.91,.48,.48,.075,Math.PI/4)
-      part(navy,0,eave-.27,side*.953,.39,.39,.042,Math.PI/4)
-      part(brass,0,eave-.27,side*.982,.155,.155,.027,Math.PI/4)
+      // Hang the arms from the lintel. The point and crown match the
+      // gatehouse device even when seen from inside the yard.
+      part(bark,0,eave-.11,side*.745,.59,.29,.29)
+      part(brass,0,eave-.219,side*.904,.623,.427,.087)
+      part(brass,0,eave-.369,side*.904,.438,.438,.084,Math.PI/4)
+      part(navy,0,eave-.229,side*.953,.538,.365,.038)
+      part(navy,0,eave-.365,side*.953,.376,.376,.036,Math.PI/4)
+      crown(part,0,eave-.32,side*.982)
       for(const u of [-1.65,-.84,.84,1.65])part(brass,u,eave-.15,side*.648,.078,.078,.045,Math.PI/4)
       for(let row=0;row<3;row++)for(let j=0;j<12;j++){
         const tile=(j*3+row*2+Math.floor(j/3))%slate.length
@@ -255,6 +278,11 @@ function entrance({ground,part,beam}:Frame,preview:boolean){
     part(0xffffff,x,eave+1.41,0,1,1,1,0,0,'cloth',-.36)
   }
   part(iron,0,eave+.53,0,4.34,.12,.185)
+}
+
+function crown(part:Frame['part'],x:number,y:number,v:number){
+  part(brass,x,y,v,.314,.134,.036)
+  for(const i of [-1,0,1])part(brass,x+.12*i,y+.086,v,.071,i?.119:.201,.031)
 }
 
 // Subdivide the triangulated footprint so the wash hugs rolling ground
@@ -295,18 +323,21 @@ function splinters({ground,part,yaw}:Frame,x:number,r:number){
       const u=x+sign*(r-.14-j*.24),v=.15+j*.09,h=[.82,.39,.19][j],y=ground(u,v)
       part(wood[2*j],u,y+h/2-.1,v,.24,h+.2,.24,.08*sign,0,'trunk')
       part(split[j],u,y+h+.07,v,.19,.19,.21,.48*sign,0,'tip')
+      part(split[j+1],u+.082*sign,y+h+.1,v-.035,.043,.34-j*.052,.059,-.22*sign)
     }
     for(let j=0;j<4;j++){
       const u=x+sign*(r-.28-j*.1),v=(j%2?1:-1)*(.45+.12*j)
       part(wood[j+1],u,ground(u,v)+.1,v,1.02+.13*j,.15,.19,.08*sign,0,'beam',yaw+sign*(1.25+j*.24))
+      const chip=u-sign*.24
+      part(split[j],chip,ground(chip,v)+.031,v,.32,.06,.092,0,.12,'beam',yaw-.86*j)
     }
   }
 }
 
 // Shared ashlar palette with the keep. The timber and stone pieces use
 // the same instance batches so span picking and damage retain their IDs.
-const limestone=[0xceaa85,0xd8b893,0xc3a081,0xdec4a3,0xcfae8b,0xd5b28c]
-const coping=0xf1d6ab,course=0xb38d69,footing=0x967861
+const limestone=[0xc3aa92,0xd2baa1,0xb79f8e,0xe1ccb0,0xc7b09a,0xcdb69e]
+const coping=0xe8d4b4,course=0x9b8475,footing=0x837367
 
 // Free-standing trestles straddle the existing defences until work finishes.
 // The hoist brings dressed blocks up from the sheltered side of the wall.
@@ -408,8 +439,17 @@ function curtain(f:Frame,a:number,b:number,preview:boolean,stairs:boolean,towerL
     }
     if(i%4===1){
       part(footing,x,base+1.39,.51,.42,2.12,.42)
+      part(limestone[0],x,base+.52,.57,.52,.57,.52)
+      part(coping,x,base+.836,.56,.53,.098,.53)
       part(limestone[1],x,base+2.5,.51,.45,.18,.43)
       part(coping,x,base+2.63,.5,.48,.1,.49)
+    }else if(i%4===3&&i<bays-1&&step>.65){
+      // A deep, narrow cross loop between buttresses.
+      part(course,x,base+1.89,.425,.242,.78,.043)
+      part(0x352b26,x,base+1.89,.45,.102,.694,.026)
+      part(0x352b26,x,base+1.98,.45,.258,.078,.029)
+      part(coping,x,base+1.49,.443,.381,.094,.119)
+      part(limestone[1],x,base+2.312,.442,.403,.115,.14)
     }
     // Waist-high rail inside the walk, open at the stair head.
     if(!access||i!==landing){
@@ -469,8 +509,9 @@ function bastion({part,ground,yaw}:Frame,x:number){
   for(const h of [.45,1.45])part(iron,x,y+h,-1.65,.71,.095,.045)
   part(brass,x-.22,y+.94,-1.66,.088,.12,.05)
   part(navy,x,y+3.85,1.55,.7,1.42,.06)
-  part(brass,x,y+3.61,1.59,.31,.31,.04,Math.PI/4)
+  crown(part,x,y+3.61,1.59)
   part(brass,x,y+3.22,1.59,.71,.075,.04)
+  for(const i of [-1,1])part(brass,x+i*.307,y+3.748,1.592,.035,1.04,.032)
   // Keep the cloth downwind of the archer standing on the crown.
   const pole=x+(Math.cos(yaw+.36)>=0?.99:-.99)
   part(oak,pole,deck+1.1,-.55,.093,2.32,.093)
@@ -490,9 +531,33 @@ export function towerPreview():T.Group{
 
 function rubble({ground,part,yaw}:Frame,x:number){
   for(const side of [-1,1])for(let j=0;j<10;j++){
-    const u=x+side*(1.06-j%4*.22),v=Math.sin(j*2.6)*.96
-    part(limestone[j%6],u,ground(u,v)+.12+(j%4===0?.2:0),v,.49,.29,.43,j*.28,j*.37,'beam',yaw+j)
+    const u=x+side*(1.06-j%4*.18),v=Math.sin(j*2.6)*.96
+    const scale=j%4===0?1:.54+.44*Math.abs(Math.sin(j+side))
+    part(limestone[j%6],u,ground(u,v)+.12+(j%4===0?.2:0),v,.49*scale,.29*scale,.43*scale,j*.28,j*.37,'beam',yaw+j)
+    const chip=u-side*.194,d=v*1.48
+    part(limestone[(j+3)%6],chip,ground(chip,d)+.028,d,.151,.082,.179,j*.76,j*.468,'beam',yaw+j)
   }
+}
+
+// A breach should read as missing stone, even from the far side of a
+// courtyard. Keep the original gap at ground level. The higher courses
+// step back into the wall as the unsupported battlements collapse.
+function fracture({ground,part}:Frame,x:number,side:number,width:number){
+  if(width<.04)return
+  const base=ground(x,-.7)
+  const back=x+side*width
+  part(footing,x+side*width/2,base+.02,-.38,width,.841,1.76)
+  for(let j=0;j<8;j++)for(let k=0;k<3;k++){
+    const decay=.106*j+.152*Math.sin(k*23+j*2+side)
+    const length=width*Math.min(1,1-decay)
+    if(length<.11)continue
+    const tilt=side*(.06+.115*Math.sin(k*73+j*7))*j/7
+    part(limestone[(j*3+k+1)%6],back-side*length/2,base+.603+j*.34,.149-.53*k,
+      length,.338,.527,tilt,0,'beam')
+  }
+  part(course,back,base+2.844,.391,.235,.411,.26)
+  part(coping,back-side*.094,base+3.166,.195,.385,.157,.553,.287*side)
+  part(bark,back,base+3.37,-1.12,.086,.56,.086)
 }
 
 export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,invalid:boolean|Blocked=false,reverse=palisadeReverse(plan),breaches:{part:string;at:Stake}[]=[]):T.Group{
@@ -624,17 +689,21 @@ export function palisade(plan:Enclosure,height:Height,preview=false,closed=true,
         }
         const x=gap&&along(gap.at)
         if(x!==undefined&&x>start&&x<end){
-          build(start,x-1.2)
+          const leftCut=Math.min(.94,Math.max(0,x-1.2-start))
+          const rightCut=Math.min(.93,Math.max(0,end-x-1.2))
+          build(start,x-1.2-leftCut)
+          fracture(frame,x-1.2,-1,leftCut)
           rubble(frame,x)
-          build(x+1.2,end)
+          fracture(frame,x+1.2,1,rightCut)
+          build(x+1.2+rightCut,end)
         }else build(start,end)
         return
       }
       const x=gap&&along(gap.at)
       if(x!==undefined&&x>start&&x<end){
-        span(frame,start,x-1.2,preview,left,0)
+        span(frame,start,x-1.2,preview,left,0,x)
         splinters(frame,x,1.2)
-        span(frame,x+1.2,end,preview,0,right)
+        span(frame,x+1.2,end,preview,0,right,x)
       }else span(frame,start,end,preview,left,right)
     }
     for(const g of gates.filter(g=>g.edge===i).sort((u,v)=>along(u)-along(v))){

@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 import {streetEditor} from './manor-street-editor.ts'
+import {weatherBuilding} from './manor-miniature.ts'
 import {guardRig} from './manor-melee.ts'
 import {raiderRig} from './manor-raider.ts'
 import {swordDrill} from './manor-sword.ts'
-import {archeryRig,releaseAt} from './manor-archery.ts'
+import {archeryRig,flightArrow,releaseAt} from './manor-archery.ts'
 import {bullseyeY} from './manor-range.ts'
 import {keepProtection,type KeepPlan} from './manor-keep-preview.ts'
 import {towerTool,type TowerTarget} from './manor-tower-tool.ts'
@@ -12,6 +13,7 @@ import {landUse,siteYield} from './manor-landuse.ts'
 import {wallParts} from './manor-wall-parts.ts'
 import {baseYard,chainDistance} from './manor-extension.ts'
 import {createSurvey} from './manor-survey.ts'
+import {drawBriefing,highlightSite} from './manor-report-view.ts'
 import {surveyView,disposePalisade,innerLine} from './manor-survey-view.ts'
 import {masonryScaffold,palisade,raisePalisade,palisadeReverse} from './manor-palisade.ts'
 import {wallDistance} from './manor-enclosure.ts'
@@ -20,7 +22,8 @@ import { createCrowd } from './manor-crowd.ts'
 import { createPerformanceMonitor } from './manor-performance.ts'
 import * as T from 'three'
 import { createActivity } from './manor-activity.ts'
-import { ride,saddleHeight } from './manor-rider.ts'
+import { poseHorse,ride,saddleHeight } from './manor-rider.ts'
+import {foldLegs,placeBoots,strideDrop} from './manor-stride.ts'
 import { horsePost } from './manor-riding.ts'
 import { personScale } from './manor-scale.ts'
 import { resident } from './architecture.ts'
@@ -28,7 +31,7 @@ import { manorSession } from './manor-session.ts'
 import { canRotate, qualification, footprint, projects, type Building, type Person, type ProjectKind, type Point } from './manor-sim.ts'
 import { updateGatehouse, createManorWorld, merchantWagon, raiderCamp, stableHorse, surveyStakes } from './manor-world.ts'
 import { sightLines, inSight, paintMist } from './manor-visibility.ts'
-import { cottageIndex, cottageYaw, entrance } from './manor-paths.ts'
+import { cottageIndex, entrance } from './manor-paths.ts'
 import { createHud } from './manor-hud.ts'
 
 document.title = 'The Manor · Bell & Bailey'
@@ -127,7 +130,6 @@ let placing:PlacementTool|undefined
 const street=streetEditor(sim.streets)
 const survey=createSurvey(sim)
 const controls = {
-  canPave:world.canPave,
   keepPlan:undefined as KeepPlan|undefined,
   tower:undefined as TowerTarget|undefined,
   divider:undefined as number|undefined,
@@ -159,7 +161,7 @@ const controls = {
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
 
-const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},removing:false,stoneEdges:undefined,ward:undefined,paving:false} : createHud(sim,controls)
+const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},openCamp:()=>{},briefing:undefined,repairs:undefined,removing:false,stoneEdges:undefined,ward:undefined} : createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
 function ground(x:number,y:number){
@@ -241,7 +243,7 @@ function constructionSite(b:Building,model:T.Group){
       finish(){disposePalisade(outline);raise(1)},
     }
   }
-  const stakes=surveyStakes(footprint(b.kind,b.turns))
+  const stakes=surveyStakes(footprint(b.kind,b.turns),!['square','dock','range','yard','farm','wall'].includes(b.kind))
   stakes.position.copy(model.position)
   scene.add(stakes)
   const top=model.userData.bounds.max.y
@@ -253,6 +255,8 @@ function constructionSite(b:Building,model:T.Group){
     const original=part.material
     if(!materials.has(original)){
       const clipped=original.clone()
+      clipped.onBeforeCompile=original.onBeforeCompile
+      clipped.customProgramCacheKey=original.customProgramCacheKey
       clipped.clippingPlanes=[plane]
       clipped.clipShadows=true
       materials.set(original,clipped)
@@ -263,6 +267,7 @@ function constructionSite(b:Building,model:T.Group){
   return {
     update(){
       model.visible=b.progress>0
+      stakes.userData.tools.visible=model.visible
       plane.constant=model.position.y+(top-model.position.y)*b.progress
     },
     finish(){
@@ -287,23 +292,13 @@ function removeActor(model:T.Group){
     if(child instanceof T.InstancedMesh) child.dispose()
   })
 }
-// Household colours distinguish a qualified man-at-arms at village zoom.
-const mantle = new T.CylinderGeometry(.28,.38,.77,8,1,true).scale(1,1,.58)
-const livery = new T.MeshLambertMaterial({color:0x224584,flatShading:true})
-const braid = new T.MeshLambertMaterial({color:0xf6c35e})
-const collar = new T.TorusGeometry(.22,.043,5,10)
-function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Rider', index:number, at:Point & {id:string}){
-  const model = resident(role==='ManAtArms'?'Swordsman':role,index,true,true,role==='Archer')
+function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Rider', index:number, at:Point & {id:string; mounted?:boolean},job?:string,captain=false,knight=false){
+  // A death or departure can change array indices. Keep a resident's
+  // features through those events, new jobs and changes of equipment.
+  const variant=Number(at.id.split('-').at(-1))
+  const model = resident(role==='ManAtArms'?'Swordsman':role,Number.isFinite(variant)?variant:index,true,true,role==='Archer',
+    {job,armoured:role==='ManAtArms',captain,knight,mounted:at.mounted})
   const bow=role==='Archer'?archeryRig(model,workshop?.tools.bow):undefined
-  if(role==='ManAtArms'){
-    const cape=new T.Mesh(mantle,livery)
-    cape.position.set(0,.75,-.17)
-    cape.rotation.x=.24
-    const trim=new T.Mesh(collar,braid)
-    trim.position.set(0,1.08,-.035)
-    trim.rotation.x=Math.PI/2
-    model.userData.figure.add(cape,trim)
-  }
   model.scale.setScalar(personScale)
   model.position.set(at.x,0,at.z)
   model.rotation.y = index*2.4
@@ -313,34 +308,36 @@ function makeActor(role:'Civilian'|'Swordsman'|'Archer'|'Raider'|'ManAtArms'|'Ri
   const raider=role==='Raider'?raiderRig(model,at.id):undefined
   const guard=role==='Swordsman'||role==='ManAtArms'?guardRig(model,at.id):undefined
   const gait=raider??guard
-  return {model,role,bow,marker,raider,guard,gait,parts:crowd.register(model),activity:role==='Raider'?undefined:createActivity(model),stride:gait?.phase??0,lastUpdate:sim.time,lastShot:-1,practiceStart:-1,from:new T.Vector3(),to:new T.Vector3()}
+  return {model,role,job,captain,knight,bow,marker,raider,guard,gait,parts:crowd.register(model),activity:role==='Raider'?undefined:createActivity(model),stride:gait?.phase??0,lastUpdate:sim.time,lastShot:-1,practiceStart:-1,from:new T.Vector3(),to:new T.Vector3()}
 }
 let camp:T.Group|undefined
 let campKey=''
 let streetVersion=0
-const mounts=new Map<string,ReturnType<typeof stableHorse>>()
+const mounts=new Map<string,ReturnType<typeof stableHorse>&{parts:ReturnType<typeof crowd.register>}>()
 function syncHorses(){
   const stable=sim.buildings.find(b=>b.kind==='stable')
   if(!stable)return
   for(const [index,h] of sim.horses.entries()){
     let mount=mounts.get(h.id)
     if(!mount){
-      mount=stableHorse(index)
+      const built=stableHorse(index)
+      mount={...built,parts:crowd.register(built.horse)}
       mount.horse.name=h.name
       scene.add(mount.horse)
       mounts.set(h.id,mount)
     }
     const riding=h.riderId && sim.people.some(p=>p.id===h.riderId && p.mounted)
     if(riding)continue
-    const {horse,legs}=mount
+    const {horse}=mount
     const post=horsePost(stable,index)
     horse.position.set(post.x,height(post.x,post.z),post.z)
-    horse.rotation.y=(stable.turns??0)*Math.PI/2+(h.riderId?0:.06*Math.sin(sim.time*.8+index))
-    legs.forEach(leg=>{leg.rotation.x=0;leg.scale.y=1})
+    horse.rotation.y=(stable.turns??0)*Math.PI/2
+    poseHorse(mount,0,false,sim.time,undefined,undefined,height)
   }
 }
-const flightGeometry=new T.CylinderGeometry(.037,.037,1,5)
-const flightMaterial=new T.MeshBasicMaterial({color:0xffefb2})
+const flightGeometry=flightArrow()
+const flightDirection=new T.Vector3()
+const flightMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 function flightBatch(){
   const batch=new T.InstancedMesh(flightGeometry,flightMaterial,T.MathUtils.ceilPowerOfTwo(Math.max(1,sim.people.length)))
   batch.frustumCulled=false
@@ -356,13 +353,13 @@ const up=new T.Vector3(0,1,0)
 const residentCounts=new Map<string,number>()
 const wagon=merchantWagon()
 scene.add(wagon)
-function syncModels(dt:number){
+function syncModels(){
   const visitor=sim.merchant
   wagon.visible=!!visitor
   if(visitor){
     wagon.position.set(visitor.x,height(visitor.x,visitor.z),visitor.z)
     wagon.rotation.y=Math.PI+Math.atan(mainRoadX(sim.scenario,visitor.z+.5)-mainRoadX(sim.scenario,visitor.z-.5))
-    wagon.travel(visitor.z)
+    wagon.travel(visitor.z,sim.time)
   }
   const report=sim.camp
   const stage=Math.floor((sim.preparation?.progress??0)*3)
@@ -370,7 +367,7 @@ function syncModels(dt:number){
   if(campKey!==key){
     if(camp)world.removeBuilding(camp)
     camp=report ? raiderCamp(report.x,report.z,height,stage) : undefined
-    if(camp)scene.add(camp)
+    if(camp){world.animate(camp);scene.add(camp)}
     campKey=key
     renderer.shadowMap.needsUpdate=true
   }
@@ -389,10 +386,6 @@ function syncModels(dt:number){
     const lot=sim.buildings.find(b=>b.id===id)
     if(lot?.kind==='cottage'){
       const prior=model.userData.household
-      if(model.userData.paved!==lot.paved){
-        model.userData.paved=lot.paved
-        changed=true
-      }
       if(prior.upper===lot.upper&&prior.residents===(residentCounts.get(lot.id)??0)&&
          prior.extending===(lot.upperWork!==undefined&&sim.queue[0]===lot))continue
     }else if(lot && (lot.kind!=='wall'||(model.userData.breachKey===breachKey&&model.userData.shape===lot.enclosure&&model.userData.dividers===(lot.dividers?.length??0))))continue
@@ -434,13 +427,13 @@ function syncModels(dt:number){
         const home=b.kind==='cottage'?household(b):undefined
         model = world.building(b.kind,home?cottageIndex(sim.buildings,index):index,false,home)
         model.userData.household=home
-        model.userData.paved=b.paved
         model.rotation.y+=b.gateAngle??(b.turns??0)*Math.PI/2
         model.position.set(b.x,b.kind==='dock'?0:height(b.x,b.z),b.z)
       }
       model.userData.breachKey=breachKey
       model.userData.dividers=b.dividers?.length??0
       scene.add(model)
+      world.animate(model)
       buildings.set(b.id,model)
       // Ignore whole buildings before raycasting their individual shingles.
       model.userData.bounds = new T.Box3().setFromObject(model)
@@ -460,13 +453,16 @@ function syncModels(dt:number){
       site.finish()
       sites.delete(b.id)
     }else site?.update()
-    model.scale.y = model.userData.scaleY * (b.kind==='wall'||b.kind==='gatehouse' ? 1 : .15+.85*b.hp/100)
+    if(b.kind!=='wall'&&b.kind!=='gatehouse')weatherBuilding(model,b.hp)
+    if(model.userData.flues){
+      for(const flue of model.userData.flues)flue.visible=b.progress===1&&b.hp>50
+    }
     // Clear the old roof from the replacement ghost until confirmed or cancelled.
     if(b.kind==='hall'&&model.visible===!!controls.keepPlan?.replace){
       model.visible=!controls.keepPlan?.replace
       changed=true
     }
-    if(b.kind==='gatehouse'&&b.progress===1&&updateGatehouse(model,b.hp,sim.phase==='raid'))renderer.shadowMap.needsUpdate=true
+    if(b.kind==='gatehouse'&&b.progress===1&&updateGatehouse(model,b.hp,sim.phase==='raid',workshop?undefined:sim.time))renderer.shadowMap.needsUpdate=true
     if(b.masonry)model.scale.y=.6+.4*b.progress
     else if(b.kind==='wall'&&model.userData.customWall){
       for(const part of [model,...model.children.filter(c=>c.userData.divider!==undefined)]){
@@ -490,15 +486,17 @@ function syncModels(dt:number){
           })
           if(besieged||workshop)gate.userData.admitUntil=0
           else if(passing)gate.userData.admitUntil=sim.time+.6
-          if(gate.userData.swing(sim.phase!=='raid'||sim.time<gate.userData.admitUntil,workshop?1:dt))renderer.shadowMap.needsUpdate=true
+          const last=gate.userData.time
+          gate.userData.time=sim.time
+          const dt=workshop||last===undefined||sim.time<last?1:sim.time-last
+          if(gate.userData.swing(sim.phase!=='raid'||sim.time<gate.userData.admitUntil,dt))renderer.shadowMap.needsUpdate=true
         }
       }
     }
   }
   if(changed||streetVersion!==sim.streets.version){
     streetVersion=sim.streets.version
-    world.clearSites(sim.buildings,sim.streets.lines)
-    renderer.shadowMap.needsUpdate=true
+    if(world.clearSites(sim.buildings,sim.streets,changed))renderer.shadowMap.needsUpdate=true
   }
   if(workshop)workshop.prepare(buildings.get(workshop.target.id)!)
   const yard=sim.buildings.find(b=>b.kind==='yard')
@@ -513,23 +511,27 @@ function syncModels(dt:number){
   }
   flights.count=chips.count=0
   const units = [...sim.people,...sim.enemies]
+  const officers=new Set(sim.companies.map(c=>c.captainId))
   for(const [index,unit] of units.entries()){
     const mounting='job' in unit?unit.mountProgress:undefined
     const riding=mounting!==undefined || 'job' in unit && unit.mounted && !unit.fighting
     const isArcher='job' in unit && unit.job==='guard' && !riding && !unit.meleeId && unit.specialty==='archer' && (unit.archer || unit.trainingNow)
     const role = !('job' in unit) ? 'Raider' : unit.job!=='guard' ? 'Civilian' : riding ? 'Rider' : isArcher ? 'Archer'
       : unit.specialty==='arms' && unit.practice.arms>=qualification ? 'ManAtArms' : 'Swordsman'
-    const elevation=height(unit.x,unit.z)+deck(unit)
+    const platform=deck(unit)
+    const elevation=height(unit.x,unit.z)+platform
     present.add(unit.id)
     let actor = actors.get(unit.id)
     const previousYaw=actor?.model.rotation.y
-    if(actor && actor.role!==role){
+    const job='job' in unit?unit.job:undefined
+    const captain=officers.has(unit.id),knight=sim.knight?.id===unit.id
+    if(actor && (actor.role!==role||actor.job!==job||actor.captain!==captain||actor.knight!==knight)){
       scene.remove(actor.marker)
       removeActor(actor.model)
       actor = undefined
     }
     if(!actor){
-      actor = makeActor(role,index,unit)
+      actor = makeActor(role,index,unit,job,captain,knight)
       if(previousYaw!==undefined)actor.model.rotation.y=previousYaw
       actors.set(unit.id,actor)
     }
@@ -584,18 +586,17 @@ function syncModels(dt:number){
     const mounted='job' in unit && unit.mounted
     const horse=mounted || mounting!==undefined ? sim.horses.find(h=>h.riderId===unit.id) : undefined
     const mount=horse && mounts.get(horse.id)
-    let lift=wounded ? .24 : Math.abs(swing)*.085
+    const onFoot=!mount&&!wounded
+    const walking=onFoot&&moving&&!unit.fighting
+    const drop=walking?strideDrop(swing):0
+    let lift=wounded ? .24 : drop*personScale
     legs[0].rotation.z=legs[1].rotation.z=0
     if(mount && role!=='Rider'){
-      const phase=actor.stride*.64
-      const trot=moving?Math.sin(phase)*.55:0
-      const bounce=Math.abs(trot)*.15
-      mount.horse.scale.setScalar(1)
-      mount.horse.position.set(unit.x,elevation+bounce,unit.z)
-      mount.horse.rotation.y=model.rotation.y
-      mount.legs.forEach((leg,i)=>{leg.rotation.x=(i===1||i===2 ? -1:1)*trot;leg.scale.y=1})
-      legs[0].rotation.set(-.3,0,-.62)
-      legs[1].rotation.set(-.3,0,.62)
+      mount.horse.position.set(unit.x,elevation,unit.z)
+      mount.horse.rotation.y=model.rotation.y-.57 // Present the sword side to the target.
+      const bounce=poseHorse(mount,actor.stride,moving,sim.time,undefined,undefined,height)
+      legs[0].rotation.set(-.57,0,-.62)
+      legs[1].rotation.set(-.57,0,.62)
       if(!unit.fighting)leftArm.rotation.x=rightArm.rotation.x=-.5
       lift=saddleHeight+bounce
     }
@@ -603,10 +604,12 @@ function syncModels(dt:number){
     else actor.raider?.pose(unit,sim.time,swing)
     const shooting=isArcher && unit.trainingNow
     if(shooting || drilling){
+      lift+=.038 // The packed earth of the yard sits just above the terrain.
       if(actor.practiceStart<0)actor.practiceStart=sim.time
     }else actor.practiceStart=-1
     model.position.set(unit.x,role==='Rider'?elevation:elevation+lift,unit.z)
-    if(mount && role==='Rider' && 'job' in unit)ride(model,mount,unit,actor.stride,moving,workshop?.tools.riding)
+    if(mount && role==='Rider' && 'job' in unit)ride(model,mount,unit,actor.stride,moving,workshop?.tools.riding,sim.time,height)
+    if(mount)foldLegs(legs,.59*(mounting??1),mounting??1)
     if(workshop && workshop.trainee===unit.id && workshop.target.kind!=='stable'){
       const {size,offset,distance:stepBack,sole}=workshop.tools.values
       model.scale.setScalar(personScale*size)
@@ -633,6 +636,16 @@ function syncModels(dt:number){
       const stance=shooting?T.MathUtils.smoothstep(sim.time-actor.practiceStart,0,.45):Number(aiming)
       const phase=combatPhase>releaseAt?releaseAt+(combatPhase-releaseAt)*1.5:combatPhase
       actor.bow.update(shooting?cycle:phase,aiming,swing,stance)
+    }
+    if(onFoot){
+      const hillside=walking&&!platform&&!drilling&&!shooting&&!(workshop?.trainee===unit.id&&workshop.target.kind!=='stable')
+      placeBoots(legs,actor.stride,walking,drop,unit.fighting||drilling,model,hillside?height:undefined)
+    }
+    else if(wounded)foldLegs(legs,.6)
+    const cloak=model.userData.cloak
+    if(cloak){
+      const wave=Math.sin(sim.time*3+actor.stride)
+      cloak.rotation.set(.012*wave+(moving?.32+.083*wave:unit.fighting||drilling?.17:0),0,.05*swing)
     }
     model.updateMatrixWorld()
     crowd.add(actor.parts)
@@ -690,12 +703,18 @@ function syncModels(dt:number){
         pose.position.lerpVectors(actor.from,actor.to,t)
         const arc=shooting ? 4*(workshop?.tools.values.arc??.09) : 4
         pose.position.y+=arc*t*(1-t)
-        const direction=actor.to.clone().sub(actor.from)
+        const direction=flightDirection.subVectors(actor.to,actor.from)
         direction.y+=arc*(1-2*t)
         pose.quaternion.setFromUnitVectors(up,direction.normalize())
-        if(shooting)pose.scale.set(.4,.69,.4)
-        else pose.scale.setScalar(1)
-        if(shooting)pose.position.addScaledVector(direction,-.32)
+        if(shooting){
+          pose.scale.setScalar(.78*personScale)
+          // The point bites into the straw and the tail springs once.
+          if(t===1){
+            const impact=age-(workshop?.tools.values.flight??.24)
+            pose.position.addScaledVector(direction,.053)
+            pose.rotateX(.094*Math.exp(-impact*17)*Math.sin(impact*68))
+          }
+        }else pose.scale.set(1.72,.91,1.72)
         pose.updateMatrix()
         flights.setMatrixAt(flights.count++,pose.matrix)
       }
@@ -706,11 +725,15 @@ function syncModels(dt:number){
     removeActor(actor.model)
     actors.delete(id)
   }
+  for(const mount of mounts.values()){
+    mount.horse.updateMatrixWorld()
+    crowd.add(mount.parts)
+  }
   crowd.flush()
   chips.visible=chips.count>0
   if(chips.visible)chips.instanceMatrix.needsUpdate=true
   flights.instanceMatrix.needsUpdate=true
-  world.update(sim.time)
+  world.update(sim.time,sim.people)
   if(!workshop)world.wear(sim.people,sim.time)
 }
 
@@ -744,7 +767,7 @@ function plotAt(x:number,y:number){
   return sim.snapSite(kind,at)
 }
 function previewSite(){
-  world.previewPath(hud.paving?sim.buildings.find(b=>b.id===controls.building):undefined,true)
+  world.previewPath()
   plot.visible=false
   for(const preview of previews.values())preview.visible=false
   const kind=controls.placing
@@ -752,13 +775,17 @@ function previewSite(){
   const tower=towers.preview(controls.tower,drag?undefined:hover)
   if(controls.tower)return tower
   if(!kind || kind==='wall' || kind==='street' || !controls.keepPlan&&(!hover || drag))return
+  const index=kind==='cottage'?cottageIndex(sim.buildings):kind==='farm'?sim.buildings.length:0
   let preview=previews.get(kind)
-  if(!preview){
-    preview=world.building(kind,0,true)
+  if(!preview||preview.userData.index!==index){
+    if(preview)world.removeBuilding(preview)
+    preview=world.building(kind,index,true)
+    preview.userData.index=index
     preview.userData.baseYaw=preview.rotation.y
     preview.traverse(part=>{
       if(!(part instanceof T.Mesh))return
       part.castShadow=false
+      if(part.name==='Flue')part.visible=false
       part.material=ghostMaterial
       if(part instanceof T.InstancedMesh)part.instanceColor=null
     })
@@ -769,7 +796,7 @@ function previewSite(){
   if(kind==='square')world.previewSquare(preview,site)
   const size=footprint(kind,site.turns)
   const blocked=controls.keepPlan?.replace?sim.lock('keep'):sim.canPlace(kind,site)
-  const yaw=kind==='cottage'?cottageYaw(cottageIndex(sim.buildings)+sim.scenario.layout):preview.userData.baseYaw
+  const yaw=preview.userData.baseYaw
   preview.rotation.y=yaw+(site.turns??0)*Math.PI/2
   if(!blocked)world.previewPath({...site,kind})
   ghostMaterial.color.setHex(blocked?0xff725d:0x97ffbe)
@@ -838,6 +865,7 @@ function hit(x:number,y:number){
     if(Math.abs(at.x-x)<30 && Math.abs(at.y-10-y)<14)return {building:'merchant'}
   }
   const lot=ground(x,y)
+  if(camp&&ray.intersectObject(camp,true).length)return {building:'camp'}
   if(wagon.visible && ray.intersectObject(wagon,true).length)return {building:'merchant'}
   for(const b of sim.queue){
     if(b.extension && chainDistance(b.extension.addition.points,lot)<.9)return {building:b.id}
@@ -1007,6 +1035,7 @@ canvas.addEventListener('pointerup',e=>{
       return
     }
     const target=hit(x,y)
+    if(target.building==='camp'){hud.openCamp();return}
     if(e.pointerType==='touch' && controls.selected.length && (enemyAt(x,y)||!target.person && !target.building)){
       send(x,y)
       return
@@ -1206,6 +1235,22 @@ function paintOverlay(placement?:Placement){
     if(hover&&drawing.cornerAt(hover.x,hover.z)>=0)canvas.style.cursor=drag?'grabbing':'grab'
     return
   }
+  const visiting=hud.briefing?.camp
+  if((visiting||over?.building==='camp')&&sim.camp){
+    const at=screen(sim.camp,4.8)
+    const title=!visiting?'Enemy camp · Inspect':sim.phase!=='peace'?'Raiders departed':
+      sim.intel?'Gathering · '+sim.intel.count+' raiders':'Enemy camp'
+    if(at.x>=0&&at.x<=innerWidth)label({x:at.x,z:at.y},title,'#ffdb9a')
+  }
+  const repairs=hud.repairs
+  if(repairs)for(const [i,site] of repairs.sites.entries()){
+    const active=!repairs.focus||repairs.focus===site
+    const colour=active?'#ffe399':'#c0af90'
+    highlightSite(pen,screen,site,colour,active)
+    const at=screen(site,site.kind==='farm'?1:2.5)
+    if(at.x>0&&at.x<innerWidth)label({x:at.x,z:at.y},String(i+1),colour)
+  }
+  if(!placement&&hud.briefing)drawBriefing(pen,screen,hud.briefing)
   if(sim.recalled && !placement){
     const labels:{x:number;y:number}[]=[]
     // Leave room above units at the opening for their health bars.
@@ -1289,7 +1334,7 @@ function paintOverlay(placement?:Placement){
       pen.stroke()
     }
   }
-  const threat=sim.enemies.find(controls.canSee)
+  const threat=sim.enemies.find(e=>e.hp>0&&controls.canSee(e))
   if(threat){
     const at=screen(threat)
     const edgeX=T.MathUtils.clamp(at.x,57,innerWidth-57)
@@ -1383,7 +1428,7 @@ function paintOverlay(placement?:Placement){
       pen.stroke()
       continue
     }
-    if(b.id!==over?.building)continue
+    if(hud.briefing||b.id!==over?.building)continue
     const divider=over.divider===undefined?undefined:b.dividers?.[over.divider]
     const part=over.wallPart&&b.kind==='wall'?wallParts(b).find(p=>p.index===over.divider&&p.part===over.wallPart):undefined
     const at=screen(part?.at??divider?.gates[0]??b,b.kind==='farm'?1:3)
@@ -1433,7 +1478,7 @@ function frame(now:number){
       camera.clearViewOffset()
       positionCamera()
     }
-    syncModels(dt)
+    syncModels()
     const subject=workshop.tracking && sim.people.find(p=>p.id===workshop.trainee)
     world.reveal(yaw,cameraRise/cameraRun,workshop.capture?1:dt,subject?{site:subject,size:{x:1.2,z:1.2}}:undefined)
     renderer.shadowMap.needsUpdate=true
@@ -1465,7 +1510,7 @@ function frame(now:number){
   centre.z+=(forward*Math.cos(yaw)-lateral*Math.sin(yaw))*dt*view*.65
   positionCamera()
   updateMist()
-  syncModels(dt)
+  syncModels()
   const placement=previewSite()
   const gap=sim.breach
   world.reveal(yaw,cameraRise/cameraRun,dt,placement??(gap?{site:gap,size:{x:1.4,z:1.4}}:undefined))

@@ -51,7 +51,11 @@ export function createCrowd(scene:T.Scene){
       if(!count)continue
       let i=0
       for(const part of parts){
-        mesh.instanceColor!.array.set(part.instanceColor!.array,i*3)
+        // Articulated props reserve spare slots, e.g. the arrow vanishes
+        // from the bow on release. Only living instances fit the batch.
+        const colors=part.instanceColor!.array
+        const used=part.count*3
+        mesh.instanceColor!.array.set(used===colors.length?colors:colors.subarray(0,used),i*3)
         for(let n=0;n<part.count;n++){
           part.getMatrixAt(n,local)
           mesh.setMatrixAt(i++,world.multiplyMatrices(part.matrixWorld,local))

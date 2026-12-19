@@ -1,8 +1,8 @@
 # The Manor · playtest priorities
 
-18 December 2026 · [Design and controls](the-manor.md)
+19 December 2026 · [Design and controls](the-manor.md)
 
-**Build a home worth defending.** The next playtest is whether a player can protect two wards during the same raid and still direct an individual guard. Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
+**Build a home worth defending.** Put the same market town in the path of two different raids. Does the scout's news change where you post the watch, what you build and when you ring the bell? Keep the same village in view as it grows into a castle. Add economic detail only when it changes what the player builds, protects or delegates.
 
 ## Ongoing playtests
 
@@ -114,13 +114,20 @@ For each comparison record the replay link, first three orders, time of first qu
 
 ### Phase 7 · Castle towns
 
-- [x] **7.1 · Inhabited streets.** Grow cottages into five-person townhouses on the same plots. Show occupation, keep families in place during work and allow emergency repairs. Pave frontages, link nearby ones along the existing road and give each neighbourhood a chapel residents can visit.
+- [x] **7.1 · Inhabited streets.** Grow cottages into five-person townhouses on the same plots. Show occupation, keep families in place during work and allow emergency repairs. Give each neighbourhood a chapel residents can visit.
 - [x] **7.2 · Streets and market square.** Draw, pave, reshape and remove streets. Connect cottage paths and crossings to pedestrian routes and new gates. Build a walkable market square with working traders, idle visitors and surplus sales.
+- [x] **Automatic paving.** Let masonry projects or a stone surplus establish a cobbled high street. Follow connected public roads and player lanes towards inhabited frontages in peacetime. Keep outlying tracks rural, honour earlier purchases and reserve the player's stone for explicit orders.
 - [x] **Wall editing.** Join adjoining sides in one extension. Review the price of the highlighted spans before ordering a whole line in stone. Inspect the old courtyard and preview removal with its gates, towers and salvage.
 - [x] **Rehearsal.** Open `/?manor&drill=town` on the development server. Press **P**. Dry Crossroads seed 229 opens with two townhouses and a third under construction. It now starts with 400 timber, 520 stone and 275 gold for testing a market, an expansion and masonry. There are thirty minutes before the warning. The rehearsal leaves personal saves untouched. Normal games keep their raid schedules.
 - [ ] **Hands-on review.** Compare adding two beds behind a defended gate with three on a fresh plot. Follow a resident to the chapel. Try connecting two streets, then check which homes and walking routes the next wall should protect. After half an hour, does the player want to keep shaping the skyline?
-- [ ] **Next playtest.** Try [one mature town under two different threats](city-builder-research.md#what-keeps-a-mature-castle-town-interesting). With enough stone for one major project, does a farm raid prompt a different plan from a gate assault? Follow one trader from the square to shelter and back.
+- [x] **7.3 · Scout reports and recovery.** On return, show the scout's name, the raiders' initial targets, party sizes and likely first entry. Post selected guards or a small patrol straight from the map. Compare the orders with actual strikes in the Chronicle and approve a priced list of civilian repairs. Let players follow a named farmer or trader from the workplace. Snap street ends to doors.
+- [ ] **Play the same town twice.** Open `/?manor&drill=fields` then `/?manor&drill=stores` on the development server. Press **P**, wait for Ada to return and press **I**. Both use seed 229, seven guards, a working square and eighteen raiders. Compare your first three orders, stone spent, time of recall, lost goods and farms still producing. Try changing only one order. Does posting the same pair at the gate help under both threats? Follow a trader from the square into shelter and back.
+- [ ] **7.4 · Working neighbourhoods.** Start with one household and its actual journeys. From a resident, locate their home, job and refuge. Compare a shortcut to the gate with a winding market street. Use observed walking times and queues to identify a bottleneck. Test again with a breached gate and with 80 people. Keep route information on selection.
+- [ ] **7.5 · Plan the next ward.** Try laying out a street, plots for homes and a wall extension together before spending. Keep the existing gate working while players move the plan or fund it in stages. Let worn paths and the room behind each house shape gardens and yards. Test whether a busy bridge and a narrow hill gate produce different plans for the same market.
+- [ ] **Economy and recovery checks.** Rehearse a first wage shortfall. Can players tell when selling wood buys time and when staffing the square sustains the watch? Compare a single repair queue with picking the first job and grouping the rest by ward. Track the displaced family until they move back in.
 - [ ] **Later slices.** Expand buildable land, explore islands and lakeshores, and try gardens and architectural choices. Check the cost of crowded routes and rebuilding the ground before increasing the map size.
+
+**Phase 7.3 controlled comparison.** Nine seconds into each rehearsal, change only Simon and Warin's orders. Leave the bell on automatic. Against the western party, Gate left two farms idle, Fields left one idle and posting them at Farm 1 kept all three producing. In the last case raiders escaped with ten food. Against the southern party the stores survived all three orders. Gate left two workers shaken, compared with four when the pair went to the fields. The southern attack needs another playtest on a less fortified estate before we draw conclusions about the balance.
 
 **Phase 7.1 simulation check.** In a scripted half hour of the original rehearsal, builders completed the remaining upper floors on the original ten homes, ten new cottages, four farms, a timber yard and a second chapel. The population grew from 34 to 83 and the queue cleared. With workers assigned as households arrived, resources accumulated rapidly. Compare a defended run before changing the economy.
 

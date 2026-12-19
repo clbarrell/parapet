@@ -1,3 +1,5 @@
+import {resident} from './architecture.ts'
+import {archeryRig} from './manor-archery.ts'
 import {test} from 'node:test'
 import {equal,deepEqual} from 'node:assert/strict'
 import * as T from 'three'
@@ -38,4 +40,23 @@ test('crowd combines joint and part transforms, colours and shadows across actor
   equal(mesh.count,1)
   crowd.flush()
   equal(mesh.visible,false)
+})
+
+test('archers at different draw phases submit live parts even at a batch boundary',()=>{
+  const scene=new T.Scene(),crowd=createCrowd(scene)
+  const archers=Array.from({length:6},(_,i)=>{
+    const model=resident('Archer',i,true,true,true,{job:'guard'})
+    const bow=archeryRig(model)
+    return {bow,parts:crowd.register(model)}
+  })
+  for(const active of [1,6,0]){
+    for(const [i,{bow,parts}] of archers.entries()){
+      bow.update(i<active?1.2:0,i<active,0)
+      crowd.add(parts)
+    }
+    crowd.flush()
+    for(const obj of scene.children)if(obj instanceof T.InstancedMesh){
+      equal(obj.count<=obj.instanceColor!.count,true)
+    }
+  }
 })

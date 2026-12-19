@@ -58,6 +58,7 @@ const lots=buildings.map((b,i)=>{
   const model=world.building(b.kind,b.kind==='cottage'?cottageIndex(buildings,i):i)
   model.position.set(b.x,world.height(b.x,b.z),b.z)
   model.rotation.y+=(b.turns??0)*Math.PI/2
+  world.animate(model)
   scene.add(model)
   return {...b,size:footprint(b.kind,b.turns)}
 })
@@ -65,8 +66,11 @@ const trees=woodlandLayout().grove.filter(t=>!lots.some(b=>
   Math.abs(t.x-b.x)<b.size.x+1.2 && Math.abs(t.z-b.z)<b.size.z+1.2))
 const people=neighbours(scene,world.height)
 // Keep the baked sunlight on the buildings. Small contact shadows follow moving feet.
-const shadow=new T.CircleGeometry(.34,16).rotateX(-Math.PI/2)
-const shade=new T.MeshBasicMaterial({color:0x392808,transparent:true,opacity:.24,depthWrite:false})
+const shadow=new T.CircleGeometry(.48,16).rotateX(-Math.PI/2)
+const tint=new T.Float32BufferAttribute(new Float32Array(shadow.attributes.position.count*4),4)
+for(let i=0;i<tint.count;i++)tint.setXYZW(i,1,1,1,i===0?.47:0)
+shadow.setAttribute('color',tint)
+const shade=new T.MeshBasicMaterial({color:0x392808,vertexColors:true,transparent:true,depthWrite:false})
 for(const {model} of people){
   model.traverse(part=>part.castShadow=false)
   const patch=new T.Mesh(shadow,shade)
@@ -77,6 +81,7 @@ const work=villageJobs(scene,world.height,people)
 const player={x:innerWidth<innerHeight?-1.1:-.75,z:14.9}
 function clear(x:number,z:number){
   return x>=-23 && x<=19 && z>=-16 && z<=20 &&
+    Math.hypot(x-2.45,z-5)>1.04 && // Keep the camera outside the well and windlass.
     !lots.some(b=>Math.abs(x-b.x)<b.size.x+.18 && Math.abs(z-b.z)<b.size.z+.18) &&
     !trees.some(t=>(x-t.x)**2+(z-t.z)**2<(.2+t.scale*.19)**2) &&
     !work.objects.some(({model:m})=>m.visible&&(x-m.position.x)**2+(z-m.position.z)**2<.57**2) &&
@@ -174,11 +179,13 @@ function guide(yaw:number){
   if(marker.textContent!==text)marker.textContent=text
 }
 
-let previous=performance.now()
+let previous=performance.now(),villageTime=0
 renderer.setAnimationLoop(now=>{
   const dt=T.MathUtils.clamp((now-previous)/1000,0,.08)
   previous=now
   if(board.open)return
+  villageTime+=dt
+  world.update(villageTime)
   const {right,forward,yaw,pitch,run}=input(dt)
   const distance=dt*(run?5:2.85)
   const x=player.x+(right*Math.cos(yaw)-forward*Math.sin(yaw))*distance

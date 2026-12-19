@@ -136,16 +136,20 @@ export function groundWear(river:(z:number)=>number,side=1) {
         }
       }
       const door=points[0]
-      apron(door.x,door.z,radius*1.7,radius*1.45,intensity)
+      if(!path.civic)apron(door.x,door.z,radius*1.7,radius*1.45,intensity)
       if(path.paved){
         const stones=pavingPoints(path)
         for(let i=0;i<stones.length;i++){
           const a=stones[i],b=stones[i+1]??a
+          // Taper the last metre into the earth. At a junction the stronger
+          // stamp from the adjoining street wins, keeping crossings solid.
+          const left=path.civic?Math.hypot(a.x-stones.at(-1)!.x,a.z-stones.at(-1)!.z):2
+          const crown=1.25-.38*Math.max(0,1-left/1.4)
           const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.18))
           for(let j=0;j<steps;j++){
             const r=Math.max(radius,i===0&&j===0?1:.8)
             region(a.x+(b.x-a.x)*j/steps,a.z+(b.z-a.z)*j/steps,r,r,(k,x,z)=>{
-              const fill=Math.min(1,1.25-(x*x+z*z)/(r*r))
+              const fill=Math.min(1,crown-(x*x+z*z)/(r*r))
               data[k+2]=Math.max(data[k+2],255*fill)
             })
           }
@@ -251,7 +255,7 @@ const undergrowth:Record<string,string>={
   `,
   bend: /* glsl */`
     float wet=smoothstep(.01,.36,mapData.b+clumps*.15);
-    turf*=mix(vec3(.85,1.08,1.),vec3(.42,.79,.91),wet);
+    turf*=mix(vec3(.89,.96,.99),vec3(.55,.79,.94),wet);
     turf+=vec3(.53,.46,.18)*flecks*smoothstep(-.1,.24,clumps+wet*.25);
   `,
   valley: /* glsl */`
@@ -300,7 +304,7 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       float fine=texture2D(brush,p/84.).b-.5;
       float clumps=texture2D(brush,p/415.).b-.5;
       float broad=texture2D(brush,p/1830.).b-.5;
-      float broken=marks.r*.48+fine*.26+clumps*.17;
+      float broken=marks.r*.56+fine*.26+clumps*.17;
       vec2 jitter=vec2(fine,clumps)*.19+marks.rg*.12;
       vec3 mapData=texture2D(map,vMapUv+jitter/${groundSize}.).rgb;
       vec2 waviness=vec2(sin(p.y*1.8+p.x*.51),cos(p.x*1.27+p.y*.34))*.082;
@@ -311,7 +315,7 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       float path=smoothstep(.14,.92,worn+broken*.89);
       float shore=smoothstep(.44,.88,mapData.b+broken);
       float dirt=max(lane,max(path,shore));
-      float lush=clumps*.18+broad*.38+fine*.085+marks.r*.57;
+      float lush=clumps*.18+broad*.38+fine*.068+marks.r*.61;
       vec3 turf=diffuseColor.rgb*(.94+lush);
       turf+=vec3(.042,.014,-.008)*(broad+clumps*.6+marks.r);
       turf*=mix(vec3(1.),vec3(.62,.86,1.09),mapData.b);
@@ -320,6 +324,11 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       ${detail? /* glsl */`
         float flecks=tuft.a;
         ${detail}
+        // Dapple the ground beside tree roots with warmer fallen leaves.
+        // Keep packed soil and the centre of a new street unobstructed.
+        float canopy=smoothstep(.04,.46,local.g+clumps*.115)*(1.-local.a);
+        turf=mix(turf,vec3(.153,.144,.055)*(1.+lush),canopy*.7);
+        turf+=vec3(.35,.17,.036)*canopy*flecks;
         ${soils? /* glsl */`
           float fertile=smoothstep(.37,.77,vLandUse.x+broken*.26);
           float vein=smoothstep(.54,.87,vLandUse.y+broken*.34);
@@ -337,30 +346,43 @@ export function groundMaterial(roads:T.Texture,grass:string,traffic:T.Texture,ra
       `:''}
       float edge=4.*dirt*(1.-dirt);
 
-      vec3 soil=mix(vec3(.48,.308,.145),vec3(.60,.425,.225),lane);
-      soil=mix(soil,vec3(.39,.315,.185),shore);
-      soil*=1.+clumps*.14+fine*.17+marks.g*(.78+edge*.6)+broad*.16;
-      soil*=1.-mapData.g*.28;
-      float gravel=smoothstep(.14,.4,marks.g)*edge;
+      vec3 soil=mix(vec3(.43,.266,.12),vec3(.61,.428,.232),lane);
+      soil=mix(soil,vec3(.34,.277,.169),shore);
+      soil*=1.+clumps*.16+fine*.18+marks.g*(.79+edge*.62)+broad*.16;
+      // The groove cuts through the dry crown of the road. Darker loam
+      // and grit show at the rim and thin patches of grass break the edge.
+      float track=smoothstep(.04,.65,mapData.g);
+      track*=smoothstep(-.38,.06,broad+clumps*.52+.09);
+      soil*=1.-track*(.19+.12*clumps+.08*fine)-edge*(.11+.1*marks.r);
+      soil+=vec3(.044,.027,.011)*smoothstep(.17,.39,mapData.g)*(1.-track);
+      float gravel=smoothstep(.10,.33,marks.g)*edge;
       vec3 surface=mix(turf,soil,max(dirt,gravel));
       // Stagger warm grey setts. A common origin keeps the joints aligned
       // where neighbours meet, and distant courses blend to a single tone.
       float settScale=max(fwidth(p.x),fwidth(p.y));
       if(local.b>.5){
         vec2 grid=(p+marks.rg*.018+vec2(clumps,fine)*.045)*vec2(2.95,4.16);
-        grid.x+=.5*mod(floor(grid.y),2.);
+        grid.x+=.5*mod(floor(grid.y),2.)+.14*sin(floor(grid.y)*37.3);
         vec2 key=floor(grid);
         float tint=fract(52.982*fract(dot(key,vec2(.06711,.00584))));
+        float sand=fract(31.71*fract(dot(key,vec2(.0385,.0971))));
         vec2 tile=fract(grid)-.5;
         vec2 corner=abs(tile)-vec2(.32,.27);
         float joint=length(max(corner,0.))+min(max(corner.x,corner.y),0.)-.146;
-        float mortar=smoothstep(-.045,.04,joint);
+        float aa=.035+settScale*.54;
+        float mortar=smoothstep(-aa,aa,joint);
         float bevel=smoothstep(-.135,-.035,joint)*(tile.x*.36+tile.y*.49);
-        float stone=mix((.95+tint*.27-bevel),.60,mortar);
-        stone=mix(stone,.93,smoothstep(.045,.165,settScale));
-        vec3 cobble=vec3(.446,.397,.317)*stone*(1.+fine*.19+clumps*.22);
-        float bed=local.b+((.5-tint)*.17+marks.g*.13)*smoothstep(.50,.69,local.b);
-        surface=mix(surface,cobble,smoothstep(.60,.86,bed)*(1.-local.a));
+        float stone=mix(.89+tint*.31-bevel,.57,mortar);
+        float distant=smoothstep(.045,.165,settScale);
+        stone=mix(stone,.93,distant);
+        // Mix pale limestone and warmer repairs. Cart tracks catch a little
+        // dust, and the outer courses break into individual stones in soil.
+        vec3 cobble=mix(vec3(.378,.36,.319),vec3(.49,.39,.272),mix(sand,.5,distant));
+        cobble*=stone*(1.+fine*.17+clumps*.19+broad*.095);
+        float verge=1.-smoothstep(.68,1.,local.b);
+        float bed=local.b+((sand-.5)*.39*(1.-distant)+marks.g*.11+broken*.3)*verge;
+        cobble=mix(cobble,soil,.14*track+.21*verge);
+        surface=mix(surface,cobble,smoothstep(.56,.88,bed)*(1.-local.a));
       }
       diffuseColor.rgb=surface*(1.-local.g*.56);
     `)

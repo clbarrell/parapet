@@ -295,3 +295,43 @@ html, body, #app {width:100%;height:100%;margin:0;overflow:hidden}
 .manor-hud .mh-streets {flex-wrap:wrap;justify-content:center}
 .manor-hud .mh-streets button[aria-pressed=true] {color:var(--gold);box-shadow:inset 0 -3px #d5a555;background:var(--oak),linear-gradient(#685033,#44341f)}
 .manor-hud .mh-streets [data-action=streetConfirm]:enabled {background:var(--oak),linear-gradient(#5b7045,#304528);color:#fff0c8}
+
+/* Quiet early sightings turn into the red alarm only once the march starts. */
+.manor-hud .mh-alert.mr-quiet {background:var(--rail);color:var(--gold)}
+.manor-hud .mh-alert.mr-quiet button:only-child {border:0}
+.manor-hud .mh-alert:has(.mh-support):has([data-action=report]) {grid-template-columns:minmax(0,1fr) auto auto}
+.manor-hud .mh-sheet[data-page=report] {width:min(304px,100% - 2 * var(--pad));max-height:calc(100% - 202px)}
+.manor-hud .mh-sheet[data-page=report]>.mh-actions {position:sticky;bottom:-12px;background:var(--panel);padding:4px 0 8px;margin-bottom:-6px}
+.manor-hud .mr-muster,.manor-hud .mr-impact,.manor-hud .mr-entry,.manor-hud .mr-posted {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--dim);font-size:12px
+}
+.manor-hud .mr-muster {padding:3px 0 6px}
+.manor-hud .mr-muster span:first-child {color:var(--cream)}
+.manor-hud .mr-sites {max-height:clamp(108px,20vh,245px);overflow:auto;scrollbar-width:thin;scrollbar-color:#b99b66 transparent}
+.manor-hud .mr-sites .mh-choice {padding:7px 5px;gap:8px}
+.manor-hud .mr-sites .mh-choice span {font:16px var(--serif)}
+.manor-hud .mr-entry button {padding:6px 2px;color:var(--gold)}
+.manor-hud .mr-impact {padding:0 0 5px}
+.manor-hud .mr-posted {justify-content:start;color:#bddea1}
+.manor-hud .mr-posted svg {width:16px;height:16px}
+.manor-hud .mr-sites .mr-posted {gap:1px}
+.manor-hud .mr-sites .mr-posted svg {width:13px;height:13px}
+.manor-hud:has([data-page=report]:not([hidden])) .mh-news {max-width:calc(100% - 680px)}
+@media(max-width:980px){
+  .manor-hud:has([data-page=report]:not([hidden])) .mh-news {
+    top:128px;bottom:auto;left:auto;right:var(--pad);transform:none;max-width:calc(100% - 350px)
+  }
+}
+@media(max-width:660px){
+  .manor-hud .mh-sheet[data-page=report] {max-height:min(42vh,100% - 240px);bottom:72px}
+  .manor-hud:has([data-page=report]:not([hidden])) .mh-news {max-width:90%;top:158px}
+  .manor-hud .mh-alert button {padding:5px 4px}
+}
+@media(max-height:565px) and (min-width:661px){
+  .manor-hud .mh-sheet[data-page=report] {max-height:calc(100% - 153px)}
+  .manor-hud [data-page=report] .mh-rule {display:none}
+  .manor-hud [data-page=report] .mr-sites {max-height:clamp(68px,100vh - 395px,105px)}
+  .manor-hud [data-page=report] .mr-sites button {padding-block:4px}
+  .manor-hud [data-page=report] .mh-summary {padding:0}
+  .manor-hud [data-page=report] .mh-actions {margin-top:0}
+}

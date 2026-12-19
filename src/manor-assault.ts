@@ -19,7 +19,7 @@ export function attackingAt(at:Point,enemies:Enemy[]){
 
 // Use the same ward graph as residents. Price a detour in walking distance,
 // favouring a gate over sound timber and avoiding long fights at stone walls.
-export function assaultRoute(graph:Graph,wall:Building,stone:Building|undefined,people:Person[],e:Enemy,avoid?:WallSegment){
+export function assaultRoute(graph:Graph,wall:Building,stone:Building|undefined,people:Person[],e:Point & {objective:Building},avoid?:WallSegment){
   const outer=baseYard(wall)
   return graph.route(e,e.objective,(s,hp)=>{
     const line=s.divider===undefined?outer:wall.dividers![s.divider]

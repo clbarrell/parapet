@@ -1,3 +1,4 @@
+import {harvestLane} from './manor-farm.ts'
 import type {StreetMap} from './manor-streets.ts'
 import {squareStalls} from './manor-square.ts'
 import {personScale} from './manor-scale.ts'
@@ -248,7 +249,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
           supplier=buildings.find(b=>b.id===p.assignment)??supplier
         if(supplier){
           const row=(i*3+(p.deliveries??0))%7
-          source=localPoint(supplier,2.8-(i%3)*1.36,(row-3)*.78)
+          source=localPoint(supplier,harvestLane(i),(row-3)*.78)
           focus=supplier;task='Harvesting grain'
         }
         break

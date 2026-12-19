@@ -2,13 +2,25 @@
 
 Run `npm ci` and `npm run dev` with Node.js 22.18 or newer. The root URL and `?manor` open The Manor. Take possession of the offered estate, roll another inheritance or resume a manual save on this device. The original camp remains at `?camp` and the villager game at `?village`.
 
+## Scout rehearsals
+
+Try [a raid on the fields](?manor&drill=fields) and [an assault on the stores](?manor&drill=stores) on the development server. Both open paused in the same market town. Each gives you seven guards, enough stone for one major upgrade and a scout riding home. The rehearsals leave your saves untouched.
+
+1. Press **P**. After about five seconds, click **Scout** in the warning or press **I**. Pick a target to see the approach. You have just over two minutes before the raid.
+2. Try **Post 2 guards** with nobody selected, or select your own guards first. Inspect the likely entry to strengthen it. Decide how long to keep the market and fields working before you **Call everyone in**.
+3. Open **After the raid**. Which places did the raiders actually reach? If several buildings need work, try **Build → Repairs → Repair village**.
+
+For a regular game, build a stable, select a guard and choose **Scout** between raids. A watchtower alone reports numbers and a broad aim.
+
 ## Castle town rehearsal
 
 Open [the castle town](?manor&drill=town) on the development server and press **P**. The rehearsal gives you extra building materials and 30 minutes before a raid warning. Saving is disabled in the rehearsal. These tools also work in regular saved games.
 
 1. In **Build → Village**, place a **Market square** on the crossroads next to the well. The wagon can still pass between the stalls.
-2. Choose **Draw street**, click the gate, then the square and the road towards the chapel. Drag the dots to shape it. Right-click to undo a bend and press **Enter** to lay the route. Select a walking villager to see where they are going.
+2. Choose **Draw street** and leave **Auto** selected. Start on the high street and add a branch to a new cottage. Drag the dots to shape it. Right-click to undo a bend and press **Enter** to lay the route. The town extends its cobbles along inhabited streets for free. **Pave now** lets you spend stone on another route.
 3. Select the south wall and choose **Extend here**, then click the west arrow. The gold line stays as an inner wall. Use **Build → Defence → Walls & towers** to inspect it or choose **All to stone** on the outer perimeter.
+
+To watch paving begin, start [a timber fort](?manor&seed=229&stage=fort&estate=woodland&landscape=crossroads&water=dry&threat=quiet&start=play) and build the square at the well. Follow the high street through the gate and watch the branches fill in every 20 seconds of peace.
 
 See [castle town playtests](docs/manor-roadmap.md#phase-7--castle-towns) and [city-builder research](docs/city-builder-research.md).
 

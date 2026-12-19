@@ -11,6 +11,7 @@ export function guardRig(model:Group,id:string){
   for(const child of [...figure.children])if(!legs.includes(child))torso.add(child)
   belt.add(torso)
   figure.add(belt)
+  model.userData.belt=belt
   const {phase,rate}=raiderGait(id)
   const ease=MathUtils.smoothstep
   function pose(p:Person,time:number){
@@ -18,8 +19,17 @@ export function guardRig(model:Group,id:string){
     belt.position.z=0
     rightArm.rotation.set(rightArm.rotation.x,0,0,'YXZ')
     leftArm.rotation.set(leftArm.rotation.x,0,0)
-    if(!p.meleeId||!p.fighting||p.woundedUntil)return
     const breath=Math.sin(time*3.4+phase)
+    if(p.woundedUntil||p.trainingNow)return
+    if(!p.meleeId||!p.fighting){
+      if(p.mounted)return
+      const watching=p.activity==='watching'
+      belt.rotation.x=.017*breath
+      leftArm.rotation.x-=.106+.033*breath+(watching?.19:0)
+      rightArm.rotation.x+=.092+.049*breath
+      rightArm.rotation.z=.072*breath
+      return
+    }
     const age=time-(p.struckAt??-Infinity)
     const effort=Math.sin((p.struckAt??0)*1.4+phase)
     const load=1-ease(p.cooldown,.16,.48+.07*effort)
@@ -36,8 +46,16 @@ export function guardRig(model:Group,id:string){
     head.rotation.x=-belt.rotation.x*.55
     leftArm.rotation.set(-.56-.25*recoil+.18*wind,-.04+.23*recoil,-.10)
     rightArm.rotation.set(.16-1.33*wind+.87*strike+.07*breath*(1-strike),-.36+.58*wind-.62*strike,.12*wind,'YXZ')
-    legs[0].rotation.x=-.25
-    legs[1].rotation.x=.23
+    if(p.mounted){
+      // Cut down past the neck of the horse and stay in the stirrups.
+      belt.rotation.x+=.47*strike
+      belt.position.z+=.065*strike
+      rightArm.rotation.y+=.3*strike
+      head.rotation.x=-belt.rotation.x*.46
+    }else{
+      legs[0].rotation.x=-.25
+      legs[1].rotation.x=.23
+    }
   }
   return {phase,rate,pose}
 }

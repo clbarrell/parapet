@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import {deepEqual,equal,match,notEqual,ok} from 'node:assert/strict'
-import {createManor,type Point} from './manor-sim.ts'
+import {createManor,footprint,type Point} from './manor-sim.ts'
 import {makeScenario} from './manor-scenario.ts'
 import {survey} from './manor-enclosure.ts'
 import {baseYard} from './manor-extension.ts'
 import {streetEditor} from './manor-street-editor.ts'
-import {streetSpurs} from './manor-streets.ts'
-import {pavingPoints,connections} from './manor-paths.ts'
+import {createStreets,streetSpurs} from './manor-streets.ts'
+import {pavingPoints,connections,cottageIndex,entrance} from './manor-paths.ts'
 import {createRoutes} from './manor-routes.ts'
 import {squareStalls} from './manor-square.ts'
 
@@ -15,6 +15,48 @@ const centre={x:0,z:8}
 const gate={x:0,z:-3}
 const lane=[gate,centre,{x:-14,z:8}]
 const sideStreet=[{x:-28,z:30},{x:-28,z:46}]
+test('street ends follow the actual rotated door and leave space for paving, unless Shift is held',()=>{
+  const {buildings,streets}=createManor(town)
+  const radius=streetSpurs([{points:lane,paved:true}])[0].radius
+  for(const [i,b] of buildings.entries()){
+    if(b.kind!=='cottage'&&b.kind!=='farm')continue
+    const [step,end]=entrance(b,cottageIndex(buildings,i)+town.layout)!
+    const at=streets.snap(end)
+    equal(streets.doorway(at),b)
+    const d=footprint(b.kind,b.turns)
+    ok(Math.max(Math.abs(at.x-b.x)-d.x,Math.abs(at.z-b.z)-d.z)>=radius-1e-8)
+    ok(Math.abs((at.x-end.x)*(end.z-step.z)-(at.z-end.z)*(end.x-step.x))<1e-8)
+    equal(streets.quote([at],true).at,undefined)
+    const free=streets.snap(end,true)
+    deepEqual(free,end)
+    equal(streets.doorway(free),undefined)
+  }
+})
+
+test('entrances give way to an existing street, the well, nearby plots and the manor boundary',()=>{
+  const {buildings,resources}=createManor(town)
+  const hall={...buildings.find(b=>b.kind==='market')!,x:-34,z:30}
+  const lots=[hall],s=createStreets(town,lots,resources)
+  const snap=()=>s.snap(entrance(hall,0)![1])
+  const front=snap()
+  equal(s.doorway(front),hall)
+  const stake={x:front.x+.24,z:front.z}
+  equal(s.lay([stake,{x:stake.x,z:40}],false),undefined)
+  deepEqual(snap(),stake)
+  equal(s.doorway(snap()),undefined)
+  equal(s.remove(0),undefined)
+  // A narrow alley is legal for hand placement, but auto-snapping a wide
+  // paved street here would run its edge into the neighbour's plot.
+  lots.push({...hall,progress:0,z:front.z+2.6})
+  equal(s.quote([front],true).at,undefined)
+  equal(s.doorway(snap()),undefined)
+  lots.pop()
+  hall.z=47.2
+  equal(s.doorway(snap()),undefined)
+  hall.x=2.45;hall.z=2
+  equal(s.doorway(snap()),undefined)
+})
+
 test('the square fits the green, leaves two open axes and adds trade and actual visits',()=>{
   const m=createManor(town)
   deepEqual(m.snapSite('square',{x:.5,z:7.5}),centre)
@@ -23,7 +65,7 @@ test('the square fits the green, leaves two open axes and adds trade and actual 
     match(m.canPlace('square',{x:0,z})!,/crossing/)
     deepEqual(m.snapSite('square',{x:0,z}),centre)
   }
-  equal(m.streets.quote(lane,true).stone,9)
+  equal(m.streets.quote(lane,true).stone,0) // Already on the castle's high street.
   const before=m.jobCaps.trade
   equal(m.build('square',centre),undefined)
   equal(m.jobCaps.trade,before)
@@ -32,7 +74,7 @@ test('the square fits the green, leaves two open axes and adds trade and actual 
   m.update(95)
   equal(square.progress,1)
   equal(m.jobCaps.trade,before+2)
-  equal(m.streets.quote(lane,true).stone,7)
+  equal(m.streets.quote(lane,true).stone,0)
   equal(m.streets.lay(lane,true),undefined)
   const route=createRoutes(town,m.buildings,'village',m.streets)
   route.prepare()
@@ -51,7 +93,16 @@ test('the square fits the green, leaves two open axes and adds trade and actual 
   equal(m.jobCaps.trade,before)
 })
 
-test('one continuous surface reaches beyond cottage paving and traffic reroutes when it changes',()=>{
+test('an outlying square still discounts the exact crossing on a commissioned lane',()=>{
+  const m=createManor(town)
+  const square={...m.buildings[0],kind:'square' as const,x:-28,z:38}
+  const lanes=createStreets(town,[square],m.resources)
+  equal(lanes.quote(sideStreet,true).stone,4)
+  square.progress=.5
+  equal(lanes.quote(sideStreet,true).stone,6)
+})
+
+test('one continuous surface reaches beyond town paving and traffic reroutes when it changes',()=>{
   const m=createManor(town),s=m.streets
   const route=createRoutes(town,m.buildings,'village',s)
   const crossing=()=>route({x:-31,z:30},{x:-31,z:46}).some(p=>p.x===-28)
@@ -99,6 +150,27 @@ test('street work survives save and load without resetting current journeys or c
   delete saved.streets
   loaded.restore(saved)
   equal(loaded.streets.lines.length,0)
+})
+
+test('a snapped edit clears the previous surface and cached walking route',()=>{
+  const {buildings,streets}=createManor(town)
+  const from={x:-31,z:30},to={x:-31,z:46}
+  const route=createRoutes(town,buildings,'village',streets)
+  equal(streets.lay(sideStreet,false),undefined)
+  ok(route(from,to).some(p=>p.x===-28))
+  const before=streets.version
+  equal(streets.lay([sideStreet[0],{x:-27.5,z:30.5}],false,0),undefined)
+  notEqual(streets.version,before)
+  equal(route(from,to).some(p=>p.x===-28),false)
+})
+
+test('paving an outlying route once leaves the next street on Auto',()=>{
+  const m=createManor(town),editor=streetEditor(m.streets)
+  editor.surface(true)
+  for(const p of sideStreet)editor.click(p,true)
+  equal(editor.confirm(),undefined)
+  equal(m.streets.lines[0].paved,true)
+  equal(editor.paved,false)
 })
 
 test('street placement respects buildings, land, well, walls and gates, and carves a gate for a later enclosure',()=>{

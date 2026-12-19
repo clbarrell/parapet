@@ -39,6 +39,18 @@ Use the same undo gesture for streets and walls. Let two sides share one preview
 
 Show a tool’s handles and a short hint when the player selects it. Leave everyday views quiet. Use the gatehouse roof, market canopy and chapel bell as landmarks. A breach alert should focus the exact opening and offer its repair.
 
+## Applied in Phase 7.3
+
+The [paired scout rehearsals](../README.md#scout-rehearsals) put these ideas into one playable sequence. The next experiments are on the [castle town roadmap](manor-roadmap.md#phase-7--castle-towns).
+
+| Idea | What you can do now | What to watch for |
+| --- | --- | --- |
+| Against the Storm · changing pressures and useful alerts | Open a returning rider's report on the threatened ground. Defend an exposed field in one run and inspect the likely gate in the next. | Does the player spend the same stone twice? |
+| Foundation and Cities: Skylines II · worn paths and editable streets | Snap a bend to a building's actual approach, including a rotated door. Hold Shift to draw freely. | Does the route look intentional when a farmer joins it? |
+| Banished and Manor Lords · people at work | Choose a named farmer or trader at work, follow them when the bell rings and return to their workplace panel. | Can the player see who is still trying to reach shelter? |
+| Frostpunk · personal consequences | Compare threatened homes with the places struck. Open a home from the report and inspect the people who live there. | Does the next stretch of wall protect a particular household? |
+| Anno · preview costs and order work together | Inspect the damage and full price before approving civilian repairs. Keep the decision to rebuild a gate or tower separate. | Can the player predict which building will reopen first? |
+
 ## Test next
 
 [Against the Storm’s reviewer praised adapting to changing opportunities under pressure](https://www.pcgamer.com/against-the-storm-review/). Try two seeded dilemmas while keeping the town persistent. A bridge makes an exposed market profitable. A narrow hill gate makes an inner market safer but delays deliveries. Watch whether the player chooses different streets, guard posts and expansion priorities.
