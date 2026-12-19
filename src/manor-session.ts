@@ -1,4 +1,5 @@
 import { reliefDrill, scoutDrill, townDrill } from './manor-drill.ts'
+import {neighbourhoodDrill} from './manor-neighbourhood-drill.ts'
 import { createManor, type Manor } from './manor-sim.ts'
 import { scenarioFromQuery, scenarioQuery, makeScenario, originalScenario, type Scenario } from './manor-scenario.ts'
 
@@ -48,11 +49,12 @@ function launch(scenario:Scenario,mode:Launch['mode']){
 }
 export function manorSession(){
   const drill=import.meta.env?.DEV && new URLSearchParams(location.search).get('drill')
-  if(drill==='relief'||drill==='town'||drill==='fields'||drill==='stores'){
+  if(drill==='relief'||drill==='town'||drill==='fields'||drill==='stores'||drill==='market'||drill==='shortcut'){
     // A rehearsal never reads or writes the player's session or preferences.
     const noop=()=>{}
     return {
-      ...(drill==='town'?townDrill():drill==='relief'?reliefDrill():scoutDrill(drill)),started:true,paths:undefined,track:noop,previous:undefined,
+      ...(drill==='market'||drill==='shortcut'?neighbourhoodDrill(drill==='shortcut'):
+        drill==='town'?townDrill():drill==='relief'?reliefDrill():scoutDrill(drill)),started:true,paths:undefined,track:noop,previous:undefined,
       tutorialDue:false,fog:drill==='fields'||drill==='stores',rememberFog:noop,saved:undefined,
       preview:(s:Scenario)=>launch(s,'preview'),
       random:()=>location.replace('?manor'),

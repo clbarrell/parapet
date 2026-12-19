@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import {streetEditor} from './manor-street-editor.ts'
+import type {Landmark} from './manor-neighbourhood.ts'
 import {weatherBuilding} from './manor-miniature.ts'
 import {guardRig} from './manor-melee.ts'
 import {raiderRig} from './manor-raider.ts'
@@ -153,7 +154,8 @@ const controls = {
   rotate(){
     if(placing && placing!=='street' && canRotate(placing))placementTurns=(placementTurns+1)%4
   },
-  started:session.started, speed:session.started && !session.camera?1:0, selected:[] as string[], building:undefined as string|undefined,
+  started:session.started, speed:session.started && !session.camera?1:0,
+  selected:'residentId' in session&&typeof session.residentId==='string'?[session.residentId]:[], building:undefined as string|undefined,
   focus(x:number,z:number){this.following=undefined;centre.set(x,height(x,z),z);positionCamera()},
   preview:session.preview,random:session.random,replay:session.replay,load:session.load,
   previous:session.previous,tutorialDue:session.tutorialDue,
@@ -161,7 +163,7 @@ const controls = {
   save(){return session.save({x:centre.x,y:centre.y,z:centre.z,view,yaw},world.pack())},
 }
 
-const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},openCamp:()=>{},briefing:undefined,repairs:undefined,removing:false,stoneEdges:undefined,ward:undefined} : createHud(sim,controls)
+const hud = workshop ? {message:()=>{},update:()=>{},position:()=>{},openCamp:()=>{},briefing:undefined,repairs:undefined,removing:false,stoneEdges:undefined,ward:undefined,journey:undefined} : createHud(sim,controls)
 const pointer = new T.Vector2()
 const ray = new T.Raycaster()
 function ground(x:number,y:number){
@@ -1129,15 +1131,21 @@ function health(p:Point & {hp:number},colour:string){
 function showWalk(p:Person){
   const trip=p.journey
   if(!trip||trip.next>=trip.points.length||p.job==='guard')return
+  // A street can be redrawn while paused, before the next navigation tick.
+  if(trip.streets!==undefined&&trip.streets!==sim.streets.version)return
+  if(sim.recalled&&p.activity!=='sheltering')return
+  drawWalk(p,trip.points,trip.next)
+}
+function drawWalk(start:Point,points:Point[],first:number,historical=false){
   pen.save()
   pen.lineCap='round'
   pen.lineJoin='round'
-  pen.setLineDash([2,6])
+  pen.setLineDash(historical?[8,6]:[2,6])
   pen.beginPath()
-  let at=screen(p,.14),prev:Point=p
+  let at=screen(start,.14),prev=start
   pen.moveTo(at.x,at.y)
-  for(let i=trip.next;i<trip.points.length;i++){
-    const q=trip.points[i],n=Math.ceil(Math.hypot(q.x-prev.x,q.z-prev.z))
+  for(let i=first;i<points.length;i++){
+    const q=points[i],n=Math.ceil(Math.hypot(q.x-prev.x,q.z-prev.z))
     for(let j=1;j<=n;j++){
       at=screen({x:prev.x+(q.x-prev.x)*j/n,z:prev.z+(q.z-prev.z)*j/n},.14)
       pen.lineTo(at.x,at.y)
@@ -1147,13 +1155,39 @@ function showWalk(p:Person){
   pen.strokeStyle='#30231299'
   pen.lineWidth=4
   pen.stroke()
-  pen.strokeStyle='#ffe797'
+  pen.strokeStyle=historical?'#adf3ff':'#ffe797'
   pen.lineWidth=2
   pen.stroke()
   pen.setLineDash([])
   pen.beginPath()
   pen.ellipse(at.x,at.y,6,4,0,0,2*Math.PI)
   pen.stroke()
+  pen.restore()
+}
+function pinPosition(pin:Landmark){
+  const {x,y}=screen(pin.at,.14)
+  return {x,y:Math.max(innerWidth<=660?115:78,y-(pin.site?65:38))}
+}
+function showLandmark(pin:Landmark,safe?:number){
+  const {trace,at,traffic}=pin
+  const colour=traffic?'#ffbd83':trace?'#adf3ff':'#ffe599'
+  pen.save()
+  if(trace){
+    drawWalk(trace[0],trace,1,true)
+    ring(trace[0], '#adf3ff',7)
+  }
+  const here=screen(at,.14)
+  if(here.x>=0&&here.x<=innerWidth&&here.y>0&&here.y<innerHeight){
+    const {y}=pinPosition(pin)
+    const name=(pin.caption??pin.label)+(safe===undefined?'':' · '+safe+' safe')
+    pen.beginPath()
+    pen.moveTo(here.x,y)
+    pen.lineTo(here.x,here.y)
+    pen.strokeStyle='#281513bc';pen.lineWidth=4;pen.stroke()
+    pen.strokeStyle=colour;pen.lineWidth=2;pen.stroke()
+    ring(at,colour,11)
+    label({x:here.x,z:y},name,colour)
+  }
   pen.restore()
 }
 // A surveyor’s dashed line makes the last buildable row legible while
@@ -1223,6 +1257,7 @@ function paintOverlay(placement?:Placement){
   }
   if(controls.placing)drawBoundary()
   if(controls.placing==='street'){
+    if(hud.journey)showLandmark(hud.journey)
     const knot=hover&&street.handle(hover.x,hover.z,screen)
     street.draw(pen,screen,!drag&&hover&&!knot?ground(hover.x,hover.z):undefined,
       keys.has('ShiftLeft')||keys.has('ShiftRight'),innerHeight/view,label)
@@ -1251,14 +1286,21 @@ function paintOverlay(placement?:Placement){
     if(at.x>0&&at.x<innerWidth)label({x:at.x,z:at.y},String(i+1),colour)
   }
   if(!placement&&hud.briefing)drawBriefing(pen,screen,hud.briefing)
+  if(hud.journey?.site)highlightSite(pen,screen,hud.journey.site,'#ffe599',true)
   if(sim.recalled && !placement){
     const labels:{x:number;y:number}[]=[]
+    if(hud.journey){
+      const pin=pinPosition(hud.journey)
+      const base=screen(hud.journey.at)
+      for(let y=pin.y;y<=base.y+12;y+=22)labels.push({x:pin.x,y})
+    }
     // Leave room above units at the opening for their health bars.
     for(const e of sim.enemies)if(e.hp>0&&e.hp<100&&controls.canSee(e))labels.push(screen(e,1.85))
     function tag(at:Point,lift:number,text:string,hue:string){
       const pos=screen(at,lift)
       if(pos.x<0||pos.x>innerWidth||pos.y<0||pos.y>innerHeight)return
       while(labels.some(q=>Math.abs(q.x-pos.x)<126 && Math.abs(q.y-pos.y)<26))pos.y-=27
+      if(pos.y<62)return
       labels.push(pos)
       label({x:pos.x,z:pos.y},text,hue)
     }
@@ -1277,14 +1319,14 @@ function paintOverlay(placement?:Placement){
       }
     }
     for(const r of refuges){
-      if(!r.assigned)continue
+      if(!r.assigned||r.id===hud.journey?.refugeId)continue
       const hue=r.arrived===r.assigned?'#c0efca':'#ffe09b'
       tag(r.at,r.kind==='courtyard'?2.6:4.4,r.name+' · '+r.arrived+' safe',hue)
     }
   }
   const visitor=sim.merchant
 
-  if(visitor && !controls.placing && controls.building!=='merchant'){
+  if(visitor && !controls.placing && !hud.journey?.trace && controls.building!=='merchant'){
     const at=screen(visitor,2.7)
     label({x:at.x,z:at.y-10},over?.building==='merchant'?visitor.name:'Trade', '#f6d48e')
   }
@@ -1299,10 +1341,11 @@ function paintOverlay(placement?:Placement){
       pen.fillRect(at.x-1.5,at.y-5,3,10)
       continue
     }
-    if(selected&&controls.selected.length===1&&!controls.placing)showWalk(p)
+    if(selected&&controls.selected.length===1&&!controls.placing&&(!hud.journey||
+      hud.journey.refugeId&&sim.recalled&&p.activity==='sheltering'))showWalk(p)
     health(p,'#8ee9ec')
     if(sim.recalled && !p.refuge && p.job!=='guard')ring(p,'#ff9c64',10)
-    if(!controls.placing && !sim.recalled && p.job==='idle' && !selected && p.id!==over?.person){
+    if(!controls.placing && !sim.recalled && !hud.journey?.trace && p.job==='idle' && !selected && p.id!==over?.person){
       const at=screen(p,2)
       pen.fillStyle='#f6cb62'
       pen.strokeStyle='#563917'
@@ -1321,6 +1364,7 @@ function paintOverlay(placement?:Placement){
       label({x:at.x,z:at.y-12},p.name+' · '+(p.mounted?sim.horses.find(h=>h.riderId===p.id)?.name:p.job==='idle'?'Available for work':p.job))
     }
   }
+  if(hud.journey)showLandmark(hud.journey,refuges.find(r=>r.id===hud.journey?.refugeId)?.arrived)
   for(const e of sim.enemies) if(e.hp>0 && controls.canSee(e)){
     health(e,'#fc6751')
     if(e===enemy)ring(e,'#ffdf9a',16)

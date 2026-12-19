@@ -2,6 +2,14 @@
 
 Run `npm ci` and `npm run dev` with Node.js 22.18 or newer. The root URL and `?manor` open The Manor. Take possession of the offered estate, roll another inheritance or resume a manual save on this device. The original camp remains at `?camp` and the villager game at `?village`.
 
+## Working neighbourhoods
+
+Try [the winding market street](?manor&drill=market) and [the gate shortcut](?manor&drill=shortcut) on the development server. Both open paused with Agnes carrying her second load from the stores to the market square. Her first walk went around the green in both towns. The rehearsals leave your saves untouched.
+
+1. Press **P** and watch the gold dots. Agnes reaches the stalls in about 13 seconds around the green or 8 by the gate. **Last delivery** measures the whole walk, including the part before you took over. The change in time compares Agnes with her own previous walk.
+2. Click the delivery to see her tracks in blue. Click **in traffic** to locate the busiest spot. Choose **Shape streets**, move a bend and **Apply**. Choose **Back to Agnes** or press **Esc** to watch her next trip.
+3. Choose **If called** to check her likely refuge. **Call everyone in** rings the bell for the whole village. Watch her reach safety, then send everyone back to work. You can also plan a street using her last run to shelter.
+
 ## Scout rehearsals
 
 Try [a raid on the fields](?manor&drill=fields) and [an assault on the stores](?manor&drill=stores) on the development server. Both open paused in the same market town. Each gives you seven guards, enough stone for one major upgrade and a scout riding home. The rehearsals leave your saves untouched.

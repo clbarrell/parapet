@@ -18,7 +18,7 @@ import {shelterPlan} from './manor-shelter.ts'
 import { originalScenario, raidSchedule, nextRaidPlan, randomStream, stages, type Scenario, type RaidPlan } from './manor-scenario.ts'
 import { villageLayout } from './manor-layout.ts'
 import { geography, river as riverAt, steepSite } from './manor-terrain.ts'
-import { villageLife,interrupt,type Routine } from './manor-life.ts'
+import { crossroads,villageLife,interrupt,type Routine } from './manor-life.ts'
 import {contains,hitsWall,survey,traceTerrain,type Enclosure,type Gate,type Stake} from './manor-enclosure.ts'
 import {baseYard,surveyExtension,hitsChain,type Extension} from './manor-extension.ts'
 import {createRoutes} from './manor-routes.ts'
@@ -563,6 +563,33 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     }
   }
   const workingFarm=(b:Building)=>b.kind==='farm' && b.progress===1 && !failedFarm(b)
+  // Use the current supplier until a loaded worker finishes. Between trips
+  // and during recall, use the same roster order as the next dispatch.
+  function workplace(p:Person){
+    if(p.job==='trade')return ready('square')??ready('market')
+    if(p.job==='stone')return ready('quarry')
+    if(p.job==='fish')return ready('dock')
+    if(p.job==='build')return queue[0]??store
+    if(p.job==='idle')return queue.find(b=>b.id===p.assignment)
+    if(p.job==='guard')return
+    if(p.cargoKind&&p.assignment){
+      const supplier=buildings.find(b=>b.id===p.assignment)
+      if(supplier)return supplier
+    }
+    const rank=people.filter(q=>q.job===p.job).indexOf(p)
+    if(p.job==='wood')return yardFor(timberYards(),rank)
+    const fields=buildings.filter(workingFarm)
+    return rank<fields.length*4?fields[rank%fields.length]:undefined
+  }
+  function refugeFor(p:Person){
+    const {place,reason}=shelter.preview(p,recalled)
+    return {place:place&&{id:place.site.id,name:command.refugeName(place.site),at:place.at},reason}
+  }
+  function workLocation(p:Person){
+    const site=workplace(p)
+    if(site)return {site,at:site.kind==='wall'?builderPost(site,people.indexOf(p)):site}
+    if(p.job==='trade')return {at:crossroads}
+  }
   function readyFarmCount() {
     return buildings.filter(workingFarm).length
   }
@@ -1859,7 +1886,8 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
       if(p.hp<=0) continue
       if(p.job!=='guard') {
         if(recalled){
-          shelter.walk(p,dt)
+          const arrived=shelter.walk(p,dt)
+          if(arrived&&p.lastEscape)p.lastEscape.refugeName=command.refugeName(arrived)
         }else {
           if(p.activity==='sheltering')interrupt(p)
           const project=p.job==='build'?queue[0]:p===porter?next:undefined
@@ -2446,7 +2474,7 @@ export function createManor(scenario:Scenario=originalScenario,{truce=0}={}) {
     get castle(){return castle},nameCastle,
     get castleGoal(){return castle?'':castleGoal()},
     get breach(){return phase==='raid'?lastBreach:undefined},
-    wallParts,snapshot,restore,household,storeyLock,raiseStorey,isDisplaced,woodCrew,
+    wallParts,snapshot,restore,household,storeyLock,raiseStorey,isDisplaced,woodCrew,workplace,workLocation,refugeFor,
     get displaced(){return people.filter(isDisplaced).length},
     get damagedHomes(){return buildings.filter(uninhabitable).length},
     get departed(){return departed},

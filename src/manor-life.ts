@@ -1,4 +1,5 @@
 import {harvestLane} from './manor-farm.ts'
+import {startWalk,watchWalks,type WalkInProgress,type WalkRecord} from './manor-journeys.ts'
 import type {StreetMap} from './manor-streets.ts'
 import {squareStalls} from './manor-square.ts'
 import {personScale} from './manor-scale.ts'
@@ -8,24 +9,30 @@ import { footprint,localPoint,type Person,type Building,type Point,type Stock,ty
 import type {Scenario} from './manor-scenario.ts'
 
 export type Cargo=Commodity|'fish'|'goods'
+export const crossroads={x:0,z:8.6}
 type Activity='outbound'|'working'|'loading'|'carrying'|'unloading'|'building'|'watching'|'patrol'|'visiting'|'resting'|'sheltering'
 export type Routine={
   activity?:Activity; wait?:number; cargoKind?:Cargo; pickup?:Cargo; task?:string
-  journey?:{version:number;goal:Point;points:Point[];next:number;check?:Point & {elapsed:number}}
+  journey?:{version:number;streets?:number;goal:Point;points:Point[];next:number;check?:Point & {elapsed:number}}
   stop?:number
   assignment?:string
   deliveries?:number
+  trip?:WalkInProgress
+  lastDelivery?:WalkRecord
+  lastEscape?:WalkRecord
   batch?:number
 }
 export function interrupt(p:Person){
   p.activity=undefined;p.task=undefined;p.wait=undefined;p.cargoKind=undefined;p.pickup=undefined
-  p.journey=undefined;p.assignment=undefined;p.stop=undefined
+  p.journey=undefined;p.assignment=undefined;p.stop=undefined;p.trip=undefined
 }
 const names={food:'grain',timber:'timber',stone:'stone',fish:'fish',goods:'goods'}
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 
 export function villageLife(scenario:Scenario,buildings:Building[],store:Building,resources:Stock,people:Person[],streets?:StreetMap){
   const route=createRoutes(scenario,buildings,'village',streets)
+  const walks=watchWalks()
+  let passing=false
   let version=0
   const rounds=new Map<string,Point[]>()
   const fields:Building[]=[]
@@ -70,7 +77,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     if(!side)return false
     for(let attempt=0;attempt<(p.activity==='sheltering'?2:1);attempt++){
       const dx=(ux*.64-uz*side*.76)*step,dz=(uz*.64+ux*side*.76)*step
-      if(route.clear(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;return true}
+      if(route.clear(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;passing=true;return true}
       side=-side
     }
     return false
@@ -109,6 +116,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       }
       if(!changed)break
     }
+    walks.afterContacts()
   }
 
   const fieldAt=(at:Point)=>buildings.find(b=>{
@@ -130,7 +138,13 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       p.activity='sheltering'
       p.task='Heading to shelter'
     }
-    if(!walk(p,goal,3.65,dt)){
+    // A legacy save may already be halfway to the refuge.
+    if(p.refuge&&(p.trip?p.trip.to!==p.refuge:!p.journey))startWalk(p,'alarm',p.refuge)
+    const {x,z}=p
+    const done=walk(p,goal,3.65,dt)
+    const safe=done&&dist(p,goal)<=.75
+    walks.step(p,x,z,dt,passing,safe)
+    if(!done){
       const trip=p.journey
       if(trip&&!fieldAt(p)){
         const check=trip.check??={x:p.x,z:p.z,elapsed:0}
@@ -148,7 +162,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       }
       return false
     }
-    if(dist(p,goal)<=.75)return true
+    if(safe)return true
     p.journey=undefined
     return false
   }
@@ -156,6 +170,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
   // Store the remaining journey with the resident so a saved walk resumes
   // at the same bend. Spend any unused movement on the next segment.
   function walk(p:Person,goal:Point,speed:number,dt:number,via?:Point){
+    passing=false
     let trip=p.journey
     if(!trip||trip.version!==version||dist(trip.goal,goal)>.01){
       // Only a farmer working a row may enter the plot. Everyone else
@@ -172,7 +187,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       }
       if(from&&!sameField)points.unshift(localPoint(from,3.86,0),localPoint(from,4.95,0))
       if(to&&!sameField)points.push(localPoint(to,3.86,0),goal)
-      trip=p.journey={goal:{x:goal.x,z:goal.z},version,points,next:0}
+      trip=p.journey={goal:{x:goal.x,z:goal.z},version,streets:streets?.version,points,next:0}
     }
     let left=dt*speed
     while(trip.next<trip.points.length){
@@ -232,7 +247,7 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
     const market=workplaces.get('market')
     const stall=plaza&&stalls[i%stalls.length]
     const trade=plaza&&stall?{x:stall.x+offset*.28,z:stall.z+Math.sign(plaza.z-stall.z)*1.12}:
-      market?localPoint(market,offset,2.38):{x:offset,z:8.6}
+      market?localPoint(market,offset,2.38):{x:crossroads.x+offset,z:crossroads.z}
     if(time<p.shakenUntil){
       if(p.activity!=='resting')interrupt(p)
       p.activity='resting';p.task='Resting after the raid'
@@ -337,10 +352,14 @@ export function villageLife(scenario:Scenario,buildings:Building[],store:Buildin
       if(p.wait>0)return
       if(p.activity==='working'){p.activity='loading';p.wait=1.25;return}
       p.cargoKind=kind;p.pickup=undefined;p.activity='carrying';p.aim=undefined
+      startWalk(p,supplier?.id??store.id,site?.id??(kind==='goods'?plaza?.id??market?.id??'crossroads':store.id))
     }
     if(p.activity==='carrying'){
       p.task='Taking '+names[kind]+' to the '+place
-      if(!walk(p,destination,builder?3.22:speed*.89,dt))return
+      const {x,z}=p
+      const done=walk(p,destination,builder?3.22:speed*.89,dt)
+      walks.step(p,x,z,dt,passing,done)
+      if(!done)return
       p.activity='unloading';p.wait=1.25
     }
     if(p.activity==='unloading'){

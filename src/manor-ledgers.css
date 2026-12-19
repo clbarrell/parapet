@@ -39,3 +39,39 @@
 .manor-hud .mh-residents button {padding:3px 5px;color:var(--gold);min-height:23px}
 .manor-hud .mh-residents button+button {border-left:1px solid var(--edge)}
 .manor-hud .mh-anchor .mh-plan small {font:12px 'Segoe UI',system-ui,sans-serif}
+
+/* A resident's ledger. Keep locations aligned as tasks and reservations change. */
+.manor-hud .mh-sheet.mh-profile:not(.mh-anchor):has(.mh-duty) {width:min(304px,100% - 2 * var(--pad))}
+.manor-hud .mh-profile .mh-title+.mh-tabs {margin-top:0;border:0;border-bottom:1px solid var(--edge)}
+.manor-hud .mh-duty {
+  display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center;
+  padding:8px 2px;color:var(--dim);font-size:12px;border-bottom:1px solid var(--edge)
+}
+.manor-hud .mh-duty strong {font:17px var(--serif);color:var(--gold)}
+.manor-hud .mh-duty b {grid-column:2;grid-row:1 / 3;color:var(--cream);font:17px var(--serif)}
+.manor-hud .mh-profile :is(.mh-address,.mh-walk,.mh-traffic) {
+  display:grid;width:100%;grid-template-columns:20px 69px 1fr 9px;
+  gap:6px;padding:7px 2px;text-align:left;font-size:13px;color:var(--gold)
+}
+.manor-hud .mh-address span,.manor-hud .mh-traffic strong {text-align:right;overflow-wrap:anywhere;color:var(--cream)}
+.manor-hud .mh-address.mh-risk :is(small,span) {color:#ffad87}
+.manor-hud .mh-logbook {border-top:1px solid var(--edge);margin-top:3px}
+.manor-hud .mh-profile :is(.mh-walk,.mh-traffic) {grid-template-columns:1fr auto 9px}
+.manor-hud .mh-walk span {display:grid;gap:1px;color:var(--cream)}
+.manor-hud .mh-walk b {font:18px var(--serif);font-variant-numeric:tabular-nums}
+.manor-hud .mh-walk em {font-style:normal}
+.manor-hud .mh-walk .mh-quicker {color:#bde7ae}
+.manor-hud .mh-walk span {overflow-wrap:anywhere}
+.manor-hud .mh-profile .mh-traffic {font-size:12px;padding-top:4px;padding-bottom:5px;color:#ffce9c}
+.manor-hud .mh-traffic strong {font-weight:500}
+@media(max-width:660px){
+  .manor-hud .mh-sheet.mh-profile:not(.mh-anchor) {bottom:72px;max-height:min(50vh,100% - 193px)}
+}
+@media(max-height:540px){
+  .manor-hud .mh-profile .mh-title+.mh-tabs {
+    position:sticky;top:38px;background:var(--panel);z-index:1;margin-top:-4px
+  }
+  .manor-hud .mh-profile .mh-title+.mh-tabs button {padding-block:4px}
+  .manor-hud .mh-profile :is(.mh-address,.mh-duty,.mh-walk,.mh-traffic) {padding-block:3px}
+  .manor-hud .mh-sheet.mh-profile:not(.mh-anchor) {max-height:calc(100% - 188px)}
+}
